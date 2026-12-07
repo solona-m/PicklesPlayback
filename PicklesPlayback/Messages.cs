@@ -45,7 +45,7 @@ internal static class Messages
     public const string TourFiltersTitle = "Find songs";
     public const string TourFiltersBody = "Filter by name, artist, BPM range and energy (0 means no limit). Keys opens the Camelot wheel: click keys, and tick Include compatible keys for the neighbours. Clear resets the filters.";
     public const string TourSongsTitle = "Library";
-    public const string TourSongsBody = "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.";
+    public const string TourSongsBody = "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.";
     public const string TourQueueTitle = "Queue";
     public const string TourQueueBody = "Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. With Filter compatible on in Settings, one right-click shows the songs that mix well with it. Once queued songs have energy, a line above shows how the set rises and falls.";
     public const string TourSavedTitle = "Saved queues";

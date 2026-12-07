@@ -58,7 +58,7 @@ public class VisualsTests
     public void DropBelow_DownBelow_UpAbove_SelfNone()
     {
         var rows = Enumerable.Range(0, 4).Select(_ =>
-            new QueueRow(Guid.NewGuid(), new Library.SongKey("M", "P", "x"), "x", "", null, null, EntryStatus.Ok, null, false, false)).ToArray();
+            new QueueRow(Guid.NewGuid(), new Library.SongKey("M", "P", "x"), "x", "", "x", null, null, EntryStatus.Ok, null, false, false)).ToArray();
         var s = ControllerSnapshot.Initial with { Queue = rows };
         Assert.True(QueueViewModel.DropBelow(s, rows[1].EntryId, 3));
         Assert.False(QueueViewModel.DropBelow(s, rows[2].EntryId, 0));

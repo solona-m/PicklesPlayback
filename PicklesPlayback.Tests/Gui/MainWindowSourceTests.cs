@@ -24,7 +24,10 @@ public class MainWindowSourceTests
         int table = src.IndexOf("BeginTable(\"##queue\", 6", StringComparison.Ordinal);
         Assert.True(table > 0);
         var flags = src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table];
-        foreach (var f in new[] { "Sortable", "SortTristate", "NoSavedSettings" }) Assert.Contains("ImGuiTableFlags." + f, flags);
+        foreach (var f in new[] { "Sortable", "SortTristate", "NoSavedSettings", "Resizable", "BordersInnerV", "NoBordersInBody" })
+            Assert.Contains("ImGuiTableFlags." + f, flags);   // [AC-columns-names-drag-1][EDGE-columns-names-drag-23]
+        Assert.Contains("TableSetupColumn(\"##actions\", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, 110);", src);
+        Assert.DoesNotContain("NoResize", src[table..src.IndexOf("TableHeadersRow", table, StringComparison.Ordinal)]);   // no runaway Length| grip
         int song = src.IndexOf("TableSetupColumn(\"Song\"", table, StringComparison.Ordinal);
         int key = src.IndexOf("TableSetupColumn(\"Key\"", table, StringComparison.Ordinal);
         int bpm = src.IndexOf("TableSetupColumn(\"BPM\", ImGuiTableColumnFlags.WidthFixed, ColumnWidth(\"BPM\", \"000\"), (uint)SongSort.Bpm)", table, StringComparison.Ordinal);
@@ -89,14 +92,20 @@ public class MainWindowSourceTests
         Assert.DoesNotContain("GradientHeader", Src("MainWindow.cs"));
     }
 
-    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18][EDGE-playback-plugin-140]
-    public void LibraryTable_NoSavedSettings_FixedNoResizeKeyBpmLength()
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18][EDGE-playback-plugin-140][AC-columns-names-drag-1][EDGE-columns-names-drag-23]
+    public void LibraryTable_ResizableHeaderOnly_FixedColumnsResizable()
     {
         var src = Src("MainWindow.cs");
         int table = src.IndexOf("BeginTable(\"##songs\", 5", StringComparison.Ordinal);
-        Assert.Contains("ImGuiTableFlags.NoSavedSettings", src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table]);
-        Assert.Contains("const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize;", src);
-        foreach (var c in new[] { "Key", "BPM", "Energy", "Length" }) Assert.Contains($"TableSetupColumn(\"{c}\", Fixed,", src);
+        var flags = src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table];
+        foreach (var f in new[] { "NoSavedSettings", "Resizable", "BordersInnerV", "NoBordersInBody", "SizingStretchProp", "Sortable" })
+            Assert.Contains("ImGuiTableFlags." + f, flags);
+        int headers = src.IndexOf("TableHeadersRow", table, StringComparison.Ordinal);
+        var setup = src[table..headers];
+        Assert.Contains("TableSetupColumn(\"Song\", ImGuiTableColumnFlags.WidthStretch", setup);
+        Assert.Contains("const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed;", setup);
+        foreach (var c in new[] { "Key", "BPM", "Energy", "Length" }) Assert.Contains($"TableSetupColumn(\"{c}\", Fixed, ColumnWidth(", setup);
+        Assert.DoesNotContain("NoResize", setup);
     }
 
     [Fact] // [AC-playback-plugin-3][EDGE-playback-plugin-144]
@@ -344,7 +353,9 @@ public class MainWindowSourceTests
     public void MainWindow_OnCloseIsSkip()
     {
         var src = Src("MainWindow.cs");
-        Assert.Contains("public override void OnClose() => tour.WindowClosed();", src);
+        var close = Method(src, "public override void OnClose()");
+        Assert.Contains("tour.WindowClosed();", close);
+        Assert.Contains("library.CancelDrag();", close);   // [EDGE-columns-names-drag-13]
         var start = Method(src, "public void StartTour()");
         Assert.Contains("Collapsed = false;", start);
         Assert.Contains("CollapsedCondition = ImGuiCond.Always;", start);

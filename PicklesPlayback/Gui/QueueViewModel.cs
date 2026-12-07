@@ -95,6 +95,32 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public static string? RemoveBlockedReason(QueueRow row) => CanRemove(row) ? null : Messages.PlayingCantBeRemoved;
 
     /// <summary>The entry being dragged, and the row it would land on.</summary>
+    // ---- library songs dropped into the queue
+
+    /// <summary>Queue row spans this frame, filled only while a library drag is on.</summary>
+    public List<(float Min, float Max)> RowSpans { get; } = new();
+
+    /// <summary>The insert position 0..Count: rows whose middle is above the pointer (clamped to the body top).</summary>
+    public static int InsertSlot(float pointerY, float bodyTop, IReadOnlyList<float> rowMids)
+    {
+        float y = Math.Max(pointerY, bodyTop);
+        int n = 0;
+        foreach (float m in rowMids) if (m < y) n++;
+        return n;
+    }
+
+    public static float DropLineY(int slot, IReadOnlyList<(float Min, float Max)> rows, float bodyTop) =>
+        rows.Count == 0 ? bodyTop + 2 : slot < rows.Count ? rows[slot].Min - 1 : rows[^1].Max + 1;
+
+    /// <summary>Scroll step near the queue's edges during a drag; at least 1 px, since ImGui floors scroll.</summary>
+    public static float AutoScrollDelta(float pointerY, float bodyTop, float bottom, float edge, float dt)
+    {
+        float step = Math.Max(1f, edge * 15f * dt);
+        return pointerY < bodyTop + edge ? -step : pointerY > bottom - edge ? step : 0f;
+    }
+
+    public static string RowInfo(QueueRow row) => RowReason(row) ?? $"{row.Name}\n{row.Key.GroupName}";
+
     public Guid? Dragging { get; private set; }
     public int? DropIndex { get; private set; }
 

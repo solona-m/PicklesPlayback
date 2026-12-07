@@ -24,7 +24,7 @@ public class ContextMenuTests
     private static IEnumerable<string> Shown(LibraryViewModel vm, SongLibrary lib) => vm.Rows(lib).Select(s => s.Parsed.Primary);
 
     private static QueueRow Row(bool current = false, int? bpm = null, string? code = null) =>
-        new(Guid.NewGuid(), new SongKey("M", "P1", "x"), "x", "", null, code, EntryStatus.Ok, null, current, false, bpm);
+        new(Guid.NewGuid(), new SongKey("M", "P1", "x"), "x", "", "x", null, code, EntryStatus.Ok, null, current, false, bpm);
 
     private static ControllerSnapshot Snap(params QueueRow[] rows) => ControllerSnapshot.Initial with { Queue = rows };
 

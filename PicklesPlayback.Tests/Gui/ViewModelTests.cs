@@ -324,7 +324,7 @@ public class QueueViewModelTests
     }
 
     private static QueueRow Row(bool current = false, EntryStatus status = EntryStatus.Ok, string? reason = null) =>
-        new(Guid.NewGuid(), new SongKey("M", "G", "x"), "x", "", null, null, status, reason, current, false);
+        new(Guid.NewGuid(), new SongKey("M", "G", "x"), "x", "", "x", null, null, status, reason, current, false);
 
     private static ControllerSnapshot Snap(PlaybackState st = PlaybackState.Idle, PenumbraStatus pen = PenumbraStatus.Available,
                                            CollectionState col = CollectionState.Ok, string? edit = null, string? pbMsg = null,

@@ -42,7 +42,7 @@ public class CompatEnergyPlaytimeTests
 
     private static QueueRow Row(TimeSpan? length = null, EntryStatus status = EntryStatus.Ok, bool current = false, bool played = false,
                                 int? bpm = null, string? code = null, int? energy = null) =>
-        new(Guid.NewGuid(), new SongKey("M", "P", "x"), "x", "", length, code, status, null, current, played, bpm, energy);
+        new(Guid.NewGuid(), new SongKey("M", "P", "x"), "x", "", "x", length, code, status, null, current, played, bpm, energy);
 
     private static ControllerSnapshot Snap(bool loaded, params QueueRow[] rows) =>
         ControllerSnapshot.Initial with { Queue = rows, LibraryLoaded = loaded };
