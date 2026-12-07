@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace PicklesPlayback.Queues;
+
+/// <summary>Named queues inside the config. Names are trimmed, 1-64 characters, unique ignoring case.</summary>
+internal sealed class SavedQueueStore(Configuration config, Func<DateTime> utcNow)
+{
+    public const int MaxNameLength = 64;
+
+    public IReadOnlyList<SavedQueue> Queues => config.SavedQueues;
+
+    public static string? ValidateName(string? name)
+    {
+        string n = (name ?? "").Trim();
+        if (n.Length == 0) return "Give the queue a name.";
+        if (n.Length > MaxNameLength) return $"Names can be at most {MaxNameLength} characters.";
+        return null;
+    }
+
+    public SavedQueue? Find(string name)
+    {
+        string n = name.Trim();
+        return config.SavedQueues.FirstOrDefault(q => string.Equals(q.Name, n, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool Exists(string name) => Find(name) != null;
+
+    /// <summary>Saves (or, with overwrite, replaces) a queue. Returns an error message, or null when saved.</summary>
+    public string? Save(string name, IReadOnlyList<QueueItemData> items, bool overwrite)
+    {
+        if (ValidateName(name) is { } bad) return bad;
+        string n = name.Trim();
+        var existing = Find(n);
+        if (existing != null && !overwrite) return $"A queue named '{existing.Name}' already exists.";
+        if (existing == null && config.SavedQueues.Count >= Configuration.MaxSavedQueues)
+            return $"You can keep at most {Configuration.MaxSavedQueues} saved queues. Delete one first.";
+        int total = config.SavedEntryCount - (existing?.Items.Count ?? 0) + items.Count;
+        if (total > Configuration.MaxSavedEntries)
+            return $"Saved queues can hold at most {Configuration.MaxSavedEntries} songs in total. Delete one first.";
+
+        var copy = items.Select(i => new QueueItemData { ModDirectory = i.ModDirectory, GroupName = i.GroupName, OptionName = i.OptionName }).ToList();
+        if (existing != null)
+        {
+            existing.Items = copy;
+            existing.SavedUtc = utcNow();
+        }
+        else
+        {
+            config.SavedQueues.Add(new SavedQueue { Name = n, Items = copy, SavedUtc = utcNow() });
+        }
+        return null;
+    }
+
+    public bool Delete(string name)
+    {
+        var q = Find(name);
+        return q != null && config.SavedQueues.Remove(q);
+    }
+}

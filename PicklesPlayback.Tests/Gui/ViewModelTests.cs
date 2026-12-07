@@ -1,0 +1,299 @@
+using System.Reflection;
+using PicklesPlayback.Gui;
+using PicklesPlayback.Library;
+using PicklesPlayback.Penumbra;
+using PicklesPlayback.Playback;
+using Xunit;
+using static PicklesPlayback.Tests.SongLibraryTests;
+
+namespace PicklesPlayback.Tests.Gui;
+
+public class NowPlayingViewModelTests
+{
+    private static Song Song(string name) => Lib(Mod("M", G("M", "P", OffOpt(), S(name)))).Songs[0];
+
+    private static PlaybackSnapshot Snap(PlaybackState st, Song? song, TimeSpan elapsed, TimeSpan? len, TimeSpan? redrawIn = null, bool stopping = false,
+                                         bool waiting = false, string? msg = null) =>
+        new(st, Guid.NewGuid(), null, song, stopping, elapsed, len, redrawIn, waiting, msg, Array.Empty<string>());
+
+    [Fact] // [AC-playback-plugin-12][EDGE-playback-plugin-52]
+    public void ElapsedTotalText_And_QuestionMarkForUnknown()
+    {
+        var vm = new NowPlayingViewModel(Snap(PlaybackState.Playing, Song("A - B (120 BPM) [8B C] (00:03:00)"), TimeSpan.FromSeconds(90), TimeSpan.FromMinutes(3)));
+        Assert.Equal("1:30", vm.ElapsedText);
+        Assert.Equal("3:00", vm.TotalText);
+        Assert.Equal(0.5f, vm.Progress, 3);
+        Assert.Equal("A", vm.Title);
+        Assert.Equal("8B", vm.KeyCode);
+        Assert.Equal(120, vm.Bpm);
+        var unknown = new NowPlayingViewModel(Snap(PlaybackState.Playing, Song("No length"), TimeSpan.FromSeconds(5), null));
+        Assert.Equal("?:??", unknown.TotalText);
+    }
+
+    [Fact] // [AC-playback-plugin-12][EDGE-playback-plugin-8]
+    public void Indeterminate_WhenUnknown()
+    {
+        var vm = new NowPlayingViewModel(Snap(PlaybackState.Playing, Song("No length"), TimeSpan.FromSeconds(5), null));
+        Assert.True(vm.Indeterminate);
+        Assert.True(vm.ShowBar);
+        Assert.Equal(0f, vm.Progress);
+    }
+
+    [Fact] // [AC-playback-plugin-12][EDGE-playback-plugin-57]
+    public void Switching_ShowsTargetSong_ProgressZero_RedrawCountdown()
+    {
+        var vm = new NowPlayingViewModel(Snap(PlaybackState.Switching, Song("Next one (00:02:00)"), TimeSpan.Zero, TimeSpan.FromMinutes(2),
+                                              redrawIn: TimeSpan.FromSeconds(1.2)));
+        Assert.Equal("Next one", vm.Title);
+        Assert.Equal(0f, vm.Progress);
+        Assert.Equal("Switching, redraw in 2 s", vm.StateText);
+        Assert.Equal("2:00", vm.TotalText);
+        var waiting = new NowPlayingViewModel(Snap(PlaybackState.Switching, Song("x"), TimeSpan.Zero, null, TimeSpan.Zero, waiting: true));
+        Assert.Equal(Messages.WaitingForCharacter, waiting.StateText);
+    }
+
+    [Fact] // [AC-playback-plugin-12]
+    public void ProgressIsDisplayOnly_NoSeekCommand()
+    {
+        foreach (var prop in typeof(NowPlayingViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            Assert.False(prop.CanWrite && prop.SetMethod!.IsPublic, prop.Name);
+        Assert.DoesNotContain(typeof(NowPlayingViewModel).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                              m => !m.IsSpecialName);
+        Assert.Equal(4, typeof(PlaybackCommand).GetNestedTypes().Length);
+    }
+
+    [Fact]
+    public void Idle_And_Interrupted()
+    {
+        Assert.Equal("Nothing playing", new NowPlayingViewModel(PlaybackSnapshot.Initial).Title);
+        var i = new NowPlayingViewModel(Snap(PlaybackState.Interrupted, Song("x"), TimeSpan.FromSeconds(3), null, msg: Messages.ZoneChange));
+        Assert.Equal(Messages.ZoneChange, i.StateText);
+        Assert.False(i.ShowBar);
+    }
+}
+
+public class LibraryViewModelTests
+{
+    private static SongLibrary Library() => Lib(Mod("M",
+        G("M", "Love", OffOpt(), S("Alpha - Ann (120 BPM) [8B C] (00:03:00)"), S("Beta - Bob (128 BPM) [9B G] (00:04:00)"), S("dup"), S("dup")),
+        G("M", "Party", OffOpt(), S("Gamma - Ann (100 BPM) [1A G#m] (00:02:00)"))));
+
+    [Fact] // [EDGE-playback-plugin-33]
+    public void FilterRecomputedOnlyOnChange()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Library();
+        vm.Rows(lib); vm.Rows(lib); vm.Rows(lib);
+        Assert.Equal(1, vm.Recomputes);
+        vm.SetName("al");
+        vm.Rows(lib); vm.Rows(lib);
+        Assert.Equal(2, vm.Recomputes);
+        vm.SetName("al");
+        vm.Rows(lib);
+        Assert.Equal(2, vm.Recomputes);
+        vm.Rows(Library());
+        Assert.Equal(3, vm.Recomputes);
+    }
+
+    [Fact] // [AC-playback-plugin-3]
+    public void Filters_NameArtistBpmKeyGroup()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Library();
+        vm.SetArtist("ann");
+        Assert.Equal(new[] { "Alpha", "Gamma" }, vm.Rows(lib).Select(s => s.Parsed.Primary));
+        vm.SetBpm(110, 0);
+        Assert.Equal(new[] { "Alpha" }, vm.Rows(lib).Select(s => s.Parsed.Primary));
+        vm.ClearFilters();
+        vm.ToggleKey("8B");
+        Assert.Equal(new[] { "Alpha" }, vm.Rows(lib).Select(s => s.Parsed.Primary));
+        vm.SetCompatible(true);
+        Assert.Equal(new[] { "Alpha", "Beta" }, vm.Rows(lib).Select(s => s.Parsed.Primary));
+        vm.ClearFilters();
+        vm.SetGroup("Party");
+        Assert.Equal(new[] { "Gamma" }, vm.Rows(lib).Select(s => s.Parsed.Primary));
+    }
+
+    [Fact] // [AC-playback-plugin-4]
+    public void AddSelected_InShownOrder_ThenClears()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new LibraryViewModel(posted.Add);
+        var lib = Library();
+        var rows = vm.Rows(lib);
+        vm.ToggleSelected(rows[1].Key, additive: true);
+        vm.ToggleSelected(rows[0].Key, additive: true);
+        vm.AddSelected(lib);
+        var add = Assert.IsType<EditCommand.AddToQueue>(Assert.Single(posted));
+        Assert.Equal(new[] { rows[0].Key, rows[1].Key }, add.Keys);
+        Assert.Empty(vm.Selected);
+        vm.AddAllShown(lib);
+        Assert.Equal(rows.Count, ((EditCommand.AddToQueue)posted[1]).Keys.Count);
+    }
+
+    [Fact]
+    public void ClickWithoutModifier_SelectsOnlyThat_SecondClickClears()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var rows = vm.Rows(Library());
+        vm.ToggleSelected(rows[0].Key, true);
+        vm.ToggleSelected(rows[1].Key, false);
+        Assert.Equal(new[] { rows[1].Key }, vm.Selected);
+        vm.ToggleSelected(rows[1].Key, false);
+        Assert.Empty(vm.Selected);
+    }
+
+    [Fact] // [AC-playback-plugin-9][EDGE-playback-plugin-43]
+    public void DuplicateRow_ShowsReason()
+    {
+        var lib = Library();
+        var dups = lib.Songs.Where(s => s.Key.OptionName == "dup").ToList();
+        Assert.Null(LibraryViewModel.Reason(dups[0]));
+        Assert.Equal(Messages.DuplicateName, LibraryViewModel.Reason(dups[1]));
+    }
+}
+
+public class QueueViewModelTests
+{
+    private static QueueRow Row(bool current = false, EntryStatus status = EntryStatus.Ok, string? reason = null) =>
+        new(Guid.NewGuid(), new SongKey("M", "G", "x"), "x", "", null, null, status, reason, current, false);
+
+    private static ControllerSnapshot Snap(PlaybackState st = PlaybackState.Idle, PenumbraStatus pen = PenumbraStatus.Available,
+                                           CollectionState col = CollectionState.Ok, string? edit = null, string? pbMsg = null,
+                                           params string[] saved) =>
+        ControllerSnapshot.Initial with
+        {
+            Playback = PlaybackSnapshot.Initial with { State = st, Message = pbMsg },
+            Status = pen,
+            Collection = col,
+            EditMessage = edit,
+            SavedQueueNames = saved,
+        };
+
+    [Fact] // [AC-playback-plugin-1]
+    public void TransportDisabled_WhenNotAvailable_OrCollectionStateNotOk()
+    {
+        Assert.True(QueueViewModel.TransportEnabled(Snap()));
+        Assert.False(QueueViewModel.TransportEnabled(Snap(pen: PenumbraStatus.Missing)));
+        Assert.False(QueueViewModel.TransportEnabled(Snap(col: CollectionState.NoCollection)));
+        var posted = new List<PlaybackCommand>();
+        var vm = new QueueViewModel(_ => { }, posted.Add);
+        vm.Play(Snap(pen: PenumbraStatus.ModsDisabled));
+        vm.Next(Snap(col: CollectionState.NoCharacter));
+        Assert.Empty(posted);
+        vm.Stop();
+        Assert.IsType<PlaybackCommand.Stop>(Assert.Single(posted));
+    }
+
+    [Fact] // [AC-playback-plugin-10][EDGE-playback-plugin-28]
+    public void LoadDisabledWhilePlaying_AppendEnabled()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new QueueViewModel(posted.Add, _ => { }) { SelectedSaved = "Set" };
+        Assert.False(QueueViewModel.CanLoad(Snap(PlaybackState.Playing)));
+        Assert.False(QueueViewModel.CanLoad(Snap(PlaybackState.Switching)));
+        Assert.True(QueueViewModel.CanLoad(Snap(PlaybackState.Interrupted)));
+        vm.Load(Snap(PlaybackState.Playing));
+        Assert.Empty(posted);
+        vm.Append();
+        Assert.IsType<EditCommand.AppendQueue>(Assert.Single(posted));
+    }
+
+    [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-21]
+    public void RemoveDisabledForCurrentRow()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new QueueViewModel(posted.Add, _ => { });
+        Assert.False(QueueViewModel.CanRemove(Row(current: true)));
+        vm.Remove(Row(current: true));
+        Assert.Empty(posted);
+        vm.Remove(Row());
+        Assert.Single(posted);
+    }
+
+    [Fact] // [AC-playback-plugin-9][EDGE-playback-plugin-12]
+    public void StaleRowFlagged()
+    {
+        var row = Row(status: EntryStatus.Stale, reason: Messages.EntryStale);
+        Assert.Equal(Messages.EntryStale, QueueViewModel.RowReason(row));
+        Assert.Null(QueueViewModel.RowReason(Row()));
+    }
+
+    [Fact] // [EDGE-playback-plugin-42]
+    public void ErrorText_PathStripped()
+    {
+        string m = QueueViewModel.MessageText(Snap(edit: @"Couldn't read C:\Users\someone\mods\Muzik\meta.json"))!;
+        Assert.DoesNotContain("someone", m);
+        Assert.Contains("meta.json", m);
+        Assert.Equal("x", QueueViewModel.MessageText(Snap(pbMsg: "x")));
+    }
+
+    [Fact] // [AC-playback-plugin-10][EDGE-playback-plugin-27]
+    public void Save_ExistingName_AsksBeforeReplacing()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new QueueViewModel(posted.Add, _ => { }) { SaveName = " friday " };
+        vm.Save(Snap(saved: "Friday"));
+        Assert.Empty(posted);
+        Assert.Equal("friday", vm.PendingOverwrite);
+        vm.ConfirmOverwrite();
+        Assert.Equal(new EditCommand.SaveQueueAs("friday", true), Assert.Single(posted));
+        vm.SaveName = "New";
+        vm.Save(Snap(saved: "Friday"));
+        Assert.Equal(new EditCommand.SaveQueueAs("New", false), posted[1]);
+    }
+
+    [Fact] // [AC-playback-plugin-10]
+    public void Delete_PostsAndClearsSelection()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new QueueViewModel(posted.Add, _ => { }) { SelectedSaved = "Set" };
+        vm.Delete();
+        Assert.Equal(new EditCommand.DeleteSavedQueue("Set"), Assert.Single(posted));
+        Assert.Null(vm.SelectedSaved);
+    }
+}
+
+public class SettingsViewModelTests
+{
+    [Fact] // [AC-playback-plugin-10][EDGE-playback-plugin-51]
+    public void DelayDrag_NoPostUntilDeactivate_OneSetDelay()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new SettingsViewModel(posted.Add);
+        var snap = ControllerSnapshot.Initial;
+        vm.Sync(snap);
+        for (float v = 2f; v < 5f; v += 0.1f) { vm.DelayChanged(v); vm.Sync(snap); }
+        Assert.Empty(posted);
+        vm.DelayDeactivated(snap);
+        var set = Assert.IsType<EditCommand.SetDelay>(Assert.Single(posted));
+        Assert.InRange(set.Seconds, 4.8f, 5f);
+        vm.DelayDeactivated(snap);
+        Assert.Single(posted);
+    }
+
+    [Fact]
+    public void DelayUnchanged_NoPost()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new SettingsViewModel(posted.Add);
+        vm.DelayChanged(Configuration.DefaultDelaySeconds);
+        vm.DelayDeactivated(ControllerSnapshot.Initial);
+        Assert.Empty(posted);
+    }
+
+    [Fact] // [AC-playback-plugin-2]
+    public void ToggleSongMod_PostsFullChosenList()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new SettingsViewModel(posted.Add);
+        var snap = ControllerSnapshot.Initial with
+        {
+            SongMods = new[] { new SongModChoice("A", "A", 5, true, false), new SongModChoice("B", "B", 3, false, false) },
+        };
+        vm.ToggleSongMod(snap, "B");
+        Assert.Equal(new[] { "A", "B" }, ((EditCommand.SetSongMods)posted[0]).ModDirectories);
+        vm.ToggleSongMod(snap, "A");
+        Assert.Empty(((EditCommand.SetSongMods)posted[1]).ModDirectories);
+    }
+}

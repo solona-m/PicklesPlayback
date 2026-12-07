@@ -1,0 +1,77 @@
+using System;
+using System.Linq;
+using PicklesPlayback.Logging;
+using PicklesPlayback.Playback;
+
+namespace PicklesPlayback.Gui;
+
+/// <summary>Queue panel state: transport, rows, saved queues. Posts commands only.</summary>
+internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback)
+{
+    public string SaveName { get; set; } = "";
+    public string? SelectedSaved { get; set; }
+
+    /// <summary>A name waiting for the user to confirm overwriting it.</summary>
+    public string? PendingOverwrite { get; private set; }
+
+    public static bool TransportEnabled(ControllerSnapshot s) => s.TransportEnabled;
+
+    public static bool CanLoad(ControllerSnapshot s) => s.Playback.State is not (PlaybackState.Switching or PlaybackState.Playing);
+
+    public static bool CanRemove(QueueRow row) => !row.IsCurrent;
+
+    public static bool IsActive(ControllerSnapshot s) => s.Playback.State is PlaybackState.Switching or PlaybackState.Playing;
+
+    public void Play(ControllerSnapshot s, Guid? entry = null) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Play(entry)); }
+    public void Next(ControllerSnapshot s) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Next()); }
+    public void Previous(ControllerSnapshot s) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Previous()); }
+    public void Stop() => postPlayback(new PlaybackCommand.Stop());
+
+    public void Move(Guid id, int delta) => postEdit(new EditCommand.MoveEntry(id, delta));
+    public void Remove(QueueRow row) { if (CanRemove(row)) postEdit(new EditCommand.RemoveEntry(row.EntryId)); }
+    public void Clear() => postEdit(new EditCommand.ClearQueue());
+
+    /// <summary>Saves under <see cref="SaveName"/>; an existing name waits for <see cref="ConfirmOverwrite"/>.</summary>
+    public void Save(ControllerSnapshot s)
+    {
+        string name = SaveName.Trim();
+        if (name.Length == 0) return;
+        if (s.SavedQueueNames.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            PendingOverwrite = name;
+            return;
+        }
+        postEdit(new EditCommand.SaveQueueAs(name, false));
+        SelectedSaved = name;
+    }
+
+    public void ConfirmOverwrite()
+    {
+        if (PendingOverwrite is not { } name) return;
+        postEdit(new EditCommand.SaveQueueAs(name, true));
+        SelectedSaved = name;
+        PendingOverwrite = null;
+    }
+
+    public void CancelOverwrite() => PendingOverwrite = null;
+
+    public void Load(ControllerSnapshot s) { if (SelectedSaved != null && CanLoad(s)) postEdit(new EditCommand.LoadQueue(SelectedSaved)); }
+    public void Append() { if (SelectedSaved != null) postEdit(new EditCommand.AppendQueue(SelectedSaved)); }
+    public void Delete()
+    {
+        if (SelectedSaved == null) return;
+        postEdit(new EditCommand.DeleteSavedQueue(SelectedSaved));
+        SelectedSaved = null;
+    }
+
+    /// <summary>The latest edit or playback message, with any file paths cut down to their last part.</summary>
+    public static string? MessageText(ControllerSnapshot s)
+    {
+        string? m = s.EditMessage ?? s.Playback.Message;
+        return m == null ? null : LogText.StripPaths(m);
+    }
+
+    public static string? RowReason(QueueRow row) => row.Reason == null ? null : LogText.StripPaths(row.Reason);
+
+    public static string Remaining(ControllerSnapshot s) => Format.Remaining(s.RemainingKnown, s.RemainingUnknown);
+}

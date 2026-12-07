@@ -1,0 +1,366 @@
+using System;
+using System.Collections.Generic;
+using PicklesPlayback.Library;
+using PicklesPlayback.Penumbra;
+
+namespace PicklesPlayback.Playback;
+
+/// <summary>Transport commands. There is deliberately no seek: Penumbra can only restart a song.</summary>
+public abstract record PlaybackCommand
+{
+    public sealed record Play(Guid? EntryId = null) : PlaybackCommand;
+    public sealed record Next : PlaybackCommand;
+    public sealed record Previous : PlaybackCommand;
+    public sealed record Stop : PlaybackCommand;
+}
+
+public enum PlaybackState { Idle, Switching, Playing, Interrupted }
+
+internal sealed record PlaybackSnapshot(
+    PlaybackState State, Guid? CurrentEntryId, Guid? LastPlayedEntryId, Song? Song, bool Stopping,
+    TimeSpan Elapsed, TimeSpan? Length, TimeSpan? RedrawIn, bool WaitingForCharacter,
+    string? Message, IReadOnlyList<string> Warnings)
+{
+    public static readonly PlaybackSnapshot Initial =
+        new(PlaybackState.Idle, null, null, null, false, TimeSpan.Zero, null, null, false, null, Array.Empty<string>());
+}
+
+/// <summary>
+/// The queue's state machine. Pure: Penumbra, time and the character come in through interfaces, and it runs only on
+/// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
+/// <see cref="Tick"/> handles redraws, song ends and interruptions. At most one Select attempt happens per frame, and
+/// one redraw follows the last effective command after the switch delay.
+/// </summary>
+internal sealed class PlaybackEngine
+{
+    private readonly QueueModel queue;
+    private readonly Func<SongLibrary> library;
+    private readonly SongSwitcher switcher;
+    private readonly IPenumbraControl penumbra;
+    private readonly IClock clock;
+    private readonly IGameState game;
+    private readonly Func<TimeSpan> delay;
+
+    private bool stopping;               // Switching towards silence rather than a song
+    private TimeSpan redrawAt, startedAt;
+    private bool attemptedThisFrame;
+    private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
+    private int failureStreak;
+    private IReadOnlyList<string> warnings = Array.Empty<string>();
+
+    public PlaybackState State { get; private set; } = PlaybackState.Idle;
+    public Guid? CurrentEntryId { get; private set; }
+    public Song? CurrentSong { get; private set; }
+    public Guid? LastPlayedEntryId { get; private set; }
+    public string? Message { get; private set; }
+
+    public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
+                          IClock clock, IGameState game, Func<TimeSpan> delay)
+    {
+        this.queue = queue;
+        this.library = library;
+        this.switcher = switcher;
+        this.penumbra = penumbra;
+        this.clock = clock;
+        this.game = game;
+        this.delay = delay;
+    }
+
+    /// <summary>True while a song is selected or being selected (Load and Remove of the current entry are refused).</summary>
+    public bool IsActive => State is PlaybackState.Switching or PlaybackState.Playing;
+
+    private abstract record Target
+    {
+        public sealed record Entry(Guid Id) : Target;
+        public sealed record Silence : Target;
+        public sealed record IdleNoIpc : Target;
+    }
+
+    private enum VState { Idle, Active, Interrupted }
+
+    /// <summary>Explicit = Play on a chosen entry; Command = other transport commands; Auto = song end or a retry.</summary>
+    private enum AttemptKind { Explicit, Command, Auto }
+
+    // ------------------------------------------------------------------ commands
+
+    public void ApplyFrame(IReadOnlyList<PlaybackCommand> commands)
+    {
+        attemptedThisFrame = false;
+        if (commands.Count == 0) return;
+
+        // Fold over a virtual state through the transition table; only the final target is applied.
+        var vs = State switch
+        {
+            PlaybackState.Interrupted => VState.Interrupted,
+            PlaybackState.Switching when stopping => VState.Idle,
+            PlaybackState.Switching or PlaybackState.Playing => VState.Active,
+            _ => VState.Idle,
+        };
+        Guid? pos = vs == VState.Idle ? null : CurrentEntryId;
+        Guid? last = stopping ? CurrentEntryId ?? LastPlayedEntryId : LastPlayedEntryId;
+        Target? target = null;
+        bool explicitPick = false;
+
+        foreach (var cmd in commands)
+        {
+            explicitPick = cmd is PlaybackCommand.Play { EntryId: not null };
+            switch (vs, cmd)
+            {
+                case (VState.Active, PlaybackCommand.Play p):
+                    pos = p.EntryId ?? pos;
+                    target = pos is { } id0 ? new Target.Entry(id0) : target;
+                    break;
+                case (VState.Active, PlaybackCommand.Next):
+                    if (queue.NextPlayable(pos) is { } n) { pos = n.EntryId; target = new Target.Entry(pos.Value); }
+                    else { last = pos; pos = null; vs = VState.Idle; target = new Target.Silence(); }
+                    break;
+                case (VState.Active, PlaybackCommand.Previous):
+                    pos = (pos is { } cur ? queue.PreviousPlayable(cur)?.EntryId : null) ?? pos;
+                    if (pos is { } id1) target = new Target.Entry(id1);
+                    break;
+                case (VState.Active, PlaybackCommand.Stop):
+                    last = pos; pos = null; vs = VState.Idle; target = new Target.Silence();
+                    break;
+
+                case (VState.Interrupted, PlaybackCommand.Play p):
+                    pos = p.EntryId ?? pos ?? queue.FirstPlayable()?.EntryId;
+                    if (pos is { } id2) { target = new Target.Entry(id2); vs = VState.Active; }
+                    break;
+                case (VState.Interrupted, PlaybackCommand.Next):
+                    if (queue.NextPlayable(pos) is { } n2) { pos = n2.EntryId; target = new Target.Entry(pos.Value); vs = VState.Active; }
+                    else { last = pos; pos = null; vs = VState.Idle; target = new Target.IdleNoIpc(); }
+                    break;
+                case (VState.Interrupted, PlaybackCommand.Previous):
+                    pos = (pos is { } cur2 ? queue.PreviousPlayable(cur2)?.EntryId : null) ?? pos;
+                    if (pos is { } id3) { target = new Target.Entry(id3); vs = VState.Active; }
+                    break;
+                case (VState.Interrupted, PlaybackCommand.Stop):
+                    last = pos; pos = null; vs = VState.Idle; target = new Target.IdleNoIpc();
+                    break;
+
+                case (VState.Idle, PlaybackCommand.Play p):
+                    pos = p.EntryId ?? AfterOrFirst(last, wrap: true);
+                    if (pos is { } id4) { target = new Target.Entry(id4); vs = VState.Active; }
+                    else Message = Messages.NothingPlayable;
+                    break;
+                case (VState.Idle, PlaybackCommand.Next):
+                    pos = AfterOrFirst(last, wrap: false);
+                    if (pos is { } id5) { target = new Target.Entry(id5); vs = VState.Active; }
+                    else Message = Messages.NothingPlayable;
+                    break;
+                case (VState.Idle, PlaybackCommand.Previous):
+                    if (last is { } l && queue.Find(l) is { Playable: true }) { pos = l; target = new Target.Entry(l); vs = VState.Active; }
+                    break;
+                case (VState.Idle, PlaybackCommand.Stop):
+                    break;
+            }
+        }
+
+        if (target != null) Apply(target, explicitPick);
+    }
+
+    private Guid? AfterOrFirst(Guid? last, bool wrap)
+    {
+        if (last is { } l && queue.Find(l) != null)
+        {
+            if (queue.NextPlayable(l) is { } n) return n.EntryId;
+            if (!wrap) return queue.FirstPlayable()?.EntryId;
+        }
+        return queue.FirstPlayable()?.EntryId;
+    }
+
+    private void Apply(Target target, bool explicitPick)
+    {
+        switch (target)
+        {
+            case Target.IdleNoIpc:
+                GoIdle(null);
+                break;
+            case Target.Silence:
+                if (State == PlaybackState.Switching && stopping) return; // unchanged target
+                if (!RequireAvailable()) return;
+                StartSilence(null);
+                break;
+            case Target.Entry e:
+                if (State == PlaybackState.Switching && !stopping && CurrentEntryId == e.Id) return; // unchanged target
+                if (!RequireAvailable()) return;
+                retryAfter = null;
+                failureStreak = 0;
+                Attempt(e.Id, explicitPick ? AttemptKind.Explicit : AttemptKind.Command);
+                break;
+        }
+    }
+
+    private bool RequireAvailable()
+    {
+        if (penumbra.Status == PenumbraStatus.Available) return true;
+        Message = Messages.PenumbraNotAvailable;
+        return false;
+    }
+
+    // ------------------------------------------------------------------ selecting
+
+    /// <summary>One Select attempt. A song-level failure marks the entry and schedules the next playable for the next frame.</summary>
+    private void Attempt(Guid entryId, AttemptKind kind)
+    {
+        attemptedThisFrame = true;
+        var entry = queue.Find(entryId);
+        if (entry == null) { Message = Messages.EntryStale; return; }
+
+        var lib = library();
+        var (song, renamed) = lib.Resolve(entry.Key);
+        if (renamed != null) queue.Rekey(entry, renamed);
+        string? problem = song == null ? Messages.EntryStale
+            : song.Flags.HasFlag(SongFlag.DuplicateName) ? Messages.DuplicateName
+            : song.Flags.HasFlag(SongFlag.NotLoaded) ? Messages.NotLoaded
+            : null;
+        if (problem != null)
+        {
+            queue.Mark(entry, song == null ? EntryStatus.Stale : EntryStatus.Unplayable, problem);
+            Failed(entryId, problem, kind);
+            return;
+        }
+
+        var result = switcher.Select(song!, lib);
+        if (result.Ok)
+        {
+            failureStreak = 0;
+            retryAfter = null;
+            stopping = false;
+            CurrentEntryId = entryId;
+            CurrentSong = song;
+            State = PlaybackState.Switching;
+            redrawAt = clock.Now + delay();
+            warnings = result.Warnings;
+            Message = null;
+            return;
+        }
+        if (!result.EntryProblem)
+        {
+            // Character, collection or Penumbra trouble: not this song's fault. Nothing advances, and nothing automatic
+            // keeps trying: an automatic attempt interrupts the queue instead.
+            retryAfter = null;
+            if (kind == AttemptKind.Auto && IsActive) Interrupt(result.Error ?? Messages.PenumbraNotAvailable);
+            else Message = result.Error;
+            return;
+        }
+        queue.Mark(entry, EntryStatus.Failed, result.Error);
+        Failed(entryId, result.Error ?? Messages.AllFailed, kind);
+    }
+
+    private void Failed(Guid entryId, string reason, AttemptKind kind)
+    {
+        Message = reason;
+        if (kind == AttemptKind.Explicit) { retryAfter = null; return; } // Play on a chosen bad entry only shows why
+        failureStreak++;
+        if (failureStreak >= Math.Max(1, queue.Count)) { EndAfterFailures(); return; }
+        retryAfter = entryId;
+    }
+
+    private void EndAfterFailures()
+    {
+        retryAfter = null;
+        failureStreak = 0;
+        if (IsActive && CurrentSong != null) StartSilence(Messages.AllFailed);
+        else GoIdle(Messages.AllFailed);
+    }
+
+    private void StartSilence(string? message)
+    {
+        var song = CurrentSong;
+        if (song == null) { GoIdle(message); return; }
+        attemptedThisFrame = true;
+        var r = switcher.Silence(song, library());
+        if (!r.Ok)
+        {
+            GoIdle(r.Error);
+            return;
+        }
+        stopping = true;
+        State = PlaybackState.Switching;
+        redrawAt = clock.Now + delay();
+        warnings = Array.Empty<string>();
+        Message = message;
+    }
+
+    private void GoIdle(string? message)
+    {
+        if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;
+        CurrentEntryId = null;
+        CurrentSong = null;
+        stopping = false;
+        retryAfter = null;
+        State = PlaybackState.Idle;
+        warnings = Array.Empty<string>();
+        Message = message;
+    }
+
+    /// <summary>Load while Interrupted: forget the interrupted entry.</summary>
+    public void ForgetCurrent()
+    {
+        if (IsActive) return;
+        CurrentEntryId = null;
+        CurrentSong = null;
+        LastPlayedEntryId = null;
+        State = PlaybackState.Idle;
+        Message = null;
+    }
+
+    // ------------------------------------------------------------------ time
+
+    public void Tick()
+    {
+        bool switchedThisFrame = attemptedThisFrame;
+        attemptedThisFrame = false;
+
+        if (IsActive && penumbra.Status != PenumbraStatus.Available) { Interrupt(Messages.PenumbraStopped); return; }
+        if (State == PlaybackState.Playing && !game.PlayerPresent) { Interrupt(Messages.ZoneChange); return; }
+
+        if (retryAfter is { } after && !switchedThisFrame && penumbra.Status == PenumbraStatus.Available)
+        {
+            retryAfter = null;
+            if (queue.NextPlayable(after) is { } n) Attempt(n.EntryId, AttemptKind.Auto);
+            else EndAfterFailures();
+            return;
+        }
+
+        if (State == PlaybackState.Switching && !switchedThisFrame && clock.Now >= redrawAt)
+        {
+            if (!game.PlayerPresent) return; // held until the character is back
+            penumbra.Redraw();
+            if (stopping) { GoIdle(Message); return; }
+            State = PlaybackState.Playing;
+            startedAt = clock.Now;
+            if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;
+            return;
+        }
+
+        if (State == PlaybackState.Playing && !switchedThisFrame && CurrentSong?.Parsed.Length is { } length
+            && clock.Now >= startedAt + length)
+        {
+            failureStreak = 0;
+            if (queue.NextPlayable(CurrentEntryId) is { } next) Attempt(next.EntryId, AttemptKind.Auto);
+            else StartSilence(null);
+        }
+    }
+
+    private void Interrupt(string message)
+    {
+        if (stopping) { GoIdle(message); return; } // it was going silent anyway
+        State = PlaybackState.Interrupted;
+        stopping = false;
+        retryAfter = null;
+        Message = message;
+    }
+
+    public PlaybackSnapshot Snapshot()
+    {
+        var now = clock.Now;
+        TimeSpan elapsed = State == PlaybackState.Playing ? now - startedAt : TimeSpan.Zero;
+        TimeSpan? redrawIn = State == PlaybackState.Switching ? (redrawAt > now ? redrawAt - now : TimeSpan.Zero) : null;
+        bool waiting = State == PlaybackState.Switching && redrawAt <= now && !game.PlayerPresent;
+        return new PlaybackSnapshot(State, CurrentEntryId, LastPlayedEntryId, stopping ? null : CurrentSong, stopping,
+                                    elapsed, stopping ? null : CurrentSong?.Parsed.Length, redrawIn, waiting,
+                                    waiting ? Messages.WaitingForCharacter : Message, warnings);
+    }
+}

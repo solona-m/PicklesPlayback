@@ -1,0 +1,134 @@
+using PicklesPlayback.Library;
+using PicklesPlayback.Playback;
+using Xunit;
+using static PicklesPlayback.Tests.SongLibraryTests;
+
+namespace PicklesPlayback.Tests;
+
+public class QueueModelTests
+{
+    private static SongKey K(string o) => new("M", "P", o);
+
+    [Fact] // [AC-playback-plugin-4]
+    public void Add_Selection_AndAllFiltered_PreserveOrder()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a") });
+        q.Add(new[] { K("b"), K("c") });
+        Assert.Equal(new[] { "a", "b", "c" }, q.Entries.Select(e => e.Key.OptionName));
+    }
+
+    [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-20]
+    public void Duplicates_DistinctEntries_RemoveOneLeavesOther()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("a") });
+        Assert.NotEqual(q.Entries[0].EntryId, q.Entries[1].EntryId);
+        var second = q.Entries[1].EntryId;
+        Assert.True(q.Remove(q.Entries[0].EntryId, playing: null));
+        Assert.Equal(second, Assert.Single(q.Entries).EntryId);
+    }
+
+    [Fact] // [AC-playback-plugin-4]
+    public void MoveUpDown()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("b"), K("c") });
+        var c = q.Entries[2].EntryId;
+        Assert.True(q.Move(c, -1));
+        Assert.Equal(new[] { "a", "c", "b" }, q.Entries.Select(e => e.Key.OptionName));
+        Assert.False(q.Move(q.Entries[0].EntryId, -1));
+        Assert.False(q.Move(q.Entries[2].EntryId, +1));
+    }
+
+    [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-8]
+    public void RemainingTime_SumsKnown_CountsUnknown()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("b"), K("c") });
+        var lengths = new Dictionary<string, TimeSpan?> { ["a"] = TimeSpan.FromMinutes(3), ["b"] = null, ["c"] = TimeSpan.FromMinutes(2) };
+        var (known, unknown) = q.RemainingTime(k => lengths[k.OptionName], q.Entries[0].EntryId);
+        Assert.Equal(TimeSpan.FromMinutes(5), known);
+        Assert.Equal(1, unknown);
+        Assert.Equal(TimeSpan.FromMinutes(2), q.RemainingTime(k => lengths[k.OptionName], q.Entries[2].EntryId).Known);
+    }
+
+    [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-21]
+    public void RemovePlaying_Refused()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a") });
+        var id = q.Entries[0].EntryId;
+        Assert.False(q.Remove(id, playing: id));
+        Assert.Single(q.Entries);
+    }
+
+    [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-21]
+    public void MovePlaying_PointerFollows()
+    {
+        var r = EngineRig.Abc();
+        var ids = r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
+        r.Frame(new PlaybackCommand.Play(ids[0]));
+        r.Wait(3);
+        r.Queue.Move(ids[0], +1);
+        r.Queue.Move(ids[0], +1); // b, c, a
+        r.Frame(new PlaybackCommand.Previous());
+        Assert.Equal(ids[2], r.Engine.CurrentEntryId);
+    }
+
+    [Fact] // [EDGE-playback-plugin-28]
+    public void ClearWhilePlaying_KeepsPlayingOnly()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("b"), K("c") });
+        var keep = q.Entries[1].EntryId;
+        q.Clear(keep);
+        Assert.Equal(keep, Assert.Single(q.Entries).EntryId);
+        q.Clear(null);
+        Assert.Empty(q.Entries);
+    }
+
+    [Fact] // [EDGE-playback-plugin-58]
+    public void AddPastCap_Refused_NothingDropped()
+    {
+        var q = new QueueModel();
+        Assert.Null(q.Add(Enumerable.Range(0, QueueModel.MaxEntries).Select(i => K("s" + i))));
+        Assert.NotNull(q.Add(new[] { K("one more") }));
+        Assert.Equal(QueueModel.MaxEntries, q.Count);
+    }
+
+    [Fact] // [AC-playback-plugin-9][EDGE-playback-plugin-12][EDGE-playback-plugin-13]
+    public void Revalidate_FlagsStaleAndUnplayable_RenamesByBaseName()
+    {
+        var lib = SongLibraryTests.Lib(Mod("M", G("M", "P", OffOpt(), S("Song A (120 BPM) (00:03:00)"), S("dup"), S("dup"))));
+        var q = new QueueModel();
+        q.Add(new[] { K("Song A"), K("gone"), K("dup") });
+        int v = q.Version;
+        Assert.True(q.Revalidate(lib));
+        Assert.True(q.Version > v);
+        Assert.Equal("Song A (120 BPM) (00:03:00)", q.Entries[0].Key.OptionName);
+        Assert.Equal(EntryStatus.Ok, q.Entries[0].Status);
+        Assert.Equal(EntryStatus.Stale, q.Entries[1].Status);
+        Assert.Equal(EntryStatus.Ok, q.Entries[2].Status); // the key resolves to the first, playable copy
+    }
+
+    [Fact] // [EDGE-playback-plugin-16]
+    public void Revalidate_NotLoadedIsUnplayable()
+    {
+        var lib = SongLibraryTests.Lib(Mod("M", G("M", "P", OffOpt(), S("x")))).WithLoadedState(_ => new Dictionary<string, (string[], int)>());
+        var q = new QueueModel();
+        q.Add(new[] { K("x") });
+        q.Revalidate(lib);
+        Assert.Equal(EntryStatus.Unplayable, q.Entries[0].Status);
+        Assert.Equal(Messages.NotLoaded, q.Entries[0].Reason);
+    }
+
+    [Fact] // [AC-playback-plugin-10]
+    public void ToData_RoundTrips()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("b") });
+        var keys = QueueModel.KeysOf(q.ToData());
+        Assert.Equal(q.Entries.Select(e => e.Key), keys);
+    }
+}

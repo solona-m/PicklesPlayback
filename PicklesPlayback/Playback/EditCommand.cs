@@ -1,0 +1,22 @@
+using System;
+using System.Collections.Generic;
+using PicklesPlayback.Library;
+
+namespace PicklesPlayback.Playback;
+
+/// <summary>Queue, saved-queue and settings edits from the UI, applied by the controller on the framework thread.</summary>
+public abstract record EditCommand
+{
+    public sealed record AddToQueue(IReadOnlyList<SongKey> Keys) : EditCommand;
+    public sealed record MoveEntry(Guid EntryId, int Delta) : EditCommand;
+    public sealed record RemoveEntry(Guid EntryId) : EditCommand;
+    public sealed record ClearQueue : EditCommand;
+    public sealed record SaveQueueAs(string Name, bool Overwrite) : EditCommand;
+    public sealed record LoadQueue(string Name) : EditCommand;
+    public sealed record AppendQueue(string Name) : EditCommand;
+    public sealed record DeleteSavedQueue(string Name) : EditCommand;
+    public sealed record SetDelay(float Seconds) : EditCommand;
+    public sealed record SetSongMods(IReadOnlyList<string> ModDirectories) : EditCommand;
+    /// <summary>Full = look through every installed mod for song mods; otherwise re-read the chosen ones.</summary>
+    public sealed record Rescan(bool Full) : EditCommand;
+}

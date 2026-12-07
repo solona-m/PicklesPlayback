@@ -1,0 +1,176 @@
+using PicklesPlayback.Library;
+using PicklesPlayback.Penumbra;
+using PicklesPlayback.Playback;
+using PicklesPlayback.Tests.Support;
+using Xunit;
+using static PicklesPlayback.Tests.SongLibraryTests;
+
+namespace PicklesPlayback.Tests;
+
+public class SongSwitcherTests
+{
+    private static readonly SongLibrary Lib = SongLibraryTests.Lib(
+        Mod("M", G("M", "A", OffOpt(), S("a1"), S("a2")), G("M", "B", OffOpt(), S("b1")), G("M", "C", OffOpt(), S("c1", "sound/other.scd")),
+                 G("M", "NoOff", S("n1"))),
+        Mod("N", G("N", "X", OffOpt(), S("x1"))));
+
+    private static Song Song(string mod, string group, string option) => Lib.Get(new SongKey(mod, group, option))!;
+
+    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-17][EDGE-playback-plugin-19]
+    public void Select_EnablesDisabledMod_TurnsOffConflictingGroups_ThenSetsOption()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(false, Sel(("A", "Off"), ("B", "b1"), ("C", "c1")));
+        pen.Mods["N"] = new ModState(true, Sel(("X", "x1")));
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.True(r.Ok);
+        Assert.Equal(new[]
+        {
+            "Collection", "Read M", "Enable M", "Read M", "Read N",
+            "Set M/B=Off", "Set N/X=Off", "Set M/A=a1",
+        }, pen.Calls);
+    }
+
+    [Fact] // [EDGE-playback-plugin-19]
+    public void AlreadyEnabled_NoTrySetMod_NoReRead()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(true, Sel(("A", "Off")));
+        new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.Equal(new[] { "Collection", "Read M", "Read N", "Set M/A=a1" }, pen.Calls);
+    }
+
+    [Fact] // [EDGE-playback-plugin-45]
+    public void DisabledOrNullSettingsOtherMod_NotConflict()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(true, Sel(("A", "Off")));
+        pen.Mods["N"] = new ModState(false, Sel(("X", "x1")));
+        new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.DoesNotContain("Set N/X=Off", pen.Calls);
+    }
+
+    [Fact] // [EDGE-playback-plugin-45]
+    public void OwnModConflicts_FromReReadSettings()
+    {
+        var pen = new FakePenumbra(); // no settings for M: enabling gives the defaults recorded here
+        pen.Mods["M"] = null;
+        var r = new SongSwitcher(pen).Select(Song("M", "B", "b1"), Lib);
+        Assert.True(r.Ok);
+        Assert.Equal(new[] { "Collection", "Read M", "Enable M", "Read M", "Read N", "Set M/B=b1" }, pen.Calls);
+    }
+
+    [Fact] // [EDGE-playback-plugin-18]
+    public void ConflictWithoutOff_Warns_NoCall()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(true, Sel(("NoOff", "n1")));
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.True(r.Ok);
+        Assert.Contains(r.Warnings, w => w.Contains("NoOff"));
+        Assert.DoesNotContain(pen.Calls, c => c.StartsWith("Set M/NoOff"));
+    }
+
+    [Fact] // [EDGE-playback-plugin-18]
+    public void Silence_NoOff_MessageNoIpc()
+    {
+        var pen = new FakePenumbra();
+        var r = new SongSwitcher(pen).Silence(Song("M", "NoOff", "n1"), Lib);
+        Assert.False(r.Ok);
+        Assert.Equal(Messages.NoOffOption, r.Error);
+        Assert.Empty(pen.Calls);
+    }
+
+    [Fact] // [EDGE-playback-plugin-7]
+    public void InvalidObject_NoCharacter_NoFurtherCalls()
+    {
+        var pen = new FakePenumbra { Lookup = CollectionLookup.NoCharacter };
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.Equal(Messages.NoCharacter, r.Error);
+        Assert.False(r.EntryProblem);
+        Assert.Equal(new[] { "Collection" }, pen.Calls);
+    }
+
+    [Fact] // [EDGE-playback-plugin-44]
+    public void EmptyCollectionGuid_NoCollectionError_NoFurtherCalls()
+    {
+        var pen = new FakePenumbra { Lookup = CollectionLookup.Found(Guid.Empty) };
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.Equal(Messages.NoCollection, r.Error);
+        Assert.Equal(CollectionProblem.NoCollection, r.Collection);
+        Assert.Equal(new[] { "Collection" }, pen.Calls);
+    }
+
+    [Fact] // [EDGE-playback-plugin-15]
+    public void SetOptionError_IsEntryProblem()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(true, Sel());
+        pen.FailSetOption["a1"] = 5;
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.False(r.Ok);
+        Assert.True(r.EntryProblem);
+    }
+
+    [Fact] // [EDGE-playback-plugin-15]
+    public void OwnModReadError_FailsAttempt_OtherModReadError_Skipped()
+    {
+        var pen = new FakePenumbra();
+        pen.FailRead["M"] = 3;
+        var own = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.False(own.Ok);
+        Assert.True(own.EntryProblem);
+
+        var pen2 = new FakePenumbra();
+        pen2.Mods["M"] = new ModState(true, Sel());
+        pen2.FailRead["N"] = IpcResult.CallFailed;
+        Assert.True(new SongSwitcher(pen2).Select(Song("M", "A", "a1"), Lib).Ok);
+    }
+
+    [Fact] // [EDGE-playback-plugin-59]
+    public void OffCallFailure_OwnModFails_OtherModWarns()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(true, Sel(("B", "b1")));
+        pen.Mods["N"] = new ModState(true, Sel(("X", "x1")));
+        pen.FailSetOption["Off"] = 4;
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.False(r.Ok);
+        Assert.True(r.EntryProblem);
+
+        var pen2 = new FakePenumbra();
+        pen2.Mods["M"] = new ModState(true, Sel(("A", "Off")));
+        pen2.Mods["N"] = new ModState(true, Sel(("X", "x1")));
+        pen2.FailSetOption["Off"] = 17;
+        var r2 = new SongSwitcher(pen2).Select(Song("M", "A", "a1"), Lib);
+        Assert.True(r2.Ok);
+        Assert.Single(r2.Warnings);
+    }
+
+    [Fact] // [EDGE-playback-plugin-59]
+    public void GeneralError_NotEntryProblem()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(true, Sel());
+        pen.FailSetOption["a1"] = 17;
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.False(r.Ok);
+        Assert.False(r.EntryProblem);
+    }
+
+    [Fact] // [AC-playback-plugin-1]
+    public void IpcResult_Codes0And1AreSuccess_OthersMapToNamedErrors()
+    {
+        Assert.True(new IpcResult(0).Ok);
+        Assert.True(new IpcResult(1).Ok);
+        Assert.False(new IpcResult(2).Ok);
+        Assert.Contains("collection", new IpcResult(2).Message);
+        Assert.Contains("mod", new IpcResult(3).Message);
+        Assert.Contains("playlist", new IpcResult(4).Message);
+        Assert.Contains("song option", new IpcResult(5).Message);
+        Assert.Contains("shutting down", new IpcResult(17).Message);
+        Assert.Equal("Penumbra error 42", new IpcResult(42).Message);
+        Assert.True(new IpcResult(5).IsEntryProblem);
+        Assert.False(new IpcResult(17).IsEntryProblem);
+    }
+}
