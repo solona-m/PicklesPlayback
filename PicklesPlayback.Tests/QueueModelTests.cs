@@ -201,4 +201,52 @@ public class QueueModelTests
         var keys = QueueModel.KeysOf(q.ToData());
         Assert.Equal(q.Entries.Select(e => e.Key), keys);
     }
+
+    [Fact] // [AC-columns-names-drag-4]
+    public void InsertBefore_Positions_BlockInOrder()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("b") });
+        var (a, b) = (q.Entries[0].EntryId, q.Entries[1].EntryId);
+        int v = q.Version;
+        Assert.Null(q.InsertBefore(a, new[] { K("x"), K("y") }));
+        Assert.Equal(v + 1, q.Version);
+        Assert.Null(q.InsertBefore(b, new[] { K("m") }));
+        Assert.Null(q.InsertBefore(null, new[] { K("end") }));
+        Assert.Equal(new[] { "x", "y", "a", "m", "b", "end" }, q.Entries.Select(e => e.Key.OptionName));
+        v = q.Version;
+        Assert.Null(q.InsertBefore(a, System.Array.Empty<SongKey>()));
+        Assert.Equal(v, q.Version);
+    }
+
+    [Fact] // [AC-columns-names-drag-9][EDGE-columns-names-drag-6]
+    public void InsertBefore_CapRefusedWhole()
+    {
+        var q = new QueueModel();
+        q.Add(Enumerable.Range(0, QueueModel.MaxEntries - 1).Select(i => K("s" + i)));
+        int v = q.Version;
+        Assert.Equal($"The queue holds at most {QueueModel.MaxEntries} songs.", q.InsertBefore(null, new[] { K("x"), K("y") }));
+        Assert.Equal(QueueModel.MaxEntries - 1, q.Count);
+        Assert.Equal(v, q.Version);
+        Assert.Null(q.InsertBefore(null, new[] { K("last") }));   // exactly at the cap is fine
+        Assert.Equal(QueueModel.MaxEntries, q.Count);
+    }
+
+    [Fact] // [EDGE-columns-names-drag-9]
+    public void InsertBefore_UnknownId_AppendsAtEnd()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a") });
+        Assert.Null(q.InsertBefore(System.Guid.NewGuid(), new[] { K("x") }));
+        Assert.Equal(new[] { "a", "x" }, q.Entries.Select(e => e.Key.OptionName));
+    }
+
+    [Fact] // [EDGE-columns-names-drag-21]
+    public void InsertBefore_SameKeyTwice_DistinctEntryIds()
+    {
+        var q = new QueueModel();
+        q.InsertBefore(null, new[] { K("a") });
+        q.InsertBefore(null, new[] { K("a") });
+        Assert.NotEqual(q.Entries[0].EntryId, q.Entries[1].EntryId);
+    }
 }

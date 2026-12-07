@@ -62,6 +62,18 @@ internal sealed class QueueModel
         return null;
     }
 
+    /// <summary>Inserts before an entry; null or a gone id means the end. Refused as a whole past the cap.</summary>
+    public string? InsertBefore(Guid? before, IEnumerable<SongKey> keys)
+    {
+        var list = keys.ToList();
+        if (entries.Count + list.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (list.Count == 0) return null;
+        int at = before is { } b && IndexOf(b) is var i and >= 0 ? i : entries.Count;
+        entries.InsertRange(at, list.Select(k => new QueueEntry(Guid.NewGuid(), k)));
+        Version++;
+        return null;
+    }
+
     public bool Move(Guid id, int delta)
     {
         int i = IndexOf(id), j = i + delta;

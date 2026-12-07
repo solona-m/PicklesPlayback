@@ -204,6 +204,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public LibraryRow? MenuRow { get; private set; }
     public void OpenMenu(LibraryRow row)
     {
+        if (Dragging) return;
         MenuRow = row;
         menuOnSelected = row.Song != null && selected.Contains(row.Song.Key);
         menuRequested = true;
@@ -212,12 +213,55 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public void CloseMenu() { MenuRow = null; menuRequested = false; }
 
     /// <summary>The songs the menu acts on: the selection when the clicked song is in it, else that song, or a folder's shown songs.</summary>
-    public IReadOnlyList<SongKey> MenuKeys(SongLibrary library)
+    public IReadOnlyList<SongKey> MenuKeys(SongLibrary library) =>
+        MenuRow is { } row ? KeysFor(library, row, menuOnSelected) : Array.Empty<SongKey>();
+
+    // a folder's shown songs, the shown selection when the song is in it, else that song
+    private IReadOnlyList<SongKey> KeysFor(SongLibrary library, LibraryRow row, bool onSelected)
     {
-        if (MenuRow is not { } row) return Array.Empty<SongKey>();
         if (row.Song == null) return Rows(library).Where(s => FolderKeyOf(s.Key) == row.FolderKey).Select(s => s.Key).ToList();
-        if (menuOnSelected) return Rows(library).Where(s => selected.Contains(s.Key)).Select(s => s.Key).ToList();
+        if (onSelected) return Rows(library).Where(s => selected.Contains(s.Key)).Select(s => s.Key).ToList();
         return new[] { row.Song.Key };
+    }
+
+    // ---- drag songs into the queue
+
+    private bool pressUsed;     // this press already added by double-click
+    private bool dragOnSelected;
+    public bool Dragging { get; private set; }
+    public IReadOnlyList<SongKey> DragKeys { get; private set; } = Array.Empty<SongKey>();
+    public string DragLabel { get; private set; } = "";
+    public int? DropSlot { get; private set; }
+
+    public void BeginDrag(SongLibrary library, LibraryRow row)
+    {
+        if (Dragging || pressUsed) return;
+        bool onSelected = row.Song != null && selected.Contains(row.Song.Key);
+        var keys = KeysFor(library, row, onSelected);
+        if (keys.Count == 0) return;
+        (Dragging, DragKeys, dragOnSelected, DropSlot) = (true, keys, onSelected, null);
+        DragLabel = keys.Count == 1 ? Safe(library.Get(keys[0])?.Parsed.Base ?? row.Label) : $"{keys.Count} songs";
+    }
+
+    public void HoverSlot(int slot) { if (Dragging) DropSlot = slot; }
+    public void ClearDropSlot() => DropSlot = null;
+
+    /// <summary>Drops at the hovered slot, if any; always ends the drag and the press.</summary>
+    public void MouseUp(SongLibrary library, IReadOnlyList<QueueRow> queue, bool libraryLoaded)
+    {
+        if (Dragging && DropSlot is { } slot && libraryLoaded)
+        {
+            bool atEnd = slot >= queue.Count;
+            post(new EditCommand.InsertBefore(DragKeys, atEnd ? null : queue[slot].EntryId));
+            if (atEnd) AfterAdd(library, DragKeys);
+            if (dragOnSelected) foreach (var k in DragKeys) selected.Remove(k);
+        }
+        CancelDrag();
+    }
+
+    public void CancelDrag()
+    {
+        (Dragging, DragKeys, DragLabel, DropSlot, dragOnSelected, pressUsed) = (false, Array.Empty<SongKey>(), "", null, false, false);
     }
 
     public static string MenuLabel(string verb, int count) => count > 1 ? $"{verb} ({count} songs)" : verb;
@@ -296,6 +340,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     /// <summary>Adds a folder's shown songs, in the order they're shown.</summary>
     public void AddFolder(SongLibrary library, string folderKey)
     {
+        pressUsed = true;
         var shown = Rows(library).Where(s => FolderKeyOf(s.Key) == folderKey).Select(s => s.Key).ToList();
         if (shown.Count > 0) post(new EditCommand.AddToQueue(shown));
         AfterAdd(library, shown);
@@ -317,6 +362,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     public void Add(SongLibrary library, SongKey key)
     {
+        pressUsed = true;
         var keysToPost = new[] { key };
         post(new EditCommand.AddToQueue(keysToPost));
         AfterAdd(library, keysToPost);

@@ -31,9 +31,11 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
 - **Library** (left): every song in your song mods, in a folder per playlist (click a folder to open it). Filter by
   name, artist, BPM range or Camelot key (click keys on the wheel; "Include compatible keys" adds the neighbours).
   Double-click a song to queue it at the end, or select several (Ctrl-click) and press Add selected. Right-click a song
-  or folder for Queue at end or Queue next (right after the playing song).
-- **Queue** (right): double-click a row to play it now. Drag rows to reorder them, or click a Song, Key, BPM or Length
-  header to sort. Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and the
+  or folder for Queue at end or Queue next (right after the playing song). Drag a song, the selection, or a folder
+  into the queue to place it anywhere.
+- **Queue** (right): each row shows the song's full name. Double-click a row to play it now. Drag rows to reorder
+  them, or click a Song, Key, BPM or Length header to sort. Drag a header border to resize a column, in the queue or
+  the library (widths reset on restart). Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and the
   Energy either side setting (3 by default, one wider if fewer than 20 songs show), in its key or a compatible key;
   name and artist stay, and songs missing any of these are hidden; a song with no energy clears the energy range). The header shows the queue's total time (songs with no length in their name are
   counted as unknown) and the time left. The playing song can't be removed; use Next or Stop. Clear needs a second

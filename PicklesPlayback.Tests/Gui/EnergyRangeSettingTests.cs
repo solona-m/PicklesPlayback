@@ -29,7 +29,7 @@ public class EnergyRangeSettingTests
     }
 
     private static QueueRow Row(int? bpm = null, string? code = null, int? energy = null) =>
-        new(Guid.NewGuid(), new SongKey("M", "P", "x"), "x", "", null, code, EntryStatus.Ok, null, false, false, bpm, energy);
+        new(Guid.NewGuid(), new SongKey("M", "P", "x"), "x", "", "x", null, code, EntryStatus.Ok, null, false, false, bpm, energy);
 
     private static string Src(string file) => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", file)).Replace("\r\n", "\n");
 

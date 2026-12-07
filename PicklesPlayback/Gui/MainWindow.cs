@@ -22,6 +22,7 @@ internal sealed class MainWindow : Window
     private readonly ThemePalette p = PickleTheme.Palette;
     private ThemeScope? scope;
     private bool confirmDelete;
+    private int lastDrawFrame = -10;
     private readonly TourViewModel tour;
     private float tourCardHeight;   // measured last frame; 0 until the card first draws
     private int tourCardStep = -1;
@@ -55,7 +56,12 @@ internal sealed class MainWindow : Window
         tour.Start();
     }
 
-    public override void OnClose() => tour.WindowClosed();
+    public override void OnClose()
+    {
+        tour.WindowClosed();
+        library.CancelDrag();
+        queue.CancelDrag();
+    }
 
     public override void Draw()
     {
@@ -71,6 +77,10 @@ internal sealed class MainWindow : Window
         DrawNowPlaying(s);
         ImGui.Spacing();
 
+        // a drag left over from frames this window wasn't drawn (UI hidden mid-drag) mustn't drop on return
+        if (ImGui.GetFrameCount() != lastDrawFrame + 1) { library.CancelDrag(); queue.CancelDrag(); }
+        lastDrawFrame = ImGui.GetFrameCount();
+        library.ClearDropSlot();
         if (ImGui.BeginTable("##panes", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))
         {
             ImGui.TableSetupColumn("Library", ImGuiTableColumnFlags.WidthStretch, 0.55f);
@@ -81,6 +91,8 @@ internal sealed class MainWindow : Window
             DrawQueue(s);
             ImGui.EndTable();
         }
+        if (library.Dragging) Shiny.DragCard(p, library.DragLabel);
+        if (!ImGui.IsMouseDown(ImGuiMouseButton.Left)) library.MouseUp(s.Library, s.Queue, s.LibraryLoaded);
         if (tour.Active) DrawTour();
     }
 
@@ -278,12 +290,13 @@ internal sealed class MainWindow : Window
         ImGui.EndDisabled();
 
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.Resizable
-                    | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings;
+                    | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.NoBordersInBody
+                    | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings;
         if (!ImGui.BeginTable("##songs", 5, flags, new Vector2(0, -1))) return;
         ImGui.TableSetupScrollFreeze(0, 1);
         ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
-        // Saved widths could keep these narrower than their headers, so they're fixed and not saved.
-        const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize;
+        // Resizable for the session; widths aren't saved.
+        const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed;
         ImGui.TableSetupColumn("Key", Fixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
         ImGui.TableSetupColumn("BPM", Fixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
         ImGui.TableSetupColumn("Energy", Fixed, ColumnWidth("Energy", "10"), (uint)SongSort.Energy);
@@ -359,14 +372,15 @@ internal sealed class MainWindow : Window
         ImGui.PushID(index);
         string arrow = folder.Open ? "v" : ">";
         ImGui.PushStyleColor(ImGuiCol.Text, p.AccentBright);
-        if (ImGui.Selectable($"{arrow}  {folder.Label}##folder", false, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
+        if (ImGui.Selectable($"{arrow}  {folder.Label}##folder", false, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)
         {
             if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.AddFolder(lib, folder.FolderKey);
             else library.ToggleFolder(folder.FolderKey);
         }
         ImGui.PopStyleColor();
+        if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) library.BeginDrag(lib, folder);
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(folder);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Click to open or close. Double-click to add every song shown in it. Right-click for more.");
+        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip("Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.");
         ImGui.PopID();
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
@@ -384,14 +398,16 @@ internal sealed class MainWindow : Window
         string? reason = LibraryViewModel.Reason(song);
         if (reason != null) ImGui.PushStyleColor(ImGuiCol.Text, p.Warn);
         bool sel = library.Selected.Contains(song.Key);
-        if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
+        if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)
         {
             if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);
             else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl || ImGui.GetIO().KeyShift);
         }
         if (reason != null) ImGui.PopStyleColor();
+        if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))
+            library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Ctrl- or Shift-click to select several. Right-click for more.");
+        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl- or Shift-click to select several. Right-click for more.");
         ImGui.PopID();
         ImGui.Unindent(14);
         ImGui.TableNextColumn();
@@ -402,7 +418,7 @@ internal sealed class MainWindow : Window
         var (energy, own) = library.EnergyCell(song);
         if (energy != null) ImGui.TextColored(own ? p.Highlight : p.TextDim, Format.Energy(energy));
         else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));
+        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, song.Parsed.Length == null ? "" : Format.Time(song.Parsed.Length));
     }
@@ -445,7 +461,8 @@ internal sealed class MainWindow : Window
 
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp
-                    | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate | ImGuiTableFlags.NoSavedSettings;
+                    | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate | ImGuiTableFlags.NoSavedSettings
+                    | ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.NoBordersInBody;
         if (ImGui.BeginTable("##queue", 6, flags, new Vector2(0, -1)))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
@@ -456,6 +473,8 @@ internal sealed class MainWindow : Window
             ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
             ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, 110);
             ImGui.TableHeadersRow();
+            float bodyTop = ImGui.GetItemRectMax().Y;
+            queue.RowSpans.Clear();
             var qsort = ImGui.TableGetSortSpecs();
             if (qsort.SpecsDirty)
             {
@@ -464,6 +483,7 @@ internal sealed class MainWindow : Window
             }
             bool transport = QueueViewModel.TransportEnabled(s);
             for (int i = 0; i < s.Queue.Count; i++) DrawQueueRow(s, s.Queue[i], i, transport);
+            if (library.Dragging && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) DrawLibraryDrop(bodyTop);
             ImGui.EndTable();
             tour.Mark(TourTarget.Queue, queueTop, ImGui.GetItemRectMax());
         }
@@ -487,9 +507,26 @@ internal sealed class MainWindow : Window
         ImGui.EndPopup();
     }
 
+    // a library song held over the queue: where it lands, the line there, and scrolling at the edges
+    private void DrawLibraryDrop(float bodyTop)
+    {
+        float mouseY = ImGui.GetMousePos().Y;
+        var mids = queue.RowSpans.Select(r => (r.Min + r.Max) / 2).ToList();
+        int slot = QueueViewModel.InsertSlot(mouseY, bodyTop, mids);
+        library.HoverSlot(slot);
+        var win = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        float x0 = win.X + ImGui.GetWindowContentRegionMin().X, x1 = win.X + ImGui.GetWindowContentRegionMax().X;
+        ImGui.PushClipRect(win, win + size, false);
+        Shiny.DropLine(p, QueueViewModel.DropLineY(slot, queue.RowSpans, bodyTop), x0, x1);
+        ImGui.PopClipRect();
+        ImGui.SetScrollY(ImGui.GetScrollY() + QueueViewModel.AutoScrollDelta(mouseY, bodyTop, win.Y + size.Y, ImGui.GetFrameHeight(), ImGui.GetIO().DeltaTime));
+    }
+
     // with the setting on, a right-click also shows the songs that mix well with this one
     private void QueueRightClick(ControllerSnapshot s, QueueRow row)
     {
+        if (library.Dragging) return;
         if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange);
     }
 
@@ -503,13 +540,14 @@ internal sealed class MainWindow : Window
         bool dragged = queue.Dragging == row.EntryId;
         if (dragged) color = color with { W = 0.35f };   // its slot shows as a ghost while it floats
         ImGui.PushStyleColor(ImGuiCol.Text, color);
-        if (ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Primary) + "##q", dragged, ImGuiSelectableFlags.AllowDoubleClick)
+        if (ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Name) + "##q", dragged, ImGuiSelectableFlags.AllowDoubleClick)
             && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && transport && row.Status == EntryStatus.Ok)
             queue.Play(s, row.EntryId);   // double-click skips to this song
         ImGui.PopStyleColor();
+        if (library.Dragging) queue.RowSpans.Add((ImGui.GetItemRectMin().Y, ImGui.GetItemRectMax().Y));
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) queue.BeginDrag(row.EntryId);
         if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);
-        if (dragged) Shiny.DragCard(p, LibraryViewModel.Safe(row.Primary));
+        if (dragged) Shiny.DragCard(p, LibraryViewModel.Safe(row.Name));
         if (queue.Dragging != null && queue.DropIndex == index && !dragged && QueueViewModel.DropBelow(s, queue.Dragging.Value, index) is { } below)
         {
             var win = ImGui.GetWindowPos();
@@ -518,9 +556,9 @@ internal sealed class MainWindow : Window
             Shiny.DropLine(p, below ? ImGui.GetItemRectMax().Y + 1 : ImGui.GetItemRectMin().Y - 1, x0, x1);
             ImGui.PopClipRect();
         }
-        if (queue.Dragging == null && ImGui.IsItemHovered())
+        if (queue.Dragging == null && !library.Dragging && ImGui.IsItemHovered())
         {
-            string info = QueueViewModel.RowReason(row) ?? (row.Rest.Length > 0 ? $"{row.Primary} - {row.Rest}\n{row.Key.GroupName}" : row.Key.GroupName);
+            string info = QueueViewModel.RowInfo(row);
             ImGui.SetTooltip(info + "\n" + QueueViewModel.RowHint(s.AutoFilterCompatible));
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
@@ -535,12 +573,12 @@ internal sealed class MainWindow : Window
         if (row.Energy is { } e)
         {
             ImGui.TextColored(row.EnergyOverridden ? p.Highlight : p.TextDim, Format.Energy(e));
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(e, row.EnergyOverridden));
+            if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(e, row.EnergyOverridden));
         }
         else
         {
             ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(null, false));
+            if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(null, false));
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
         ImGui.TableNextColumn();

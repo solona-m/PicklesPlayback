@@ -55,7 +55,7 @@ public class EnergyShapeTests
         var edits = new List<EditCommand>();
         var vm = new QueueViewModel(edits.Add, _ => { });
         QueueRow R(int? e, bool current = false) =>
-            new(Guid.NewGuid(), new SongKey("M", "G", "x"), "x", "", null, null, EntryStatus.Ok, null, current, false, null, e);
+            new(Guid.NewGuid(), new SongKey("M", "G", "x"), "x", "", "x", null, null, EntryStatus.Ok, null, current, false, null, e);
         var rows = new[] { R(3), R(null, current: true), R(8) };
         var s = ControllerSnapshot.Initial with { Queue = rows };
         var (energies, current) = vm.Energies(s);
