@@ -36,6 +36,9 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (Delay != s.DelaySeconds) post(new EditCommand.SetDelay(Delay));
     }
 
+    /// <summary>A drag the window closed on never posted; drop it so the sliders show the saved values again.</summary>
+    public void WindowClosed() => (editing, editingRange) = (false, false);
+
     public void EnergyRangeChanged(int value)
     {
         editingRange = true;

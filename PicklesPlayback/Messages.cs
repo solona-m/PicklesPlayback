@@ -8,7 +8,7 @@ internal static class Messages
     public const string AutoFilterCompatibleLabel = "Filter compatible on right-click and when adding songs";
     public const string AutoFilterCompatibleHelp = "Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.";
     public const string CompatibleEnergyRangeLabel = "Energy either side";
-    public const string CompatibleEnergyRangeHelp = "How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off.";
+    public const string CompatibleEnergyRangeHelp = "How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off. A change applies the next time Filter compatible runs.";
     public const string PenumbraMissing = "Penumbra isn't running. Cue-cumber needs it to switch songs.";
     public const string PenumbraIncompatible = "This Penumbra version isn't supported (needs API 5).";
     public const string PenumbraModsDisabled = "Penumbra mods are turned off.";

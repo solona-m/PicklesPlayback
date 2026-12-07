@@ -332,12 +332,30 @@ public class EnergyRangeSettingTests
         Assert.Equal(2, vm.EnergyRange);
     }
 
+    [Fact] // [EDGE-energy-range-setting-8] QA: closing Settings mid-drag must not leave an unsaved value showing
+    public void SettingsVm_WindowClosedMidDrag_ShowsSavedValuesAgain()
+    {
+        var edits = new List<EditCommand>();
+        var vm = new SettingsViewModel(edits.Add);
+        vm.Sync(ControllerSnapshot.Initial);
+        vm.EnergyRangeChanged(7);
+        vm.DelayChanged(9f);
+        vm.WindowClosed();
+        vm.Sync(ControllerSnapshot.Initial);
+        Assert.Equal(3, vm.EnergyRange);
+        Assert.Equal(ControllerSnapshot.Initial.DelaySeconds, vm.Delay);
+        vm.EnergyRangeDeactivated(ControllerSnapshot.Initial);
+        vm.DelayDeactivated(ControllerSnapshot.Initial);
+        Assert.Empty(edits);
+        Assert.Contains("public override void OnClose() => vm.WindowClosed();", Src("SettingsWindow.cs"));
+    }
+
     [Fact] // [AC-energy-range-setting-7]
     public void HelpAndReadme_DescribeConfigurableRange()
     {
         Assert.Equal("Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.",
             Messages.AutoFilterCompatibleHelp);
-        Assert.Equal("How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off.",
+        Assert.Equal("How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off. A change applies the next time Filter compatible runs.",
             Messages.CompatibleEnergyRangeHelp);
         Assert.DoesNotContain("1 energy (2", Messages.AutoFilterCompatibleHelp);
         var readme = Regex.Replace(File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "..", "README.md")), @"\s+", " ");

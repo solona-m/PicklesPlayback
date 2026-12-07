@@ -30,6 +30,8 @@ internal sealed class SettingsWindow : Window
 
     public override void PreDraw() => scope = new ThemeScope(p);
 
+    public override void OnClose() => vm.WindowClosed();
+
     public override void PostDraw()
     {
         scope?.Dispose();
