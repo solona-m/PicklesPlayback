@@ -21,7 +21,6 @@ internal sealed class MainWindow : Window
     private readonly QueueViewModel queue;
     private readonly ThemePalette p = PickleTheme.Palette;
     private ThemeScope? scope;
-    private bool confirmClear;
     private bool confirmDelete;
 
     public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings)
@@ -286,19 +285,17 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.AccentBright, $"Queue ({s.Queue.Count})");
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, QueueViewModel.Remaining(s));
+        var now = TimeSpan.FromSeconds(ImGui.GetTime());
+        bool armed = queue.ClearArmed(now);
         RightAlign(clearWidth);
-        ImGui.BeginDisabled(s.Queue.Count == 0 || confirmClear);
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Trash, "Clear")) confirmClear = true;
+        ImGui.BeginDisabled(s.Queue.Count == 0);
+        if (armed) ImGui.PushStyleColor(ImGuiCol.Button, p.Danger);
+        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Trash, armed ? "Really clear?" : "Clear")) queue.ClearClicked(now);
+        if (armed) ImGui.PopStyleColor();
         ImGui.EndDisabled();
         clearWidth = ImGui.GetItemRectSize().X;
-        if (confirmClear)
-        {
-            ImGui.TextColored(p.Warn, QueueViewModel.IsActive(s) ? "Clear everything but the playing song?" : "Clear the queue?");
-            ImGui.SameLine();
-            if (ImGui.Button("Clear##yes")) { queue.Clear(); confirmClear = false; }
-            ImGui.SameLine();
-            if (ImGui.Button("Cancel##clear")) confirmClear = false;
-        }
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(QueueViewModel.IsActive(s) ? "Click twice to clear everything but the playing song." : "Click twice to clear the queue.");
         Shiny.SectionHeading(p, "");
 
         DrawSavedQueues(s);

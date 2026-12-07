@@ -247,6 +247,24 @@ public class QueueViewModelTests
     }
 
     [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    public void ClearButton_SecondClickWithinWindowClears_OtherwiseRearms()
+    {
+        var edits = new List<EditCommand>();
+        var vm = new QueueViewModel(edits.Add, _ => { });
+        var t = TimeSpan.FromSeconds(100);
+        vm.ClearClicked(t);
+        Assert.True(vm.ClearArmed(t + TimeSpan.FromSeconds(1)));
+        Assert.Empty(edits);
+        vm.ClearClicked(t + TimeSpan.FromSeconds(2));
+        Assert.Equal(new EditCommand[] { new EditCommand.ClearQueue() }, edits);
+        Assert.False(vm.ClearArmed(t + TimeSpan.FromSeconds(2)));
+        vm.ClearClicked(t + TimeSpan.FromSeconds(10));
+        vm.ClearClicked(t + TimeSpan.FromSeconds(10) + QueueViewModel.ClearConfirmWindow);   // too late: arms again
+        Assert.Single(edits);
+        Assert.True(vm.ClearArmed(t + TimeSpan.FromSeconds(15)));
+    }
+
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
     public void HeaderSort_PostsSortQueue()
     {
         var edits = new List<EditCommand>();

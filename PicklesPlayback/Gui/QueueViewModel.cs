@@ -53,6 +53,19 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void Remove(QueueRow row) { if (CanRemove(row)) postEdit(new EditCommand.RemoveEntry(row.EntryId)); }
     public void Clear() => postEdit(new EditCommand.ClearQueue());
 
+    public static readonly TimeSpan ClearConfirmWindow = TimeSpan.FromSeconds(4);
+    private TimeSpan? clearArmedAt;
+
+    /// <summary>True while the Clear button is waiting for its confirming second click.</summary>
+    public bool ClearArmed(TimeSpan now) => clearArmedAt is { } at && now - at < ClearConfirmWindow;
+
+    /// <summary>First click arms; a second click within the window clears.</summary>
+    public void ClearClicked(TimeSpan now)
+    {
+        if (ClearArmed(now)) { clearArmedAt = null; Clear(); }
+        else clearArmedAt = now;
+    }
+
     /// <summary>Saves under <see cref="SaveName"/>; an existing name waits for <see cref="ConfirmOverwrite"/>.</summary>
     public void Save(ControllerSnapshot s)
     {
