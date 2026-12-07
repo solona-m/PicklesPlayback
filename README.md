@@ -44,13 +44,18 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
 - **Now playing** (top): the song, its key and BPM, and a progress bar. The round button under the song plays, or
   stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
   once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
-- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play emote, Filter
-  compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
+- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play and On Stop
+  emotes, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
   either side setting (0 to 9, 3 by default; 0 shows only the same energy), and which
   mods are your song mods. With one or two song mods installed they're picked for you.
 - **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
-  stopped; it replaces any emote you're doing, and Stop ends it. Untick it in Settings to turn it off.
+  stopped; it replaces any emote you're doing, and Stop ends it (see On Stop). Untick it in Settings to turn it off.
+- **On Stop**: when you press Stop while still doing the On Play emote, a short emote (Bow by default) runs about a
+  second after the redraw, which ends the dance for people synced to you too. It's a normal emote, so people near you
+  see it, and its chat text, as when you type it. Pick a short emote: a looping one keeps you dancing. If it's
+  unticked in Settings, or can't run within 2 seconds (not unlocked, mounted, in combat, in a cutscene), Stop ends the
+  dance on your screen only.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your
@@ -75,8 +80,9 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
   otherwise your song mod with the most songs. Other song mods are re-read along with it, or when you press
   Look for song mods again.
 - Editing a playlist while one of its songs plays can change what Penumbra plays; the next song switch puts it right.
-- The emote runs on your own character; people synced to you may see it cut short by the redraw or keep dancing after
-  Stop. It's skipped when it can't run (not unlocked, mounted, in combat, in a cutscene).
+- The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
+  keep dancing after Stop when the On Stop emote is off or can't run. Emotes are skipped when they can't run (not
+  unlocked, mounted, in combat, in a cutscene).
 - If a game error turns emotes off, settings says so; reload the plugin to turn them back on.
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.

@@ -152,8 +152,8 @@ internal sealed class FakeMainModSource : IMainModSource
 internal sealed class FakeEmotePlayer : IEmotePlayer
 {
     public static readonly EmoteCatalog Catalog = EmoteCatalog.Build(
-        new[] { new EmoteRow(101, "Step Dance", "/stepdance"), new EmoteRow(5, "Dance", "/dance"), new EmoteRow(16, "Wave", "/wave") },
-        new (uint, IReadOnlyList<string>)[] { (101, new[] { "/stepdance", "" }), (5, new[] { "/dance" }), (16, new[] { "/wave" }) });
+        new[] { new EmoteRow(101, "Step Dance", "/stepdance"), new EmoteRow(5, "Dance", "/dance"), new EmoteRow(16, "Wave", "/wave"), new EmoteRow(7, "Bow", "/bow") },
+        new (uint, IReadOnlyList<string>)[] { (101, new[] { "/stepdance", "" }), (5, new[] { "/dance" }), (16, new[] { "/wave" }), (7, new[] { "/bow" }) });
 
     public bool Available { get; set; } = true;
     public bool Unlocked { get; set; } = true;
@@ -162,18 +162,22 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool Throw { get; set; }
     public string? ThrowOn { get; set; }
     public List<ushort> Played { get; } = new();
-    public int UnlockCalls, CanPlayCalls, PlayCalls;
-    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls;
+    public int UnlockCalls, CanPlayCalls, PlayCalls, IsDoingCalls, StopIfDoingCalls;
+    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls + IsDoingCalls + StopIfDoingCalls;
+    public List<ushort> UnlockIds { get; } = new();
+    /// <summary>When set, IsUnlocked answers per id; otherwise <see cref="Unlocked"/>.</summary>
+    public Func<ushort, bool>? UnlockedFor { get; set; }
 
     private void MaybeThrow(string method)
     {
         if (Throw || ThrowOn == method) throw new InvalidOperationException("native " + method);
     }
 
-    public bool IsUnlocked(ushort id) { UnlockCalls++; MaybeThrow(nameof(IsUnlocked)); return Unlocked; }
+    public bool IsUnlocked(ushort id) { UnlockCalls++; UnlockIds.Add(id); MaybeThrow(nameof(IsUnlocked)); return UnlockedFor?.Invoke(id) ?? Unlocked; }
     public bool CanPlay(ushort id) { CanPlayCalls++; MaybeThrow(nameof(CanPlay)); return CanRun; }
     public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); return PlayResult; }
     public List<ushort> Stopped { get; } = new();
     public bool StillDoing { get; set; } = true;
-    public bool StopIfDoing(ushort id) { MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); return true; }
+    public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
+    public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); return true; }
 }

@@ -82,6 +82,16 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         EmoteFilter = "";
     }
 
+    public string StopEmoteFilter { get; set; } = "";
+
+    public void ToggleStopEmote(ControllerSnapshot s) => post(new EditCommand.SetStopEmoteEnabled(!(s.StopEmote ?? PlayEmoteView.Initial).Enabled));
+
+    public void PickStopEmote(ushort id)
+    {
+        post(new EditCommand.SetStopEmoteId(id));
+        StopEmoteFilter = "";
+    }
+
     public static IReadOnlyList<EmoteChoice> FilterEmotes(IReadOnlyList<EmoteChoice> choices, string filter) =>
         string.IsNullOrWhiteSpace(filter) ? choices
             : choices.Where(c => c.Name.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
@@ -101,6 +111,18 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (e.DefaultMissing) yield return Messages.EmoteDefaultMissing;
         else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
         if (e.Unlocked == false) yield return Messages.EmoteNotUnlocked;
+    }
+
+    /// <summary>Warnings under the Stop emote picker, most important first; <paramref name="onPlay"/> is the On Play emote's view.</summary>
+    public static IEnumerable<string> StopEmoteHints(PlayEmoteView e, PlayEmoteView? onPlay = null)
+    {
+        if (!e.Enabled) yield break;
+        if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
+        if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
+        if (e.DefaultMissing) yield return Messages.StopEmoteDefaultMissing;
+        else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
+        if (e.Effective is { } stop && onPlay is { Enabled: true, Effective: { } play } && stop.Id == play.Id) yield return Messages.StopEmoteSameAsPlay;
+        if (e.Unlocked == false) yield return Messages.StopEmoteNotUnlocked;
     }
 
     /// <summary>Which song mod is followed for changes, and why; Warn lines are drawn in the warning colour.</summary>

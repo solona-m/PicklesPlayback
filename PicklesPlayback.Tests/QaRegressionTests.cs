@@ -124,6 +124,9 @@ public class QaRegressionTests
         r.Controller.Post(new Cmd.Stop());
         r.Update();
         Assert.Empty(r.Emote.Stopped);
+        r.Wait(5);   // past the silence redraw, the Stop emote's settle and its give-up [AC-stop-emote-4]
+        Assert.DoesNotContain((ushort)7, r.Emote.Played);
+        Assert.Empty(r.Emote.Stopped);
     }
 
     [Theory] // [AC-playback-plugin-2][AC-playback-plugin-19]

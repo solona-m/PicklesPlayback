@@ -26,7 +26,7 @@ internal sealed record ControllerSnapshot(
     IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
     PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true,
-    int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange)
+    int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null)
 {
     public EnergyOverrides Energies => Energy ?? EnergyOverrides.Empty;
 
@@ -64,6 +64,7 @@ internal sealed class PlaybackController : IDisposable
     private readonly ScanFunc scanFunc;
     private readonly SavedQueueStore store;
     private readonly PlayEmote playEmote;
+    private readonly StopEmote stopEmote;
     private readonly ConcurrentQueue<EditCommand> edits = new();
     private readonly ConcurrentQueue<PlaybackCommand> commands = new();
 
@@ -129,7 +130,11 @@ internal sealed class PlaybackController : IDisposable
         store = new SavedQueueStore(config, utcNow ?? (() => DateTime.UtcNow));
         overrides = EnergyOverrides.From(config.EnergyOverrides ?? []);
         Queue.Replace(QueueModel.KeysOf(config.CurrentQueue));
-        playEmote = new PlayEmote(emotePlayer ?? new NullEmotePlayer(), emotes ?? EmoteCatalog.Empty, clock, game, log);
+        var player = emotePlayer ?? new NullEmotePlayer();
+        var catalog = emotes ?? EmoteCatalog.Empty;
+        var emoteGuard = new EmoteGuard(player, log);   // one game error turns off both emotes
+        playEmote = new PlayEmote(player, catalog, clock, game, log, emoteGuard);
+        stopEmote = new StopEmote(player, catalog, clock, game, log, emoteGuard);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)));
     }
@@ -156,6 +161,7 @@ internal sealed class PlaybackController : IDisposable
         Engine.Tick();
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
+        stopEmote.Tick(Engine.Stopping, Engine.IsActive && !Engine.Stopping);
         if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
         if (Queue.Version != queueVersion)
         {
@@ -191,6 +197,7 @@ internal sealed class PlaybackController : IDisposable
         bool due = !started || (events & ~PenumbraEvents.ModsChanged) != PenumbraEvents.None || clock.Now - lastRefresh >= RefreshInterval || (player && !lastPlayerPresent);
         lastPlayerPresent = player;
         playEmote.Refresh(due, player, config);
+        stopEmote.Refresh(due, player, config);
         if (!due) return;
 
         bool wasAvailable = penumbra.Status == PenumbraStatus.Available;
@@ -488,6 +495,20 @@ internal sealed class PlaybackController : IDisposable
                 dirty = true;
                 playEmote.MarkUnlockStale();
                 return null;
+            case EditCommand.SetStopEmoteEnabled se:
+                if (se.Enabled == config.StopEmoteEnabled) return null;
+                config.StopEmoteEnabled = se.Enabled;
+                dirty = true;
+                stopEmote.MarkUnlockStale();
+                if (!se.Enabled) stopEmote.SettingUnticked();
+                return null;
+            case EditCommand.SetStopEmoteId si:
+                int stopId = Configuration.ClampEmoteId(si.EmoteId);
+                if (stopId == config.StopEmoteId) return null;
+                config.StopEmoteId = stopId;
+                dirty = true;
+                stopEmote.MarkUnlockStale();
+                return null;
             case EditCommand.SetSongMods sm:
                 var dirs = sm.ModDirectories.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
                 if (dirs.Count > Configuration.MaxSongMods) return Messages.TooManySongMods(Configuration.MaxSongMods);
@@ -562,7 +583,8 @@ internal sealed class PlaybackController : IDisposable
             if (dropped > 0) log.Debug($"[Pickles] Ignored {dropped} transport command(s): Penumbra or the character isn't ready.");
         }
         if (list.Count > 0) editMessage = null;   // a stale "Saved …" mustn't hide what playback says next
-        if (list.Any(c => c is PlaybackCommand.Stop)) playEmote.OnStop();
+        // Before the engine applies Stop, so the Stop emote checks the dance before the redraw.
+        if (list.Any(c => c is PlaybackCommand.Stop)) stopEmote.OnStop(playEmote.OnStop(), config);
         Engine.ApplyFrame(list);
     }
 
@@ -584,7 +606,7 @@ internal sealed class PlaybackController : IDisposable
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
-            config.AutoFilterCompatible, config.CompatibleEnergyRange);
+            config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config));
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
@@ -628,6 +650,7 @@ internal sealed class PlaybackController : IDisposable
     public void Dispose()
     {
         playEmote.Cancel();
+        stopEmote.Cancel();
         watcher.Dispose();
     }
 }

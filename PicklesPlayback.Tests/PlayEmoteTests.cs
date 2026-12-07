@@ -526,6 +526,7 @@ public class PlayEmoteTests
         r.Controller.Post(CommandParser.Parse("play").Command!);   // /pickles play
         r.Wait(2);
         Assert.Equal(2, r.Emote.Played.Count);
+        Assert.DoesNotContain((ushort)7, r.Emote.Played);   // Play cancelled the Stop emote's wait [AC-stop-emote-6]
     }
 
     [Fact] // [AC-playback-plugin-20][EDGE-playback-plugin-118]
@@ -574,7 +575,7 @@ public class PlayEmoteTests
     [Fact] // [AC-playback-plugin-22]
     public void Controller_SetPlayEmoteEnabledFalse_PlayDoesNoEmote_NoGameCalls()
     {
-        using var r = Rig();
+        using var r = Rig(x => x.Config.StopEmoteEnabled = false);   // its unlock refresh would call the game too
         r.Controller.Post(new Edit.SetPlayEmoteEnabled(false));
         r.Update();
         int calls = r.Emote.Calls;
@@ -645,7 +646,7 @@ public class PlayEmoteTests
     [Fact] // [EDGE-playback-plugin-125]
     public void Controller_UnknownConfiguredId_NoEmote_SnapshotFlagsUnknown_ConfigKept()
     {
-        var config = new Configuration { PlayEmoteId = 4242 };
+        var config = new Configuration { PlayEmoteId = 4242, StopEmoteEnabled = false };
         using var r = new ControllerRig(config);
         r.Start();
         r.Add("a (00:01:00)");
@@ -735,10 +736,10 @@ public class PlayEmoteTests
         Assert.DoesNotContain(r.Log.Lines, l => l.Level == "Error");
     }
 
-    [Fact] // [AC-playback-plugin-29]
+    [Fact] // [AC-playback-plugin-29][AC-stop-emote-3]
     public void Controller_Stop_EndsTheEmoteWeStarted_Once()
     {
-        using var r = Rig();
+        using var r = Rig(x => x.Config.StopEmoteEnabled = false);   // the local stop only, as before the Stop emote
         r.Controller.Post(PlayCmd);
         r.Wait(2);
         Assert.Single(r.Emote.Played);
@@ -775,12 +776,15 @@ public class PlayEmoteTests
         r.Controller.Post(new Cmd.Stop());
         r.Update();
         Assert.Empty(r.Emote.Stopped);
+        r.Wait(4);
+        Assert.DoesNotContain((ushort)7, r.Emote.Played);   // no Stop emote either
+        Assert.Contains(r.Log.Lines, l => l.Text == "[Pickles] Stop emote 7 skipped: not dancing at Stop.");
     }
 
     [Fact] // [AC-playback-plugin-29][EDGE-playback-plugin-141]
     public void Controller_StopThrows_Disables_PlaybackStillStops()
     {
-        using var r = Rig(x => x.Emote.ThrowOn = "StopIfDoing");
+        using var r = Rig(x => { x.Emote.ThrowOn = "StopIfDoing"; x.Config.StopEmoteEnabled = false; });
         r.Controller.Post(PlayCmd);
         r.Wait(2);
         r.Controller.Post(new Cmd.Stop());
@@ -821,7 +825,7 @@ public class PlayEmoteTests
         s.Player.PlayResult = false;
         s.Emote.OnPlayStarted(s.Config);
         s.Run(2);
-        s.Emote.OnStop();
+        Assert.Null(s.Emote.OnStop());   // nothing for the Stop emote to end
         Assert.Empty(s.Player.Stopped);
     }
 
@@ -895,7 +899,7 @@ public class PlayEmoteTests
         var all = FakeEmotePlayer.Catalog.Choices;
         Assert.Equal(new[] { "Dance", "Step Dance" }, SettingsViewModel.FilterEmotes(all, "DANCE").Select(c => c.Name));
         Assert.Equal(new[] { "Wave" }, SettingsViewModel.FilterEmotes(all, "/wa").Select(c => c.Name));
-        Assert.Equal(3, SettingsViewModel.FilterEmotes(all, "  ").Count);
+        Assert.Equal(4, SettingsViewModel.FilterEmotes(all, "  ").Count);
         Assert.Empty(SettingsViewModel.FilterEmotes(all, "zzz"));
     }
 
@@ -990,7 +994,11 @@ public class PlayEmoteTests
                 Assert.False(Regex.IsMatch(text, @"\bChat\."), rel);
             }
             else Assert.All(Regex.Matches(text, @"\bChat\.\w+\(").Select(m => m.Value), m => Assert.Equal("Chat.Print(", m));
-            if (rel != "Emotes/EmoteCatalog.cs") Assert.False(text.Contains("\"/stepdance\""), rel);
+            if (rel != "Emotes/EmoteCatalog.cs")   // [AC-stop-emote-1]
+            {
+                Assert.False(text.Contains("\"/stepdance\""), rel);
+                Assert.False(text.Contains("\"/bow\""), rel);
+            }
             if (rel != "Emotes/GameEmotePlayer.cs")
                 foreach (var native in new[] { "ExecuteEmote(", "EmoteManager", "UIState" })
                     Assert.False(text.Contains(native), $"{rel} mentions {native}");
@@ -1011,8 +1019,8 @@ public class PlayEmoteTests
         Assert.Contains("clientState.IsLoggedIn", text);
         Assert.Contains("e.GetType().Name", text);   // the warning names the exception type only
         Assert.Contains("public bool Available => !unavailable;", text);
-        Assert.Equal(4, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);
-        Assert.Equal(4, Regex.Matches(text, @"if \(unavailable").Count);
-        Assert.Contains("chara->EmoteController.EmoteId != id", text);   // only our own emote is ended
+        Assert.Equal(5, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);
+        Assert.Equal(5, Regex.Matches(text, @"if \(unavailable").Count);
+        Assert.Contains("chara->EmoteController.EmoteId == id", text);   // only our own emote is ended or reported
     }
 }

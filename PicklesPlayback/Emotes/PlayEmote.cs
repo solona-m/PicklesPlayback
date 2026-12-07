@@ -15,13 +15,15 @@ internal sealed record PlayEmoteView(bool Enabled, int ConfiguredId, EmoteChoice
 /// The emote done when Play starts a song from stop: tried from 1 s after the redraw until 5 s after it, played at most once,
 /// skipped quietly when it can't run. None of its methods throw.
 /// </summary>
-internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, IClock clock, IGameState game, ILogSink log)
+internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, IClock clock, IGameState game, ILogSink log, EmoteGuard? guard = null)
 {
+    private readonly EmoteGuard emoteGuard = guard ?? new EmoteGuard(player, log);
+
     public static readonly TimeSpan Settle = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(5);
 
     private ushort? pendingId;
-    private ushort? playedId;   // the emote we started, until Stop ends it
+    private ushort? playedId;   // the emote we started, until Stop hands it over
     private TimeSpan redrawAt;
     private bool unlockStale = true;
     private bool? unlocked;
@@ -29,10 +31,10 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     public bool Pending => pendingId != null;
 
-    /// <summary>On after a game call failed: no more calls this session.</summary>
-    public bool Disabled { get; private set; }
+    /// <summary>On after a game call failed: no more calls this session (shared with the Stop emote).</summary>
+    public bool Disabled => emoteGuard.Disabled;
 
-    private bool Off => Disabled || !player.Available;
+    private bool Off => emoteGuard.Off;
 
     public void OnPlayStarted(Configuration config)
     {
@@ -47,13 +49,16 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// <summary>Playback went idle without a Stop (the queue ran out): a later Stop must not end the DJ's own emote.</summary>
     public void ForgetPlayed() => playedId = null;
 
-    /// <summary>The DJ pressed Stop: drop a pending emote and end the one we started, if the character is still doing it.</summary>
-    public void OnStop()
+    /// <summary>
+    /// The DJ pressed Stop: drop a pending emote and hand over the one we started (null when there is none), for the
+    /// Stop emote to end. No game call.
+    /// </summary>
+    public ushort? OnStop()
     {
         pendingId = null;
-        if (playedId is not { } id) return;
+        var id = playedId;
         playedId = null;
-        if (!Off && Guard(() => player.StopIfDoing(id), out bool stopped) && stopped) log.Debug($"[Pickles] Emote {id} stopped.");
+        return id;
     }
 
     public void Tick(bool songPlaying)
@@ -114,18 +119,8 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     private bool Guard(Func<bool> call, out bool result)
     {
-        try
-        {
-            result = call();
-            return true;
-        }
-        catch (Exception e)
-        {
-            result = false;
-            pendingId = null;
-            if (!Disabled) log.Warning("[Pickles] Emotes are off until the plugin reloads: " + e.GetType().Name);
-            Disabled = true;
-            return false;
-        }
+        if (emoteGuard.Try(call, out result)) return true;
+        pendingId = null;
+        return false;
     }
 }
