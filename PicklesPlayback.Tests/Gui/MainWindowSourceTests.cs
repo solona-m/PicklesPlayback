@@ -20,7 +20,7 @@ public class MainWindowSourceTests
     public void QueueTable_TristateSort_NoSavedSettings_ActionsNoSort()
     {
         var src = Src("MainWindow.cs");
-        int table = src.IndexOf("BeginTable(\"##queue\", 5", StringComparison.Ordinal);
+        int table = src.IndexOf("BeginTable(\"##queue\", 6", StringComparison.Ordinal);
         Assert.True(table > 0);
         var flags = src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table];
         foreach (var f in new[] { "Sortable", "SortTristate", "NoSavedSettings" }) Assert.Contains("ImGuiTableFlags." + f, flags);
@@ -33,7 +33,7 @@ public class MainWindowSourceTests
         var row = Method(src, "private void DrawQueueRow");
         Assert.Contains("if (row.Bpm is { } bpm) ImGui.TextColored(p.TextDim, bpm.ToString());", row);
         Assert.Contains("else ImGui.Dummy(", row);   // blank cells still take the right-click
-        Assert.Equal(4, Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) queue\.OpenMenu\(row\.EntryId\)").Count);
+        Assert.Equal(5, Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) queue\.OpenMenu\(row\.EntryId\)").Count);
     }
 
     [Fact] // [AC-playback-plugin-24]
@@ -90,10 +90,10 @@ public class MainWindowSourceTests
     public void LibraryTable_NoSavedSettings_FixedNoResizeKeyBpmLength()
     {
         var src = Src("MainWindow.cs");
-        int table = src.IndexOf("BeginTable(\"##songs\", 4", StringComparison.Ordinal);
+        int table = src.IndexOf("BeginTable(\"##songs\", 5", StringComparison.Ordinal);
         Assert.Contains("ImGuiTableFlags.NoSavedSettings", src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table]);
         Assert.Contains("const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize;", src);
-        foreach (var c in new[] { "Key", "BPM", "Length" }) Assert.Contains($"TableSetupColumn(\"{c}\", Fixed,", src);
+        foreach (var c in new[] { "Key", "BPM", "Energy", "Length" }) Assert.Contains($"TableSetupColumn(\"{c}\", Fixed,", src);
     }
 
     [Fact] // [AC-playback-plugin-3][EDGE-playback-plugin-144]
@@ -130,5 +130,51 @@ public class MainWindowSourceTests
             Assert.Contains(s, t);
         Assert.DoesNotContain("ImGui.Button(", t);
         Assert.DoesNotContain("IconButtonWithText(", t);
+    }
+
+    [Fact] // [AC-energy-score-7]
+    public void MainWindow_EnergyColumnsAndFilter()
+    {
+        var src = Src("MainWindow.cs");
+        foreach (var t in new[] { "##songs", "##queue" })
+        {
+            int table = src.IndexOf($"BeginTable(\"{t}\"", StringComparison.Ordinal);
+            int bpm = src.IndexOf("TableSetupColumn(\"BPM\"", table, StringComparison.Ordinal);
+            int energy = src.IndexOf("TableSetupColumn(\"Energy\"", table, StringComparison.Ordinal);
+            int len = src.IndexOf("TableSetupColumn(\"Length\"", table, StringComparison.Ordinal);
+            Assert.True(bpm < energy && energy < len, t);
+            Assert.Contains("ColumnWidth(\"Energy\", \"10\"), (uint)SongSort.Energy)", src[energy..len]);
+        }
+        var lib = Method(src, "private void DrawLibrary(");
+        Assert.True(lib.IndexOf("library.UseOverrides(s.Energies);") < lib.IndexOf("library.Rows(s.Library)"));
+        int bpmmax = lib.IndexOf("\"##bpmmax\""), emin = lib.IndexOf("\"##emin\""), emax = lib.IndexOf("\"##emax\"");
+        Assert.True(bpmmax < emin && emin < emax);
+        Assert.Contains("library.SetEnergy(emin, emax);", lib);
+        // Folder rows step over every column: Song, Key, BPM, Energy, Length.
+        Assert.Equal(5, Regex.Matches(Method(src, "private void DrawFolderRow("), @"ImGui\.TableNextColumn\(\);").Count);
+    }
+
+    [Fact] // [AC-energy-score-8]
+    public void MainWindow_EnergyMenus()
+    {
+        var src = Src("MainWindow.cs");
+        var menu = Method(src, "private static (int? Energy, bool Picked)? EnergyMenu(");
+        Assert.Contains("ImGui.BeginMenu(\"Energy\")", menu);
+        Assert.Contains("for (int e = 1; e <= 10; e++)", menu);
+        Assert.Contains("ImGui.MenuItem(\"Clear my energy\", \"\", false, hasOverride)", menu);
+        Assert.Contains("library.SetMenuEnergy(s.Library, pick.Energy)", Method(src, "private void DrawLibraryMenu("));
+        Assert.Contains("EnergyMenu(row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy);", Method(src, "private void DrawQueueMenu("));
+    }
+
+    [Fact] // [AC-energy-score-9]
+    public void MainWindow_EnergyLineBeforeQueueTable()
+    {
+        var q = Method(Src("MainWindow.cs"), "private void DrawQueue(");
+        int saved = q.IndexOf("DrawSavedQueues(s);"), msg = q.IndexOf("QueueViewModel.MessageText(s)"),
+            line = q.IndexOf("Shiny.EnergyLine(p, energies, playing, 34);"), table = q.IndexOf("BeginTable(\"##queue\"");
+        Assert.True(saved < msg && msg < line && line < table);
+        var shiny = Src("Shiny.cs");
+        Assert.Contains("EnergyShape.Layout(energies, current, min, width, height)", shiny);
+        Assert.Contains("if (layout.IsHidden) return;", shiny);
     }
 }
