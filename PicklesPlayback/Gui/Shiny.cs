@@ -141,6 +141,15 @@ internal static class Shiny
         dl.AddRect(min, max, U32(p.AccentBright), 6, ImDrawFlags.None, 2.5f);
     }
 
+    /// <summary>A thin vertical rule between filter groups on one row; call it between SameLine()s.</summary>
+    public static void FilterDivider(ThemePalette p)
+    {
+        var pos = ImGui.GetCursorScreenPos();
+        float h = ImGui.GetFrameHeight(), x = pos.X + 5;
+        ImGui.GetWindowDrawList().AddLine(new Vector2(x, pos.Y + 2), new Vector2(x, pos.Y + h - 2), U32(p.TextDim with { W = 0.45f }), 1.5f);
+        ImGui.Dummy(new Vector2(11, h));
+    }
+
     /// <summary>A glowing line where the dragged row will land (top or bottom edge of the hovered row).</summary>
     public static void DropLine(ThemePalette p, float y, float x0, float x1)
     {

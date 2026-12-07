@@ -233,6 +233,7 @@ internal sealed class MainWindow : Window
         bpm |= ImGui.InputInt("##bpmmax", ref max, 0);
         if (bpm) library.SetBpm(min, max);
         ImGui.SameLine(); ImGui.TextColored(p.TextDim, "BPM"); ImGui.SameLine();
+        Shiny.FilterDivider(p); ImGui.SameLine();
 
         int emin = library.EnergyMin, emax = library.EnergyMax;
         ImGui.SetNextItemWidth(40);
@@ -244,6 +245,7 @@ internal sealed class MainWindow : Window
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Highest energy (1-10). 0 means no limit.");
         if (energy) library.SetEnergy(emin, emax);
         ImGui.SameLine(); ImGui.TextColored(p.TextDim, "Energy"); ImGui.SameLine();
+        Shiny.FilterDivider(p); ImGui.SameLine();
 
         string keyLabel = library.Keys.Count == 0 ? "Keys" : $"Keys ({string.Join(" ", library.Keys.OrderBy(Camelot.SortIndex))})";
         if (ImGui.Button(keyLabel + "###keys")) ImGui.OpenPopup("##wheel");
