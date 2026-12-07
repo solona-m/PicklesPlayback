@@ -48,7 +48,6 @@ internal sealed class MainWindow : Window
         var s = snapshot();
         Shiny.WindowGlow(p);
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
-        Shiny.GradientHeader(p, "Cue-cumber", s.Scanning ? "Reading song mods…" : $"{s.Library.Songs.Count} songs", 34);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
 
         DrawNowPlaying(s);
