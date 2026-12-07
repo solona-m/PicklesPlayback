@@ -285,12 +285,17 @@ public class MainWindowSourceTests
         Assert.DoesNotContain("SetCursorScreenPos", tour[end..]);
     }
 
-    [Fact] // [EDGE-feature-tour-25]
+    [Fact] // [EDGE-feature-tour-25][EDGE-feature-tour-14]
     public void DrawTour_SeedsCardHeight()
     {
         var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
-        int seed = tour.IndexOf("if (tourCardHeight <= 0) tourCardHeight =", StringComparison.Ordinal);
-        Assert.True(seed >= 0 && seed < tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal));
+        int seed = tour.IndexOf("if (tourCardHeight <= 0 || tourCardStep != tour.Step)", StringComparison.Ordinal);
+        int calc = tour.IndexOf("ImGui.CalcTextSize(tour.Current.Body", StringComparison.Ordinal);
+        int begin = tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal);
+        Assert.True(seed >= 0 && calc > seed && calc < begin);
+        // A new step gets a fresh child (scroll at the top).
+        int id = tour.IndexOf("ImGui.PushID(tour.Step);", StringComparison.Ordinal);
+        Assert.True(id >= 0 && id < begin && tour.IndexOf("ImGui.PopID();", begin, StringComparison.Ordinal) > begin);
     }
 
     [Fact] // [AC-feature-tour-4][AC-feature-tour-3][AC-feature-tour-2]
@@ -305,12 +310,16 @@ public class MainWindowSourceTests
         Assert.Contains("tour.Counter", tour);
     }
 
-    [Fact] // [AC-feature-tour-5]
+    [Fact] // [AC-feature-tour-5][EDGE-feature-tour-17]
     public void MainWindow_OnCloseIsSkip()
     {
         var src = Src("MainWindow.cs");
         Assert.Contains("public override void OnClose() => tour.WindowClosed();", src);
-        Assert.Contains("public void StartTour() => tour.Start();", src);
+        var start = Method(src, "public void StartTour()");
+        Assert.Contains("Collapsed = false;", start);
+        Assert.Contains("CollapsedCondition = ImGuiCond.Always;", start);
+        Assert.Contains("tour.Start();", start);
+        Assert.Contains("Collapsed = null;", Method(src, "public override void Draw()"));   // [EDGE-feature-tour-17] replay expands a collapsed window once
     }
 
     [Fact] // [EDGE-feature-tour-19]

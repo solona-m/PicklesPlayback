@@ -370,6 +370,23 @@ public class TourTests
         Inside(TourLayout.PlaceCard(new Vector2(300, height), new TourRect(new Vector2(120, 60), new Vector2(500, 160)), WinMin, WinMax, 8), new Vector2(300, height));
     }
 
+    [Fact] // [AC-feature-tour-9][EDGE-feature-tour-5]
+    public void PlaceCard_NothingFits_HidesLeastOfTarget()
+    {
+        // Minimum window at a large font scale: the now-playing card fills the top, the tour card is nearly full width.
+        var min = new Vector2(8, 46);
+        var max = new Vector2(752, 472);
+        var target = new TourRect(min, new Vector2(752, 254));
+        var card = new Vector2(744, 330);
+        Assert.Equal(new Vector2(8, 142), TourLayout.PlaceCard(card, target, min, max, 8));   // pushed to the bottom, not back over the target
+
+        // A tall target down the left: the right side hides less than the clamped left fallback.
+        var left = new TourRect(new Vector2(100, 50), new Vector2(500, 530));
+        var pos = TourLayout.PlaceCard(new Vector2(500, 300), left, WinMin, WinMax, 8);
+        Assert.Equal(360, pos.X);
+        Inside(pos, new Vector2(500, 300));
+    }
+
     [Theory] // [EDGE-feature-tour-24]
     [InlineData(0, 0, 90, 40)]
     [InlineData(200, 0, 400, 49)]
@@ -477,6 +494,12 @@ public class TourTests
         var settings = Src("Gui", "SettingsWindow.cs");
         Assert.Contains("Shiny.SectionHeading(p, Messages.TourHelpHeading)", settings);
         Assert.Contains("if (ImGui.Button(Messages.TourReplay)) showTour();", settings);
+        // Disabled until songs load, so replay can't use up the first-run tour.
+        int ready = settings.IndexOf("bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;", StringComparison.Ordinal);
+        int disabled = settings.IndexOf("ImGui.BeginDisabled(!ready);", StringComparison.Ordinal);
+        int button = settings.IndexOf("ImGui.Button(Messages.TourReplay)", StringComparison.Ordinal);
+        Assert.True(ready > 0 && disabled > ready && button > disabled && settings.IndexOf("ImGui.EndDisabled();", button, StringComparison.Ordinal) > button);
+        Assert.Contains("ImGui.SetTooltip(Messages.TourNeedsSongs)", settings);
         var plugin = Src("Plugin.cs");
         int show = plugin.IndexOf("private void ShowTour()", StringComparison.Ordinal);
         Assert.True(show > 0);

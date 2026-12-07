@@ -106,6 +106,11 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, Messages.TourHelpHeading);
+        // Not before songs load: a tour of empty panes would use up the real first one.
+        bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;
+        ImGui.BeginDisabled(!ready);
         if (ImGui.Button(Messages.TourReplay)) showTour();
+        ImGui.EndDisabled();
+        if (!ready && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Messages.TourNeedsSongs);
     }
 }

@@ -119,9 +119,29 @@ internal static class TourLayout
         else if (t.Max.Y + gap + cardSize.Y <= winMax.Y) pos = new Vector2(t.Min.X, t.Max.Y + gap);
         else if (t.Min.Y - gap - cardSize.Y >= winMin.Y) pos = new Vector2(t.Min.X, t.Min.Y - gap - cardSize.Y);
         else if (t.Max.X + gap + cardSize.X <= winMax.X) pos = new Vector2(t.Max.X + gap, t.Min.Y);
-        else pos = new Vector2(t.Min.X - gap - cardSize.X, t.Min.Y);
-        // Pinned at min when the card is bigger than the window.
-        return new Vector2(MathF.Max(winMin.X, MathF.Min(pos.X, winMax.X - cardSize.X)),
-                           MathF.Max(winMin.Y, MathF.Min(pos.Y, winMax.Y - cardSize.Y)));
+        else if (t.Min.X - gap - cardSize.X >= winMin.X) pos = new Vector2(t.Min.X - gap - cardSize.X, t.Min.Y);
+        else
+        {
+            // No side fits (large font, small window): the clamped side that hides least of the target.
+            pos = Inside(new Vector2(t.Min.X, t.Max.Y + gap), cardSize, winMin, winMax);
+            float best = Overlap(pos, cardSize, t);
+            foreach (var c in (ReadOnlySpan<Vector2>)[new(t.Min.X, t.Min.Y - gap - cardSize.Y), new(t.Max.X + gap, t.Min.Y), new(t.Min.X - gap - cardSize.X, t.Min.Y)])
+            {
+                var p = Inside(c, cardSize, winMin, winMax);
+                float o = Overlap(p, cardSize, t);
+                if (o < best) (pos, best) = (p, o);
+            }
+        }
+        return Inside(pos, cardSize, winMin, winMax);
+    }
+
+    // Pinned at min when the card is bigger than the window.
+    private static Vector2 Inside(Vector2 pos, Vector2 size, Vector2 winMin, Vector2 winMax) =>
+        new(MathF.Max(winMin.X, MathF.Min(pos.X, winMax.X - size.X)), MathF.Max(winMin.Y, MathF.Min(pos.Y, winMax.Y - size.Y)));
+
+    private static float Overlap(Vector2 pos, Vector2 size, TourRect t)
+    {
+        var d = Vector2.Min(pos + size, t.Max) - Vector2.Max(pos, t.Min);
+        return d.X > 0 && d.Y > 0 ? d.X * d.Y : 0;
     }
 }

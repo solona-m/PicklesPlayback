@@ -24,6 +24,7 @@ internal sealed class MainWindow : Window
     private bool confirmDelete;
     private readonly TourViewModel tour;
     private float tourCardHeight;   // measured last frame; 0 until the card first draws
+    private int tourCardStep = -1;
 
     public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings)
         : base($"Cue-cumber (build {Plugin.BuildNumber})###PicklesPlaybackMain")
@@ -46,13 +47,20 @@ internal sealed class MainWindow : Window
         scope = null;
     }
 
-    public void StartTour() => tour.Start();
+    /// <summary>Replay: also expands a collapsed window, or the card would never draw.</summary>
+    public void StartTour()
+    {
+        Collapsed = false;
+        CollapsedCondition = ImGuiCond.Always;
+        tour.Start();
+    }
 
     public override void OnClose() => tour.WindowClosed();
 
     public override void Draw()
     {
         var s = snapshot();
+        Collapsed = null;   // expanded now: the DJ can collapse it again
         tour.Sync(s.LibraryLoaded && s.Library.Songs.Count > 0, s.TourSeen);
         tour.BeginFrame();
         Shiny.PickleSkin(p);
@@ -86,11 +94,19 @@ internal sealed class MainWindow : Window
         var winMin = fullMin + ImGui.GetWindowContentRegionMin();
         var winMax = fullMin + ImGui.GetWindowContentRegionMax();
         var style = ImGui.GetStyle();
-        if (tourCardHeight <= 0) tourCardHeight = ImGui.GetTextLineHeightWithSpacing() * 5 + ImGui.GetFrameHeightWithSpacing() + style.WindowPadding.Y * 2;
-        var size = new Vector2(TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax), TourLayout.CardHeight(tourCardHeight, winMin, winMax));
+        float width = TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax);
+        if (tourCardHeight <= 0 || tourCardStep != tour.Step)
+        {
+            // A new step: estimate from its own text, so the first frame isn't sized for the last step.
+            float body = ImGui.CalcTextSize(tour.Current.Body, false, width - style.WindowPadding.X * 2).Y;
+            tourCardHeight = ImGui.GetTextLineHeightWithSpacing() * 2 + body + style.ItemSpacing.Y * 2 + ImGui.GetFrameHeightWithSpacing() + style.WindowPadding.Y * 2;
+            tourCardStep = tour.Step;
+        }
+        var size = new Vector2(width, TourLayout.CardHeight(tourCardHeight, winMin, winMax));
         TourRect? target = tour.Spotlight is { } t ? TourLayout.Clamp(t, winMin, winMax) : null;
         ImGui.SetCursorScreenPos(TourLayout.PlaceCard(size, target, winMin, winMax, 8));
         ImGui.PushStyleColor(ImGuiCol.ChildBg, p.Background);
+        ImGui.PushID(tour.Step);   // a fresh child per step, so a scrolled card starts at the top
         // Capped at a large font scale: let it scroll, so the buttons stay reachable.
         var cardFlags = tourCardHeight > size.Y ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
         if (ImGui.BeginChild("##tour", size, true, cardFlags))
@@ -118,6 +134,7 @@ internal sealed class MainWindow : Window
             tourCardHeight = ImGui.GetCursorPosY() + style.WindowPadding.Y;
         }
         ImGui.EndChild();
+        ImGui.PopID();
         ImGui.PopStyleColor();
     }
 
@@ -372,7 +389,7 @@ internal sealed class MainWindow : Window
         }
         if (reason != null) ImGui.PopStyleColor();
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Ctrl-click to select several. Right-click for more.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Ctrl- or Shift-click to select several. Right-click for more.");
         ImGui.PopID();
         ImGui.Unindent(14);
         ImGui.TableNextColumn();
