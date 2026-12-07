@@ -75,6 +75,32 @@ public sealed class Configuration : IPluginConfiguration
     }
 
     /// <summary>Repairs nulls and bad values. Over-cap lists are kept as read; growth past the caps is refused elsewhere.</summary>
+    /// <summary>
+    /// Reads the settings without ever failing the load: an unreadable file gives defaults, a .bad copy and a warning.
+    /// <paramref name="holdSaves"/> is true when no copy could be kept, so nothing should overwrite the file until a DJ edit.
+    /// </summary>
+    public static Configuration Load(Func<object?> read, Action keepCopy, out string? warning, out bool holdSaves)
+    {
+        warning = null;
+        holdSaves = false;
+        try { return read() as Configuration ?? new Configuration(); }
+        catch (Exception e)
+        {
+            string type = e.GetType().Name;
+            try
+            {
+                keepCopy();
+                warning = $"Settings couldn't be read ({type}); starting with defaults. A copy was kept as PicklesPlayback.json.bad.";
+            }
+            catch (Exception)
+            {
+                holdSaves = true;
+                warning = $"Settings couldn't be read ({type}) and no copy could be kept; nothing is saved until you change something.";
+            }
+            return new Configuration();
+        }
+    }
+
     public void Clamp()
     {
         SwitchDelaySeconds = ClampDelay(SwitchDelaySeconds);

@@ -26,6 +26,7 @@ internal sealed class ControllerRig : IDisposable
     public bool SaveFails;
     public int Scans;
     public bool FailNextScan;
+    public bool HoldSaves;
     public readonly List<bool> ScanFull = new();
     public PlaybackController Controller = null!;
 
@@ -54,7 +55,7 @@ internal sealed class ControllerRig : IDisposable
             ScanFull.Add(only == null);
             if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
-        }, watcher: Watcher, mainMod: Registry);
+        }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves);
         return Controller;
     }
 
@@ -1299,5 +1300,22 @@ public class PlaybackControllerTests
         r.Wait(PlaybackController.RefreshInterval.TotalSeconds + 1);
         Assert.Equal(scans + 2, r.Scans);
         Assert.True(r.ScanFull[^1]);   // the retry keeps the full scope
+    }
+
+    [Fact] // [AC-playback-plugin-10][AC-playback-plugin-13][EDGE-playback-plugin-26]
+    public void HeldSaves_NoWriteUntilDjEdit_AutoDefaultDoesNotRelease()
+    {
+        using var r = new ControllerRig { HoldSaves = true };
+        r.Start();   // first run: AutoPick ticks the song mod, which makes the config dirty
+        Assert.Equal(new[] { "Muzik" }, r.Config.SongModDirectories);
+        r.Wait(10);
+        r.Controller.FlushConfig();
+        Assert.Equal(0, r.SaveAttempts);
+        r.Controller.Post(new Edit.SetDelay(3));   // a DJ edit, while already dirty from the default
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
+        Assert.Equal(1, r.Saves);
+        r.Add("a (00:01:00)");
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
+        Assert.Equal(2, r.Saves);
     }
 }

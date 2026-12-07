@@ -35,10 +35,17 @@ public sealed class Plugin : IDalamudPlugin
     private readonly bool commandAdded;
     private readonly RepeatLimiter updateFailures;
 
+    private static void KeepBadConfigCopy()
+    {
+        var file = PluginInterface.ConfigFile;
+        if (file.Exists) file.CopyTo(file.FullName + ".bad", overwrite: true);
+    }
+
     public Plugin()
     {
         log = new DalamudLog(Log);
-        config = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        config = Configuration.Load(() => PluginInterface.GetPluginConfig(), KeepBadConfigCopy, out var loadWarning, out bool holdSaves);
+        if (loadWarning != null) log.Warning("[Pickles] " + loadWarning);
         if (config.Migrate() is { } warning) log.Warning("[Pickles] " + warning);
         config.Clamp();
 
@@ -48,7 +55,7 @@ public sealed class Plugin : IDalamudPlugin
         penumbra = new PenumbraIpc(PluginInterface, log);
         controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
                                             () => PluginInterface.SavePluginConfig(config), log,
-                                            watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log));
+                                            watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves);
 
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post);
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);

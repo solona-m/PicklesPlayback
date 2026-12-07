@@ -1,3 +1,5 @@
+using System.IO;
+using System;
 using Newtonsoft.Json;
 using Xunit;
 
@@ -85,5 +87,51 @@ public class ConfigurationTests
         c.CurrentQueue.Add(new QueueItemData { ModDirectory = "M", GroupName = "G", OptionName = "x" });
         c.Clamp();
         Assert.Single(c.CurrentQueue);
+    }
+
+    [Fact] // [AC-playback-plugin-10][AC-playback-plugin-13][EDGE-playback-plugin-26][EDGE-playback-plugin-42]
+    public void Load_ReadThrows_DefaultsWarningAndKeepsCopy()
+    {
+        int copies = 0;
+        var c = Configuration.Load(() => throw new JsonReaderException(@"bad at C:\Users\x\PicklesPlayback.json"), () => copies++, out var warning, out bool hold);
+        Assert.Empty(c.CurrentQueue);
+        Assert.Equal(1, copies);
+        Assert.False(hold);
+        Assert.Contains("JsonReaderException", warning);
+        Assert.Contains(".json.bad", warning);
+        Assert.DoesNotContain("\\", warning!);
+        Assert.DoesNotContain("Users", warning);
+    }
+
+    [Fact] // [AC-playback-plugin-10][EDGE-playback-plugin-26]
+    public void Load_NullOrOtherType_DefaultsNoWarning()
+    {
+        int copies = 0;
+        Assert.NotNull(Configuration.Load(() => null, () => copies++, out var w1, out bool h1));
+        Assert.NotNull(Configuration.Load(() => "not a config", () => copies++, out var w2, out bool h2));
+        Assert.Null(w1);
+        Assert.Null(w2);
+        Assert.False(h1 || h2);
+        Assert.Equal(0, copies);
+        var real = new Configuration { SwitchDelaySeconds = 4 };
+        Assert.Same(real, Configuration.Load(() => real, () => copies++, out _, out _));
+    }
+
+    [Fact] // [AC-playback-plugin-10][EDGE-playback-plugin-26]
+    public void Load_KeepCopyThrows_StillDefaults()
+    {
+        var c = Configuration.Load(() => throw new InvalidOperationException("x"), () => throw new IOException("locked"), out var warning, out _);
+        Assert.NotNull(c);
+        Assert.NotNull(warning);
+    }
+
+    [Fact] // [AC-playback-plugin-10][AC-playback-plugin-13][EDGE-playback-plugin-26][EDGE-playback-plugin-42]
+    public void Load_ReadThrowsAndCopyThrows_ReportsHoldSaves()
+    {
+        Configuration.Load(() => throw new InvalidOperationException(@"D:\secret\path"), () => throw new IOException("locked"), out var warning, out bool hold);
+        Assert.True(hold);
+        Assert.Contains("InvalidOperationException", warning);
+        Assert.Contains("nothing is saved until you change something", warning);
+        Assert.DoesNotContain("\\", warning!);
     }
 }

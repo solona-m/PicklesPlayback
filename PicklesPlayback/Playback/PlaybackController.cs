@@ -78,6 +78,7 @@ internal sealed class PlaybackController : IDisposable
     private bool registryChanged;
     private readonly HashSet<string> knownSongMods = new(StringComparer.Ordinal);   // song mods seen this session
     private bool scanWasFull;
+    private bool holdSaves;   // the settings file couldn't be read or copied: write nothing until a DJ edit
     private readonly HashSet<string> droppedByDefault = new(StringComparer.Ordinal); // taken off by AutoPick this session
     private IReadOnlyList<string> followedFor = Array.Empty<string>();
     private IReadOnlyDictionary<string, string>? scanList;
@@ -103,8 +104,9 @@ internal sealed class PlaybackController : IDisposable
 
     public PlaybackController(IPenumbraService penumbra, IClock clock, IGameState game, Configuration config, Action save,
                               ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
-                              IModWatcher? watcher = null, IMainModSource? mainMod = null)
+                              IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false)
     {
+        holdSaves = holdSavesUntilEdit;
         this.watcher = watcher ?? new NullModWatcher();
         this.mainMod = mainMod ?? new NullMainModSource();
         this.penumbra = penumbra;
@@ -153,7 +155,7 @@ internal sealed class PlaybackController : IDisposable
     /// <summary>Writes a pending config change now (unload).</summary>
     public void FlushConfig()
     {
-        if (!dirty) return;
+        if (!dirty || holdSaves) return;   // held: the file on disk is the only copy of the DJ's settings
         dirty = false;
         lastSave = clock.Now;
         try { save(); }
@@ -377,7 +379,12 @@ internal sealed class PlaybackController : IDisposable
     {
         while (edits.TryDequeue(out var edit))
         {
+            int version = Queue.Version;
+            bool wasDirty = dirty;
+            dirty = false;
             editMessage = Apply(edit);
+            if (holdSaves && (Queue.Version != version || dirty)) holdSaves = false;   // a DJ edit changed something
+            dirty |= wasDirty;
         }
     }
 
