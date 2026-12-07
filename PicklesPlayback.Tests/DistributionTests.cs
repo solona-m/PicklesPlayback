@@ -86,7 +86,7 @@ public class ReadmeTests
         string r = Repo.Read("README.md");
         foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "publish-plugin.sh", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting",
                                   "git status --porcelain", "full test suite", "--filter",
-                                  "Pickles Playlist Editor", "Look for song mods again" })
+                                  "Pickles Playlist Editor", "Look for song mods again", "re-read along with it" })
             Assert.Contains(s, r);
         Assert.DoesNotContain("-AllowDirty", r); // the escape hatch is for the script's own tests
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));

@@ -53,7 +53,8 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
                 null => ("Not following changes: no song mod chosen yet.", false),
             },
         };
-        if (s.SongMods.Count(m => m.Selected) > 1) lines.Add(("Other song mods update when you press Look for song mods again.", false));
+        if (s.Following != null && s.SongMods.Count(m => m.Selected) > 1)
+            lines.Add(("Other song mods are re-read along with it, or when you press Look for song mods again.", false));
         if (s.EditorNote != null) lines.Add((s.EditorNote, true));
         return lines;
     }

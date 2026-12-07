@@ -329,9 +329,10 @@ public class SettingsFollowingTextTests
         Assert.Equal(new[]
         {
             ("Following changes to: Other (your song mod with the most songs)", false),
-            ("Other song mods update when you press Look for song mods again.", false),
+            ("Other song mods are re-read along with it, or when you press Look for song mods again.", false),
             ("Editor note.", true),
         }, lines);
         Assert.Equal(new[] { ("Not following changes: no song mod chosen yet.", false) }, SettingsViewModel.FollowingText(Snap(null, null, 0)));
+        Assert.Single(SettingsViewModel.FollowingText(Snap(null, null, 2))); // nothing followed: no "along with it" line
     }
 }

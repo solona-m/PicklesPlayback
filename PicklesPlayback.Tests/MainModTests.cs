@@ -133,16 +133,24 @@ public class RegistryMainModSourceTests
         Assert.Contains("Gimme Mod", log.Lines[0].Text);
     }
 
-    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-89]
+    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-103]
     public void OnlyMainModSourceTouchesTheRegistry()
     {
+        string[] tokens = { "Microsoft.Win32", "Registry.", "RegistryKey", "RegistryHive", "RegistryView", "advapi32" };
         string root = Path.Combine(Repo.Root, "PicklesPlayback");
         foreach (var f in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
         {
             string rel = Path.GetRelativePath(root, f).Replace('\\', '/');
-            if (rel.StartsWith("obj/") || rel.StartsWith("bin/") || rel == "Library/MainModSource.cs") continue;
+            if (rel.StartsWith("obj/") || rel.StartsWith("bin/")) continue;
             string c = File.ReadAllText(f);
-            Assert.False(c.Contains("Microsoft.Win32") || c.Contains("Registry."), rel + " touches the registry");
+            if (rel == "Library/MainModSource.cs") { Assert.DoesNotContain("global using", c); continue; }
+            foreach (var t in tokens) Assert.False(c.Contains(t), $"{rel} mentions {t}");
+        }
+        foreach (var f in Directory.GetFiles(Repo.Root, "*.*proj", SearchOption.AllDirectories)
+                     .Concat(Directory.GetFiles(Repo.Root, "*.props", SearchOption.AllDirectories)))
+        {
+            if (f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)) continue;
+            Assert.DoesNotContain("Microsoft.Win32", File.ReadAllText(f));
         }
     }
 }

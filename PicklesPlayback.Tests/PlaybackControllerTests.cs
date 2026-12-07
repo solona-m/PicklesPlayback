@@ -1015,7 +1015,7 @@ public class PlaybackControllerTests
 
     // ---------------------------------------------------------------- v8: critique of v7
 
-    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-85]
+    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-99]
     public void RegistrySetAtStartup_OneScan()
     {
         using var r = new ControllerRig();
@@ -1027,7 +1027,7 @@ public class PlaybackControllerTests
         Assert.Equal(scans, r.Scans); // the first read is the baseline, not a change
     }
 
-    [Fact] // [AC-playback-plugin-14][AC-playback-plugin-17][EDGE-playback-plugin-90]
+    [Fact] // [AC-playback-plugin-14][AC-playback-plugin-17][EDGE-playback-plugin-95]
     public void MainModDeletedThenReAdded_WithSecondChosenMod_FollowedAgain()
     {
         var config = new Configuration { SongModsChosen = true, SongModDirectories = ["Muzik", "Muzik2"] };
@@ -1043,13 +1043,17 @@ public class PlaybackControllerTests
         Assert.Equal("Muzik2", r.Snap.Following!.Directory);
         Directory.Move(aside, muzik);
         r.Pen.List["Muzik"] = "Muzik Mod";
+        int scans = r.Scans;
         r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Added, "Muzik", null)); // a chosen mod that was "not found"
         r.Wait(Gap);
+        Assert.Equal(scans + 1, r.Scans);
+        Assert.True(r.ScanFull[^1]);
         Assert.Equal("Muzik", r.Snap.Following!.Directory);
+        Assert.Equal(new[] { "Muzik" }, r.Watcher.Watched);
         Assert.Equal(4, r.Snap.Library.Songs.Count);
     }
 
-    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-84]
+    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-96]
     public void RegistryModInstalledMidSession_ModAdded_FullScanFollowsIt()
     {
         using var r = new ControllerRig();
@@ -1057,13 +1061,18 @@ public class PlaybackControllerTests
         r.Start();
         Assert.Equal("Muzik", r.Snap.Following!.Directory);
         AddMuzik2(r);
+        int scans = r.Scans;
         r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Added, "muzik2", null)); // the editor's spelling may differ in case
         r.Wait(Gap);
+        Assert.Equal(scans + 1, r.Scans);
+        Assert.True(r.ScanFull[^1]);
+        Assert.Equal("Muzik2", r.Config.SongModDirectories[0]);
+        Assert.Equal(new[] { "Muzik2" }, r.Watcher.Watched);
         Assert.Equal(new FollowedMod("Muzik2", "Second Muzik", MainModOrigin.Registry), r.Snap.Following);
         Assert.Null(r.Snap.EditorNote);
     }
 
-    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-17][EDGE-playback-plugin-32]
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-17][EDGE-playback-plugin-97]
     public void V6TwoAutoPickedMods_RegistrySet_SecondModKept()
     {
         var config = new Configuration { SongModsChosen = false, SongModDirectories = ["Muzik", "Muzik2"] };
@@ -1075,7 +1084,7 @@ public class PlaybackControllerTests
         Assert.Equal(4, r.Snap.Library.Songs.Count);
     }
 
-    [Fact] // [AC-playback-plugin-13][AC-playback-plugin-17]
+    [Fact] // [AC-playback-plugin-13][AC-playback-plugin-17][EDGE-playback-plugin-98]
     public void FullScan_DefaultAlreadyApplied_NoSave()
     {
         using var r = new ControllerRig();
@@ -1089,7 +1098,7 @@ public class PlaybackControllerTests
         Assert.Equal(saves, r.Saves);
     }
 
-    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-86]
+    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-86][EDGE-playback-plugin-101]
     public void ThrowingRegistrySource_PlaybackContinues()
     {
         var log = new FakeLog();
@@ -1102,9 +1111,11 @@ public class PlaybackControllerTests
         r.Wait(70);
         Assert.Equal("b (00:01:00)", r.Pen.Selected("Muzik", "Love"));
         Assert.Contains(log.Lines, l => l.Text.Contains("unreadable (InvalidOperationException)"));
+        Assert.All(log.Lines, l => Assert.Equal("Debug", l.Level));
+        Assert.Single(log.Lines); // logged once, not every refresh
     }
 
-    [Fact] // [AC-playback-plugin-14][AC-playback-plugin-17][EDGE-playback-plugin-61][EDGE-playback-plugin-63]
+    [Fact] // [AC-playback-plugin-14][AC-playback-plugin-17][EDGE-playback-plugin-102]
     public void HalfWrittenMainMod_NoRegistry_WatcherStays_RecoversOnNextSignal()
     {
         var config = new Configuration { SongModsChosen = true, SongModDirectories = ["Muzik", "Muzik2"] };
@@ -1140,5 +1151,50 @@ public class PlaybackControllerTests
         int scans = r.Scans;
         r.Wait(PlaybackController.RefreshInterval.TotalSeconds + Gap);
         Assert.Equal(scans, r.Scans);
+    }
+
+    // ---------------------------------------------------------------- v9: critique of v8
+
+    private static void AddThird(ControllerRig r)
+    {
+        r.Mods.V4("Emotes", "Emote Sounds", Group("Bits", Off(), SongOption("e (00:00:05)", "e.scd")));
+        r.Pen.List!["Emotes"] = "Emote Sounds";
+    }
+
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-17][EDGE-playback-plugin-104]
+    public void NotChosen_ThreeSongModsInstalled_RegistrySet_ExistingDefaultsKept()
+    {
+        var config = new Configuration { SongModsChosen = false, SongModDirectories = ["Muzik", "Muzik2"] };
+        using var r = new ControllerRig(config);
+        AddMuzik2(r);
+        AddThird(r);   // three song mods: AutoPick ticks none
+        r.Registry.Name = "Muzik2";
+        r.Start();
+        Assert.Equal(new[] { "Muzik2", "Muzik" }, r.Config.SongModDirectories);
+        Assert.Equal(4, r.Snap.Library.Songs.Count);
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
+        Assert.Equal(1, r.Saves);
+    }
+
+    [Fact] // [AC-playback-plugin-14][AC-playback-plugin-17][EDGE-playback-plugin-105]
+    public void NotChosen_MainModDeletedThenReAdded_FollowedAgain()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        Assert.Equal("Muzik", r.Snap.Following!.Directory);
+        string muzik = Path.Combine(r.Mods.Root, "Muzik"), aside = Path.Combine(r.Mods.Root, "aside");
+        Directory.Move(muzik, aside);
+        r.Pen.List!.Remove("Muzik");
+        r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Deleted, "Muzik", null));
+        r.Wait(Gap);
+        Directory.Move(aside, muzik);
+        r.Pen.List["Muzik"] = "Muzik Mod";
+        int scans = r.Scans;
+        r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Added, "Muzik", null)); // the update re-installs it
+        r.Wait(Gap);
+        Assert.Equal(scans + 1, r.Scans);
+        Assert.Equal("Muzik", r.Snap.Following!.Directory);
+        Assert.Equal(new[] { "Muzik" }, r.Watcher.Watched);
+        Assert.Equal(3, r.Snap.Library.Songs.Count);
     }
 }

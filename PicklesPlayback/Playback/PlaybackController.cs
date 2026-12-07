@@ -76,6 +76,7 @@ internal sealed class PlaybackController : IDisposable
     private string? registryName;
     private bool registryRead;
     private bool registryChanged;
+    private readonly HashSet<string> knownSongMods = new(StringComparer.Ordinal);   // song mods seen this session
     private IReadOnlyList<string> followedFor = Array.Empty<string>();
     private IReadOnlyDictionary<string, string>? scanList;
     private FollowedMod? followed;
@@ -217,7 +218,9 @@ internal sealed class PlaybackController : IDisposable
             bool counts = followed == null
                 ? e.Kind != ModEventKind.Deleted
                 : e.Directory == followed.Directory || e.NewDirectory == followed.Directory
-                  || (arrived != null && (string.Equals(arrived, registryName, StringComparison.OrdinalIgnoreCase) || notFound.Contains(arrived, StringComparer.Ordinal)));
+                  || (arrived != null && (string.Equals(arrived, registryName, StringComparison.OrdinalIgnoreCase)
+                                          || notFound.Contains(arrived, StringComparer.Ordinal)
+                                          || (!config.SongModsChosen && knownSongMods.Contains(arrived)))); // a re-installed song mod
             if (counts) MarkChange(full: true);
         }
         var edited = penumbra.TakeEditedMods();
@@ -295,12 +298,15 @@ internal sealed class PlaybackController : IDisposable
         if (result.FullScan)
         {
             lastFull = result;
+            var installed = result.SongMods.Select(m => m.ModDirectory).ToList();
+            knownSongMods.UnionWith(installed);
             if (!config.SongModsChosen)
             {
-                // Not chosen by hand: the editor's DJ mod when it has songs, else what's installed.
-                var fromEditor = MainModResolver.DefaultFromRegistry(registryName, scanList, result.SongMods.Select(m => m.ModDirectory));
+                // Not chosen by hand: the editor's DJ mod first, then what's installed. Never drops a mod still playing.
+                var fromEditor = MainModResolver.DefaultFromRegistry(registryName, scanList, installed);
                 var picked = SongModScanner.AutoPick(result).ToList();
-                if (fromEditor != null) picked = picked.Where(d => d != fromEditor).Prepend(fromEditor).ToList();
+                if (picked.Count == 0 && fromEditor != null) picked = config.SongModDirectories.Where(installed.Contains).ToList();
+                if (fromEditor != null) picked = picked.Where(d => d != fromEditor).Prepend(fromEditor).Take(Configuration.MaxSongMods).ToList();
                 if (picked.Count > 0 && !picked.SequenceEqual(config.SongModDirectories))
                 {
                     config.SongModDirectories = picked;
