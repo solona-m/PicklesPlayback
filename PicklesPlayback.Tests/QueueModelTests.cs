@@ -78,6 +78,17 @@ public class QueueModelTests
         Assert.Equal(v, q.Version);
     }
 
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    public void SortBy_Bpm_MissingLast_BothDirections()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a (128 BPM)"), K("b"), K("c (90 BPM)") });
+        Assert.True(q.SortBy(SongSort.Bpm, false));
+        Assert.Equal(new[] { "c (90 BPM)", "a (128 BPM)", "b" }, q.Entries.Select(e => e.Key.OptionName));
+        Assert.True(q.SortBy(SongSort.Bpm, true));
+        Assert.Equal(new[] { "a (128 BPM)", "c (90 BPM)", "b" }, q.Entries.Select(e => e.Key.OptionName));
+    }
+
     [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-8]
     public void RemainingTime_SumsKnown_CountsUnknown()
     {

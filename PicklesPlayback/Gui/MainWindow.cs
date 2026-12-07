@@ -317,11 +317,12 @@ internal sealed class MainWindow : Window
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp
                     | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate | ImGuiTableFlags.NoSavedSettings;
-        if (ImGui.BeginTable("##queue", 4, flags, new Vector2(0, -1)))
+        if (ImGui.BeginTable("##queue", 5, flags, new Vector2(0, -1)))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
             ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
             ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
+            ImGui.TableSetupColumn("BPM", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
             ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
             ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, 110);
             ImGui.TableHeadersRow();
@@ -379,6 +380,9 @@ internal sealed class MainWindow : Window
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         Shiny.KeyChip(p, row.Code);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
+        ImGui.TableNextColumn();
+        ImGui.TextColored(p.TextDim, row.Bpm?.ToString() ?? "");
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Time(row.Length));
