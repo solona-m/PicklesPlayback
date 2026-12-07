@@ -172,6 +172,37 @@ public class StopEmoteTests
         Assert.Equal(calls, s.Player.Calls);
     }
 
+    [Fact] // [EDGE-stop-emote-11]
+    public void StopEmote_SecondOnStopWhilePending_KeepsFirstTiming()
+    {
+        var s = new Sched();
+        s.StopAndRedraw();
+        s.Run(0.5);
+        s.Emote.OnStop(StepDance, s.Config);
+        s.Emote.Tick(false, false);
+        s.Run(0.6);   // 1.1 s after the first redraw
+        Assert.Equal(new[] { Bow }, s.Player.Played);
+    }
+
+    [Fact] // [AC-stop-emote-1][EDGE-stop-emote-10]
+    public void StopEmote_AnchorWaitsForTheRedraw_NotTheStopFrame()
+    {
+        var s = new Sched();
+        s.Emote.OnStop(StepDance, s.Config);
+        for (int i = 0; i < 30; i++)   // 3 s still switching to silence
+        {
+            s.Clock.Advance(0.1);
+            s.Emote.Tick(stopSwitching: true, playbackResumed: false);
+        }
+        Assert.Empty(s.Player.Played);
+        Assert.True(s.Emote.Pending);
+        s.Emote.Tick(false, false);   // the redraw frame
+        s.Run(0.9);
+        Assert.Empty(s.Player.Played);
+        s.Run(0.2);
+        Assert.Equal(new[] { Bow }, s.Player.Played);
+    }
+
     [Fact] // [EDGE-stop-emote-14]
     public void StopEmote_OnStopNullLoop_Nothing()
     {
@@ -622,6 +653,27 @@ public class StopEmoteTests
         r.Game.PlayerPresent = true;
         r.Wait(4);
         Assert.DoesNotContain(Bow, r.Emote.Played);
+    }
+
+    [Fact] // [AC-stop-emote-1][EDGE-stop-emote-10]
+    public void Controller_HeldStopRedraw_BowOneSecondAfterItHappens()
+    {
+        using var r = Dancing();
+        r.Controller.Post(new Cmd.Stop());
+        r.Update();   // scheduled, still switching to silence
+        r.Game.PlayerPresent = false;
+        int redraws = r.Pen.Redraws;
+        r.Wait(3);
+        Assert.Equal(redraws, r.Pen.Redraws);   // the redraw is held
+        Assert.DoesNotContain(Bow, r.Emote.Played);
+        Assert.DoesNotContain("[Pickles] Stop emote 7 skipped: no character.", Debug(r));
+        r.Game.PlayerPresent = true;
+        r.Update();
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+        r.Wait(0.75);
+        Assert.DoesNotContain(Bow, r.Emote.Played);
+        r.Wait(0.5);
+        Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
     }
 
     [Fact] // [EDGE-stop-emote-11]

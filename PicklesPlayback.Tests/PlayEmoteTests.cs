@@ -526,6 +526,7 @@ public class PlayEmoteTests
         r.Controller.Post(CommandParser.Parse("play").Command!);   // /pickles play
         r.Wait(2);
         Assert.Equal(2, r.Emote.Played.Count);
+        Assert.DoesNotContain((ushort)7, r.Emote.Played);   // Play cancelled the Stop emote's wait [AC-stop-emote-6]
     }
 
     [Fact] // [AC-playback-plugin-20][EDGE-playback-plugin-118]
@@ -824,7 +825,7 @@ public class PlayEmoteTests
         s.Player.PlayResult = false;
         s.Emote.OnPlayStarted(s.Config);
         s.Run(2);
-        s.Emote.OnStop();
+        Assert.Null(s.Emote.OnStop());   // nothing for the Stop emote to end
         Assert.Empty(s.Player.Stopped);
     }
 
