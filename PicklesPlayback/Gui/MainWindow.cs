@@ -185,13 +185,15 @@ internal sealed class MainWindow : Window
         ImGui.EndDisabled();
 
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.Resizable
-                    | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp;
+                    | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings;
         if (!ImGui.BeginTable("##songs", 4, flags, new Vector2(0, -1))) return;
         ImGui.TableSetupScrollFreeze(0, 1);
         ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
-        ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
-        ImGui.TableSetupColumn("BPM", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
-        ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
+        // Saved widths could keep these narrower than their headers, so they're fixed and not saved.
+        const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize;
+        ImGui.TableSetupColumn("Key", Fixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
+        ImGui.TableSetupColumn("BPM", Fixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
+        ImGui.TableSetupColumn("Length", Fixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
         ImGui.TableHeadersRow();
         var sort = ImGui.TableGetSortSpecs();
         if (sort.SpecsDirty && sort.SpecsCount > 0)
