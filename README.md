@@ -33,8 +33,8 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
   Double-click a song to queue it at the end, or select several (Ctrl-click) and press Add selected. Right-click a song
   or folder for Queue at end or Queue next (right after the playing song).
 - **Queue** (right): double-click a row to play it now. Drag rows to reorder them, or click a Song, Key, BPM or Length
-  header to sort. Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and 1 energy,
-  in its key or a compatible key; name and artist stay, and songs with no BPM, key or energy are hidden; a song with
+  header to sort. Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and 1 energy
+  (2 if fewer than 20 songs show), in its key or a compatible key; name and artist stay, and songs missing any of these are hidden; a song with
   no energy clears the energy range). The header shows the queue's total time (songs with no length in their name are
   counted as unknown) and the time left. The playing song can't be removed; use Next or Stop. Clear needs a second
   click. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,

@@ -481,7 +481,7 @@ internal sealed class MainWindow : Window
         if (ImGui.MenuItem("Delete", "", false, blocked == null)) { queue.Remove(row); queue.CloseMenu(); }
         if (blocked != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(blocked);
         string? noFilter = LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code, row.Energy);
-        if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(row.Bpm, row.Code, row.Energy); queue.CloseMenu(); }
+        if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy); queue.CloseMenu(); }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy)!);
         if (EnergyMenu("Energy", row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
         ImGui.EndPopup();
@@ -490,7 +490,7 @@ internal sealed class MainWindow : Window
     // with the setting on, a right-click also shows the songs that mix well with this one
     private void QueueRightClick(ControllerSnapshot s, QueueRow row)
     {
-        if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(row.Bpm, row.Code, row.Energy);
+        if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy);
     }
 
     private void DrawQueueRow(ControllerSnapshot s, QueueRow row, int index, bool transport)

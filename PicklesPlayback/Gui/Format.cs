@@ -23,7 +23,8 @@ internal static class Format
         : unknown == 1 ? "1 song has no length in its name, so it isn't counted."
         : $"{unknown} songs have no length in their names, so they aren't counted.";
 
-    public static string Left(TimeSpan? known) => $"{Time(known)} left";
+    /// <summary>"+" when songs still to play have no length: at least that much is left.</summary>
+    public static string Left(TimeSpan? known, bool more = false) => known != null && more ? $"{Time(known)}+ left" : $"{Time(known)} left";
 
     public static string Bpm(int? bpm) => bpm is { } b ? $"{b}" : "";
 

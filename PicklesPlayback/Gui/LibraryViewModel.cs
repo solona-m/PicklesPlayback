@@ -110,6 +110,8 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     public const int CompatibleBpmRange = 10;
     public const int CompatibleEnergyRange = 1;
+    public const int CompatibleEnergyWideRange = 2;
+    public const int CompatibleWidenBelow = 20;
 
     public static string? CompatibleBlockedReason(int? bpm, string? code, int? energy) =>
         bpm == null && !ValidCode(code) && ValidEnergy(energy) == null ? Messages.NoBpmKeyOrEnergy : null;
@@ -123,7 +125,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         var sets = new List<string>();
         var hidden = new List<string>();
         if (bpm is { } b) { sets.Add($"BPM to {Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}"); hidden.Add("BPM"); }
-        if (e is { } en) sets.Add($"energy to {Math.Max(1, en - CompatibleEnergyRange)}-{Math.Min(10, en + CompatibleEnergyRange)}");
+        if (e is { } en) sets.Add($"energy to {EnergyRange(en, CompatibleEnergyRange)} ({EnergyRange(en, CompatibleEnergyWideRange)} if that shows fewer than {CompatibleWidenBelow} songs)");
         if (key) { sets.Add($"keys to {code} plus compatible keys"); hidden.Add("key"); }
         if (e != null) hidden.Add("energy");
         var stay = new List<string>();
@@ -143,21 +145,31 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
     private static int? ValidEnergy(int? e) => e is >= 1 and <= 10 ? e : null;
+    private static (int Min, int Max) EnergyBounds(int e, int range) => (Math.Max(1, e - range), Math.Min(10, e + range));
+    private static string EnergyRange(int e, int range) { var (lo, hi) = EnergyBounds(e, range); return $"{lo}-{hi}"; }
 
-    /// <summary>BPM within ±10, energy within ±1 (cleared when the song has none) and the song's key plus compatible keys; name and artist are left alone.</summary>
-    public void FilterCompatible(int? bpm, string? code, int? energy)
+    /// <summary>
+    /// BPM within ±10, the song's key plus compatible keys, and energy within ±1 (±2 when that shows fewer than 20 songs;
+    /// cleared when the song has none). Name and artist are left alone. The width is decided once, here.
+    /// </summary>
+    public void FilterCompatible(SongLibrary library, int? bpm, string? code, int? energy)
     {
         if (CompatibleBlockedReason(bpm, code, energy) != null) return;
         if (bpm is { } b) (BpmMin, BpmMax) = (Math.Max(0, b - CompatibleBpmRange), Math.Min(999, b + CompatibleBpmRange));
-        (EnergyMin, EnergyMax) = ValidEnergy(energy) is { } e
-            ? (Math.Max(1, e - CompatibleEnergyRange), Math.Min(10, e + CompatibleEnergyRange))
-            : (0, 0);   // an old range would hide this song
         if (ValidCode(code))
         {
             keys.Clear();
             keys.Add(code!);
             Compatible = true;
         }
+        if (ValidEnergy(energy) is { } e)
+        {
+            (EnergyMin, EnergyMax) = EnergyBounds(e, CompatibleEnergyRange);
+            // counted after BPM and keys are set, with every other filter as it is
+            if (library.Songs.Count > 0 && Filter.Apply(library.Songs, energies).Take(CompatibleWidenBelow).Count() < CompatibleWidenBelow)
+                (EnergyMin, EnergyMax) = EnergyBounds(e, CompatibleEnergyWideRange);
+        }
+        else (EnergyMin, EnergyMax) = (0, 0);   // an old range would hide this song
         version++;
     }
 
@@ -173,7 +185,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     private void AfterAdd(SongLibrary library, IReadOnlyList<SongKey> posted)
     {
         if (!autoFilterCompatible || posted.Count == 0 || queued + posted.Count > QueueModel.MaxEntries) return;
-        if (library.Get(posted[^1]) is { } song) FilterCompatible(song.Parsed.Bpm, song.Parsed.CamelotCode, EnergyOf(song));
+        if (library.Get(posted[^1]) is { } song) FilterCompatible(library, song.Parsed.Bpm, song.Parsed.CamelotCode, EnergyOf(song));
     }
 
     // right-click menu

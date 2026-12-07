@@ -177,7 +177,8 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
 
     public static string? RowReason(QueueRow row) => row.Reason == null ? null : LogText.StripPaths(row.Reason);
 
-    public static string Remaining(ControllerSnapshot s) => Format.Left(!s.LibraryLoaded && s.Queue.Count > 0 ? null : s.RemainingKnown);
+    public static string Remaining(ControllerSnapshot s) =>
+        Format.Left(!s.LibraryLoaded && s.Queue.Count > 0 ? null : s.RemainingKnown, more: s.LibraryLoaded && s.RemainingUnknown > 0);
 
     private (IReadOnlyList<QueueRow>? Rows, bool Loaded, TimeSpan? Known, int Unknown, string Text, string? Tip) totalFor = (null, false, null, 0, "", null);
 
