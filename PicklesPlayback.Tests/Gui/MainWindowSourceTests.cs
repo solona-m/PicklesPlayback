@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using PicklesPlayback.Gui;
 using Xunit;
 
 namespace PicklesPlayback.Tests.Gui;
@@ -33,7 +34,8 @@ public class MainWindowSourceTests
         var row = Method(src, "private void DrawQueueRow");
         Assert.Contains("if (row.Bpm is { } bpm) ImGui.TextColored(p.TextDim, bpm.ToString());", row);
         Assert.Contains("else ImGui.Dummy(", row);   // blank cells still take the right-click
-        Assert.Equal(5, Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) queue\.OpenMenu\(row\.EntryId\)").Count);
+        Assert.Equal(5, Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) QueueRightClick\(s, row\)").Count);   // [AC-compat-energy-playtime-5]
+        Assert.DoesNotContain("queue.OpenMenu(", row);
     }
 
     [Fact] // [AC-playback-plugin-24]
@@ -71,13 +73,14 @@ public class MainWindowSourceTests
         var src = Src("MainWindow.cs");
         Assert.Contains("if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(folder);", src);
         Assert.Contains("if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(", src);
-        Assert.Contains("if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(song.Key);", src);
+        Assert.Contains("if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);", src);
     }
 
     [Fact] // [AC-playback-plugin-24][AC-playback-plugin-26]
     public void RowTooltips_SayRightClickForMore()
     {
-        Assert.Equal(3, Regex.Matches(Src("MainWindow.cs"), "Right-click for more\\.").Count);
+        Assert.Equal(2, Regex.Matches(Src("MainWindow.cs"), "Right-click for more\\.").Count);   // library folder and song rows
+        Assert.EndsWith("Right-click for more.", QueueViewModel.RowHint(false));   // queue rows, setting off
     }
 
     [Fact] // [AC-playback-plugin-1]

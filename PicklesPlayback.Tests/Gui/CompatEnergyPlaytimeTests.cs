@@ -1,0 +1,549 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using PicklesPlayback.Gui;
+using PicklesPlayback.Library;
+using PicklesPlayback.Playback;
+using Xunit;
+using static PicklesPlayback.Tests.SongLibraryTests;
+using Edit = PicklesPlayback.Playback.EditCommand;
+
+namespace PicklesPlayback.Tests.Gui;
+
+/// <summary>Filter compatible with energy, the queue's total time, and the setting that runs Filter compatible on its own.</summary>
+public class CompatEnergyPlaytimeTests
+{
+    private static readonly string[] Names =
+    {
+        "A - x [E6] (120 BPM) [8B C]", "B - x [E5] (118 BPM) [8B C]", "C - x [E7] (125 BPM) [9B G]", "D - x [E8] (122 BPM) [8B C]",
+        "E - x (121 BPM) [8B C]", "F - x [E1] (60 BPM) [1A]", "G - x [E10] (200 BPM) [5A]", "H - y [E6] (119 BPM) [8A Am]",
+    };
+
+    private static SongLibrary Library() =>
+        Lib(Mod("M", G("M", "P", new[] { OffOpt() }.Concat(Names.Select(n => S(n))).ToArray())));
+
+    private static Song Song(SongLibrary lib, string primary) => lib.Songs.First(s => s.Parsed.Primary == primary);
+    private static IEnumerable<string> Shown(LibraryViewModel vm, SongLibrary lib) => vm.Rows(lib).Select(s => s.Parsed.Primary);
+    private static LibraryRow MenuRowOf(Song s) => new(LibraryViewModel.FolderKeyOf(s.Key), s.Parsed.Base, 1, true, s);
+
+    private static QueueRow Row(TimeSpan? length = null, EntryStatus status = EntryStatus.Ok, bool current = false, bool played = false,
+                                int? bpm = null, string? code = null, int? energy = null) =>
+        new(Guid.NewGuid(), new SongKey("M", "P", "x"), "x", "", length, code, status, null, current, played, bpm, energy);
+
+    private static ControllerSnapshot Snap(bool loaded, params QueueRow[] rows) =>
+        ControllerSnapshot.Initial with { Queue = rows, LibraryLoaded = loaded };
+
+    private static string Src(string file) => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", file)).Replace("\r\n", "\n");
+
+    private static string Method(string src, string signature)
+    {
+        int start = src.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(start >= 0, signature);
+        int open = src.IndexOf('{', start), depth = 0;
+        for (int i = open; i < src.Length; i++)
+        {
+            if (src[i] == '{') depth++;
+            else if (src[i] == '}' && --depth == 0) return src[start..(i + 1)];
+        }
+        throw new InvalidOperationException(signature);
+    }
+
+    // ---------------------------------------------------------------- energy in Filter compatible
+
+    [Fact] // [AC-compat-energy-playtime-1][EDGE-compat-energy-playtime-1]
+    public void FilterCompatible_Energy_SetsPlusMinusOne_Clamped()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        vm.FilterCompatible(120, "8B", 6);
+        Assert.Equal((5, 7), (vm.EnergyMin, vm.EnergyMax));
+        Assert.Equal((110, 130), (vm.BpmMin, vm.BpmMax));
+        Assert.Equal(new[] { "8B" }, vm.Keys);
+        Assert.True(vm.Compatible);
+        vm.FilterCompatible(null, null, 1);
+        Assert.Equal((1, 2), (vm.EnergyMin, vm.EnergyMax));
+        vm.FilterCompatible(null, null, 10);
+        Assert.Equal((9, 10), (vm.EnergyMin, vm.EnergyMax));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-1][EDGE-compat-energy-playtime-2]
+    public void FilterCompatible_NoOrBadEnergy_ClearsEnergyRange()
+    {
+        foreach (int? bad in new int?[] { null, 0, 11 })
+        {
+            var vm = new LibraryViewModel(_ => { });
+            vm.SetEnergy(3, 4);
+            vm.FilterCompatible(120, null, bad);
+            Assert.Equal((0, 0), (vm.EnergyMin, vm.EnergyMax));
+            Assert.Equal((110, 130), (vm.BpmMin, vm.BpmMax));
+            Assert.Null(vm.Filter.EnergyMin);
+        }
+    }
+
+    [Fact] // [AC-compat-energy-playtime-1][EDGE-compat-energy-playtime-10]
+    public void FilterCompatible_Energy_ShowsOnlyMatchingSongs_SourceStaysVisible()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Library();
+        vm.SetArtist("x");
+        var a = Song(lib, "A");
+        vm.FilterCompatible(a.Parsed.Bpm, a.Parsed.CamelotCode, a.Parsed.Energy);
+        // 8B/7B/9B/8A, 110-130 BPM, energy 5-7, artist x: H is artist y, D is energy 8, E has no energy
+        Assert.Equal(new[] { "A", "B", "C" }, Shown(vm, lib).OrderBy(n => n));
+        Assert.Equal("x", vm.Artist);
+    }
+
+    [Fact] // [AC-compat-energy-playtime-2][EDGE-compat-energy-playtime-3]
+    public void CompatibleHint_SetsClearsHidesAndStays()
+    {
+        const string cleared = " This song has no energy, so the energy range is cleared.";
+        Assert.Equal("Sets BPM to 110-130, energy to 5-7 and keys to 8B plus compatible keys. Songs with no BPM, key or energy are hidden. Name and artist stay.",
+            LibraryViewModel.CompatibleHint(120, "8B", 6));
+        Assert.Equal("Sets BPM to 110-130 and energy to 5-7. Songs with no BPM or energy are hidden. Keys, name and artist stay.",
+            LibraryViewModel.CompatibleHint(120, null, 6));
+        Assert.Equal("Sets energy to 5-7 and keys to 8B plus compatible keys. Songs with no key or energy are hidden. BPM, name and artist stay.",
+            LibraryViewModel.CompatibleHint(null, "8B", 6));
+        Assert.Equal("Sets energy to 4-6. Songs with no energy are hidden. BPM, keys, name and artist stay.",
+            LibraryViewModel.CompatibleHint(null, null, 5));
+        Assert.Equal("Sets BPM to 110-130 and keys to 8B plus compatible keys." + cleared + " Songs with no BPM or key are hidden. Name and artist stay.",
+            LibraryViewModel.CompatibleHint(120, "8B", null));
+        Assert.Equal("Sets BPM to 110-130." + cleared + " Songs with no BPM are hidden. Keys, name and artist stay.",
+            LibraryViewModel.CompatibleHint(120, null, null));
+        Assert.Equal("Sets keys to 8B plus compatible keys." + cleared + " Songs with no key are hidden. BPM, name and artist stay.",
+            LibraryViewModel.CompatibleHint(null, "8B", null));
+        Assert.Null(LibraryViewModel.CompatibleHint(null, null, null));
+        Assert.Null(LibraryViewModel.CompatibleHint(null, "13C", 0));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-2][EDGE-compat-energy-playtime-5]
+    public void CompatibleBlockedReason_OnlyWhenAllThreeMissing()
+    {
+        Assert.Null(LibraryViewModel.CompatibleBlockedReason(null, null, 4));
+        Assert.Equal("This song has no BPM, key or energy.", Messages.NoBpmKeyOrEnergy);
+        Assert.Equal(Messages.NoBpmKeyOrEnergy, LibraryViewModel.CompatibleBlockedReason(null, null, null));
+        Assert.Equal(Messages.NoBpmKeyOrEnergy, LibraryViewModel.CompatibleBlockedReason(null, "13C", 11));
+        var vm = new LibraryViewModel(_ => { });
+        vm.SetEnergy(3, 4);
+        vm.SetBpm(50, 60);
+        vm.FilterCompatible(null, null, null);
+        Assert.Equal((3, 4), (vm.EnergyMin, vm.EnergyMax));
+        Assert.Equal((50, 60), (vm.BpmMin, vm.BpmMax));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-2]
+    public void QueueMenu_PassesRowEnergy()
+    {
+        var menu = Method(Src("MainWindow.cs"), "private void DrawQueueMenu");
+        Assert.Contains("LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code, row.Energy)", menu);
+        Assert.Contains("library.FilterCompatible(row.Bpm, row.Code, row.Energy)", menu);
+        Assert.Contains("LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy)", menu);
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-4]
+    public void QueueRow_Energy_IsOverride_UsedForRange()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Add("a (00:01:00)");
+        r.Update();
+        r.Controller.Post(new Edit.SetEnergyOverride(new[] { r.Key("a (00:01:00)") }, 3));
+        r.Update();
+        var row = r.Snap.Queue.Single();
+        Assert.Equal(3, row.Energy);
+        var vm = new LibraryViewModel(_ => { });
+        vm.FilterCompatible(row.Bpm, row.Code, row.Energy);
+        Assert.Equal((2, 4), (vm.EnergyMin, vm.EnergyMax));
+
+        // A library add uses the DJ's own energy over the [E8] tag too.
+        var lib = Library();
+        var d = Song(lib, "D");
+        var lvm = new LibraryViewModel(_ => { });
+        lvm.UseOverrides(EnergyOverrides.From([new EnergyOverrideData { ModDirectory = "M", GroupName = "P", BaseName = d.Parsed.Base, Energy = 3 }]));
+        lvm.UseQueueState(true, 0, true);
+        lvm.Add(lib, d.Key);
+        Assert.Equal((2, 4), (lvm.EnergyMin, lvm.EnergyMax));
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-19]
+    public void EnergyRange_HidesSongsWithNoEnergy_OnPurpose()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Library();
+        vm.FilterCompatible(null, null, 5);
+        Assert.Equal(new[] { "A", "B", "H" }, Shown(vm, lib).OrderBy(n => n));
+        Assert.DoesNotContain("E", Shown(vm, lib));   // no [E] tag
+        Assert.Contains("Songs with no energy are hidden.", LibraryViewModel.CompatibleHint(null, null, 5));
+        Assert.Contains("Songs with no BPM, key or energy are hidden.", Messages.AutoFilterCompatibleHelp);
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-21]
+    public void QueueRightClick_NoEnergySong_ClearsRange_SongShown()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Library();
+        vm.SetEnergy(8, 9);
+        var qvm = new QueueViewModel(_ => { }, _ => { });
+        var e = Song(lib, "E");
+        var row = Row(bpm: e.Parsed.Bpm, code: e.Parsed.CamelotCode, energy: null);
+        Assert.True(qvm.RightClick(row, true));
+        vm.FilterCompatible(row.Bpm, row.Code, row.Energy);
+        Assert.Equal((0, 0), (vm.EnergyMin, vm.EnergyMax));
+        Assert.Contains("E", Shown(vm, lib));
+    }
+
+    // ---------------------------------------------------------------- total time
+
+    [Fact] // [AC-compat-energy-playtime-3][EDGE-compat-energy-playtime-12]
+    public void FormatTotal_EmptyAndHours()
+    {
+        Assert.Equal("Total 0:00", Format.Total(TimeSpan.Zero, 0));
+        Assert.Equal("Total 1:02:03", Format.Total(new TimeSpan(1, 2, 3), 0));
+        Assert.Equal("Total ?:??", Format.Total(null, 0));
+        Assert.Equal("Total 0:00", Format.Total(new QueueViewModel(_ => { }, _ => { }).Total(Snap(false)).Known, 0));   // empty queue, library not read
+    }
+
+    [Fact] // [AC-compat-energy-playtime-3][EDGE-compat-energy-playtime-13]
+    public void FormatTotal_Unknown_TextAndTooltip()
+    {
+        Assert.Equal("Total 5:00 + 2 unknown", Format.Total(TimeSpan.FromMinutes(5), 2));
+        Assert.Null(Format.TotalTooltip(0));
+        Assert.Equal("1 song has no length in its name, so it isn't counted.", Format.TotalTooltip(1));
+        Assert.Equal("2 songs have no length in their names, so they aren't counted.", Format.TotalTooltip(2));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-3][EDGE-compat-energy-playtime-20]
+    public void HeaderRemaining_IsShortLeft()
+    {
+        Assert.Equal("5:00 left", Format.Left(TimeSpan.FromMinutes(5)));
+        var s = Snap(true, Row(TimeSpan.FromMinutes(5))) with { RemainingKnown = TimeSpan.FromMinutes(5), RemainingUnknown = 2 };
+        Assert.Equal("5:00 left", QueueViewModel.Remaining(s));
+        Assert.Equal("?:?? left", QueueViewModel.Remaining(s with { LibraryLoaded = false }));
+        Assert.Equal("0:00 left", QueueViewModel.Remaining(Snap(false)));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-3][EDGE-compat-energy-playtime-14]
+    public void QueueTotal_CountsOkRowsOnly_IncludesPlayedAndCurrent()
+    {
+        var vm = new QueueViewModel(_ => { }, _ => { });
+        var s = Snap(true,
+            Row(TimeSpan.FromMinutes(3), played: true),
+            Row(TimeSpan.FromMinutes(4), current: true),
+            Row(TimeSpan.FromMinutes(5)),
+            Row(null),
+            Row(TimeSpan.FromMinutes(9), EntryStatus.Stale),
+            Row(null, EntryStatus.Unplayable),
+            Row(TimeSpan.FromMinutes(9), EntryStatus.Failed));
+        Assert.Equal((TimeSpan.FromMinutes(12), 1), vm.Total(s));
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-20]
+    public void QueueTotal_BeforeLibraryLoads_NoUnknown()
+    {
+        var vm = new QueueViewModel(_ => { }, _ => { });
+        var (known, unknown) = vm.Total(Snap(false, Row(null), Row(TimeSpan.FromMinutes(2))));
+        Assert.Null(known);
+        Assert.Equal(0, unknown);
+        Assert.Equal("Total ?:??", Format.Total(known, unknown));
+        Assert.Null(Format.TotalTooltip(unknown));
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-17]
+    public void QueueTotal_CachedPerRowListAndLoaded()
+    {
+        var vm = new QueueViewModel(_ => { }, _ => { });
+        var rows = new List<QueueRow> { Row(TimeSpan.FromMinutes(2)) };
+        var s = Snap(true, rows.ToArray());
+        Assert.Equal((TimeSpan.FromMinutes(2), 0), vm.Total(s));
+        rows[0] = Row(TimeSpan.FromMinutes(30));   // not the snapshot's list
+        Assert.Equal((TimeSpan.FromMinutes(2), 0), vm.Total(s));   // same list: cached
+        Assert.Equal(((TimeSpan?)null, 0), vm.Total(s with { LibraryLoaded = false }));   // flag flipped: recomputed
+        Assert.Equal((TimeSpan.FromMinutes(7), 0), vm.Total(Snap(true, Row(TimeSpan.FromMinutes(7)))));   // new list: recomputed
+    }
+
+    [Fact] // [AC-compat-energy-playtime-3]
+    public void QueueHeader_AlwaysDrawsTotal_ThenShortLeft()
+    {
+        var body = Method(Src("MainWindow.cs"), "private void DrawQueue(ControllerSnapshot s)");
+        int title = body.IndexOf("$\"Queue ({s.Queue.Count})\"", StringComparison.Ordinal);
+        int total = body.IndexOf("ImGui.TextColored(p.TextDim, Format.Total(totalKnown, totalUnknown));", StringComparison.Ordinal);
+        int left = body.IndexOf("ImGui.TextColored(p.TextDim, \"·  \" + QueueViewModel.Remaining(s));", StringComparison.Ordinal);
+        Assert.True(title >= 0 && title < total && total < left, "Queue (N), then Total, then left");
+        Assert.Contains("Format.TotalTooltip(totalUnknown)", body);
+        Assert.Contains("var (totalKnown, totalUnknown) = queue.Total(s);", body);
+        var before = body[..total];
+        Assert.DoesNotContain("if (", before[title..]);   // drawn unconditionally
+    }
+
+    // ---------------------------------------------------------------- the setting
+
+    [Fact] // [AC-compat-energy-playtime-4][EDGE-compat-energy-playtime-15]
+    public void Config_AutoFilterCompatible_DefaultsOn_MissingKeyOn()
+    {
+        Assert.True(new Configuration().AutoFilterCompatible);
+        Assert.True(JsonConvert.DeserializeObject<Configuration>("{\"Version\": 1}")!.AutoFilterCompatible);
+        var off = JsonConvert.DeserializeObject<Configuration>(JsonConvert.SerializeObject(new Configuration { AutoFilterCompatible = false }))!;
+        Assert.False(off.AutoFilterCompatible);
+        Assert.True(ControllerSnapshot.Initial.AutoFilterCompatible);
+    }
+
+    [Fact] // [AC-compat-energy-playtime-4][EDGE-compat-energy-playtime-15]
+    public void Controller_SetAutoFilterCompatible_SnapshotAndThrottledSave()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds);
+        int saves = r.Saves;
+        Assert.True(r.Snap.AutoFilterCompatible);
+        r.Controller.Post(new Edit.SetAutoFilterCompatible(true));   // same value
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
+        Assert.Equal(saves, r.Saves);
+        r.Controller.Post(new Edit.SetAutoFilterCompatible(false));
+        r.Update();
+        Assert.False(r.Snap.AutoFilterCompatible);
+        Assert.False(r.Config.AutoFilterCompatible);
+        r.Controller.Post(new Edit.SetAutoFilterCompatible(true));
+        r.Update();
+        r.Controller.Post(new Edit.SetAutoFilterCompatible(false));
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
+        Assert.InRange(r.Saves - saves, 1, 2);   // throttled: never one per toggle
+        Assert.True(r.SaveTimes.Zip(r.SaveTimes.Skip(1), (a, b) => b - a).All(d => d >= PlaybackController.SaveInterval));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-4]
+    public void Settings_Toggle_PostsInverse_SectionPlacement()
+    {
+        var edits = new List<EditCommand>();
+        var vm = new SettingsViewModel(edits.Add);
+        vm.ToggleAutoFilterCompatible(ControllerSnapshot.Initial);
+        Assert.Equal(new Edit.SetAutoFilterCompatible(false), Assert.Single(edits));
+        vm.ToggleAutoFilterCompatible(ControllerSnapshot.Initial with { AutoFilterCompatible = false });
+        Assert.Equal(new Edit.SetAutoFilterCompatible(true), edits[1]);
+
+        Assert.Equal("Filter compatible on right-click and when adding songs", Messages.AutoFilterCompatibleLabel);
+        var src = Src("SettingsWindow.cs");
+        int onPlay = src.IndexOf("DrawOnPlay(s);", StringComparison.Ordinal);
+        int heading = src.IndexOf("Shiny.SectionHeading(p, \"Filter compatible\");", StringComparison.Ordinal);
+        int box = src.IndexOf("ImGui.Checkbox(Messages.AutoFilterCompatibleLabel, ref auto)) vm.ToggleAutoFilterCompatible(s);", StringComparison.Ordinal);
+        int help = src.IndexOf("Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);", StringComparison.Ordinal);
+        int mods = src.IndexOf("Shiny.SectionHeading(p, \"Song mods\");", StringComparison.Ordinal);
+        Assert.True(onPlay >= 0 && onPlay < heading && heading < box && box < help && help < mods, "On Play, Filter compatible, Song mods");
+    }
+
+    // ---------------------------------------------------------------- right-click on queue rows
+
+    [Fact] // [AC-compat-energy-playtime-5][AC-compat-energy-playtime-7]
+    public void QueueRightClick_OpensMenu_FiltersOnlyWhenOn()
+    {
+        var vm = new QueueViewModel(_ => { }, _ => { });
+        var row = Row(bpm: 120);
+        Assert.True(vm.RightClick(row, true));
+        Assert.Equal(row.EntryId, vm.MenuEntry);
+        Assert.True(vm.TakeMenuRequest());
+        vm.CloseMenu();
+        Assert.False(vm.RightClick(row, false));
+        Assert.Equal(row.EntryId, vm.MenuEntry);   // the menu still opens
+        Assert.True(vm.TakeMenuRequest());
+    }
+
+    [Fact] // [AC-compat-energy-playtime-5]
+    public void QueueRow_AllFiveCells_UseQueueRightClick()
+    {
+        var src = Src("MainWindow.cs");
+        var row = Method(src, "private void DrawQueueRow");
+        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) QueueRightClick\(s, row\);").Count);
+        Assert.DoesNotContain("queue.OpenMenu(", row);
+        var click = Method(src, "private void QueueRightClick(ControllerSnapshot s, QueueRow row)");
+        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(row.Bpm, row.Code, row.Energy);", click);
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-6]
+    public void QueueRightClick_WhileDragging_NoMenuNoFilter()
+    {
+        var vm = new QueueViewModel(_ => { }, _ => { });
+        var row = Row(bpm: 120);
+        vm.BeginDrag(row.EntryId);
+        Assert.False(vm.RightClick(row, true));
+        Assert.Null(vm.MenuEntry);
+        Assert.False(vm.OpenMenu(row.EntryId));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-8]
+    public void QueueRowHint_DependsOnSetting()
+    {
+        Assert.Equal("Double-click to play it now. Drag to reorder. Right-click to see songs that mix well with it and open the menu.", QueueViewModel.RowHint(true));
+        Assert.Equal("Double-click to play it now. Drag to reorder. Right-click for more.", QueueViewModel.RowHint(false));
+        Assert.Contains("ImGui.SetTooltip(info + \"\\n\" + QueueViewModel.RowHint(s.AutoFilterCompatible));", Method(Src("MainWindow.cs"), "private void DrawQueueRow"));
+    }
+
+    // ---------------------------------------------------------------- filter after adding songs
+
+    private static (LibraryViewModel Vm, List<EditCommand> Edits, SongLibrary Lib) AddRig(bool on, int queued = 0, bool nextAtEnd = true)
+    {
+        var edits = new List<EditCommand>();
+        var vm = new LibraryViewModel(edits.Add);
+        vm.UseQueueState(on, queued, nextAtEnd);
+        return (vm, edits, Library());
+    }
+
+    private static void AssertFilteredBy(LibraryViewModel vm, Song s)
+    {
+        var exp = new LibraryViewModel(_ => { });
+        exp.FilterCompatible(s.Parsed.Bpm, s.Parsed.CamelotCode, s.Parsed.Energy);
+        Assert.Equal((exp.BpmMin, exp.BpmMax, exp.EnergyMin, exp.EnergyMax), (vm.BpmMin, vm.BpmMax, vm.EnergyMin, vm.EnergyMax));
+        Assert.Equal(exp.Keys.OrderBy(k => k), vm.Keys.OrderBy(k => k));
+        Assert.Equal(exp.Compatible, vm.Compatible);
+    }
+
+    [Fact] // [AC-compat-energy-playtime-6][EDGE-compat-energy-playtime-7]
+    public void AutoAdd_EachEndOfQueueAdd_FiltersByLastPosted()
+    {
+        var (vm, edits, lib) = AddRig(true);
+        vm.Add(lib, Song(lib, "C").Key);
+        AssertFilteredBy(vm, Song(lib, "C"));
+
+        (vm, edits, lib) = AddRig(true);
+        vm.ToggleSelected(Song(lib, "F").Key, true);
+        vm.ToggleSelected(Song(lib, "G").Key, true);
+        vm.AddSelected(lib);
+        var posted = Assert.IsType<Edit.AddToQueue>(Assert.Single(edits)).Keys;
+        AssertFilteredBy(vm, lib.Get(posted[^1])!);
+
+        (vm, edits, lib) = AddRig(true);
+        vm.AddAllShown(lib);
+        AssertFilteredBy(vm, lib.Get(Assert.IsType<Edit.AddToQueue>(Assert.Single(edits)).Keys[^1])!);
+
+        (vm, edits, lib) = AddRig(true);
+        vm.AddFolder(lib, "M/P");
+        AssertFilteredBy(vm, lib.Get(Assert.IsType<Edit.AddToQueue>(Assert.Single(edits)).Keys[^1])!);
+
+        (vm, edits, lib) = AddRig(true);
+        vm.OpenMenu(MenuRowOf(Song(lib, "D")));
+        vm.QueueAtEnd(lib);
+        AssertFilteredBy(vm, Song(lib, "D"));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-6][EDGE-compat-energy-playtime-18]
+    public void AutoAdd_QueueNext_LandsAtEnd_Filters()
+    {
+        Assert.True(QueueViewModel.NextLandsAtEnd(Snap(true)));
+        var a = Row();
+        var b = Row();
+        var playingLast = Snap(true, a, b) with { Playback = PlaybackSnapshot.Initial with { CurrentEntryId = b.EntryId } };
+        Assert.True(QueueViewModel.NextLandsAtEnd(playingLast));
+        var stoppedLast = Snap(true, a, b) with { Playback = PlaybackSnapshot.Initial with { LastPlayedEntryId = b.EntryId } };
+        Assert.True(QueueViewModel.NextLandsAtEnd(stoppedLast));
+
+        var (vm, edits, lib) = AddRig(true, 2, true);
+        vm.OpenMenu(MenuRowOf(Song(lib, "C")));
+        vm.QueueNext(lib);
+        Assert.IsType<Edit.QueueNext>(Assert.Single(edits));
+        AssertFilteredBy(vm, Song(lib, "C"));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-7]
+    public void AutoAdd_SettingOff_FiltersUnchanged()
+    {
+        var (vm, edits, lib) = AddRig(false);
+        var before = (vm.BpmMin, vm.BpmMax, vm.EnergyMin, vm.EnergyMax, vm.Keys.Count, vm.Compatible);
+        vm.Add(lib, Song(lib, "C").Key);
+        vm.ToggleSelected(Song(lib, "F").Key, true);
+        vm.AddSelected(lib);
+        vm.AddAllShown(lib);
+        vm.AddFolder(lib, "M/P");
+        vm.OpenMenu(MenuRowOf(Song(lib, "D")));
+        vm.QueueAtEnd(lib);
+        vm.OpenMenu(MenuRowOf(Song(lib, "D")));
+        vm.QueueNext(lib);
+        Assert.Equal(6, edits.Count);
+        Assert.Equal(before, (vm.BpmMin, vm.BpmMax, vm.EnergyMin, vm.EnergyMax, vm.Keys.Count, vm.Compatible));
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-8]
+    public void AutoAdd_WouldPassQueueCap_NoFilter()
+    {
+        var (vm, edits, lib) = AddRig(true, QueueModel.MaxEntries, true);
+        vm.Add(lib, Song(lib, "C").Key);
+        vm.OpenMenu(MenuRowOf(Song(lib, "D")));
+        vm.QueueNext(lib);
+        Assert.Equal(2, edits.Count);
+        Assert.Equal((0, 0, 0, 0), (vm.BpmMin, vm.BpmMax, vm.EnergyMin, vm.EnergyMax));
+        Assert.Empty(vm.Keys);
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-9]
+    public void AutoAdd_QueueNext_MidQueue_NoFilter()
+    {
+        var a = Row();
+        var b = Row();
+        Assert.False(QueueViewModel.NextLandsAtEnd(Snap(true, a, b) with { Playback = PlaybackSnapshot.Initial with { CurrentEntryId = a.EntryId } }));
+        Assert.False(QueueViewModel.NextLandsAtEnd(Snap(true, a, b)));   // no anchor: goes to the top
+
+        var (vm, edits, lib) = AddRig(true, 2, false);
+        vm.OpenMenu(MenuRowOf(Song(lib, "C")));
+        vm.QueueNext(lib);
+        Assert.Single(edits);
+        Assert.Equal((0, 0), (vm.BpmMin, vm.EnergyMin));
+
+        var qedits = new List<EditCommand>();
+        var q = new QueueViewModel(qedits.Add, _ => { }) { SelectedSaved = "set" };
+        q.Load(ControllerSnapshot.Initial);
+        q.Append();
+        Assert.Equal(2, qedits.Count);   // saved queues only post edits; the library isn't touched
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-10]
+    public void AutoAdd_AddedSongStillShown()
+    {
+        var (vm, _, lib) = AddRig(true);
+        vm.SetArtist("x");
+        vm.SetEnergy(8, 10);   // D (E8) is shown under the old range
+        var d = Song(lib, "D");
+        Assert.Contains("D", Shown(vm, lib));
+        vm.Add(lib, d.Key);
+        Assert.Equal((7, 9), (vm.EnergyMin, vm.EnergyMax));
+        Assert.Contains("D", Shown(vm, lib));
+        Assert.Equal("x", vm.Artist);
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-11]
+    public void AutoAdd_NothingToAdd_NoPostNoFilter()
+    {
+        var (vm, edits, lib) = AddRig(true);
+        vm.AddSelected(lib);
+        vm.SetName("no such song");
+        vm.AddAllShown(lib);
+        Assert.Empty(edits);
+        Assert.Equal((0, 0), (vm.BpmMin, vm.EnergyMin));
+        Assert.Empty(vm.Keys);
+    }
+
+    [Fact] // [EDGE-compat-energy-playtime-16]
+    public void FilterCompatible_Energy_BeforeLibraryLoads_AppliesLater()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        Assert.Empty(vm.Rows(SongLibrary.Empty));
+        vm.FilterCompatible(null, null, 6);
+        Assert.Equal(new[] { "A", "B", "C", "H" }, Shown(vm, Library()).OrderBy(n => n));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-6]
+    public void DrawLibrary_CallsUseQueueState_DrawSongRowPassesLibrary()
+    {
+        var src = Src("MainWindow.cs");
+        int state = src.IndexOf("library.UseQueueState(s.AutoFilterCompatible, s.Queue.Count, QueueViewModel.NextLandsAtEnd(s));", StringComparison.Ordinal);
+        Assert.True(state >= 0 && state < src.IndexOf("library.Rows(s.Library)", StringComparison.Ordinal));
+        Assert.Contains("DrawSongRow(s.Library, folders[i].Song!, i)", src);
+        Assert.Contains("library.Add(lib, song.Key)", Method(src, "private void DrawSongRow(SongLibrary lib, Song song, int index)"));
+    }
+
+    [Fact] // [AC-compat-energy-playtime-6]
+    public void TourAndReadme_MentionTheSetting()
+    {
+        Assert.EndsWith("With the Settings option on, adding songs shows the ones that mix well with the last.", Messages.TourSongsBody);
+        var readme = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "..", "README.md")), @"\s+", " ");
+        Assert.Contains("within 10 BPM and 1 energy", readme);
+        Assert.Contains("Filter compatible on right-click and when adding songs (on by default", readme);
+        Assert.Contains("total time", readme);
+    }
+}

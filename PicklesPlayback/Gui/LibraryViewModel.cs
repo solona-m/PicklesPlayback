@@ -109,28 +109,49 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     }
 
     public const int CompatibleBpmRange = 10;
+    public const int CompatibleEnergyRange = 1;
 
-    public static string? CompatibleBlockedReason(int? bpm, string? code) =>
-        bpm == null && !ValidCode(code) ? Messages.NoBpmOrKey : null;
+    public static string? CompatibleBlockedReason(int? bpm, string? code, int? energy) =>
+        bpm == null && !ValidCode(code) && ValidEnergy(energy) == null ? Messages.NoBpmKeyOrEnergy : null;
 
-    /// <summary>What Filter compatible will change, and what stays.</summary>
-    public static string? CompatibleHint(int? bpm, string? code)
+    /// <summary>What Filter compatible will set, clear and hide, and what stays.</summary>
+    public static string? CompatibleHint(int? bpm, string? code, int? energy)
     {
+        if (CompatibleBlockedReason(bpm, code, energy) != null) return null;
         bool key = ValidCode(code);
-        string range = bpm is { } b ? $"{Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}" : "";
-        if (bpm != null && key) return $"Sets BPM to {range} and keys to {code} plus compatible keys. Name and artist stay.";
-        if (bpm != null) return $"Sets BPM to {range}. Keys, name and artist stay.";
-        if (key) return $"Sets keys to {code} plus compatible keys. BPM, name and artist stay.";
-        return null;
+        int? e = ValidEnergy(energy);
+        var sets = new List<string>();
+        var hidden = new List<string>();
+        if (bpm is { } b) { sets.Add($"BPM to {Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}"); hidden.Add("BPM"); }
+        if (e is { } en) sets.Add($"energy to {Math.Max(1, en - CompatibleEnergyRange)}-{Math.Min(10, en + CompatibleEnergyRange)}");
+        if (key) { sets.Add($"keys to {code} plus compatible keys"); hidden.Add("key"); }
+        if (e != null) hidden.Add("energy");
+        var stay = new List<string>();
+        if (bpm == null) stay.Add("BPM");
+        if (!key) stay.Add("keys");
+        stay.Add("name and artist stay.");
+        string text = "Sets " + Join(sets, "and") + ".";
+        if (e == null) text += " This song has no energy, so the energy range is cleared.";
+        text += " Songs with no " + Join(hidden, "or") + " are hidden.";
+        string kept = string.Join(", ", stay);
+        return text + " " + char.ToUpperInvariant(kept[0]) + kept[1..];
     }
 
-    private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
+    // "a", "a and b", "a, b and c"
+    private static string Join(List<string> parts, string last) =>
+        parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + $" {last} " + parts[^1];
 
-    /// <summary>BPM within ±10 and the song's key plus compatible keys; name and artist are left alone.</summary>
-    public void FilterCompatible(int? bpm, string? code)
+    private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
+    private static int? ValidEnergy(int? e) => e is >= 1 and <= 10 ? e : null;
+
+    /// <summary>BPM within ±10, energy within ±1 (cleared when the song has none) and the song's key plus compatible keys; name and artist are left alone.</summary>
+    public void FilterCompatible(int? bpm, string? code, int? energy)
     {
-        if (CompatibleBlockedReason(bpm, code) != null) return;
+        if (CompatibleBlockedReason(bpm, code, energy) != null) return;
         if (bpm is { } b) (BpmMin, BpmMax) = (Math.Max(0, b - CompatibleBpmRange), Math.Min(999, b + CompatibleBpmRange));
+        (EnergyMin, EnergyMax) = ValidEnergy(energy) is { } e
+            ? (Math.Max(1, e - CompatibleEnergyRange), Math.Min(10, e + CompatibleEnergyRange))
+            : (0, 0);   // an old range would hide this song
         if (ValidCode(code))
         {
             keys.Clear();
@@ -138,6 +159,21 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
             Compatible = true;
         }
         version++;
+    }
+
+    private bool autoFilterCompatible;
+    private int queued;
+    private bool nextLandsAtEnd;
+
+    /// <summary>This frame's setting and queue state, for the filter that follows an add.</summary>
+    public void UseQueueState(bool autoFilterCompatible, int queued, bool nextLandsAtEnd) =>
+        (this.autoFilterCompatible, this.queued, this.nextLandsAtEnd) = (autoFilterCompatible, queued, nextLandsAtEnd);
+
+    // the last posted song is now the end of the queue, unless the queue would refuse the add
+    private void AfterAdd(SongLibrary library, IReadOnlyList<SongKey> posted)
+    {
+        if (!autoFilterCompatible || posted.Count == 0 || queued + posted.Count > QueueModel.MaxEntries) return;
+        if (library.Get(posted[^1]) is { } song) FilterCompatible(song.Parsed.Bpm, song.Parsed.CamelotCode, EnergyOf(song));
     }
 
     // right-click menu
@@ -164,8 +200,8 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     public static string MenuLabel(string verb, int count) => count > 1 ? $"{verb} ({count} songs)" : verb;
 
-    public void QueueAtEnd(SongLibrary library) => PostMenu(library, keys => new EditCommand.AddToQueue(keys));
-    public void QueueNext(SongLibrary library) => PostMenu(library, keys => new EditCommand.QueueNext(keys));
+    public void QueueAtEnd(SongLibrary library) => PostMenu(library, keys => new EditCommand.AddToQueue(keys), true);
+    public void QueueNext(SongLibrary library) => PostMenu(library, keys => new EditCommand.QueueNext(keys), nextLandsAtEnd);
 
     /// <summary>Sets (1..10) or clears the DJ's energy on the menu's songs; the selection stays.</summary>
     public void SetMenuEnergy(SongLibrary library, int? energy)
@@ -178,10 +214,11 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public bool MenuHasOverride(SongLibrary library) =>
         MenuKeys(library).Any(k => library.Get(k) is { } s && energies.OverrideOf(s) != null);
 
-    private void PostMenu(SongLibrary library, Func<IReadOnlyList<SongKey>, EditCommand> make)
+    private void PostMenu(SongLibrary library, Func<IReadOnlyList<SongKey>, EditCommand> make, bool atEnd)
     {
         var keysToPost = MenuKeys(library);
         if (keysToPost.Count > 0) post(make(keysToPost));
+        if (atEnd) AfterAdd(library, keysToPost);
         if (menuOnSelected) foreach (var k in keysToPost) selected.Remove(k);   // picks the filters hide stay, like Add selected
         CloseMenu();
     }
@@ -239,6 +276,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     {
         var shown = Rows(library).Where(s => FolderKeyOf(s.Key) == folderKey).Select(s => s.Key).ToList();
         if (shown.Count > 0) post(new EditCommand.AddToQueue(shown));
+        AfterAdd(library, shown);
     }
 
     public void ToggleSelected(SongKey key, bool additive)
@@ -255,7 +293,12 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     public void ClearSelection() => selected.Clear();
 
-    public void Add(SongKey key) => post(new EditCommand.AddToQueue(new[] { key }));
+    public void Add(SongLibrary library, SongKey key)
+    {
+        var keysToPost = new[] { key };
+        post(new EditCommand.AddToQueue(keysToPost));
+        AfterAdd(library, keysToPost);
+    }
 
     /// <summary>Selected songs the filters show (the ones Add selected adds).</summary>
     public int SelectedShown(SongLibrary library) => selected.Count == 0 ? 0 : Rows(library).Count(s => selected.Contains(s.Key));
@@ -267,6 +310,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         if (keysInOrder.Count == 0) return;
         post(new EditCommand.AddToQueue(keysInOrder));
         foreach (var k in keysInOrder) selected.Remove(k);
+        AfterAdd(library, keysInOrder);
     }
 
     /// <summary>ImGui treats "##" in a label as the start of its ID; keep it visible.</summary>
@@ -281,6 +325,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     {
         var shown = Rows(library).Select(s => s.Key).ToList();
         if (shown.Count > 0) post(new EditCommand.AddToQueue(shown));
+        AfterAdd(library, shown);
     }
 
     /// <summary>A hint while Penumbra hasn't loaded songs that are on disk, or null.</summary>

@@ -55,6 +55,8 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void ToggleEmote(ControllerSnapshot s) => post(new EditCommand.SetPlayEmoteEnabled(!(s.PlayEmote ?? PlayEmoteView.Initial).Enabled));
 
+    public void ToggleAutoFilterCompatible(ControllerSnapshot s) => post(new EditCommand.SetAutoFilterCompatible(!s.AutoFilterCompatible));
+
     public void PickEmote(ushort id)
     {
         post(new EditCommand.SetPlayEmoteId(id));

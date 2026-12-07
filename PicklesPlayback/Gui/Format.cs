@@ -14,8 +14,16 @@ internal static class Format
         return v.TotalHours >= 1 ? $"{(int)v.TotalHours}:{v.Minutes:00}:{v.Seconds:00}" : $"{(int)v.TotalMinutes}:{v.Seconds:00}";
     }
 
-    public static string Remaining(TimeSpan known, int unknown) =>
-        unknown == 0 ? $"{Time(known)} left" : $"{Time(known)} left + {unknown} song{(unknown == 1 ? "" : "s")} of unknown length";
+    /// <summary>The queue's whole length; null (library not read yet) shows "?:??".</summary>
+    public static string Total(TimeSpan? known, int unknown) =>
+        unknown == 0 ? $"Total {Time(known)}" : $"Total {Time(known)} + {unknown} unknown";
+
+    public static string? TotalTooltip(int unknown) =>
+        unknown == 0 ? null
+        : unknown == 1 ? "1 song has no length in its name, so it isn't counted."
+        : $"{unknown} songs have no length in their names, so they aren't counted.";
+
+    public static string Left(TimeSpan? known) => $"{Time(known)} left";
 
     public static string Bpm(int? bpm) => bpm is { } b ? $"{b}" : "";
 
