@@ -646,4 +646,22 @@ public class PlaybackEngineTests
         var kinds = typeof(Cmd).GetNestedTypes().Where(t => t.IsSubclassOf(typeof(Cmd))).Select(t => t.Name).OrderBy(n => n);
         Assert.Equal(new[] { "Next", "Play", "Previous", "Stop" }, kinds);
     }
+
+    [Fact] // [EDGE-playback-plugin-59]
+    public void GeneralErrorOnAutoAdvance_Interrupted_NoEntryBlamed_NoRetry()
+    {
+        var r = EngineRig.Abc();
+        var ids = r.AddAll("a (00:01:00)", "b (00:01:00)");
+        r.Frame(PlayCmd);
+        r.Wait(3);
+        Assert.Equal(PlaybackState.Playing, r.Engine.State);
+        r.Pen.FailSetOption["b (00:01:00)"] = 17; // SystemDisposed: Penumbra's fault, not the song's
+        r.Wait(60);
+        Assert.Equal(PlaybackState.Interrupted, r.Engine.State);
+        Assert.Equal(EntryStatus.Ok, r.Queue.Find(ids[1])!.Status);
+        int sets = r.SetCalls;
+        r.Wait(30);
+        Assert.Equal(sets, r.SetCalls);
+        Assert.NotNull(r.Engine.Message);
+    }
 }

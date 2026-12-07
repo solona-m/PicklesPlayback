@@ -48,6 +48,7 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
 - If you change the song in Penumbra yourself, or a temporary setting overrides it, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.
 - Zone changes and logging out stop auto-advance; press Play to restart the song.
+- Editing a playlist while one of its songs plays can change what Penumbra plays; the next song switch puts it right.
 
 ## Maintainer notes
 

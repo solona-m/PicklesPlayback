@@ -33,6 +33,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly MainWindow mainWindow;
     private readonly SettingsWindow settingsWindow;
     private readonly bool commandAdded;
+    private readonly RepeatLimiter updateFailures;
 
     public Plugin()
     {
@@ -42,8 +43,10 @@ public sealed class Plugin : IDalamudPlugin
         config.Clamp();
 
         // No IPC here: the controller's first update refreshes Penumbra and scans.
+        var clock = new StopwatchClock();
+        updateFailures = new RepeatLimiter(TimeSpan.FromSeconds(5), () => clock.Now);
         penumbra = new PenumbraIpc(PluginInterface, log);
-        controller = new PlaybackController(penumbra, new StopwatchClock(), new DalamudGameState(ClientState, ObjectTable), config,
+        controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
                                             () => PluginInterface.SavePluginConfig(config), log, watcher: new ModWatcher(log));
 
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post);
@@ -72,7 +75,13 @@ public sealed class Plugin : IDalamudPlugin
     private void OnUpdate(IFramework framework)
     {
         try { controller.OnFrameworkUpdate(); }
-        catch (Exception e) { log.Error("[Pickles] Update failed: " + LogText.Describe(e)); }
+        catch (Exception e)
+        {
+            // A failure that repeats every frame logs once per 5 s, not 60 times a second.
+            string text = LogText.Describe(e);
+            if (updateFailures.Allow(text, out int suppressed))
+                log.Error("[Pickles] Update failed: " + text + (suppressed > 0 ? $" ({suppressed} more suppressed)" : ""));
+        }
     }
 
     private void OnCommand(string command, string args)

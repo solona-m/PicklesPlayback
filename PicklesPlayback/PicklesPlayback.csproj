@@ -4,7 +4,7 @@
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
   </PropertyGroup>
 
-  <!-- Version pinned inline: this repo has no global.json (one at the root would touch the editor's build). -->
+  <!-- The SDK version comes from global.json. -->
   <Import Project="Sdk.props" Sdk="Dalamud.NET.Sdk" />
 
   <PropertyGroup>
@@ -27,7 +27,7 @@
     <CategoryTags>utility</CategoryTags>
     <!-- Private plugin: listed via solona-m/unlisted-plugins. No IconUrl, since a private repo's files aren't public. -->
     <RepoUrl>https://github.com/solona-m/unlisted-plugins</RepoUrl>
-    <!-- Empty on purpose: the release workflows set a Changelog environment variable from the annotated tag. -->
+    <!-- Empty on purpose: set a Changelog environment variable when building for publish. -->
     <Changelog Condition="'$(Changelog)' == ''"></Changelog>
   </PropertyGroup>
 

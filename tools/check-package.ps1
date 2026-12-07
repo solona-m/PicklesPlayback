@@ -1,4 +1,4 @@
-# Package guards for the release workflows (README.md, maintainer notes). Runs under Windows
+# Pre-publish check, run by the owner before unlisted-plugins publish-plugin.sh (README.md). Runs under Windows
 # PowerShell 5.1 and pwsh. Every failure writes one line naming the check, then exits 1; nothing is ever
 # swallowed. PackageCheckScriptTests runs this against synthetic zips.
 #

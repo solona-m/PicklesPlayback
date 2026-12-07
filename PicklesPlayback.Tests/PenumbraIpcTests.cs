@@ -99,7 +99,7 @@ public class PenumbraIpcAvailabilityTests
         Assert.DoesNotContain(log.Lines, l => l.Level is "Warning" or "Error");
     }
 
-    [Fact] // [AC-playback-plugin-1][EDGE-playback-plugin-48]
+    [Fact] // [AC-playback-plugin-1][AC-playback-plugin-14][EDGE-playback-plugin-48][EDGE-playback-plugin-71] [AC-playback-plugin-1][EDGE-playback-plugin-48]
     public void Events_SetFlags_TakenOnce()
     {
         var pi = new GateRecorder();
@@ -113,11 +113,12 @@ public class PenumbraIpcAvailabilityTests
         Assert.Equal(PenumbraEvents.ModsChanged, ipc.TakeEvents());
     }
 
-    [Theory] // our own TrySetModSetting/TrySetMod raise Setting (3) / EnableState (1): never treated as edits
+    [Theory] // [AC-playback-plugin-15][EDGE-playback-plugin-69] our own TrySetModSetting/TrySetMod raise Setting (3) / EnableState (1): never treated as edits
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
+    [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(8)]
@@ -130,7 +131,7 @@ public class PenumbraIpcAvailabilityTests
         Assert.Equal(PenumbraEvents.None, ipc.TakeEvents());
     }
 
-    [Fact]
+    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-69]
     public void ModSettingChanged_Edited_RecordsModOnce()
     {
         var pi = new GateRecorder();

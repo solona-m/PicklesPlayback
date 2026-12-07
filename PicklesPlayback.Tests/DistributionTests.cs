@@ -23,7 +23,7 @@ internal static class Repo
 // [AC-playback-plugin-11] Private plugin: shipped from the owner's machine via unlisted-plugins, never by CI.
 public class DistributionPolicyTests
 {
-    [Fact]
+    [Fact] // [AC-playback-plugin-16]
     public void NoWorkflowPublishes()
     {
         string dir = Path.Combine(Repo.Root, ".github", "workflows");
@@ -40,7 +40,7 @@ public class DistributionPolicyTests
 
 public class PluginManifestTests
 {
-    [Fact] // [AC-playback-plugin-11]
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-68] [AC-playback-plugin-11]
     public void Csproj_ManifestFields()
     {
         string c = Repo.Read("PicklesPlayback/PicklesPlayback.csproj");
@@ -49,6 +49,7 @@ public class PluginManifestTests
         Assert.Contains("Pickles Playback", c);
         Assert.Contains("<RepoUrl>https://github.com/solona-m/unlisted-plugins</RepoUrl>", c);
         Assert.DoesNotContain("raw.githubusercontent.com", c);   // a private repo's raw files aren't public
+        Assert.DoesNotContain("<IconUrl>", c);
         Assert.Contains("Penumbra", c);
         Assert.Contains("/pickles", c);
         Assert.True(File.Exists(Path.Combine(Repo.Root, "PicklesPlayback", "images", "icon.png")));
@@ -79,11 +80,11 @@ public class PluginManifestTests
 
 public class ReadmeTests
 {
-    [Fact]
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-46]
     public void Readme_CoversUsageLimitsAndPublishing()
     {
         string r = Repo.Read("README.md");
-        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "publish-plugin.sh", "check-package.ps1", "(00:03:04)", "MIT" })
+        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "publish-plugin.sh", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting" })
             Assert.Contains(s, r);
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
     }

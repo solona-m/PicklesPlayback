@@ -107,7 +107,7 @@ public class PlaybackControllerTests
         Assert.Equal("a (00:01:00)", r.Pen.Selected("Muzik", "Love")); // edits drain before playback commands
     }
 
-    [Fact] // [AC-playback-plugin-10][EDGE-playback-plugin-34]
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74] [AC-playback-plugin-10][EDGE-playback-plugin-34]
     public void QueueEdit_ConfigMirrorsQueue_SavedOnceGapPasses()
     {
         using var r = new ControllerRig();
@@ -123,7 +123,7 @@ public class PlaybackControllerTests
         Assert.Equal(saves + 1, r.Saves);
     }
 
-    [Fact] // [EDGE-playback-plugin-34] no high-rate disk writes
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74] [EDGE-playback-plugin-34] no high-rate disk writes
     public void RapidEdits_SaveAtMostOncePerInterval_PendingFlushedLater()
     {
         using var r = new ControllerRig();
@@ -146,7 +146,7 @@ public class PlaybackControllerTests
         Assert.Equal(settled, r.Saves); // nothing written while idle or playing
     }
 
-    [Fact] // [EDGE-playback-plugin-34]
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74] [EDGE-playback-plugin-34]
     public void FlushConfig_WritesPendingChangeNow()
     {
         using var r = new ControllerRig();
@@ -162,7 +162,7 @@ public class PlaybackControllerTests
         Assert.Equal(saves + 1, r.Saves);
     }
 
-    [Fact] // no high-rate disk writes during playback
+    [Fact] // [AC-playback-plugin-13] no high-rate disk writes during playback
     public void Playback_WritesNothing()
     {
         using var r = new ControllerRig();
@@ -377,7 +377,7 @@ public class PlaybackControllerTests
         Assert.True(r.Saves > saves);
     }
 
-    [Fact] // [EDGE-playback-plugin-31]
+    [Fact] // [EDGE-playback-plugin-31][EDGE-playback-plugin-63] [EDGE-playback-plugin-31]
     public void ModRemoved_EntriesStale()
     {
         var config = new Configuration { SongModsChosen = true, SongModDirectories = ["Muzik"] };
@@ -389,7 +389,7 @@ public class PlaybackControllerTests
         Assert.Contains(r.Snap.SongMods, m => m.Directory == "Muzik" && m.Missing);
     }
 
-    [Fact] // [AC-playback-plugin-6][EDGE-playback-plugin-53]
+    [Fact] // [AC-playback-plugin-6][AC-playback-plugin-14][AC-playback-plugin-15][EDGE-playback-plugin-53][EDGE-playback-plugin-65] [AC-playback-plugin-6][EDGE-playback-plugin-53]
     public void LibrarySwapMidSong_CurrentKeepsSnapshotLength_ReResolvedAtNextSwitch()
     {
         using var r = new ControllerRig();
@@ -400,9 +400,12 @@ public class PlaybackControllerTests
         // The editor renames b and drops a on disk; a rescan swaps the library mid-song.
         r.Mods.V4("Muzik", "Muzik Mod", Group("Love", Off(), SongOption("b (00:01:00) [Remix]", "b.scd")));
         r.Controller.Post(new Edit.Rescan(false));
-        r.Update(2);
+        r.Update(3); // edit, scan start, scan applied
         Assert.Equal(TimeSpan.FromMinutes(1), r.Snap.Playback.Length);
         Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
+        var current = r.Snap.Queue.Single(q => q.IsCurrent);
+        Assert.Equal(EntryStatus.Stale, current.Status); // a was dropped on disk, yet keeps playing
+        Assert.NotNull(current.Reason);
         r.Wait(60);
         Assert.Equal("Off", r.Pen.Selected("Muzik", "Love")); // b went stale, so the queue ends
     }
@@ -498,7 +501,7 @@ public class PlaybackControllerTests
         }
     }
 
-    [Fact] // no per-frame retries while Penumbra's mod list fails
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-73] no per-frame retries while Penumbra's mod list fails
     public void ModListFailure_RetriedOncePerInterval()
     {
         using var r = new ControllerRig();
@@ -523,7 +526,7 @@ public class PlaybackControllerTests
         return r;
     }
 
-    [Fact] // the editor adds songs and a playlist on disk: picked up after the quiet gap
+    [Fact] // [AC-playback-plugin-14] the editor adds songs and a playlist on disk: picked up after the quiet gap
     public void FileChange_RescansAfterQuietGap_NewSongsAndGroups()
     {
         using var r = new ControllerRig();
@@ -540,7 +543,7 @@ public class PlaybackControllerTests
         Assert.Equal(2, r.Snap.Library.Groups.Count);
     }
 
-    [Fact] // a burst of editor writes reads the mod once
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-70] a burst of editor writes reads the mod once
     public void BurstOfChanges_OneRescan()
     {
         using var r = new ControllerRig();
@@ -551,7 +554,7 @@ public class PlaybackControllerTests
         Assert.Equal(scans + 1, r.Scans);
     }
 
-    [Fact] // Penumbra's Edited event for a chosen song mod rescans it; other mods are ignored
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-76] Penumbra's Edited event for a chosen song mod rescans it; other mods are ignored
     public void PenumbraEdited_ChosenModOnly()
     {
         using var r = new ControllerRig();
@@ -567,7 +570,7 @@ public class PlaybackControllerTests
         Assert.Equal(5, r.Snap.Library.Songs.Count);
     }
 
-    [Fact] // a mod added or removed in Penumbra triggers a full scan (the settings list refreshes)
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-71] a mod added or removed in Penumbra triggers a full scan (the settings list refreshes)
     public void ModsChanged_FullRescan_NewSongModAutoJoinsWhenNotChosen()
     {
         using var r = new ControllerRig();
@@ -581,7 +584,7 @@ public class PlaybackControllerTests
         Assert.Contains(r.Snap.SongMods, m => m.Directory == "Muzik2");
     }
 
-    [Fact] // the DJ's own choice isn't overridden by a newly installed song mod
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-71] the DJ's own choice isn't overridden by a newly installed song mod
     public void ModsChanged_ChosenModsKept()
     {
         var config = new Configuration { SongModsChosen = true, SongModDirectories = ["Muzik"] };
@@ -595,7 +598,7 @@ public class PlaybackControllerTests
         Assert.Contains(r.Snap.SongMods, m => m.Directory == "Muzik2" && !m.Selected);
     }
 
-    [Fact] // switching songs never causes a rescan, Penumbra write or redraw of its own
+    [Fact] // [AC-playback-plugin-13][AC-playback-plugin-15][EDGE-playback-plugin-69][EDGE-playback-plugin-75] switching songs never causes a rescan, Penumbra write or redraw of its own
     public void OwnSongSwitches_NoRescanNoExtraWrites()
     {
         using var r = new ControllerRig();
@@ -609,7 +612,7 @@ public class PlaybackControllerTests
         Assert.Equal(4, r.Pen.Redraws); // three songs plus the final silence
     }
 
-    [Fact] // a rescan mid-song doesn't touch Penumbra or interrupt the song
+    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-53] a rescan mid-song doesn't touch Penumbra or interrupt the song
     public void RescanMidSong_NoPenumbraWrites_SongContinues()
     {
         using var r = new ControllerRig();
@@ -625,7 +628,7 @@ public class PlaybackControllerTests
         Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
     }
 
-    [Fact] // songs on disk before Penumbra reloads the mod become playable once it does, without a rescan
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-72] songs on disk before Penumbra reloads the mod become playable once it does, without a rescan
     public void NotLoaded_RecheckedOnRefresh_UntilPenumbraLoadsThem()
     {
         using var r = new ControllerRig();
@@ -643,5 +646,118 @@ public class PlaybackControllerTests
         int checks = r.Pen.Calls.Count(c => c.StartsWith("Available"));
         r.Wait(30);
         Assert.Equal(checks, r.Pen.Calls.Count(c => c.StartsWith("Available"))); // stops once everything is loaded
+    }
+
+    // ---------------------------------------------------------------- v5 gaps
+
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-67]
+    public void LibrarySummary_InfoOnlyOnFirstLoadOrCountChange()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        Assert.Single(r.Log.Lines, l => l.Level == "Info" && l.Text.Contains("Library:"));
+        r.Controller.Post(new Edit.Rescan(false));
+        r.Update(3);
+        Assert.Single(r.Log.Lines, l => l.Level == "Info" && l.Text.Contains("Library:"));
+        Assert.Contains(r.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("Library:"));
+        WithSongsAdded(r);
+        r.Controller.Post(new Edit.Rescan(false));
+        r.Update(3);
+        Assert.Equal(2, r.Log.Lines.Count(l => l.Level == "Info" && l.Text.Contains("Library:")));
+    }
+
+    [Theory] // [AC-playback-plugin-13][EDGE-playback-plugin-67]
+    [InlineData("missing")]
+    [InlineData("modlistfails")]
+    [InlineData("playing")]
+    [InlineData("idle")]
+    public void SteadyState_LogLinesBounded(string scenario)
+    {
+        using var r = new ControllerRig();
+        if (scenario == "missing") r.Pen.NextStatus = PenumbraStatus.Missing;
+        if (scenario == "modlistfails") r.Pen.List = null;
+        r.Start();
+        if (scenario == "playing")
+        {
+            r.Add("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
+            r.Controller.Post(new Cmd.Play());
+        }
+        int before = r.Log.Lines.Count;
+        const double seconds = 600;
+        for (int i = 0; i < seconds * 60; i++) { r.Clock.Advance(1.0 / 60); r.Update(); }
+        var added = r.Log.Lines.Skip(before).ToList();
+        Assert.DoesNotContain(added, l => l.Level is "Warning" or "Error");
+        Assert.True(added.Count(l => l.Level == "Info") <= 1, string.Join("\n", added.Select(l => l.Text)));
+        Assert.True(added.Count(l => l.Level == "Debug") <= seconds / 5 + 10, $"{added.Count} lines");
+    }
+
+    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-64]
+    public void RescanWhileSwitching_RedrawOnSchedule_NoExtraWrites()
+    {
+        var config = new Configuration { SwitchDelaySeconds = 5f };
+        using var r = new ControllerRig(config);
+        r.Start();
+        r.Add("a (00:01:00)");
+        r.Update();
+        r.Controller.Post(new Cmd.Play());
+        r.Update();
+        int writes = r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable"));
+        r.Wait(0.5);
+        WithSongsAdded(r);
+        r.Pen.EditedMods.Add("Muzik");
+        r.Wait(3); // the scan applies mid-switch
+        Assert.Equal(5, r.Snap.Library.Songs.Count);
+        Assert.Equal(PlaybackState.Switching, r.Snap.Playback.State);
+        Assert.Equal(0, r.Pen.Redraws);
+        r.Wait(1.75);
+        Assert.Equal(1, r.Pen.Redraws);
+        Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
+        Assert.Equal(writes, r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable")));
+    }
+
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-66]
+    public void NewGroupAfterRescan_ConflictTurnedOffOnNextSwitch()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        WithSongsAdded(r);
+        r.Pen.Mods["Muzik"] = new ModState(true, SongLibraryTests.Sel(("Love", "Off"), ("Party", "p (00:03:00)")));
+        r.Watcher.Changed = true;
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
+        r.Add("a (00:01:00)");
+        r.Controller.Post(new Cmd.Play());
+        r.Update();
+        int off = r.Pen.Calls.IndexOf("Set Muzik/Party=Off");
+        int on = r.Pen.Calls.IndexOf("Set Muzik/Love=a (00:01:00)");
+        Assert.True(off >= 0 && on > off, string.Join(" | ", r.Pen.Calls));
+    }
+
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-61]
+    public void HalfWrittenGroup_SkippedThenRecoveredOnNextSignal()
+    {
+        var config = new Configuration { SongModsChosen = true, SongModDirectories = ["V3"] };
+        using var r = new ControllerRig(config);
+        r.Mods.V3("V3", "Old Mod", Group("Hits", Off(), SongOption("h (00:01:00)", "h.scd")));
+        r.Pen.List!["V3"] = "Old Mod";
+        r.Pen.Mods["V3"] = new ModState(true, SongLibraryTests.Sel(("Hits", "Off")));
+        r.Start();
+        r.Controller.Post(new Edit.AddToQueue(new[] { new SongKey("V3", "Hits", "h (00:01:00)") }));
+        r.Update();
+        Assert.Equal(EntryStatus.Ok, r.Snap.Queue[0].Status);
+        string file = Directory.GetFiles(Path.Combine(r.Mods.Root, "V3"), "group_*.json").Single();
+        string full = File.ReadAllText(file);
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds);
+        int saves = r.Saves;
+
+        File.WriteAllText(file, "{");
+        r.Watcher.Changed = true;
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
+        Assert.Equal(EntryStatus.Stale, r.Snap.Queue[0].Status);
+        Assert.Equal(saves, r.Saves); // no re-key, nothing to save
+
+        File.WriteAllText(file, full);
+        r.Watcher.Changed = true;
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
+        Assert.Equal(EntryStatus.Ok, r.Snap.Queue[0].Status);
     }
 }

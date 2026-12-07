@@ -20,14 +20,21 @@ internal interface IModWatcher : IDisposable
 internal sealed class ModWatcher(ILogSink log) : IModWatcher
 {
     private readonly List<FileSystemWatcher> watchers = new();
+    private readonly Dictionary<string, DateTime> armed = new(StringComparer.Ordinal);   // folder -> creation time when armed
     private string watchedKey = "";
     private int changed;
+    private int broken;
 
     public void Watch(string modRoot, IReadOnlyCollection<string> modDirectories)
     {
         string key = modRoot + "|" + string.Join("|", modDirectories.OrderBy(d => d, StringComparer.Ordinal));
-        if (key == watchedKey) return;
+        // Re-arm when the set changed, a watcher reported an error, or a folder appeared or was recreated.
+        bool same = key == watchedKey && Volatile.Read(ref broken) == 0
+                    && modDirectories.All(d => Unchanged(modRoot, d));
+        if (same) return;
         StopAll();
+        ArmRuns++;
+        Interlocked.Exchange(ref broken, 0);
         watchedKey = key;
         foreach (var dir in modDirectories)
         {
@@ -45,9 +52,10 @@ internal sealed class ModWatcher(ILogSink log) : IModWatcher
                 w.Created += OnChange;
                 w.Deleted += OnChange;
                 w.Renamed += OnChange;
-                w.Error += (_, _) => Interlocked.Exchange(ref changed, 1);   // overflow: assume something changed
+                w.Error += (_, _) => OnWatcherError();
                 w.EnableRaisingEvents = true;
                 watchers.Add(w);
+                armed[dir] = Directory.GetCreationTimeUtc(path);
             }
             catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException or PlatformNotSupportedException)
             {
@@ -56,9 +64,28 @@ internal sealed class ModWatcher(ILogSink log) : IModWatcher
         }
     }
 
+    private bool Unchanged(string root, string dir)
+    {
+        string path = Path.Combine(root, dir);
+        bool exists = Directory.Exists(path);
+        if (!armed.TryGetValue(dir, out var created)) return !exists;
+        return exists && Directory.GetCreationTimeUtc(path) == created;
+    }
+
     private void OnChange(object sender, FileSystemEventArgs e) => Interlocked.Exchange(ref changed, 1);
 
+    /// <summary>Overflow or a lost folder: assume something changed, and re-arm on the next Watch.</summary>
+    internal void OnWatcherError()
+    {
+        Interlocked.Exchange(ref changed, 1);
+        Interlocked.Exchange(ref broken, 1);
+    }
+
     public bool TakeChanged() => Interlocked.Exchange(ref changed, 0) == 1;
+
+    internal int ArmedCount => watchers.Count;
+
+    internal int ArmRuns { get; private set; }
 
     private void StopAll()
     {
@@ -68,6 +95,7 @@ internal sealed class ModWatcher(ILogSink log) : IModWatcher
             catch (Exception) { /* already gone */ }
         }
         watchers.Clear();
+        armed.Clear();
         watchedKey = "";
     }
 

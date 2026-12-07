@@ -18,7 +18,7 @@ public class ModWatcherTests
         return false;
     }
 
-    [Fact]
+    [Fact] // [AC-playback-plugin-14]
     public void JsonWrite_InWatchedMod_Signals_OtherFilesDont()
     {
         using var mods = new ModFixtures();
@@ -39,12 +39,43 @@ public class ModWatcherTests
         Assert.False(w.TakeChanged());
     }
 
-    [Fact]
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-63]
     public void MissingFolder_NoThrow()
     {
         using var mods = new ModFixtures();
         using var w = new ModWatcher(new FakeLog());
         w.Watch(mods.Root, new[] { "Nope" });
         Assert.False(w.TakeChanged());
+    }
+
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-63]
+    public void FolderDeletedThenRecreated_RearmedOnNextWatch()
+    {
+        using var mods = new ModFixtures();
+        mods.V4("Muzik", "Muzik Mod", ModFixtures.Group("Love", ModFixtures.Off()));
+        using var w = new ModWatcher(new FakeLog());
+        w.Watch(mods.Root, new[] { "Muzik" });
+        Directory.Delete(Path.Combine(mods.Root, "Muzik"), true);
+        Thread.Sleep(300);
+        mods.V4("Muzik", "Muzik Mod", ModFixtures.Group("Love", ModFixtures.Off()));
+        Thread.Sleep(300);
+        w.TakeChanged();
+        w.Watch(mods.Root, new[] { "Muzik" });
+        mods.WriteFile("Muzik", "group_009_new.json", "{}");
+        Assert.True(WaitFor(w.TakeChanged));
+    }
+
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-63]
+    public void FolderMissingAtFirstWatch_WatchedOnceItExists()
+    {
+        using var mods = new ModFixtures();
+        using var w = new ModWatcher(new FakeLog());
+        w.Watch(mods.Root, new[] { "Muzik" });
+        Assert.Equal(0, w.ArmedCount);
+        mods.V4("Muzik", "Muzik Mod", ModFixtures.Group("Love", ModFixtures.Off()));
+        w.Watch(mods.Root, new[] { "Muzik" });
+        Assert.Equal(1, w.ArmedCount);
+        mods.WriteFile("Muzik", "group_009_new.json", "{}");
+        Assert.True(WaitFor(w.TakeChanged));
     }
 }
