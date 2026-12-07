@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using PicklesPlayback.Playback;
+
+namespace PicklesPlayback.Gui;
+
+/// <summary>What the now-playing card shows. Read-only: the progress bar can't be dragged or seeked.</summary>
+internal sealed class NowPlayingViewModel
+{
+    public string Title { get; }
+    public string Rest { get; }
+    public string? KeyCode { get; }
+    public int? Bpm { get; }
+    public float Progress { get; }
+    public bool Indeterminate { get; }
+    public string ElapsedText { get; }
+    public string TotalText { get; }
+    public string StateText { get; }
+    public IReadOnlyList<string> Warnings { get; }
+    public bool ShowBar { get; }
+
+    public NowPlayingViewModel(PlaybackSnapshot s)
+    {
+        var parsed = s.Song?.Parsed;
+        Title = parsed?.Primary ?? "";   // idle: the panel stays quiet
+        Rest = parsed?.Rest ?? "";
+        KeyCode = parsed?.CamelotCode;
+        Bpm = parsed?.Bpm;
+        Warnings = s.Warnings;
+        TotalText = Format.Time(s.Length);
+        switch (s.State)
+        {
+            case PlaybackState.Switching:
+                Progress = 0;
+                ShowBar = !s.Stopping;
+                ElapsedText = Format.Time(TimeSpan.Zero);
+                if (s.Stopping) Title = "Stopping";
+                StateText = s.WaitingForCharacter ? Messages.WaitingForCharacter
+                    : $"{(s.Stopping ? "Stopping" : "Switching")}, redraw in {Math.Ceiling((s.RedrawIn ?? TimeSpan.Zero).TotalSeconds):0} s";
+                break;
+            case PlaybackState.Playing:
+                ShowBar = true;
+                Indeterminate = s.Length == null;
+                Progress = ShimmerMath.Progress(s.Elapsed, s.Length);
+                ElapsedText = Format.Time(s.Elapsed);
+                StateText = s.Length == null ? "Playing (length unknown, use Next)" : "Playing";
+                break;
+            case PlaybackState.Interrupted:
+                ShowBar = false;
+                ElapsedText = Format.Time(s.Elapsed);
+                StateText = s.Message ?? "Interrupted";
+                break;
+            default:
+                ShowBar = false;
+                ElapsedText = Format.Time(TimeSpan.Zero);
+                TotalText = "";
+                StateText = s.Message ?? "";
+                break;
+        }
+    }
+}

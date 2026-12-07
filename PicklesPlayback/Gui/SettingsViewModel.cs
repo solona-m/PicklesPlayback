@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using PicklesPlayback.Library;
+using System;
+using System.Linq;
+using PicklesPlayback.Emotes;
+using PicklesPlayback.Playback;
+
+namespace PicklesPlayback.Gui;
+
+/// <summary>Settings window state. The delay slider posts once, when the drag ends, so a drag doesn't save every frame.</summary>
+internal sealed class SettingsViewModel(Action<EditCommand> post)
+{
+    private bool editing;
+
+    public float Delay { get; private set; } = Configuration.DefaultDelaySeconds;
+
+    /// <summary>Follows the saved value while the slider isn't being dragged.</summary>
+    public void Sync(ControllerSnapshot s)
+    {
+        if (!editing) Delay = s.DelaySeconds;
+    }
+
+    public void DelayChanged(float value)
+    {
+        editing = true;
+        Delay = Configuration.ClampDelay(value);
+    }
+
+    public void DelayDeactivated(ControllerSnapshot s)
+    {
+        if (!editing) return;
+        editing = false;
+        if (Delay != s.DelaySeconds) post(new EditCommand.SetDelay(Delay));
+    }
+
+    public void ToggleSongMod(ControllerSnapshot s, string directory)
+    {
+        var chosen = s.SongMods.Where(m => m.Selected).Select(m => m.Directory).ToList();
+        if (!chosen.Remove(directory)) chosen.Add(directory);
+        post(new EditCommand.SetSongMods(chosen));
+    }
+
+    public void Rescan(bool full) => post(new EditCommand.Rescan(full));
+
+    /// <summary>The song-mod cap refusal, shown in settings where the tick was made (it also shows in the queue panel).</summary>
+    public static string? SongModMessage(ControllerSnapshot s) =>
+        s.EditMessage == Messages.TooManySongMods(Configuration.MaxSongMods) ? s.EditMessage : null;
+
+    /// <summary>Ticked mods first, then most songs, then by name.</summary>
+    public static IReadOnlyList<SongModChoice> OrderSongMods(IReadOnlyList<SongModChoice> mods) =>
+        mods.OrderByDescending(m => m.Selected).ThenByDescending(m => m.Songs)
+            .ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(m => m.Directory, StringComparer.Ordinal).ToList();
+
+    public string EmoteFilter { get; set; } = "";
+
+    public void ToggleEmote(ControllerSnapshot s) => post(new EditCommand.SetPlayEmoteEnabled(!(s.PlayEmote ?? PlayEmoteView.Initial).Enabled));
+
+    public void PickEmote(ushort id)
+    {
+        post(new EditCommand.SetPlayEmoteId(id));
+        EmoteFilter = "";
+    }
+
+    public static IReadOnlyList<EmoteChoice> FilterEmotes(IReadOnlyList<EmoteChoice> choices, string filter) =>
+        string.IsNullOrWhiteSpace(filter) ? choices
+            : choices.Where(c => c.Name.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                              || c.Command.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+    public static string EmotePreview(PlayEmoteView e) =>
+        e.Effective != null ? LibraryViewModel.Safe(e.Effective.Label)
+        : e.ConfiguredId != 0 ? $"Unknown emote #{e.ConfiguredId}"
+        : "Choose an emote";
+
+    /// <summary>Warnings under the emote picker, most important first.</summary>
+    public static IEnumerable<string> EmoteHints(PlayEmoteView e)
+    {
+        if (!e.Enabled) yield break;
+        if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
+        if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
+        if (e.DefaultMissing) yield return Messages.EmoteDefaultMissing;
+        else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
+        if (e.Unlocked == false) yield return Messages.EmoteNotUnlocked;
+    }
+
+    /// <summary>Which song mod is followed for changes, and why; Warn lines are drawn in the warning colour.</summary>
+    public static IReadOnlyList<(string Text, bool Warn)> FollowingText(ControllerSnapshot s)
+    {
+        var lines = new List<(string, bool)>
+        {
+            s.Following switch
+            {
+                { Origin: MainModOrigin.Registry } f => ($"Following changes to: {f.Name} (from Pickles Playlist Editor)", false),
+                { } f => ($"Following changes to: {f.Name} (your song mod with the most songs)", false),
+                null when s.SongMods.Any(m => m.Selected) => ("Not following changes: none of your song mods has songs right now.", false),
+                null => ("Not following changes: no song mod chosen yet.", false),
+            },
+        };
+        if (s.Following != null && s.SongMods.Count(m => m.Selected) > 1)
+            lines.Add(("Other song mods are re-read along with it, or when you press Look for song mods again.", false));
+        if (s.EditorNote != null) lines.Add((s.EditorNote, true));
+        return lines;
+    }
+}

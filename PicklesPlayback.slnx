@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PicklesPlayback/PicklesPlayback.csproj" />
+  <Project Path="PicklesPlayback.Tests/PicklesPlayback.Tests.csproj" />
+</Solution>

@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using PicklesPlayback.Library;
+
+namespace PicklesPlayback.Playback;
+
+public enum EntryStatus { Ok, Stale, Unplayable, Failed }
+
+public sealed class QueueEntry(Guid entryId, SongKey key)
+{
+    public Guid EntryId { get; } = entryId;
+    public SongKey Key { get; internal set; } = key;
+    public EntryStatus Status { get; internal set; } = EntryStatus.Ok;
+    public string? Reason { get; internal set; }
+    public bool Playable => Status == EntryStatus.Ok;
+}
+
+/// <summary>
+/// The queue: a list with a pointer (held by the engine), not a pop. Entries stay after they play, every entry has
+/// its own id so duplicates are distinct, and the playing entry can't be removed.
+/// </summary>
+internal sealed class QueueModel
+{
+    public const int MaxEntries = 2000;
+
+    private readonly List<QueueEntry> entries = new();
+
+    public IReadOnlyList<QueueEntry> Entries => entries;
+    public int Count => entries.Count;
+
+    /// <summary>Bumped on every change that should be saved (order, keys, membership).</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Bumped when an entry's status changes (not saved, but the UI redraws its rows).</summary>
+    public int StatusVersion { get; private set; }
+
+    public QueueEntry? Find(Guid id) => entries.FirstOrDefault(e => e.EntryId == id);
+
+    public int IndexOf(Guid id) => entries.FindIndex(e => e.EntryId == id);
+
+    /// <summary>Adds at the end. Refused as a whole (null message = ok) when it would pass the cap.</summary>
+    public string? Add(IEnumerable<SongKey> keys)
+    {
+        var list = keys.ToList();
+        if (entries.Count + list.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (list.Count == 0) return null;
+        foreach (var k in list) entries.Add(new QueueEntry(Guid.NewGuid(), k));
+        Version++;
+        return null;
+    }
+
+    /// <summary>Inserts the keys as a block right after <paramref name="anchor"/> (at the top when it's null or unknown).</summary>
+    public string? InsertAfter(Guid? anchor, IEnumerable<SongKey> keys)
+    {
+        var list = keys.ToList();
+        if (entries.Count + list.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (list.Count == 0) return null;
+        int at = anchor is { } a && IndexOf(a) is var i and >= 0 ? i + 1 : 0;
+        entries.InsertRange(at, list.Select(k => new QueueEntry(Guid.NewGuid(), k)));
+        Version++;
+        return null;
+    }
+
+    public bool Move(Guid id, int delta)
+    {
+        int i = IndexOf(id), j = i + delta;
+        if (i < 0 || j < 0 || j >= entries.Count) return false;
+        (entries[i], entries[j]) = (entries[j], entries[i]);
+        Version++;
+        return true;
+    }
+
+    /// <summary>Sorts the queue by a column (stable; songs without the value go last). Entry ids, and so the playing song, are kept.</summary>
+    public bool SortBy(SongSort by, bool descending)
+    {
+        var bySong = new Dictionary<Song, QueueEntry>(ReferenceEqualityComparer.Instance);
+        foreach (var e in entries)
+            bySong[new Song(e.Key, "", SongNameParser.Parse(e.Key.OptionName), Array.Empty<string>(), SongFlag.None)] = e;
+        var sorted = SongSorter.Sort(bySong.Keys, by, descending).Select(s => bySong[s]).ToList();
+        if (sorted.SequenceEqual(entries)) return false;
+        entries.Clear();
+        entries.AddRange(sorted);
+        Version++;
+        return true;
+    }
+
+    /// <summary>Moves an entry so it ends up at <paramref name="index"/> (clamped). Drag and drop.</summary>
+    public bool MoveTo(Guid id, int index)
+    {
+        int i = IndexOf(id);
+        if (i < 0) return false;
+        index = Math.Clamp(index, 0, entries.Count - 1);
+        if (index == i) return false;
+        var e = entries[i];
+        entries.RemoveAt(i);
+        entries.Insert(index, e);
+        Version++;
+        return true;
+    }
+
+    public bool Remove(Guid id, Guid? playing)
+    {
+        if (id == playing) return false;
+        int i = IndexOf(id);
+        if (i < 0) return false;
+        entries.RemoveAt(i);
+        Version++;
+        return true;
+    }
+
+    /// <summary>Removes everything except the entry to keep (the playing one), if any.</summary>
+    public void Clear(Guid? keep)
+    {
+        int before = entries.Count;
+        entries.RemoveAll(e => e.EntryId != keep);
+        if (entries.Count != before) Version++;
+    }
+
+    public string? Replace(IReadOnlyList<SongKey> keys)
+    {
+        if (keys.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        entries.Clear();
+        foreach (var k in keys) entries.Add(new QueueEntry(Guid.NewGuid(), k));
+        Version++;
+        return null;
+    }
+
+    public string? Append(IReadOnlyList<SongKey> keys) => Add(keys);
+
+    /// <summary>The first playable entry after <paramref name="after"/> (from the start when null). No wrap.</summary>
+    public QueueEntry? NextPlayable(Guid? after)
+    {
+        int start = after is { } a ? IndexOf(a) + 1 : 0;
+        if (after != null && start == 0) return null; // unknown id
+        for (int i = start; i < entries.Count; i++)
+            if (entries[i].Playable) return entries[i];
+        return null;
+    }
+
+    public QueueEntry? PreviousPlayable(Guid before)
+    {
+        int start = IndexOf(before) - 1;
+        for (int i = start; i >= 0; i--)
+            if (entries[i].Playable) return entries[i];
+        return null;
+    }
+
+    public QueueEntry? FirstPlayable() => NextPlayable(null);
+
+    /// <summary>
+    /// Re-checks every entry against a new library: missing songs go Stale, flagged songs Unplayable, a song renamed only
+    /// by stats suffixes gets its key updated (returns true then, so the queue is saved). Failed entries get another chance.
+    /// </summary>
+    public bool Revalidate(SongLibrary library)
+    {
+        bool renamed = false;
+        foreach (var e in entries)
+        {
+            var (song, newKey) = library.Resolve(e.Key);
+            if (song == null) { Mark(e, EntryStatus.Stale, Messages.EntryStale); continue; }
+            if (newKey != null) { e.Key = newKey; renamed = true; }
+            if (song.Flags.HasFlag(SongFlag.DuplicateName)) Mark(e, EntryStatus.Unplayable, Messages.DuplicateName);
+            else if (song.Flags.HasFlag(SongFlag.NotLoaded)) Mark(e, EntryStatus.Unplayable, Messages.NotLoaded);
+            else Mark(e, EntryStatus.Ok, null);
+        }
+        if (renamed) Version++;
+        return renamed;
+    }
+
+    public void Mark(QueueEntry e, EntryStatus status, string? reason)
+    {
+        if (e.Status == status && e.Reason == reason) return;
+        e.Status = status;
+        e.Reason = reason;
+        StatusVersion++;
+    }
+
+    /// <summary>A key renamed outside <see cref="Revalidate"/> (by the engine at play time).</summary>
+    public void Rekey(QueueEntry e, SongKey key)
+    {
+        e.Key = key;
+        Version++;
+    }
+
+    /// <summary>Known lengths summed from an entry on (inclusive), plus how many entries have no known length.</summary>
+    public (TimeSpan Known, int Unknown) RemainingTime(Func<SongKey, TimeSpan?> length, Guid? from)
+    {
+        int start = from is { } f ? Math.Max(0, IndexOf(f)) : 0;
+        var total = TimeSpan.Zero;
+        int unknown = 0;
+        for (int i = start; i < entries.Count; i++)
+        {
+            if (!entries[i].Playable) continue;
+            if (length(entries[i].Key) is { } l) total += l;
+            else unknown++;
+        }
+        return (total, unknown);
+    }
+
+    public List<QueueItemData> ToData() => entries.Select(e => QueueItemData.From(e.Key)).ToList();
+
+    public static IReadOnlyList<SongKey> KeysOf(IEnumerable<QueueItemData> items) =>
+        items.Where(i => i.IsValid).Select(i => i.ToKey()).ToList();
+}

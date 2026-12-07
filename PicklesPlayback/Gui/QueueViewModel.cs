@@ -1,0 +1,143 @@
+using PicklesPlayback.Library;
+using System;
+using System.Linq;
+using PicklesPlayback.Logging;
+using PicklesPlayback.Playback;
+
+namespace PicklesPlayback.Gui;
+
+internal enum CenterAction { Play, Stop }
+
+/// <summary>Queue panel state: transport, rows, saved queues. Posts commands only.</summary>
+internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback)
+{
+    public string SaveName { get; set; } = "";
+    public string? SelectedSaved { get; set; }
+
+    /// <summary>A name waiting for the user to confirm overwriting it.</summary>
+    public string? PendingOverwrite { get; private set; }
+
+    public static bool TransportEnabled(ControllerSnapshot s) => s.TransportEnabled;
+
+    /// <summary>The big centre button: Stop while a song is on (always allowed), otherwise Play.</summary>
+    public static (CenterAction Action, bool Enabled) Center(ControllerSnapshot s) =>
+        IsActive(s) && !s.Playback.Stopping ? (CenterAction.Stop, true) : (CenterAction.Play, s.TransportEnabled);
+
+    public void PressCenter(ControllerSnapshot s)
+    {
+        var (action, enabled) = Center(s);
+        if (!enabled) return;
+        if (action == CenterAction.Stop) Stop();
+        else Play(s);
+    }
+
+    public static bool CanLoad(ControllerSnapshot s) => s.Playback.State is not (PlaybackState.Switching or PlaybackState.Playing);
+
+    public static bool CanRemove(QueueRow row) => !row.IsCurrent;
+
+    public static bool IsActive(ControllerSnapshot s) => s.Playback.State is PlaybackState.Switching or PlaybackState.Playing;
+
+    public void Play(ControllerSnapshot s, Guid? entry = null) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Play(entry)); }
+    public void Next(ControllerSnapshot s) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Next()); }
+    public void Previous(ControllerSnapshot s) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Previous()); }
+    public void Stop() => postPlayback(new PlaybackCommand.Stop());
+
+    public void Move(Guid id, int delta) => postEdit(new EditCommand.MoveEntry(id, delta));
+
+    public void Sort(SongSort by, bool descending) => postEdit(new EditCommand.SortQueue(by, descending));
+
+    // right-click menu: the target is kept here and looked up again in each frame's snapshot
+    private bool menuRequested;
+    public Guid? MenuEntry { get; private set; }
+    public void OpenMenu(Guid entryId) { if (Dragging != null) return; MenuEntry = entryId; menuRequested = true; }
+    public bool TakeMenuRequest() { bool r = menuRequested; menuRequested = false; return r; }
+    public void CloseMenu() { MenuEntry = null; menuRequested = false; }
+    public static QueueRow? MenuRow(ControllerSnapshot s, Guid? entryId) =>
+        entryId is { } id ? s.Queue.FirstOrDefault(r => r.EntryId == id) : null;
+    public static string? RemoveBlockedReason(QueueRow row) => CanRemove(row) ? null : Messages.PlayingCantBeRemoved;
+
+    /// <summary>The entry being dragged, and the row it would land on.</summary>
+    public Guid? Dragging { get; private set; }
+    public int? DropIndex { get; private set; }
+
+    public void BeginDrag(Guid id) { if (Dragging == null) { Dragging = id; DropIndex = null; } }
+    public void HoverDrop(int index) { if (Dragging != null) DropIndex = index; }
+
+    /// <summary>Where the drop line goes on row <paramref name="index"/>: below when moving down, above when moving up; null on itself.</summary>
+    public static bool? DropBelow(ControllerSnapshot s, Guid dragging, int index)
+    {
+        int from = s.Queue.ToList().FindIndex(r => r.EntryId == dragging);
+        return from < 0 || from == index ? null : index > from;
+    }
+
+    /// <summary>Mouse released: one move, straight to the target row.</summary>
+    public void EndDrag(ControllerSnapshot s)
+    {
+        if (Dragging is { } id && DropIndex is { } to)
+        {
+            int from = s.Queue.ToList().FindIndex(r => r.EntryId == id);
+            if (from >= 0 && from != to) postEdit(new EditCommand.MoveEntryTo(id, to));
+        }
+        Dragging = null;
+        DropIndex = null;
+    }
+    public void Remove(QueueRow row) { if (CanRemove(row)) postEdit(new EditCommand.RemoveEntry(row.EntryId)); }
+    public void Clear() => postEdit(new EditCommand.ClearQueue());
+
+    public static readonly TimeSpan ClearConfirmWindow = TimeSpan.FromSeconds(4);
+    private TimeSpan? clearArmedAt;
+
+    /// <summary>True while the Clear button is waiting for its confirming second click.</summary>
+    public bool ClearArmed(TimeSpan now) => clearArmedAt is { } at && now - at < ClearConfirmWindow;
+
+    /// <summary>First click arms; a second click within the window clears.</summary>
+    public void ClearClicked(TimeSpan now)
+    {
+        if (ClearArmed(now)) { clearArmedAt = null; Clear(); }
+        else clearArmedAt = now;
+    }
+
+    /// <summary>Saves under <see cref="SaveName"/>; an existing name waits for <see cref="ConfirmOverwrite"/>.</summary>
+    public void Save(ControllerSnapshot s)
+    {
+        string name = SaveName.Trim();
+        if (name.Length == 0) return;
+        if (s.SavedQueueNames.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            PendingOverwrite = name;
+            return;
+        }
+        postEdit(new EditCommand.SaveQueueAs(name, false));
+        SelectedSaved = name;
+    }
+
+    public void ConfirmOverwrite()
+    {
+        if (PendingOverwrite is not { } name) return;
+        postEdit(new EditCommand.SaveQueueAs(name, true));
+        SelectedSaved = name;
+        PendingOverwrite = null;
+    }
+
+    public void CancelOverwrite() => PendingOverwrite = null;
+
+    public void Load(ControllerSnapshot s) { if (SelectedSaved != null && CanLoad(s)) postEdit(new EditCommand.LoadQueue(SelectedSaved)); }
+    public void Append() { if (SelectedSaved != null) postEdit(new EditCommand.AppendQueue(SelectedSaved)); }
+    public void Delete()
+    {
+        if (SelectedSaved == null) return;
+        postEdit(new EditCommand.DeleteSavedQueue(SelectedSaved));
+        SelectedSaved = null;
+    }
+
+    /// <summary>The latest edit or playback message, with any file paths cut down to their last part.</summary>
+    public static string? MessageText(ControllerSnapshot s)
+    {
+        string? m = s.EditMessage ?? s.Playback.Message;
+        return m == null ? null : LogText.StripPaths(m);
+    }
+
+    public static string? RowReason(QueueRow row) => row.Reason == null ? null : LogText.StripPaths(row.Reason);
+
+    public static string Remaining(ControllerSnapshot s) => Format.Remaining(s.RemainingKnown, s.RemainingUnknown);
+}

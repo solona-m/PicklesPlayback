@@ -1,0 +1,575 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using PicklesPlayback.Emotes;
+using PicklesPlayback.Library;
+using PicklesPlayback.Logging;
+using PicklesPlayback.Penumbra;
+using PicklesPlayback.Queues;
+
+namespace PicklesPlayback.Playback;
+
+internal sealed record QueueRow(Guid EntryId, SongKey Key, string Primary, string Rest, TimeSpan? Length, string? Code,
+                                EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed, int? Bpm = null);
+
+/// <summary>A found song mod for the settings checklist.</summary>
+internal sealed record SongModChoice(string Directory, string Name, int Songs, bool Selected, bool Missing);
+
+/// <summary>Everything the UI draws, published once per framework update.</summary>
+internal sealed record ControllerSnapshot(
+    PlaybackSnapshot Playback, IReadOnlyList<QueueRow> Queue, SongLibrary Library, PenumbraStatus Status,
+    CollectionState Collection, string? EditMessage, bool Scanning, IReadOnlyList<SongModChoice> SongMods,
+    IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
+    int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
+    PlayEmoteView? PlayEmote = null)
+{
+    public bool TransportEnabled => Status == PenumbraStatus.Available && Collection == CollectionState.Ok;
+
+    public static readonly ControllerSnapshot Initial = new(PlaybackSnapshot.Initial, Array.Empty<QueueRow>(), SongLibrary.Empty,
+        PenumbraStatus.Missing, CollectionState.Unknown, null, false, Array.Empty<SongModChoice>(), Array.Empty<string>(),
+        Configuration.DefaultDelaySeconds, TimeSpan.Zero, 0, 0, false, false);
+}
+
+internal delegate Task<ScanResult> ScanFunc(string modRoot, IReadOnlyDictionary<string, string> modList,
+                                            IReadOnlyCollection<string>? only, CancellationToken ct);
+
+/// <summary>
+/// Owns the queue, the engine, the library and the config, all touched only on the framework thread. The UI posts
+/// <see cref="EditCommand"/>s and <see cref="PlaybackCommand"/>s and reads <see cref="Snapshot"/>; each update drains
+/// edits first, then playback commands, then ticks.
+/// </summary>
+internal sealed class PlaybackController : IDisposable
+{
+    public static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>Config writes are at most this often; a pending change is written once the gap passes, or on unload.</summary>
+    public static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>A song-mod change is re-read this long after the last change signal, so an editor's burst of writes reads once.</summary>
+    public static readonly TimeSpan ChangeQuiet = TimeSpan.FromSeconds(2);
+
+    private readonly IPenumbraService penumbra;
+    private readonly IClock clock;
+    private readonly IGameState game;
+    private readonly Configuration config;
+    private readonly Action save;
+    private readonly ILogSink log;
+    private readonly ScanFunc scanFunc;
+    private readonly SavedQueueStore store;
+    private readonly PlayEmote playEmote;
+    private readonly ConcurrentQueue<EditCommand> edits = new();
+    private readonly ConcurrentQueue<PlaybackCommand> commands = new();
+
+    private SongLibrary library = SongLibrary.Empty;
+    private bool libraryLoaded;
+    private CollectionState collection = CollectionState.Unknown;
+    private bool started;
+    private TimeSpan lastRefresh;
+    private bool lastPlayerPresent;
+    private Task<ScanResult>? scan;
+    private CancellationTokenSource? scanCts;
+    private bool scanPending;
+    private bool scanFullPending;
+    private TimeSpan? scanRetryAt;
+    private readonly IModWatcher watcher;
+    private readonly IMainModSource mainMod;
+    private string? registryName;
+    private bool registryRead;
+    private bool registryChanged;
+    private readonly HashSet<string> knownSongMods = new(StringComparer.Ordinal);   // song mods seen this session
+    private bool scanWasFull;
+    private bool holdSaves;   // the settings file couldn't be read or copied: write nothing until a DJ edit
+    private readonly HashSet<string> droppedByDefault = new(StringComparer.Ordinal); // taken off by AutoPick this session
+    private IReadOnlyList<string> followedFor = Array.Empty<string>();
+    private IReadOnlyDictionary<string, string>? scanList;
+    private FollowedMod? followed;
+    private string? editorNote;
+    private TimeSpan? changeDueAt;
+    private bool changeFull;
+    private string? scanRoot;
+    private ScanResult? lastFull;
+    private IReadOnlyList<string> notFound = Array.Empty<string>();
+    private int scanProblems;
+    private string? editMessage;
+    private bool dirty;
+    private TimeSpan? lastSave;
+    private readonly RepeatLimiter saveFailures;
+    private (int, int, Guid?, Guid?, SongLibrary?) rowsStamp;
+    private IReadOnlyList<QueueRow> rows = Array.Empty<QueueRow>();
+    private volatile ControllerSnapshot snapshot = ControllerSnapshot.Initial;
+
+    public QueueModel Queue { get; } = new();
+    public PlaybackEngine Engine { get; }
+    public ControllerSnapshot Snapshot => snapshot;
+
+    public PlaybackController(IPenumbraService penumbra, IClock clock, IGameState game, Configuration config, Action save,
+                              ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
+                              IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false,
+                              IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null)
+    {
+        holdSaves = holdSavesUntilEdit;
+        this.watcher = watcher ?? new NullModWatcher();
+        this.mainMod = mainMod ?? new NullMainModSource();
+        this.penumbra = penumbra;
+        this.clock = clock;
+        this.game = game;
+        this.config = config;
+        this.save = save;
+        this.log = log;
+        saveFailures = new RepeatLimiter(TimeSpan.FromMinutes(1), () => clock.Now);
+        this.scanFunc = scanFunc ?? ((r, l, o, c) => SongModScanner.ScanAsync(r, l, o, c));
+        store = new SavedQueueStore(config, utcNow ?? (() => DateTime.UtcNow));
+        Queue.Replace(QueueModel.KeysOf(config.CurrentQueue));
+        playEmote = new PlayEmote(emotePlayer ?? new NullEmotePlayer(), emotes ?? EmoteCatalog.Empty, clock, game, log);
+        Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
+                                    () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)));
+    }
+
+    public void Post(EditCommand edit) => edits.Enqueue(edit);
+
+    public void Post(PlaybackCommand command) => commands.Enqueue(command);
+
+    /// <summary>The running scan, cancelled, for the unload wait.</summary>
+    public Task? CancelScan()
+    {
+        scanCts?.Cancel();
+        return scan;
+    }
+
+    public void OnFrameworkUpdate()
+    {
+        int queueVersion = Queue.Version;
+        RefreshIfDue();
+        ApplyFinishedScan();
+        StartScanIfPending();
+        DrainEdits();
+        DrainCommands();
+        Engine.Tick();
+        if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
+        playEmote.Tick(Engine.State == PlaybackState.Playing);
+        if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
+        if (Queue.Version != queueVersion)
+        {
+            config.CurrentQueue = Queue.ToData();
+            dirty = true;
+        }
+        Publish();
+        if (dirty && (lastSave is not { } last || clock.Now - last >= SaveInterval)) FlushConfig();
+    }
+
+    /// <summary>Writes a pending config change now (unload).</summary>
+    public void FlushConfig()
+    {
+        if (!dirty || holdSaves) return;   // held: the file on disk is the only copy of the DJ's settings
+        dirty = false;
+        lastSave = clock.Now;
+        try { save(); }
+        catch (Exception e)
+        {
+            dirty = true;   // retried after the next interval, and by the unload flush
+            if (saveFailures.Allow(out int suppressed))
+                log.Warning("[Pickles] Couldn't save settings: " + LogText.Describe(e) + (suppressed > 0 ? $" ({suppressed} more failures)" : ""));
+        }
+    }
+
+    // ------------------------------------------------------------------ status
+
+    private void RefreshIfDue()
+    {
+        var events = penumbra.TakeEvents();
+        NoteModChanges(events);
+        bool player = game.PlayerPresent;
+        bool due = !started || (events & ~PenumbraEvents.ModsChanged) != PenumbraEvents.None || clock.Now - lastRefresh >= RefreshInterval || (player && !lastPlayerPresent);
+        lastPlayerPresent = player;
+        playEmote.Refresh(due, player, config);
+        if (!due) return;
+
+        bool wasAvailable = penumbra.Status == PenumbraStatus.Available;
+        penumbra.Refresh();
+        lastRefresh = clock.Now;
+        bool available = penumbra.Status == PenumbraStatus.Available;
+        collection = !available ? CollectionState.Unknown
+            : !player ? CollectionState.NoCharacter
+            : penumbra.PlayerCollection() switch
+            {
+                { Ok: true } => CollectionState.Ok,
+                { Problem: CollectionProblem.NoCharacter } => CollectionState.NoCharacter,
+                { Problem: CollectionProblem.NoCollection } => CollectionState.NoCollection,
+                _ => CollectionState.Unknown,
+            };
+
+        ReadRegistry(scheduleOnChange: true);
+
+        if (!started || events.HasFlag(PenumbraEvents.Initialized) || (available && !wasAvailable && !libraryLoaded))
+        {
+            scanPending = true;
+            scanFullPending |= !config.SongModsChosen;
+        }
+        else if (available && libraryLoaded && library.Songs.Any(x => x.Flags.HasFlag(SongFlag.NotLoaded)))
+        {
+            // Songs on disk that Penumbra hasn't loaded yet: recheck (IPC only, no disk) until it reloads the mod.
+            library = CrossCheck(library);
+            Queue.Revalidate(library);
+        }
+        started = true;
+    }
+
+    /// <summary>
+    /// Change signals only schedule a re-read; nothing here writes to Penumbra or redraws. Our own song switches raise
+    /// ModSettingChanged as Setting/EnableState, which PenumbraIpc drops; only Edited reaches here.
+    /// </summary>
+    private void NoteModChanges(PenumbraEvents events)
+    {
+        if (events.HasFlag(PenumbraEvents.ModsChanged)) MarkChange(full: true);
+        // Only the main DJ mod is followed. With none yet, an added or renamed mod may be the first song mod.
+        foreach (var e in penumbra.TakeModEvents())
+        {
+            string? arrived = e.Kind == ModEventKind.Added ? e.Directory : e.NewDirectory;
+            bool counts = followed == null
+                ? e.Kind != ModEventKind.Deleted
+                : e.Directory == followed.Directory || e.NewDirectory == followed.Directory
+                  || (arrived != null && (string.Equals(arrived, registryName, StringComparison.OrdinalIgnoreCase)
+                                          || notFound.Contains(arrived, StringComparer.Ordinal)
+                                          || (!config.SongModsChosen && knownSongMods.Contains(arrived)))); // a re-installed song mod
+            if (counts) MarkChange(full: true);
+        }
+        var edited = penumbra.TakeEditedMods();
+        if (followed != null && edited.Contains(followed.Directory, StringComparer.Ordinal)) MarkChange(full: false);
+        if (watcher.TakeChanged()) MarkChange(full: false);
+        if (changeDueAt is { } due && clock.Now >= due)
+        {
+            changeDueAt = null;
+            scanPending = true;
+            scanFullPending |= changeFull;
+            changeFull = false;
+        }
+    }
+
+    /// <summary>The editor's DJ mod setting; a change re-reads the library so the default and watcher follow it.</summary>
+    private bool ReadRegistry(bool scheduleOnChange)
+    {
+        string? name = mainMod.ReadModName();
+        bool changed = registryRead && !string.Equals(name, registryName, StringComparison.Ordinal); // the first read is the baseline
+        registryName = name;
+        registryRead = true;
+        if (changed) registryChanged = true;
+        if (changed && scheduleOnChange) MarkChange(full: !config.SongModsChosen);
+        return changed;
+    }
+
+    private void MarkChange(bool full)
+    {
+        changeDueAt = clock.Now + ChangeQuiet;
+        changeFull |= full;
+    }
+
+    private SongLibrary CrossCheck(SongLibrary lib)
+    {
+        var names = lib.Mods.ToDictionary(m => m.ModDirectory, m => m.ModName, StringComparer.Ordinal);
+        return lib.WithLoadedState(dir => penumbra.AvailableSettings(dir, names[dir]));
+    }
+
+    // ------------------------------------------------------------------ library
+
+    private void StartScanIfPending()
+    {
+        if (!scanPending || scan != null || penumbra.Status != PenumbraStatus.Available) return;
+        if (scanRetryAt is { } at && clock.Now < at) return;
+        string? root = penumbra.ModDirectory();
+        var list = penumbra.ModList();
+        if (string.IsNullOrEmpty(root) || list == null)
+        {
+            scanRetryAt = clock.Now + RefreshInterval;   // no per-frame IPC or log spam
+            return;
+        }
+        scanRetryAt = null;
+        scanRoot = root;
+        scanList = new Dictionary<string, string>(list);
+        // A changed editor mod seen first here still gets the full read its default needs.
+        bool full = scanFullPending | (ReadRegistry(scheduleOnChange: false) && !config.SongModsChosen);
+        scanPending = false;
+        scanFullPending = false;
+        scanWasFull = full;
+        scanCts = new CancellationTokenSource();
+        IReadOnlyCollection<string>? only = full ? null : config.SongModDirectories.ToList();
+        scan = scanFunc(root, new Dictionary<string, string>(list), only, scanCts.Token);
+    }
+
+    private void ApplyFinishedScan()
+    {
+        if (scan is not { IsCompleted: true } done) return;
+        scan = null;
+        scanCts?.Dispose();
+        scanCts = null;
+        if (!done.IsCompletedSuccessfully)
+        {
+            if (done.IsFaulted)
+            {
+                log.Debug("[Pickles] Library scan failed: " + LogText.Describe(done.Exception!.GetBaseException()));
+                scanPending = true;   // try again later, with the same scope
+                scanFullPending |= scanWasFull;
+                scanRetryAt = clock.Now + RefreshInterval;
+            }
+            else log.Debug("[Pickles] Library scan stopped.");
+            return;
+        }
+        var result = done.Result;
+        scanProblems = result.Problems.Count;
+        foreach (var p in result.Problems.Take(20)) log.Debug("[Pickles] " + LogText.StripPaths(p));
+
+        if (result.FullScan)
+        {
+            lastFull = result;
+            var installed = result.SongMods.Select(m => m.ModDirectory).ToList();
+            knownSongMods.UnionWith(installed);
+            if (!config.SongModsChosen)
+            {
+                // Not chosen by hand: the editor's DJ mod goes first. A list with an installed mod is kept as it is;
+                // AutoPick only replaces a list with none, and a mod it dropped comes back when re-installed.
+                var fromEditor = MainModResolver.DefaultFromRegistry(registryName, scanList, installed);
+                var returning = droppedByDefault.Where(installed.Contains).ToList();
+                var picked = config.SongModDirectories.Any(installed.Contains) ? config.SongModDirectories.ToList() : SongModScanner.AutoPick(result).ToList();
+                picked = picked.Concat(returning.Where(d => !picked.Contains(d))).ToList();
+                if (fromEditor != null) picked = picked.Where(d => d != fromEditor).Prepend(fromEditor).ToList();
+                picked = picked.Take(Configuration.MaxSongMods).ToList();
+                if (picked.Count > 0 && !picked.SequenceEqual(config.SongModDirectories))
+                {
+                    droppedByDefault.UnionWith(config.SongModDirectories.Where(d => !picked.Contains(d)));
+                    droppedByDefault.ExceptWith(picked);
+                    config.SongModDirectories = picked;
+                    dirty = true;
+                }
+            }
+        }
+        var selected = new HashSet<string>(config.SongModDirectories, StringComparer.Ordinal);
+        notFound = config.SongModDirectories.Where(d => result.NotFound.Contains(d)
+                                                        || (result.FullScan && result.SongMods.All(m => m.ModDirectory != d))).ToList();
+        var mods = result.SongMods.Where(m => selected.Contains(m.ModDirectory)).ToList();
+        int before = library.Songs.Count;
+        library = new SongLibrary(mods);
+        if (penumbra.Status == PenumbraStatus.Available) library = CrossCheck(library);
+        bool first = !libraryLoaded;
+        libraryLoaded = true;
+        Queue.Revalidate(library);
+        Follow(result.FullScan);
+        string summary = $"[Pickles] Library: {library.Songs.Count} songs in {library.Groups.Count} playlists from {mods.Count} mod(s).";
+        if (first || library.Songs.Count != before) log.Info(summary);
+        else log.Debug(summary);
+    }
+
+    private void Follow(bool fullScan)
+    {
+        var counts = library.Songs.GroupBy(s => s.Key.ModDirectory, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        var r = MainModResolver.Resolve(registryName, scanList, config.SongModDirectories, d => counts.GetValueOrDefault(d));
+        editorNote = r.EditorNote;
+        // A most-songs pick stays put through chosen-only re-reads (a half-written save mustn't move the watcher away).
+        bool repick = fullScan || registryChanged || !followedFor.SequenceEqual(config.SongModDirectories);
+        if (!repick && followed is { Origin: MainModOrigin.MostSongs } && r.Followed is not { Origin: MainModOrigin.Registry }
+            && config.SongModDirectories.Contains(followed.Directory, StringComparer.Ordinal))
+            r = r with { Followed = followed };
+        registryChanged = false;
+        followedFor = config.SongModDirectories.ToList();
+        if (r.Followed != followed)
+        {
+            if (r.Followed != null)
+                log.Info($"[Pickles] Following changes to {r.Followed.Directory} ({(r.Followed.Origin == MainModOrigin.Registry ? "Pickles Playlist Editor's mod" : "the song mod with the most songs")}).");
+            else if (followed != null) log.Info("[Pickles] Not following any song mod for changes.");
+            followed = r.Followed;
+        }
+        if (scanRoot != null) watcher.Watch(scanRoot, followed == null ? Array.Empty<string>() : new[] { followed.Directory });
+    }
+
+    // ------------------------------------------------------------------ edits
+
+    private void DrainEdits()
+    {
+        while (edits.TryDequeue(out var edit))
+        {
+            int version = Queue.Version;
+            bool wasDirty = dirty;
+            dirty = false;
+            editMessage = Apply(edit);
+            if (holdSaves && (Queue.Version != version || dirty)) holdSaves = false;   // a DJ edit changed something
+            dirty |= wasDirty;
+        }
+    }
+
+    private string? Apply(EditCommand edit)
+    {
+        Guid? protectedId = Engine.CurrentEntryId;
+        switch (edit)
+        {
+            case EditCommand.AddToQueue a:
+                var err = Queue.Add(a.Keys);
+                if (err == null) Revalidate();
+                return err;
+            case EditCommand.MoveEntry m:
+                Queue.Move(m.EntryId, m.Delta);
+                return null;
+            case EditCommand.MoveEntryTo mt:
+                Queue.MoveTo(mt.EntryId, mt.Index);
+                return null;
+            case EditCommand.QueueNext qn:
+                var nextErr = Queue.InsertAfter(Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, qn.Keys);
+                if (nextErr == null) Revalidate();
+                return nextErr;
+            case EditCommand.SortQueue sq:
+                Queue.SortBy(sq.By, sq.Descending);
+                return null;
+            case EditCommand.RemoveEntry r:
+                return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
+            case EditCommand.ClearQueue:
+                Queue.Clear(protectedId);
+                return null;
+            case EditCommand.SaveQueueAs s:
+                var saveErr = store.Save(s.Name, Queue.ToData(), s.Overwrite);
+                if (saveErr == null) { dirty = true; return $"Saved '{s.Name.Trim()}'."; }
+                return saveErr;
+            case EditCommand.LoadQueue l:
+                if (Engine.IsActive) return "Stop first, or use Append.";
+                if (store.Find(l.Name) is not { } toLoad) return $"No saved queue named '{l.Name}'.";
+                var loadErr = Queue.Replace(QueueModel.KeysOf(toLoad.Items));
+                if (loadErr != null) return loadErr;
+                Engine.ForgetCurrent();
+                Revalidate();
+                return $"Loaded '{toLoad.Name}'.";
+            case EditCommand.AppendQueue ap:
+                if (store.Find(ap.Name) is not { } toAppend) return $"No saved queue named '{ap.Name}'.";
+                var appendErr = Queue.Append(QueueModel.KeysOf(toAppend.Items));
+                if (appendErr == null) Revalidate();
+                return appendErr;
+            case EditCommand.DeleteSavedQueue d:
+                if (!store.Delete(d.Name)) return null;
+                dirty = true;
+                return $"Deleted '{d.Name}'.";
+            case EditCommand.SetDelay sd:
+                float value = Configuration.ClampDelay(sd.Seconds);
+                if (value == config.SwitchDelaySeconds) return null;
+                config.SwitchDelaySeconds = value;
+                dirty = true;
+                return null;
+            case EditCommand.SetPlayEmoteEnabled pe:
+                if (pe.Enabled == config.PlayEmoteEnabled) return null;
+                config.PlayEmoteEnabled = pe.Enabled;
+                dirty = true;
+                playEmote.MarkUnlockStale();
+                if (!pe.Enabled) playEmote.Cancel();
+                return null;
+            case EditCommand.SetPlayEmoteId pi:
+                int emoteId = Configuration.ClampEmoteId(pi.EmoteId);
+                if (emoteId == config.PlayEmoteId) return null;
+                config.PlayEmoteId = emoteId;
+                dirty = true;
+                playEmote.MarkUnlockStale();
+                return null;
+            case EditCommand.SetSongMods sm:
+                var dirs = sm.ModDirectories.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
+                if (dirs.Count > Configuration.MaxSongMods) return Messages.TooManySongMods(Configuration.MaxSongMods);
+                config.SongModDirectories = dirs;
+                config.SongModsChosen = true;
+                dirty = true;
+                scanPending = true;
+                return null;
+            case EditCommand.Rescan rs:
+                scanPending = true;
+                scanFullPending |= rs.Full;
+                return null;
+        }
+        return null;
+    }
+
+    private void Revalidate()
+    {
+        if (libraryLoaded) Queue.Revalidate(library);
+    }
+
+    // ------------------------------------------------------------------ playback
+
+    private void DrainCommands()
+    {
+        var list = new List<PlaybackCommand>();
+        while (commands.TryDequeue(out var c)) list.Add(c);
+        if (list.Count > 0 && (penumbra.Status != PenumbraStatus.Available || collection != CollectionState.Ok))
+        {
+            // Without Penumbra or a character only Stop goes through (it needs no Penumbra call when interrupted).
+            int dropped = list.RemoveAll(c => c is not PlaybackCommand.Stop);
+            if (dropped > 0) log.Debug($"[Pickles] Ignored {dropped} transport command(s): Penumbra or the character isn't ready.");
+        }
+        if (list.Count > 0) editMessage = null;   // a stale "Saved …" mustn't hide what playback says next
+        if (list.Any(c => c is PlaybackCommand.Stop)) playEmote.OnStop();
+        Engine.ApplyFrame(list);
+    }
+
+    // ------------------------------------------------------------------ snapshot
+
+    private void Publish()
+    {
+        var pb = Engine.Snapshot();
+        var stamp = (Queue.Version, Queue.StatusVersion, pb.CurrentEntryId, pb.LastPlayedEntryId, library);
+        if (stamp != rowsStamp)
+        {
+            rowsStamp = stamp;
+            rows = BuildRows(pb);
+        }
+        Guid? from = pb.CurrentEntryId ?? NextAfterLast(pb.LastPlayedEntryId);
+        var (known, unknown) = Queue.RemainingTime(k => library.Get(k)?.Parsed.Length, from);
+        if (from == null && pb.LastPlayedEntryId != null) (known, unknown) = (TimeSpan.Zero, 0);
+
+        snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
+            BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
+            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config));
+    }
+
+    private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
+
+    private IReadOnlyList<QueueRow> BuildRows(PlaybackSnapshot pb)
+    {
+        Guid? marker = pb.CurrentEntryId ?? pb.LastPlayedEntryId;
+        int markerIndex = marker is { } m ? Queue.IndexOf(m) : -1;
+        var list = new List<QueueRow>(Queue.Count);
+        for (int i = 0; i < Queue.Count; i++)
+        {
+            var e = Queue.Entries[i];
+            var song = library.Get(e.Key);
+            var parsed = song?.Parsed ?? SongNameParser.Parse(e.Key.OptionName);
+            bool current = e.EntryId == pb.CurrentEntryId;
+            bool played = markerIndex >= 0 && (i < markerIndex || (i == markerIndex && pb.CurrentEntryId == null));
+            list.Add(new QueueRow(e.EntryId, e.Key, parsed.Primary, parsed.Rest, parsed.Length, parsed.CamelotCode, e.Status, e.Reason,
+                                  current, played, parsed.Bpm));
+        }
+        return list;
+    }
+
+    private IReadOnlyList<SongModChoice> BuildSongModChoices()
+    {
+        var selected = new HashSet<string>(config.SongModDirectories, StringComparer.Ordinal);
+        var choices = new List<SongModChoice>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        IEnumerable<ModReadResult> found = lastFull?.SongMods ?? (IEnumerable<ModReadResult>)library.Mods;
+        foreach (var m in found)
+        {
+            if (!seen.Add(m.ModDirectory)) continue;
+            choices.Add(new SongModChoice(m.ModDirectory, m.ModName, m.Groups.Sum(g => g.Options.Count(o => o.IsSong)),
+                                          selected.Contains(m.ModDirectory), false));
+        }
+        foreach (var d in config.SongModDirectories)
+            if (seen.Add(d)) choices.Add(new SongModChoice(d, d, 0, true, notFound.Contains(d)));
+        return choices;
+    }
+
+    public void Dispose()
+    {
+        playEmote.Cancel();
+        watcher.Dispose();
+    }
+}
+
+internal sealed class NullModWatcher : IModWatcher
+{
+    public void Watch(string modRoot, IReadOnlyCollection<string> modDirectories) { }
+    public bool TakeChanged() => false;
+    public void Dispose() { }
+}

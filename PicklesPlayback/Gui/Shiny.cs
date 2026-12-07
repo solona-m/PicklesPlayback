@@ -1,0 +1,326 @@
+using System;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using PicklesPlayback.Gui.Theme;
+using PicklesPlayback.Library;
+
+namespace PicklesPlayback.Gui;
+
+/// <summary>Pure maths behind the shiny bits.</summary>
+internal static class ShimmerMath
+{
+    /// <summary>Stable pseudo-random 0..1 per integer (texture and bar variety).</summary>
+    public static float Hash(int i)
+    {
+        double v = Math.Sin(i * 12.9898 + 78.233) * 43758.5453;
+        return (float)(v - Math.Floor(v));
+    }
+
+    /// <summary>
+    /// Height 0..1 of equalizer bar <paramref name="bar"/>: bounces with the beat while playing
+    /// (a pulse on every beat), low and still otherwise.
+    /// </summary>
+    public static float BarLevel(int bar, double seconds, int? bpm, bool playing)
+    {
+        if (!playing) return 0.06f + 0.04f * Hash(bar);
+        double beat = seconds * Math.Clamp(bpm ?? 120, 40, 240) / 60.0;
+        double pulse = Math.Exp(-(beat - Math.Floor(beat)) * 3.5);
+        double wave = Math.Abs(Math.Sin(beat * Math.PI * 0.5 + bar * 0.73)) * (0.6 + 0.4 * Math.Sin(bar * 1.7 + beat * 0.25));
+        return (float)Math.Clamp(0.15 + 0.45 * wave + 0.35 * pulse * Hash(bar), 0, 1);
+    }
+
+    public const double Period = 2.4;
+
+    /// <summary>Played fraction, clamped to [0, 1]; 0 when the length is unknown.</summary>
+    public static float Progress(TimeSpan elapsed, TimeSpan? length)
+    {
+        if (length is not { } l || l <= TimeSpan.Zero) return 0f;
+        return (float)Math.Clamp(elapsed.TotalSeconds / l.TotalSeconds, 0, 1);
+    }
+
+    /// <summary>Left edge of the shimmer band: sweeps from -band to width over one period, then wraps.</summary>
+    public static float BandX(double time, float width, float band)
+    {
+        double phase = ((time % Period) + Period) % Period / Period;
+        return (float)(phase * (width + band)) - band;
+    }
+
+    /// <summary>Centre of the pulse for an unknown length, ping-ponging over [0, 1].</summary>
+    public static float PulseX(double time) => (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * time / Period));
+}
+
+/// <summary>Draw-list widgets. None of them take input.</summary>
+internal static class Shiny
+{
+    private static uint U32(Vector4 c) => ImGui.GetColorU32(c);
+
+    private static Vector4 Clear(Vector4 c) => c with { W = 0 };
+
+    /// <summary>A green glow rising from the bottom of the current window (call first in Draw).</summary>
+    public static void WindowGlow(ThemePalette p)
+    {
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        uint clear = U32(Clear(p.Glow)), glow = U32(p.Glow);
+        ImGui.GetWindowDrawList().AddRectFilledMultiColor(pos + new Vector2(0, size.Y * 0.45f), pos + size, clear, clear, glow, glow);
+    }
+
+    /// <summary>Equalizer bars across the bottom of the current child window, behind its contents.</summary>
+    public static void Equalizer(ThemePalette p, double time, int? bpm, bool playing)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        float barW = MathF.Max(4f, MathF.Round(ImGui.GetFontSize() * 0.55f));
+        float gap = MathF.Max(2f, MathF.Round(barW * 0.5f));
+        int bars = Math.Max(1, (int)((size.X - gap) / (barW + gap)));
+        float x0 = pos.X + (size.X - bars * (barW + gap) + gap) / 2;
+        uint top = U32(p.Accent with { W = 0.04f }), bottom = U32(p.Accent with { W = 0.22f });
+        for (int i = 0; i < bars; i++)
+        {
+            float level = ShimmerMath.BarLevel(i, time, bpm, playing);
+            float h = (size.Y - 4) * level;
+            var min = new Vector2(x0 + i * (barW + gap), pos.Y + size.Y - h);
+            var max = new Vector2(min.X + barW, pos.Y + size.Y);
+            dl.AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
+            dl.AddRectFilled(min, new Vector2(max.X, min.Y + 2), U32(p.Highlight with { W = 0.08f + 0.22f * level }));
+        }
+    }
+
+    /// <summary>A faint bumpy pickle-skin texture over the current window's background.</summary>
+    public static void PickleSkin(ThemePalette p)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        float cell = MathF.Max(16f, MathF.Round(ImGui.GetFontSize() * 2.2f));
+        uint bump = U32(p.Highlight with { W = 0.045f }), shade = U32(new Vector4(0, 0, 0, 0.22f));
+        int rows = (int)(size.Y / cell) + 1, cols = (int)(size.X / cell) + 1;
+        for (int y = 0; y < rows; y++)
+        for (int x = 0; x < cols; x++)
+        {
+            int k = y * 1031 + x;
+            float jx = (ShimmerMath.Hash(k) - 0.5f) * cell * 0.6f, jy = (ShimmerMath.Hash(k + 7) - 0.5f) * cell * 0.6f;
+            var c = pos + new Vector2((x + (y % 2) * 0.5f) * cell + jx, (y + 0.5f) * cell + jy);
+            float r = cell * (0.08f + 0.10f * ShimmerMath.Hash(k + 13));
+            dl.AddCircleFilled(c + new Vector2(r * 0.4f, r * 0.4f), r, shade, 10);
+            dl.AddCircleFilled(c, r, bump, 10);
+        }
+    }
+
+    /// <summary>The dragged queue row floating under the mouse, with a shadow.</summary>
+    public static void DragCard(ThemePalette p, string text)
+    {
+        var dl = ImGui.GetForegroundDrawList();
+        var pad = new Vector2(10, 5);
+        var size = ImGui.CalcTextSize(text) + pad * 2;
+        var min = ImGui.GetMousePos() + new Vector2(14, 6);
+        float round = 6;
+        dl.AddRectFilled(min + new Vector2(3, 4), min + size + new Vector2(3, 4), U32(new Vector4(0, 0, 0, 0.45f)), round);
+        dl.AddRectFilledMultiColor(min, min + size, U32(p.SurfaceActive), U32(p.SurfaceActive), U32(p.Surface), U32(p.Surface));
+        dl.AddRect(min, min + size, U32(p.AccentBright with { W = 0.8f }), round, ImDrawFlags.None, 1.5f);
+        dl.AddText(min + pad, U32(p.Highlight), text);
+    }
+
+    /// <summary>A glowing line where the dragged row will land (top or bottom edge of the hovered row).</summary>
+    public static void DropLine(ThemePalette p, float y, float x0, float x1)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(new Vector2(x0, y - 3), new Vector2(x1, y + 3), U32(p.AccentBright with { W = 0.18f }), 3);
+        dl.AddRectFilled(new Vector2(x0, y - 1), new Vector2(x1, y + 1), U32(p.Highlight));
+        dl.AddCircleFilled(new Vector2(x0 + 3, y), 3.5f, U32(p.Highlight));
+    }
+
+    /// <summary>A diagonal glow from the top-left of the current child window.</summary>
+    public static void PanelGlow(ThemePalette p)
+    {
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        uint clear = U32(Clear(p.Glow)), glow = U32(p.Glow);
+        ImGui.GetWindowDrawList().AddRectFilledMultiColor(pos, pos + size, glow, clear, clear, clear);
+    }
+
+    /// <summary>A section title with a green underline that fades out to the right.</summary>
+    public static void SectionHeading(ThemePalette p, string title)
+    {
+        if (title.Length > 0) ImGui.TextColored(p.AccentBright, title);   // empty: just the underline
+        var dl = ImGui.GetWindowDrawList();
+        var min = ImGui.GetCursorScreenPos();
+        float w = ImGui.GetContentRegionAvail().X;
+        dl.AddRectFilledMultiColor(min, min + new Vector2(w, 2), U32(p.Accent), U32(Clear(p.Accent)), U32(Clear(p.Accent)), U32(p.Accent));
+        ImGui.Dummy(new Vector2(0, 4));
+    }
+
+    /// <summary>A glow behind a row, fading out to the right. Takes no space.</summary>
+    public static void RowGlow(ThemePalette p, float height)
+    {
+        var min = ImGui.GetCursorScreenPos();
+        float w = ImGui.GetContentRegionAvail().X;
+        uint glow = U32(p.Glow), clear = U32(Clear(p.Glow));
+        ImGui.GetWindowDrawList().AddRectFilledMultiColor(min, min + new Vector2(w, height), glow, clear, clear, glow);
+    }
+
+    /// <summary>A full-width gradient band with a title and a dill-flower underline.</summary>
+    public static void GradientHeader(ThemePalette p, string title, string subtitle, float height)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var min = ImGui.GetCursorScreenPos();
+        var max = min + new Vector2(ImGui.GetContentRegionAvail().X, height);
+        uint from = U32(p.HeaderFrom), to = U32(p.HeaderTo);
+        dl.AddRectFilledMultiColor(min, max, from, to, to, from);
+        dl.AddRectFilled(new Vector2(min.X, max.Y - 2), max, U32(p.Highlight));
+        float pad = (height - ImGui.GetTextLineHeight()) / 2;
+        dl.AddText(min + new Vector2(12, pad), U32(p.Text), title);
+        if (subtitle.Length > 0)
+        {
+            float w = ImGui.CalcTextSize(subtitle).X;
+            dl.AddText(new Vector2(max.X - w - 12, min.Y + pad), U32(p.TextDim), subtitle);
+        }
+        ImGui.Dummy(new Vector2(0, height));
+    }
+
+    /// <summary>The song progress bar: a gradient fill with a sweeping shimmer. Display only, never seekable.</summary>
+    public static void ProgressBar(ThemePalette p, float progress, bool indeterminate, double time, float height)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var min = ImGui.GetCursorScreenPos();
+        float width = ImGui.GetContentRegionAvail().X;
+        var max = min + new Vector2(width, height);
+        float round = height / 2;
+        dl.AddRectFilled(min, max, U32(p.Surface), round);
+
+        uint from = U32(p.BarFrom), to = U32(p.BarTo);
+        if (indeterminate)
+        {
+            float seg = width * 0.18f;
+            float x = min.X + ShimmerMath.PulseX(time) * (width - seg);
+            dl.AddRectFilled(new Vector2(x, min.Y), new Vector2(x + seg, max.Y), U32(p.Accent with { W = 0.75f }), round);
+        }
+        else if (progress > 0)
+        {
+            float fx = min.X + width * Math.Clamp(progress, 0, 1);
+            dl.PushClipRect(min, new Vector2(fx, max.Y), true);
+            dl.AddRectFilled(min, max, from, round);
+            dl.AddRectFilledMultiColor(min + new Vector2(round, 0), max - new Vector2(round, 0), from, to, to, from);
+            float band = Math.Max(24, width * 0.12f);
+            float bx = min.X + ShimmerMath.BandX(time, fx - min.X, band);
+            uint clear = U32(p.Shimmer with { W = 0 }), shine = U32(p.Shimmer);
+            float mid = bx + band / 2;
+            dl.AddRectFilledMultiColor(new Vector2(bx, min.Y), new Vector2(mid, max.Y), clear, shine, shine, clear);
+            dl.AddRectFilledMultiColor(new Vector2(mid, min.Y), new Vector2(bx + band, max.Y), shine, clear, clear, shine);
+            dl.PopClipRect();
+            dl.AddCircleFilled(new Vector2(fx, min.Y + round), round * 0.9f, U32(p.Highlight));
+        }
+        ImGui.Dummy(new Vector2(width, height));
+    }
+
+    /// <summary>A small rounded chip in the key's wheel colour. Advances the cursor like an item.</summary>
+    public static void KeyChip(ThemePalette p, string? code)
+    {
+        string text = code ?? "–";
+        var size = ImGui.CalcTextSize(text) + new Vector2(10, 2);
+        var min = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        var fill = code != null ? Camelot.WheelColor(code) : p.Surface;
+        dl.AddRectFilled(min, min + size, U32(fill), size.Y / 2);
+        dl.AddText(min + new Vector2(5, 1), U32(code != null ? new Vector4(0.08f, 0.1f, 0.06f, 1) : p.TextDim), text);
+        ImGui.Dummy(size);
+    }
+
+    internal enum TransportHit { None, Prev, Center, Next }
+
+    /// <summary>A centred, glossy transport: a pill with Prev and Next and a big round centre button. Returns what was clicked.</summary>
+    public static TransportHit Transport(ThemePalette p, float r, bool sidesEnabled, CenterAction center, bool centerEnabled)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var start = ImGui.GetCursorScreenPos();
+        float avail = ImGui.GetContentRegionAvail().X;
+        float side = r * 1.8f, pillH = r * 1.2f;
+        var c = new Vector2(MathF.Round(start.X + avail / 2), start.Y + r + 3);
+        var pillMin = new Vector2(c.X - r - side, c.Y - pillH / 2);
+        var pillMax = new Vector2(c.X + r + side, c.Y + pillH / 2);
+        var hit = TransportHit.None;
+
+        bool Hit(string id, Vector2 at, Vector2 size, bool enabled, string tip, out bool hover, out bool held)
+        {
+            ImGui.SetCursorScreenPos(at);
+            ImGui.BeginDisabled(!enabled);
+            bool clicked = ImGui.InvisibleButton(id, size);
+            hover = enabled && ImGui.IsItemHovered();
+            held = enabled && ImGui.IsItemActive();
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
+            return clicked && enabled;
+        }
+        if (Hit("##prev", pillMin, new Vector2(side, pillH), sidesEnabled, "Previous song", out var prevHover, out var prevHeld)) hit = TransportHit.Prev;
+        if (Hit("##next", new Vector2(c.X + r, pillMin.Y), new Vector2(side, pillH), sidesEnabled, "Next song", out var nextHover, out var nextHeld)) hit = TransportHit.Next;
+        if (Hit("##center", c - new Vector2(r, r), new Vector2(2 * r, 2 * r), centerEnabled,
+                center == CenterAction.Stop ? "Stop" : "Play", out var midHover, out var midHeld)) hit = TransportHit.Center;
+
+        // pill: dark glass with a top gloss and a green rim
+        float round = pillH / 2;
+        dl.AddRectFilled(pillMin + new Vector2(0, 2), pillMax + new Vector2(0, 2), U32(new Vector4(0, 0, 0, 0.45f)), round);
+        dl.AddRectFilled(pillMin, pillMax, U32(p.Surface), round);
+        void SideTint(Vector2 min, Vector2 max, bool hover, bool held)
+        {
+            if (!hover) return;
+            dl.PushClipRect(min, max, true);
+            dl.AddRectFilled(pillMin, pillMax, U32(p.Accent with { W = held ? 0.45f : 0.28f }), round);
+            dl.PopClipRect();
+        }
+        SideTint(pillMin, new Vector2(c.X, pillMax.Y), prevHover, prevHeld);
+        SideTint(new Vector2(c.X, pillMin.Y), pillMax, nextHover, nextHeld);
+        dl.PushClipRect(pillMin, new Vector2(pillMax.X, c.Y), true);
+        dl.AddRectFilled(pillMin, pillMax, U32(new Vector4(1, 1, 1, 0.07f)), round);
+        dl.PopClipRect();
+        dl.AddRect(pillMin, pillMax, U32(p.Border), round, ImDrawFlags.None, 1.5f);
+
+        Vector4 IconColor(bool enabled, bool hover) => !enabled ? p.TextDim with { W = 0.5f } : hover ? p.AccentBright : p.Text;
+        float s = r * 0.32f;
+        var prevAt = new Vector2(pillMin.X + side * 0.48f, c.Y);
+        var nextAt = new Vector2(pillMax.X - side * 0.48f, c.Y);
+        uint prevCol = U32(IconColor(sidesEnabled, prevHover)), nextCol = U32(IconColor(sidesEnabled, nextHover));
+        // |<<  and  >>|
+        dl.AddRectFilled(prevAt + new Vector2(-s * 1.15f, -s * 0.8f), prevAt + new Vector2(-s * 0.85f, s * 0.8f), prevCol);
+        dl.AddTriangleFilled(prevAt + new Vector2(-s * 0.85f, 0), prevAt + new Vector2(0, -s * 0.8f), prevAt + new Vector2(0, s * 0.8f), prevCol);
+        dl.AddTriangleFilled(prevAt + new Vector2(0, 0), prevAt + new Vector2(s * 0.85f, -s * 0.8f), prevAt + new Vector2(s * 0.85f, s * 0.8f), prevCol);
+        dl.AddRectFilled(nextAt + new Vector2(s * 0.85f, -s * 0.8f), nextAt + new Vector2(s * 1.15f, s * 0.8f), nextCol);
+        dl.AddTriangleFilled(nextAt + new Vector2(s * 0.85f, 0), nextAt + new Vector2(0, -s * 0.8f), nextAt + new Vector2(0, s * 0.8f), nextCol);
+        dl.AddTriangleFilled(nextAt + new Vector2(0, 0), nextAt + new Vector2(-s * 0.85f, -s * 0.8f), nextAt + new Vector2(-s * 0.85f, s * 0.8f), nextCol);
+
+        // centre: a shaded green orb with a gloss cap
+        dl.AddCircleFilled(c + new Vector2(0, 2), r + 3, U32(new Vector4(0, 0, 0, 0.55f)), 48);
+        dl.AddCircleFilled(c, r + 2.5f, U32(p.Background with { W = 1 }), 48);
+        var dark = centerEnabled ? p.SurfaceActive : p.Surface;
+        var light = !centerEnabled ? p.SurfaceHover : midHeld ? p.Accent : midHover ? p.AccentBright with { W = 1 } : p.Accent;
+        const int steps = 8;
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = i / (float)steps;
+            dl.AddCircleFilled(c + new Vector2(0, r * 0.25f * t), r * (1 - 0.55f * t), U32(Vector4.Lerp(dark, light, t)), 48);
+        }
+        dl.PushClipRect(c - new Vector2(r, r), new Vector2(c.X + r, c.Y - r * 0.05f), true);
+        dl.AddCircleFilled(c + new Vector2(0, r * 0.1f), r * 0.86f, U32(new Vector4(1, 1, 1, centerEnabled ? 0.22f : 0.08f)), 48);
+        dl.PopClipRect();
+        dl.AddCircle(c, r, U32(centerEnabled ? p.AccentBright : p.Border), 48, 1.5f);
+
+        uint ink = U32(centerEnabled ? new Vector4(0.97f, 0.98f, 0.95f, 1) : p.TextDim);
+        uint shadow = U32(new Vector4(0, 0, 0, 0.35f));
+        if (center == CenterAction.Play)
+        {
+            Vector2 a = c + new Vector2(-r * 0.26f, -r * 0.4f), b = c + new Vector2(-r * 0.26f, r * 0.4f), d = c + new Vector2(r * 0.44f, 0);
+            dl.AddTriangleFilled(a + new Vector2(1, 1.5f), b + new Vector2(1, 1.5f), d + new Vector2(1, 1.5f), shadow);
+            dl.AddTriangleFilled(a, b, d, ink);
+        }
+        else
+        {
+            float h = r * 0.3f;
+            dl.AddRectFilled(c - new Vector2(h, h) + new Vector2(1, 1.5f), c + new Vector2(h, h) + new Vector2(1, 1.5f), shadow, 2);
+            dl.AddRectFilled(c - new Vector2(h, h), c + new Vector2(h, h), ink, 2);
+        }
+
+        ImGui.SetCursorScreenPos(start);
+        ImGui.Dummy(new Vector2(avail, 2 * r + 8));
+        return hit;
+    }
+}

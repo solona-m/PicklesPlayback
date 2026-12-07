@@ -1,0 +1,128 @@
+using System;
+using Dalamud.Game.Command;
+using Dalamud.Interface.Windowing;
+using Dalamud.IoC;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using PicklesPlayback.Emotes;
+using PicklesPlayback.Gui;
+using PicklesPlayback.Library;
+using PicklesPlayback.Logging;
+using PicklesPlayback.Penumbra;
+using PicklesPlayback.Playback;
+
+namespace PicklesPlayback;
+
+public sealed class Plugin : IDalamudPlugin
+{
+    [PluginService] public static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
+    [PluginService] public static ICommandManager CommandManager { get; private set; } = null!;
+    [PluginService] public static IPluginLog Log { get; private set; } = null!;
+    [PluginService] public static IFramework Framework { get; private set; } = null!;
+    [PluginService] public static IClientState ClientState { get; private set; } = null!;
+    [PluginService] public static IObjectTable ObjectTable { get; private set; } = null!;
+    [PluginService] public static IChatGui Chat { get; private set; } = null!;
+    [PluginService] public static IDataManager Data { get; private set; } = null!;
+    [PluginService] public static ICondition Condition { get; private set; } = null!;
+
+    /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
+    public const int BuildNumber = 2;
+
+    private readonly WindowSystem windows = new("PicklesPlayback");
+    private readonly ILogSink log;
+    private readonly Configuration config;
+    private readonly PenumbraIpc penumbra;
+    private readonly PlaybackController controller;
+    private readonly MainWindow mainWindow;
+    private readonly SettingsWindow settingsWindow;
+    private readonly bool commandAdded;
+    private readonly RepeatLimiter updateFailures;
+
+    private static void KeepBadConfigCopy()
+    {
+        var file = PluginInterface.ConfigFile;
+        if (file.Exists) file.CopyTo(file.FullName + ".bad", overwrite: true);
+    }
+
+    public Plugin()
+    {
+        log = new DalamudLog(Log);
+        config = Configuration.Load(() => PluginInterface.GetPluginConfig(), KeepBadConfigCopy, out var loadWarning, out bool holdSaves);
+        if (loadWarning != null) log.Warning("[Pickles] " + loadWarning);
+        if (config.Migrate() is { } warning) log.Warning("[Pickles] " + warning);
+        config.Clamp();
+
+        // No IPC here: the controller's first update refreshes Penumbra and scans.
+        var clock = new StopwatchClock();
+        updateFailures = new RepeatLimiter(TimeSpan.FromSeconds(5), () => clock.Now);
+        penumbra = new PenumbraIpc(PluginInterface, log);
+        controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
+                                            () => PluginInterface.SavePluginConfig(config), log,
+                                            watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
+                                            emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log));
+
+        settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post);
+        mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);
+        windows.AddWindow(mainWindow);
+        windows.AddWindow(settingsWindow);
+
+        Framework.Update += OnUpdate;
+        PluginInterface.UiBuilder.Draw += windows.Draw;
+        PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
+        PluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
+        try
+        {
+            commandAdded = CommandManager.AddHandler(CommandParser.Name, new CommandInfo(OnCommand)
+            {
+                HelpMessage = "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
+            });
+            if (!commandAdded) log.Warning($"[Pickles] {CommandParser.Name} is taken by another plugin; open the window from the plugin installer.");
+        }
+        catch (Exception e)
+        {
+            log.Warning($"[Pickles] Couldn't register {CommandParser.Name}: " + LogText.Describe(e));
+        }
+    }
+
+    private void OnUpdate(IFramework framework)
+    {
+        try { controller.OnFrameworkUpdate(); }
+        catch (Exception e)
+        {
+            // A failure that repeats every frame logs once per 5 s, not 60 times a second.
+            string text = LogText.Describe(e);
+            if (updateFailures.Allow(out int suppressed))
+                log.Error("[Pickles] Update failed: " + text + (suppressed > 0 ? $" ({suppressed} more suppressed)" : ""));
+        }
+    }
+
+    private void OnCommand(string command, string args)
+    {
+        var action = CommandParser.Parse(args);
+        switch (action.Kind)
+        {
+            case CommandKind.ToggleWindow: mainWindow.Toggle(); break;
+            case CommandKind.OpenSettings: settingsWindow.IsOpen = true; break;
+            case CommandKind.Transport when action.Command != null: controller.Post(action.Command); break;
+            default: Chat.Print(CommandParser.HelpText); break;
+        }
+    }
+
+    public void Dispose()
+    {
+        ShutdownSequence.Run(
+            controller.CancelScan,
+            () => Framework.Update -= OnUpdate,
+            () => { penumbra.Dispose(); controller.Dispose(); },
+            () =>
+            {
+                PluginInterface.UiBuilder.Draw -= windows.Draw;
+                PluginInterface.UiBuilder.OpenMainUi -= mainWindow.Toggle;
+                PluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
+            },
+            () => { if (commandAdded) CommandManager.RemoveHandler(CommandParser.Name); },
+            windows.RemoveAllWindows,
+            controller.FlushConfig,
+            log);
+    }
+}

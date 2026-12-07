@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+  </PropertyGroup>
+
+  <!-- The SDK version comes from global.json. -->
+  <Import Project="Sdk.props" Sdk="Dalamud.NET.Sdk" />
+
+  <PropertyGroup>
+    <AssemblyName>PicklesPlayback</AssemblyName>
+    <RootNamespace>PicklesPlayback</RootNamespace>
+    <!-- yyMM.<commit count>, computed in Directory.Build.props (ComputePlaybackVersion). -->
+    <Version>$(PlaybackVersion)</Version>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <IsPackable>false</IsPackable>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>enable</Nullable>
+    <Name>Cue-cumber</Name>
+    <Author>Solona</Author>
+    <Punchline>Queue and auto-play songs from your sync DJ mod</Punchline>
+    <Description>A song queue for sync DJs. Pick songs from your DJ mod (like Pickles), filter them by name, artist, BPM or Camelot key, and queue them up: the plugin switches the Penumbra option, redraws you, and moves on when each song ends.&#xA;&#xA;Requires Penumbra. Type /pickles to open it.</Description>
+    <ApplicableVersion>any</ApplicableVersion>
+    <DalamudApiLevel>15</DalamudApiLevel>
+    <Tags>dj;music;penumbra;sync;queue</Tags>
+    <CategoryTags>utility</CategoryTags>
+    <!-- Private plugin: listed via solona-m/unlisted-plugins. No IconUrl, since a private repo's files aren't public. -->
+    <RepoUrl>https://github.com/solona-m/unlisted-plugins</RepoUrl>
+    <!-- Empty on purpose: set a Changelog environment variable when building for publish. -->
+    <Changelog Condition="'$(Changelog)' == ''"></Changelog>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lands at bin\...\images\icon.png, where Dalamud looks for a dev plugin's icon. -->
+    <None Include="images\icon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Remove="tools\**" />
+    <Content Remove="tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PicklesPlayback.Tests" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Dalamud.NET.Sdk" />
+</Project>

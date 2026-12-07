@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using PicklesPlayback.Library;
+using PicklesPlayback.Logging;
+using PicklesPlayback.Playback;
+
+namespace PicklesPlayback.Gui;
+
+/// <summary>Library filter and selection state. The filtered list is cached and rebuilt only when an input changes.</summary>
+/// <summary>A library row: a folder (one Penumbra group) or a song inside an open folder.</summary>
+internal sealed record LibraryRow(string FolderKey, string Label, int Count, bool Open, Song? Song)
+{
+    public bool IsFolder => Song == null;
+}
+
+internal sealed class LibraryViewModel(Action<EditCommand> post)
+{
+    private readonly HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<SongKey> selected = new();
+    private int version;
+    private (SongLibrary? Library, int Version) cachedFor;
+    private IReadOnlyList<Song> rows = Array.Empty<Song>();
+    private readonly HashSet<string> openFolders = new(StringComparer.Ordinal);
+    private int foldersVersion;
+    private (SongLibrary? Library, int Version, int Folders) folderCacheFor;
+    private IReadOnlyList<LibraryRow> folderRows = Array.Empty<LibraryRow>();
+
+    public string Name { get; private set; } = "";
+    public string Artist { get; private set; } = "";
+    public int BpmMin { get; private set; }
+    public int BpmMax { get; private set; }
+    public string? Group { get; private set; }
+    public bool Compatible { get; private set; }
+    public SongSort Sort { get; private set; } = SongSort.Library;
+    public bool Descending { get; private set; }
+    public IReadOnlySet<string> Keys => keys;
+    public IReadOnlySet<SongKey> Selected => selected;
+    public int Recomputes { get; private set; }
+    public string? Message { get; private set; }
+
+    public void SetName(string v) { if (v != Name) { Name = v; version++; } }
+    public void SetArtist(string v) { if (v != Artist) { Artist = v; version++; } }
+    public void SetBpm(int min, int max)
+    {
+        min = Math.Clamp(min, 0, 999);
+        max = Math.Clamp(max, 0, 999);
+        if (min == BpmMin && max == BpmMax) return;
+        (BpmMin, BpmMax) = (min, max);
+        version++;
+    }
+    public void SetGroup(string? g) { if (g != Group) { Group = g; version++; } }
+    public void SetCompatible(bool c) { if (c != Compatible) { Compatible = c; version++; } }
+    public void SetSort(SongSort by, bool descending)
+    {
+        if (by == Sort && descending == Descending) return;
+        (Sort, Descending) = (by, descending);
+        version++;
+    }
+
+    public void ToggleKey(string code)
+    {
+        if (!keys.Remove(code)) keys.Add(code);
+        version++;
+    }
+
+    public void ClearFilters()
+    {
+        Name = Artist = "";
+        BpmMin = BpmMax = 0;
+        Group = null;
+        keys.Clear();
+        Compatible = false;
+        version++;
+    }
+
+    public const int CompatibleBpmRange = 10;
+
+    public static string? CompatibleBlockedReason(int? bpm, string? code) =>
+        bpm == null && !ValidCode(code) ? Messages.NoBpmOrKey : null;
+
+    /// <summary>What Filter compatible will change, and what stays.</summary>
+    public static string? CompatibleHint(int? bpm, string? code)
+    {
+        bool key = ValidCode(code);
+        string range = bpm is { } b ? $"{Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}" : "";
+        if (bpm != null && key) return $"Sets BPM to {range} and keys to {code} plus compatible keys. Name and artist stay.";
+        if (bpm != null) return $"Sets BPM to {range}. Keys, name and artist stay.";
+        if (key) return $"Sets keys to {code} plus compatible keys. BPM, name and artist stay.";
+        return null;
+    }
+
+    private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
+
+    /// <summary>BPM within ±10 and the song's key plus compatible keys; name and artist are left alone.</summary>
+    public void FilterCompatible(int? bpm, string? code)
+    {
+        if (CompatibleBlockedReason(bpm, code) != null) return;
+        if (bpm is { } b) (BpmMin, BpmMax) = (Math.Max(0, b - CompatibleBpmRange), Math.Min(999, b + CompatibleBpmRange));
+        if (ValidCode(code))
+        {
+            keys.Clear();
+            keys.Add(code!);
+            Compatible = true;
+        }
+        version++;
+    }
+
+    // right-click menu
+    private bool menuRequested;
+    private bool menuOnSelected;
+    public LibraryRow? MenuRow { get; private set; }
+    public void OpenMenu(LibraryRow row)
+    {
+        MenuRow = row;
+        menuOnSelected = row.Song != null && selected.Contains(row.Song.Key);
+        menuRequested = true;
+    }
+    public bool TakeMenuRequest() { bool r = menuRequested; menuRequested = false; return r; }
+    public void CloseMenu() { MenuRow = null; menuRequested = false; }
+
+    /// <summary>The songs the menu acts on: the selection when the clicked song is in it, else that song, or a folder's shown songs.</summary>
+    public IReadOnlyList<SongKey> MenuKeys(SongLibrary library)
+    {
+        if (MenuRow is not { } row) return Array.Empty<SongKey>();
+        if (row.Song == null) return Rows(library).Where(s => FolderKeyOf(s.Key) == row.FolderKey).Select(s => s.Key).ToList();
+        if (menuOnSelected) return Rows(library).Where(s => selected.Contains(s.Key)).Select(s => s.Key).ToList();
+        return new[] { row.Song.Key };
+    }
+
+    public static string MenuLabel(string verb, int count) => count > 1 ? $"{verb} ({count} songs)" : verb;
+
+    public void QueueAtEnd(SongLibrary library) => PostMenu(library, keys => new EditCommand.AddToQueue(keys));
+    public void QueueNext(SongLibrary library) => PostMenu(library, keys => new EditCommand.QueueNext(keys));
+
+    private void PostMenu(SongLibrary library, Func<IReadOnlyList<SongKey>, EditCommand> make)
+    {
+        var keysToPost = MenuKeys(library);
+        if (keysToPost.Count > 0) post(make(keysToPost));
+        if (menuOnSelected) foreach (var k in keysToPost) selected.Remove(k);   // picks the filters hide stay, like Add selected
+        CloseMenu();
+    }
+
+    public LibraryFilter Filter => new(Name, Artist, BpmMin > 0 ? BpmMin : null, BpmMax > 0 ? BpmMax : null, Group,
+                                       new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase), Compatible);
+
+    /// <summary>Keys the compatible toggle adds (for the wheel's highlight).</summary>
+    public IReadOnlySet<string> CompatibleKeys => Compatible ? Filter.EffectiveKeys() : new HashSet<string>();
+
+    public IReadOnlyList<Song> Rows(SongLibrary library)
+    {
+        if (cachedFor.Library == library && cachedFor.Version == version) return rows;
+        cachedFor = (library, version);
+        Recomputes++;
+        rows = SongSorter.Sort(Filter.Apply(library.Songs), Sort, Descending);
+        selected.RemoveWhere(k => library.Get(k) == null);
+        return rows;
+    }
+
+    public static string FolderKeyOf(SongKey key) => key.ModDirectory + "/" + key.GroupName;
+
+    /// <summary>Opens or closes a folder. While a filter is on, folders with matches are shown open anyway.</summary>
+    public void ToggleFolder(string folderKey)
+    {
+        if (!openFolders.Remove(folderKey)) openFolders.Add(folderKey);
+        foldersVersion++;
+    }
+
+    /// <summary>The filtered songs grouped into folders, one per Penumbra group, in the mod's group order.</summary>
+    public IReadOnlyList<LibraryRow> FolderRows(SongLibrary library)
+    {
+        var songs = Rows(library);
+        if (folderCacheFor.Library == library && folderCacheFor.Version == version && folderCacheFor.Folders == foldersVersion) return folderRows;
+        folderCacheFor = (library, version, foldersVersion);
+        bool filtering = Filter.IsActive;
+        bool manyMods = library.Groups.Select(g => g.ModDirectory).Distinct().Count() > 1;
+        var byFolder = songs.GroupBy(s => FolderKeyOf(s.Key)).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+        var list = new List<LibraryRow>();
+        foreach (var g in library.Groups)
+        {
+            string key = g.ModDirectory + "/" + g.Name;
+            if (!byFolder.TryGetValue(key, out var inFolder) || inFolder.Count == 0) continue;
+            bool open = filtering || openFolders.Contains(key);
+            string label = manyMods ? $"{g.Name}  ·  {inFolder[0].ModName}" : g.Name;
+            list.Add(new LibraryRow(key, label, inFolder.Count, open, null));
+            if (open) list.AddRange(inFolder.Select(s => new LibraryRow(key, s.Parsed.Base, 1, true, s)));
+        }
+        return folderRows = list;
+    }
+
+    /// <summary>Adds a folder's shown songs, in the order they're shown.</summary>
+    public void AddFolder(SongLibrary library, string folderKey)
+    {
+        var shown = Rows(library).Where(s => FolderKeyOf(s.Key) == folderKey).Select(s => s.Key).ToList();
+        if (shown.Count > 0) post(new EditCommand.AddToQueue(shown));
+    }
+
+    public void ToggleSelected(SongKey key, bool additive)
+    {
+        if (!additive)
+        {
+            bool only = selected.Count == 1 && selected.Contains(key);
+            selected.Clear();
+            if (!only) selected.Add(key);
+            return;
+        }
+        if (!selected.Remove(key)) selected.Add(key);
+    }
+
+    public void ClearSelection() => selected.Clear();
+
+    public void Add(SongKey key) => post(new EditCommand.AddToQueue(new[] { key }));
+
+    /// <summary>Selected songs the filters show (the ones Add selected adds).</summary>
+    public int SelectedShown(SongLibrary library) => selected.Count == 0 ? 0 : Rows(library).Count(s => selected.Contains(s.Key));
+
+    /// <summary>Adds the selected songs in the order they're shown; ones hidden by the filters stay selected.</summary>
+    public void AddSelected(SongLibrary library)
+    {
+        var keysInOrder = Rows(library).Where(s => selected.Contains(s.Key)).Select(s => s.Key).ToList();
+        if (keysInOrder.Count == 0) return;
+        post(new EditCommand.AddToQueue(keysInOrder));
+        foreach (var k in keysInOrder) selected.Remove(k);
+    }
+
+    /// <summary>ImGui treats "##" in a label as the start of its ID; keep it visible.</summary>
+    public static string Label(string text)
+    {
+        var s = text;
+        while (s.Contains("##", StringComparison.Ordinal)) s = s.Replace("##", "# #", StringComparison.Ordinal);
+        return s.EndsWith('#') ? s + " " : s;   // an appended "##id" mustn't join a trailing '#'
+    }
+
+    public void AddAllShown(SongLibrary library)
+    {
+        var shown = Rows(library).Select(s => s.Key).ToList();
+        if (shown.Count > 0) post(new EditCommand.AddToQueue(shown));
+    }
+
+    /// <summary>A hint while Penumbra hasn't loaded songs that are on disk, or null.</summary>
+    private (SongLibrary? Library, string? Hint) hintFor;
+
+    /// <summary>The not-loaded hint, worked out once per library instance.</summary>
+    public string? CachedNotLoadedHint(SongLibrary library)
+    {
+        if (hintFor.Library != library) hintFor = (library, NotLoadedHint(library));
+        return hintFor.Hint;
+    }
+
+    public static string? NotLoadedHint(SongLibrary library)
+    {
+        int n = library.Songs.Count(s => s.Flags.HasFlag(SongFlag.NotLoaded));
+        if (n == 0) return null;
+        return (n == 1 ? "1 song isn't" : $"{n} songs aren't")
+               + " loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).";
+    }
+
+    /// <summary>Why a song can't play, or null.</summary>
+    public static string? Reason(Song s) =>
+        s.Flags.HasFlag(SongFlag.DuplicateName) ? Messages.DuplicateName
+        : s.Flags.HasFlag(SongFlag.NotLoaded) ? Messages.NotLoaded
+        : null;
+
+    public static string Safe(string text) => LogText.StripPaths(text);
+}
