@@ -144,8 +144,8 @@ public class PenumbraIpcAvailabilityTests
 
     private enum FakeModSettingChange { Setting = 3, Edited = 7 }
 
-    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-69]
-    public void ModSettingChanged_EnumArgument_ConvertedInHandler()
+    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-81]
+    public void ModSettingChanged_BoxedEnum_ConvertedToInt()
     {
         var pi = new GateRecorder();
         using var ipc = new PenumbraIpc(pi.Create(), new FakeLog());
@@ -153,7 +153,15 @@ public class PenumbraIpcAvailabilityTests
         Assert.Empty(ipc.TakeEditedMods());
         pi.Fire(PenumbraIpc.LabelModSettingChanged, FakeModSettingChange.Edited, Guid.NewGuid(), "Muzik", false);
         Assert.Equal(new[] { "Muzik" }, ipc.TakeEditedMods());
-        pi.Fire(PenumbraIpc.LabelModSettingChanged, "Edited", Guid.NewGuid(), "Muzik", false); // not a number: ignored
+    }
+
+    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-81]
+    public void ModSettingChanged_NonNumeric_IgnoredNoThrow()
+    {
+        var pi = new GateRecorder();
+        using var ipc = new PenumbraIpc(pi.Create(), new FakeLog());
+        pi.Fire(PenumbraIpc.LabelModSettingChanged, "x", Guid.NewGuid(), "Muzik", false);
+        pi.Fire(PenumbraIpc.LabelModSettingChanged, null, Guid.NewGuid(), "Muzik", false);
         Assert.Empty(ipc.TakeEditedMods());
     }
 }

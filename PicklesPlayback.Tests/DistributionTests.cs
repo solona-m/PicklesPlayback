@@ -80,12 +80,14 @@ public class PluginManifestTests
 
 public class ReadmeTests
 {
-    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-46]
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-46][EDGE-playback-plugin-82]
     public void Readme_CoversUsageLimitsAndPublishing()
     {
         string r = Repo.Read("README.md");
-        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "publish-plugin.sh", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting" })
+        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "publish-plugin.sh", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting",
+                                  "git status --porcelain", "full test suite", "--filter" })
             Assert.Contains(s, r);
+        Assert.DoesNotContain("-AllowDirty", r); // the escape hatch is for the script's own tests
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
     }
 }
@@ -116,16 +118,17 @@ public class PackageCheckScriptTests : IDisposable
         return path;
     }
 
-    private static (int Code, string Err) Run(string zip, string version, string changelog = "", string max = "4MB", string? repo = null)
+    private static (int Code, string Err) Run(string zip, string version, string changelog = "", string max = "4MB",
+                                              string? script = null, bool allowDirty = true)
     {
-        string script = Path.Combine(Repo.Root, "tools", "check-package.ps1");
+        script ??= Path.Combine(Repo.Root, "tools", "check-package.ps1");
         var psi = new ProcessStartInfo("powershell.exe")
         {
             RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false,
         };
         foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
                                   $"& '{script}' -Zip '{zip}' -Version '{version}' -Changelog '{changelog}' -MaxBytes {max} "
-                                  + (repo == null ? "-AllowDirty" : $"-RepoRoot '{repo}'") + "; exit $LASTEXITCODE" })
+                                  + (allowDirty ? "-AllowDirty" : "") + "; exit $LASTEXITCODE" })
             psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
         string err = p.StandardError.ReadToEnd();
@@ -158,18 +161,24 @@ public class PackageCheckScriptTests : IDisposable
         Assert.Contains(check, err);
     }
 
-    [Fact] // [AC-playback-plugin-16]
-    public void DirtyTree_Refused_CleanTreePasses()
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-82]
+    public void DirtyTree_Fails_UnlessAllowDirty()
     {
         string repo = Path.Combine(dir, "repo");
-        Directory.CreateDirectory(repo);
+        Directory.CreateDirectory(Path.Combine(repo, "tools"));
+        string script = Path.Combine(repo, "tools", "check-package.ps1");
+        File.Copy(Path.Combine(Repo.Root, "tools", "check-package.ps1"), script);
         Git(repo, "init", "-q");
-        Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init");
-        Assert.Equal(0, Run(Zip(), "2612.1.0.0", repo: repo).Code);
+        Git(repo, "add", "-A");
+        Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init");
         File.WriteAllText(Path.Combine(repo, "new.txt"), "x");
-        var (code, err) = Run(Zip(), "2612.1.0.0", repo: repo);
+        var (code, err) = Run(Zip(), "2612.1.0.0", script: script, allowDirty: false);
         Assert.Equal(1, code);
-        Assert.Contains("clean tree", err);
+        Assert.Contains("clean", err);
+        Assert.Equal(0, Run(Zip(), "2612.1.0.0", script: script, allowDirty: true).Code);
+        Git(repo, "add", "-A");
+        Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "file");
+        Assert.Equal(0, Run(Zip(), "2612.1.0.0", script: script, allowDirty: false).Code);
     }
 
     private static void Git(string cwd, params string[] args)

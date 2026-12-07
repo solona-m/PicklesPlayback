@@ -100,4 +100,18 @@ public class SongLibraryTests
 
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>> Sel(params (string Group, string Option)[] pairs) =>
         pairs.ToDictionary(p => p.Group, p => (IReadOnlyList<string>)new[] { p.Option });
+
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-79]
+    public void WithLoadedState_SameNotLoadedSet_ReturnsSameInstance()
+    {
+        var lib = Lib(Mod("M", G("M", "P", OffOpt(), S("a (00:01:00)"), S("b (00:01:00)"))));
+        IReadOnlyDictionary<string, (string[] Options, int Type)> onlyA = new Dictionary<string, (string[], int)> { ["P"] = (new[] { "Off", "a (00:01:00)" }, 0) };
+        var checkedOnce = lib.WithLoadedState(_ => onlyA);
+        Assert.NotSame(lib, checkedOnce);
+        Assert.Same(checkedOnce, checkedOnce.WithLoadedState(_ => onlyA));
+        IReadOnlyDictionary<string, (string[] Options, int Type)> both = new Dictionary<string, (string[], int)> { ["P"] = (new[] { "Off", "a (00:01:00)", "b (00:01:00)" }, 0) };
+        var loaded = checkedOnce.WithLoadedState(_ => both);
+        Assert.NotSame(checkedOnce, loaded);
+        Assert.All(loaded.Songs, x => Assert.False(x.Flags.HasFlag(SongFlag.NotLoaded)));
+    }
 }

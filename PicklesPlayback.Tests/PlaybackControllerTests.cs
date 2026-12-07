@@ -21,6 +21,7 @@ internal sealed class ControllerRig : IDisposable
     public readonly Configuration Config;
     public int Saves;
     public int SaveAttempts;
+    public readonly List<TimeSpan> SaveTimes = new();
     public bool SaveFails;
     public int Scans;
     public PlaybackController Controller = null!;
@@ -41,6 +42,7 @@ internal sealed class ControllerRig : IDisposable
         Controller = new PlaybackController(Pen, Clock, Game, Config, () =>
         {
             SaveAttempts++;
+            SaveTimes.Add(Clock.Now);
             if (SaveFails) throw new IOException("locked");
             Saves++;
         }, Log, (root, list, only, ct) =>
@@ -768,63 +770,75 @@ public class PlaybackControllerTests
         Assert.Equal(EntryStatus.Ok, r.Snap.Queue[0].Status);
     }
 
-    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74]
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-78]
     public void SaveFailure_RetriedNextInterval_FlushOnUnloadWrites_WarningBounded()
     {
         using var r = new ControllerRig();
         r.Start();
         r.Wait(PlaybackController.SaveInterval.TotalSeconds);
         r.SaveFails = true;
-        r.Add("a (00:01:00)");
-        r.Update();
-        int attempts = r.SaveAttempts;
-        Assert.True(attempts >= 1);
-        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
-        Assert.True(r.SaveAttempts > attempts); // retried, not dropped
-        r.Wait(120);
-        Assert.InRange(r.Log.Lines.Count(l => l.Level == "Warning" && l.Text.Contains("Couldn't save")), 1, 3);
+        int first = r.SaveTimes.Count;
+        for (int i = 0; i < 30; i++) // 5 minutes of failing saves while edits continue
+        {
+            r.Add("a (00:01:00)");
+            r.Wait(10);
+        }
+        var attempts = r.SaveTimes.Skip(first).ToList();
+        Assert.InRange(attempts.Count, 2, 300 / 5 + 1);
+        for (int i = 1; i < attempts.Count; i++)
+            Assert.True(attempts[i] - attempts[i - 1] >= PlaybackController.SaveInterval, "attempts closer than the interval");
+        var warnings = r.Log.Lines.Where(l => l.Level == "Warning" && l.Text.Contains("Couldn't save")).ToList();
+        Assert.InRange(warnings.Count, 1, 6);
+        Assert.All(warnings.Skip(1), w => Assert.Contains("more failures", w.Text));
+
+        int before = r.SaveAttempts;
+        r.Controller.FlushConfig(); // unload while still failing: tried once more
+        Assert.Equal(before + 1, r.SaveAttempts);
+
         r.SaveFails = false;
         int saves = r.Saves;
-        r.Controller.FlushConfig();
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
         Assert.Equal(saves + 1, r.Saves);
-        Assert.Equal("a (00:01:00)", r.Config.CurrentQueue[0].OptionName);
+        Assert.Equal(r.Controller.Queue.Entries.Count, r.Config.CurrentQueue.Count);
+        r.Wait(30);
+        Assert.Equal(saves + 1, r.Saves);
     }
 
-    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-13]
-    public void RenameDuringPlayback_OneSave_NotRepeated()
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-83]
+    public void RekeyDuringPlayback_OneSave_NotRepeated()
     {
         using var r = new ControllerRig();
         r.Start();
         r.Add("a (00:01:00)", "b (00:01:00)");
         r.Controller.Post(new Cmd.Play());
-        r.Wait(10);
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
         int saves = r.Saves;
         r.Mods.V4("Muzik", "Muzik Mod",
-            Group("Love", Off(), SongOption("a (00:01:00)", "a.scd"), SongOption("b (00:01:30)", "b.scd"), SongOption("c (00:01:00)", "c.scd")));
-        r.Controller.Post(new Edit.Rescan(false));
-        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
+            Group("Love", Off(), SongOption("a (00:01:00)", "a.scd"), SongOption("b (128 BPM) (00:01:00)", "b.scd"), SongOption("c (00:01:00)", "c.scd")));
+        r.Watcher.Changed = true;
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + PlaybackController.SaveInterval.TotalSeconds + 0.5);
         Assert.Equal(saves + 1, r.Saves);
-        Assert.Equal("b (00:01:30)", r.Config.CurrentQueue[1].OptionName);
-        r.Wait(150); // b plays to its end: no more writes
+        Assert.Equal("b (128 BPM) (00:01:00)", r.Config.CurrentQueue[1].OptionName);
+        r.Wait(60); // includes the switch to b: no more writes
         Assert.Equal(saves + 1, r.Saves);
     }
 
-    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-72]
-    public void NotLoaded_UnchangedRecheck_KeepsLibraryInstance_HintShown()
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-79]
+    public void NotLoadedRecheck_Unchanged_SameLibraryAndRows()
     {
         using var r = new ControllerRig();
-        r.Pen.Available["Muzik"] = new Dictionary<string, (string[], int)> { ["Love"] = (new[] { "Off", "a (00:01:00)" }, 0) };
+        r.Pen.Available["Muzik"] = new Dictionary<string, (string[], int)> { ["Love"] = (new[] { "Off", "a (00:01:00)", "b (00:01:00)" }, 0) };
         r.Start();
+        r.Add("a (00:01:00)");
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
         var lib = r.Snap.Library;
-        Assert.Equal("2 songs aren't loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).",
-                     PicklesPlayback.Gui.LibraryViewModel.NotLoadedHint(lib));
+        var rows = r.Snap.Queue;
+        int saves = r.Saves;
+        int checks = r.Pen.Calls.Count(c => c.StartsWith("Available"));
         r.Wait(PlaybackController.RefreshInterval.TotalSeconds * 3);
-        Assert.Same(lib, r.Snap.Library); // rechecked, nothing changed: no rebuild
-        r.Pen.Available["Muzik"] = new Dictionary<string, (string[], int)>
-        {
-            ["Love"] = (new[] { "Off", "a (00:01:00)", "b (00:01:00)", "c (00:01:00)" }, 0),
-        };
-        r.Wait(PlaybackController.RefreshInterval.TotalSeconds + 0.5);
-        Assert.Null(PicklesPlayback.Gui.LibraryViewModel.NotLoadedHint(r.Snap.Library));
+        Assert.True(r.Pen.Calls.Count(c => c.StartsWith("Available")) > checks); // still rechecking
+        Assert.Same(lib, r.Snap.Library);
+        Assert.Same(rows, r.Snap.Queue);
+        Assert.Equal(saves, r.Saves);
     }
 }

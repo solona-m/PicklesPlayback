@@ -78,6 +78,19 @@ public class LibraryViewModelTests
         G("M", "Love", OffOpt(), S("Alpha - Ann (120 BPM) [8B C] (00:03:00)"), S("Beta - Bob (128 BPM) [9B G] (00:04:00)"), S("dup"), S("dup")),
         G("M", "Party", OffOpt(), S("Gamma - Ann (100 BPM) [1A G#m] (00:02:00)"))));
 
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-72]
+    public void NotLoadedHint_CountsSongs_NullWhenAllLoaded()
+    {
+        var lib = Lib(Mod("M", G("M", "P", OffOpt(), S("a (00:01:00)"), S("b (00:01:00)"), S("c (00:01:00)"), S("d (00:01:00)"))));
+        IReadOnlyDictionary<string, (string[] Options, int Type)> Loaded(params string[] names) =>
+            new Dictionary<string, (string[], int)> { ["P"] = (names.Prepend("Off").ToArray(), 0) };
+        string tail = " loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).";
+        Assert.Equal("1 song isn't" + tail,
+                     LibraryViewModel.NotLoadedHint(lib.WithLoadedState(_ => Loaded("a (00:01:00)", "b (00:01:00)", "c (00:01:00)"))));
+        Assert.Equal("3 songs aren't" + tail, LibraryViewModel.NotLoadedHint(lib.WithLoadedState(_ => Loaded("a (00:01:00)"))));
+        Assert.Null(LibraryViewModel.NotLoadedHint(lib));
+    }
+
     [Fact] // [EDGE-playback-plugin-33]
     public void FilterRecomputedOnlyOnChange()
     {
