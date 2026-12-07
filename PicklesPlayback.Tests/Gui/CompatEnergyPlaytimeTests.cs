@@ -15,6 +15,8 @@ namespace PicklesPlayback.Tests.Gui;
 /// <summary>Filter compatible with energy, the queue's total time, and the setting that runs Filter compatible on its own.</summary>
 public class CompatEnergyPlaytimeTests
 {
+    private const int R1 = 1;   // these tests pin the widening logic at range 1
+
     private static readonly string[] Names =
     {
         "A - x [E6] (120 BPM) [8B C]", "B - x [E5] (118 BPM) [8B C]", "C - x [E7] (125 BPM) [9B G]", "D - x [E8] (122 BPM) [8B C]",
@@ -66,14 +68,14 @@ public class CompatEnergyPlaytimeTests
     public void FilterCompatible_Energy_SetsPlusMinusOne_Clamped()
     {
         var vm = new LibraryViewModel(_ => { });
-        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", 6);
+        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", 6, R1);
         Assert.Equal((5, 7), (vm.EnergyMin, vm.EnergyMax));
         Assert.Equal((110, 130), (vm.BpmMin, vm.BpmMax));
         Assert.Equal(new[] { "8B" }, vm.Keys);
         Assert.True(vm.Compatible);
-        vm.FilterCompatible(SongLibrary.Empty, null, null, 1);
+        vm.FilterCompatible(SongLibrary.Empty, null, null, 1, R1);
         Assert.Equal((1, 2), (vm.EnergyMin, vm.EnergyMax));
-        vm.FilterCompatible(SongLibrary.Empty, null, null, 10);
+        vm.FilterCompatible(SongLibrary.Empty, null, null, 10, R1);
         Assert.Equal((9, 10), (vm.EnergyMin, vm.EnergyMax));
     }
 
@@ -84,7 +86,7 @@ public class CompatEnergyPlaytimeTests
         {
             var vm = new LibraryViewModel(_ => { });
             vm.SetEnergy(3, 4);
-            vm.FilterCompatible(SongLibrary.Empty, 120, null, bad);
+            vm.FilterCompatible(SongLibrary.Empty, 120, null, bad, R1);
             Assert.Equal((0, 0), (vm.EnergyMin, vm.EnergyMax));
             Assert.Equal((110, 130), (vm.BpmMin, vm.BpmMax));
             Assert.Null(vm.Filter.EnergyMin);
@@ -98,7 +100,7 @@ public class CompatEnergyPlaytimeTests
         var lib = Library();
         vm.SetArtist("x");
         var a = Song(lib, "A");
-        vm.FilterCompatible(lib, a.Parsed.Bpm, a.Parsed.CamelotCode, a.Parsed.Energy);
+        vm.FilterCompatible(lib, a.Parsed.Bpm, a.Parsed.CamelotCode, a.Parsed.Energy, R1);
         // small library: ±1 shows 3 songs, so energy widens to 4-8 on purpose (AC-9); H is artist y, E has no energy
         Assert.Equal((4, 8), (vm.EnergyMin, vm.EnergyMax));
         Assert.Equal(new[] { "A", "B", "C", "D" }, Shown(vm, lib).OrderBy(n => n));
@@ -110,21 +112,21 @@ public class CompatEnergyPlaytimeTests
     {
         const string cleared = " This song has no energy, so the energy range is cleared.";
         Assert.Equal("Sets BPM to 110-130, energy to 5-7 (4-8 if that shows fewer than 20 songs) and keys to 8B plus compatible keys. Songs with no BPM, key or energy are hidden. Name and artist stay.",
-            LibraryViewModel.CompatibleHint(120, "8B", 6));
+            LibraryViewModel.CompatibleHint(120, "8B", 6, R1));
         Assert.Equal("Sets BPM to 110-130 and energy to 5-7 (4-8 if that shows fewer than 20 songs). Songs with no BPM or energy are hidden. Keys, name and artist stay.",
-            LibraryViewModel.CompatibleHint(120, null, 6));
+            LibraryViewModel.CompatibleHint(120, null, 6, R1));
         Assert.Equal("Sets energy to 5-7 (4-8 if that shows fewer than 20 songs) and keys to 8B plus compatible keys. Songs with no key or energy are hidden. BPM, name and artist stay.",
-            LibraryViewModel.CompatibleHint(null, "8B", 6));
+            LibraryViewModel.CompatibleHint(null, "8B", 6, R1));
         Assert.Equal("Sets energy to 4-6 (3-7 if that shows fewer than 20 songs). Songs with no energy are hidden. BPM, keys, name and artist stay.",
-            LibraryViewModel.CompatibleHint(null, null, 5));
+            LibraryViewModel.CompatibleHint(null, null, 5, R1));
         Assert.Equal("Sets BPM to 110-130 and keys to 8B plus compatible keys." + cleared + " Songs with no BPM or key are hidden. Name and artist stay.",
-            LibraryViewModel.CompatibleHint(120, "8B", null));
+            LibraryViewModel.CompatibleHint(120, "8B", null, R1));
         Assert.Equal("Sets BPM to 110-130." + cleared + " Songs with no BPM are hidden. Keys, name and artist stay.",
-            LibraryViewModel.CompatibleHint(120, null, null));
+            LibraryViewModel.CompatibleHint(120, null, null, R1));
         Assert.Equal("Sets keys to 8B plus compatible keys." + cleared + " Songs with no key are hidden. BPM, name and artist stay.",
-            LibraryViewModel.CompatibleHint(null, "8B", null));
-        Assert.Null(LibraryViewModel.CompatibleHint(null, null, null));
-        Assert.Null(LibraryViewModel.CompatibleHint(null, "13C", 0));
+            LibraryViewModel.CompatibleHint(null, "8B", null, R1));
+        Assert.Null(LibraryViewModel.CompatibleHint(null, null, null, R1));
+        Assert.Null(LibraryViewModel.CompatibleHint(null, "13C", 0, R1));
     }
 
     [Fact] // [EDGE-compat-energy-playtime-3]
@@ -133,7 +135,7 @@ public class CompatEnergyPlaytimeTests
         var vm = new LibraryViewModel(_ => { });
         vm.SetBpm(50, 60);
         vm.ToggleKey("3A");
-        vm.FilterCompatible(SongLibrary.Empty, null, null, 5);
+        vm.FilterCompatible(SongLibrary.Empty, null, null, 5, R1);
         Assert.Equal((4, 6), (vm.EnergyMin, vm.EnergyMax));
         Assert.Equal((50, 60), (vm.BpmMin, vm.BpmMax));
         Assert.Equal(new[] { "3A" }, vm.Keys);
@@ -150,7 +152,7 @@ public class CompatEnergyPlaytimeTests
         var vm = new LibraryViewModel(_ => { });
         vm.SetEnergy(3, 4);
         vm.SetBpm(50, 60);
-        vm.FilterCompatible(SongLibrary.Empty, null, null, null);
+        vm.FilterCompatible(SongLibrary.Empty, null, null, null, R1);
         Assert.Equal((3, 4), (vm.EnergyMin, vm.EnergyMax));
         Assert.Equal((50, 60), (vm.BpmMin, vm.BpmMax));
     }
@@ -160,8 +162,8 @@ public class CompatEnergyPlaytimeTests
     {
         var menu = Method(Src("MainWindow.cs"), "private void DrawQueueMenu");
         Assert.Contains("LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code, row.Energy)", menu);
-        Assert.Contains("library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy)", menu);
-        Assert.Contains("LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy)", menu);
+        Assert.Contains("library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange)", menu);
+        Assert.Contains("LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange)", menu);
     }
 
     [Fact] // [EDGE-compat-energy-playtime-4]
@@ -176,7 +178,7 @@ public class CompatEnergyPlaytimeTests
         var row = r.Snap.Queue.Single();
         Assert.Equal(3, row.Energy);
         var vm = new LibraryViewModel(_ => { });
-        vm.FilterCompatible(SongLibrary.Empty, row.Bpm, row.Code, row.Energy);
+        vm.FilterCompatible(SongLibrary.Empty, row.Bpm, row.Code, row.Energy, R1);
         Assert.Equal((2, 4), (vm.EnergyMin, vm.EnergyMax));
 
         // A library add uses the DJ's own energy over the [E8] tag too (20+ songs in 2-4, so ±1 holds).
@@ -184,7 +186,7 @@ public class CompatEnergyPlaytimeTests
         var d = Song(lib, "D");
         var lvm = new LibraryViewModel(_ => { });
         lvm.UseOverrides(EnergyOverrides.From([new EnergyOverrideData { ModDirectory = "M", GroupName = "P", BaseName = d.Parsed.Base, Energy = 3 }]));
-        lvm.UseQueueState(true, 0, true);
+        lvm.UseQueueState(true, R1, 0, true);
         lvm.Add(lib, d.Key);
         Assert.Equal((2, 4), (lvm.EnergyMin, lvm.EnergyMax));
     }
@@ -194,10 +196,10 @@ public class CompatEnergyPlaytimeTests
     {
         var vm = new LibraryViewModel(_ => { });
         var lib = Library();
-        vm.FilterCompatible(SongLibrary.Empty, null, null, 5);
+        vm.FilterCompatible(SongLibrary.Empty, null, null, 5, R1);
         Assert.Equal(new[] { "A", "B", "H" }, Shown(vm, lib).OrderBy(n => n));
         Assert.DoesNotContain("E", Shown(vm, lib));   // no [E] tag
-        Assert.Contains("Songs with no energy are hidden.", LibraryViewModel.CompatibleHint(null, null, 5));
+        Assert.Contains("Songs with no energy are hidden.", LibraryViewModel.CompatibleHint(null, null, 5, R1));
         Assert.Contains("Songs missing any of these are hidden.", Messages.AutoFilterCompatibleHelp);
     }
 
@@ -211,7 +213,7 @@ public class CompatEnergyPlaytimeTests
         var e = Song(lib, "E");
         var row = Row(bpm: e.Parsed.Bpm, code: e.Parsed.CamelotCode, energy: null);
         Assert.True(qvm.RightClick(row, true));
-        vm.FilterCompatible(lib, row.Bpm, row.Code, row.Energy);
+        vm.FilterCompatible(lib, row.Bpm, row.Code, row.Energy, R1);
         Assert.Equal((0, 0), (vm.EnergyMin, vm.EnergyMax));
         Assert.Contains("E", Shown(vm, lib));
     }
@@ -351,7 +353,7 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal(new Edit.SetAutoFilterCompatible(true), edits[1]);
 
         Assert.Equal("Filter compatible on right-click and when adding songs", Messages.AutoFilterCompatibleLabel);
-        Assert.Equal("Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and 1 energy (2 if fewer than 20 songs show), in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.",
+        Assert.Equal("Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.",
             Messages.AutoFilterCompatibleHelp);
         var src = Src("SettingsWindow.cs");
         int onPlay = src.IndexOf("DrawOnPlay(s);", StringComparison.Ordinal);
@@ -386,7 +388,7 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) QueueRightClick\(s, row\);").Count);
         Assert.DoesNotContain("queue.OpenMenu(", row);
         var click = Method(src, "private void QueueRightClick(ControllerSnapshot s, QueueRow row)");
-        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy);", click);
+        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange);", click);
     }
 
     [Fact] // [EDGE-compat-energy-playtime-6]
@@ -414,7 +416,7 @@ public class CompatEnergyPlaytimeTests
     {
         var edits = new List<EditCommand>();
         var vm = new LibraryViewModel(edits.Add);
-        vm.UseQueueState(on, queued, nextAtEnd);
+        vm.UseQueueState(on, R1, queued, nextAtEnd);
         return (vm, edits, Library());
     }
 
@@ -422,7 +424,7 @@ public class CompatEnergyPlaytimeTests
     private static void AssertFilteredBy(LibraryViewModel vm, SongLibrary lib, Song s)
     {
         var exp = new LibraryViewModel(_ => { });
-        exp.FilterCompatible(lib, s.Parsed.Bpm, s.Parsed.CamelotCode, s.Parsed.Energy);
+        exp.FilterCompatible(lib, s.Parsed.Bpm, s.Parsed.CamelotCode, s.Parsed.Energy, R1);
         Assert.Equal((exp.BpmMin, exp.BpmMax, exp.EnergyMin, exp.EnergyMax), (vm.BpmMin, vm.BpmMax, vm.EnergyMin, vm.EnergyMax));
         Assert.Equal(exp.Keys.OrderBy(k => k), vm.Keys.OrderBy(k => k));
         Assert.Equal(exp.Compatible, vm.Compatible);
@@ -561,7 +563,7 @@ public class CompatEnergyPlaytimeTests
     {
         var vm = new LibraryViewModel(_ => { });
         Assert.Empty(vm.Rows(SongLibrary.Empty));
-        vm.FilterCompatible(SongLibrary.Empty, null, null, 6);
+        vm.FilterCompatible(SongLibrary.Empty, null, null, 6, R1);
         Assert.Equal(new[] { "A", "B", "C", "H" }, Shown(vm, Library()).OrderBy(n => n));
         Assert.Equal((5, 7), (vm.EnergyMin, vm.EnergyMax));   // [EDGE-compat-energy-playtime-25] not widened when songs load
     }
@@ -570,7 +572,7 @@ public class CompatEnergyPlaytimeTests
     public void DrawLibrary_CallsUseQueueState_DrawSongRowPassesLibrary()
     {
         var src = Src("MainWindow.cs");
-        int state = src.IndexOf("library.UseQueueState(s.AutoFilterCompatible, s.Queue.Count, QueueViewModel.NextLandsAtEnd(s));", StringComparison.Ordinal);
+        int state = src.IndexOf("library.UseQueueState(s.AutoFilterCompatible, s.CompatibleEnergyRange, s.Queue.Count, QueueViewModel.NextLandsAtEnd(s));", StringComparison.Ordinal);
         Assert.True(state >= 0 && state < src.IndexOf("library.Rows(s.Library)", StringComparison.Ordinal));
         Assert.Contains("DrawSongRow(s.Library, folders[i].Song!, i)", src);
         Assert.Contains("library.Add(lib, song.Key)", Method(src, "private void DrawSongRow(SongLibrary lib, Song song, int index)"));
@@ -581,7 +583,7 @@ public class CompatEnergyPlaytimeTests
     {
         Assert.EndsWith("With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.", Messages.TourSongsBody);
         var readme = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "..", "README.md")), @"\s+", " ");
-        Assert.Contains("within 10 BPM and 1 energy (2 if fewer than 20 songs show)", readme);
+        Assert.Contains("within 10 BPM and the Energy either side setting (3 by default, one wider if fewer than 20 songs show)", readme);
         Assert.Contains("songs missing any of these are hidden", readme);
         Assert.Contains("Filter compatible on right-click and when adding songs (on by default", readme);
         Assert.Contains("total time", readme);
@@ -593,7 +595,7 @@ public class CompatEnergyPlaytimeTests
     {
         var vm = new LibraryViewModel(_ => { });
         setup?.Invoke(vm);
-        vm.FilterCompatible(lib, bpm, code, energy);
+        vm.FilterCompatible(lib, bpm, code, energy, R1);
         return (vm.EnergyMin, vm.EnergyMax);
     }
 
@@ -633,14 +635,14 @@ public class CompatEnergyPlaytimeTests
     {
         var lib = Many(20, 5);
         var vm = new LibraryViewModel(_ => { });
-        vm.FilterCompatible(lib, 120, "8B", 5);
+        vm.FilterCompatible(lib, 120, "8B", 5, R1);
         Assert.Equal((4, 6), (vm.EnergyMin, vm.EnergyMax));
         vm.SetName("S1");   // now far fewer show; the range stays
         vm.UseOverrides(EnergyOverrides.From([new EnergyOverrideData { ModDirectory = "M", GroupName = "P", BaseName = "S0 - x", Energy = 9 }]));
         vm.Rows(lib);
         vm.Rows(Many(5, 5));   // a rebuild and a rescanned library
         Assert.Equal((4, 6), (vm.EnergyMin, vm.EnergyMax));
-        vm.FilterCompatible(lib, 120, "8B", 5);
+        vm.FilterCompatible(lib, 120, "8B", 5, R1);
         Assert.Equal((3, 7), (vm.EnergyMin, vm.EnergyMax));
     }
 
@@ -687,16 +689,17 @@ public class CompatEnergyPlaytimeTests
         var c = Song(lib, "A");
         var row = Row(bpm: c.Parsed.Bpm, code: c.Parsed.CamelotCode, energy: c.Parsed.Energy);
         var lvm = new LibraryViewModel(_ => { });
-        if (qvm.RightClick(row, true)) lvm.FilterCompatible(lib, row.Bpm, row.Code, row.Energy);
+        if (qvm.RightClick(row, true)) lvm.FilterCompatible(lib, row.Bpm, row.Code, row.Energy, R1);
         Assert.Equal((4, 8), (lvm.EnergyMin, lvm.EnergyMax));
     }
 
     [Fact] // [AC-compat-energy-playtime-10]
     public void Hint_ShowsBothRanges_HelpSays20()
     {
-        Assert.StartsWith("Sets energy to 5-7 (4-8 if that shows fewer than 20 songs).", LibraryViewModel.CompatibleHint(null, null, 6));
-        Assert.StartsWith("Sets energy to 1-2 (1-3 if that shows fewer than 20 songs).", LibraryViewModel.CompatibleHint(null, null, 1));
-        Assert.Contains("1 energy (2 if fewer than 20 songs show)", Messages.AutoFilterCompatibleHelp);
+        Assert.StartsWith("Sets energy to 5-7 (4-8 if that shows fewer than 20 songs).", LibraryViewModel.CompatibleHint(null, null, 6, R1));
+        Assert.StartsWith("Sets energy to 1-2 (1-3 if that shows fewer than 20 songs).", LibraryViewModel.CompatibleHint(null, null, 1, R1));
+        Assert.DoesNotContain("1 energy (2", Messages.AutoFilterCompatibleHelp);
+        Assert.Contains("If fewer than 20 songs show, the range goes one wider.", Messages.CompatibleEnergyRangeHelp);
     }
 
     [Fact] // [EDGE-compat-energy-playtime-29]

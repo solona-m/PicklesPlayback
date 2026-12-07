@@ -25,7 +25,8 @@ internal sealed record ControllerSnapshot(
     CollectionState Collection, string? EditMessage, bool Scanning, IReadOnlyList<SongModChoice> SongMods,
     IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
-    PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true)
+    PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true,
+    int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange)
 {
     public EnergyOverrides Energies => Energy ?? EnergyOverrides.Empty;
 
@@ -470,6 +471,12 @@ internal sealed class PlaybackController : IDisposable
                 config.AutoFilterCompatible = af.Enabled;
                 dirty = true;
                 return null;
+            case EditCommand.SetCompatibleEnergyRange er:
+                int range = Configuration.ClampEnergyRange(er.Range);
+                if (range == config.CompatibleEnergyRange) return null;
+                config.CompatibleEnergyRange = range;
+                dirty = true;
+                return null;
             case EditCommand.SetPlayEmoteId pi:
                 int emoteId = Configuration.ClampEmoteId(pi.EmoteId);
                 if (emoteId == config.PlayEmoteId) return null;
@@ -573,7 +580,7 @@ internal sealed class PlaybackController : IDisposable
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
-            config.AutoFilterCompatible);
+            config.AutoFilterCompatible, config.CompatibleEnergyRange);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

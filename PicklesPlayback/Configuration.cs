@@ -89,6 +89,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Right-clicking a queued song, or adding songs to the end, runs Filter compatible.</summary>
     public bool AutoFilterCompatible { get; set; } = true;
 
+    public const int DefaultCompatibleEnergyRange = 3;
+    public const int MaxCompatibleEnergyRange = 9;
+
+    /// <summary>Filter compatible's energy reach on either side of the song; 0 = the same energy only.</summary>
+    public int CompatibleEnergyRange { get; set; } = DefaultCompatibleEnergyRange;
+
     /// <summary>Emote sheet row id; 0 = the default (/stepdance).</summary>
     public int PlayEmoteId { get; set; }
 
@@ -124,6 +130,8 @@ public sealed class Configuration : IPluginConfiguration
     internal bool EnergyOverridesDropped { get; private set; }
 
     /// <summary>1..65535 kept; any other int means the default.</summary>
+    public static int ClampEnergyRange(int range) => Math.Clamp(range, 0, MaxCompatibleEnergyRange);
+
     public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;
 
     public static float ClampDelay(float seconds) =>
@@ -183,6 +191,7 @@ public sealed class Configuration : IPluginConfiguration
     {
         SwitchDelaySeconds = ClampDelay(SwitchDelaySeconds);
         PlayEmoteId = ClampEmoteId(PlayEmoteId);
+        CompatibleEnergyRange = ClampEnergyRange(CompatibleEnergyRange);
         SongModDirectories = (SongModDirectories ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();
