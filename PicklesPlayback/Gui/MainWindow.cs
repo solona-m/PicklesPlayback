@@ -291,7 +291,9 @@ internal sealed class MainWindow : Window
         RightAlign(clearWidth);
         ImGui.BeginDisabled(s.Queue.Count == 0);
         if (armed) ImGui.PushStyleColor(ImGuiCol.Button, p.Danger);
+        ImGui.PushID("queue-clear");   // IconButtonWithText's id is its label: "Clear" would clash with the library's Clear
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Trash, armed ? "Really clear?" : "Clear")) queue.ClearClicked(now);
+        ImGui.PopID();
         if (armed) ImGui.PopStyleColor();
         ImGui.EndDisabled();
         clearWidth = ImGui.GetItemRectSize().X;
