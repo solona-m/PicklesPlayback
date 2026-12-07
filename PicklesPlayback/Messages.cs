@@ -37,6 +37,7 @@ internal static class Messages
     public const string StopEmoteLabel = "Do an emote when I press Stop";
     public const string StopEmoteHelp = "Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only.";
     public const string StopEmoteDefaultMissing = "Bow wasn't found in the game data. Pick an emote.";
+    public const string StopEmoteSameAsPlay = "This is also your On Play emote, so Stop ends the dance on your screen only. Pick another.";
     public const string StopEmoteNotUnlocked = "Not unlocked on this character, so Stop ends the dance on your screen only.";
 
     public static string TooManySongMods(int max) => $"Pick at most {max} song mods.";

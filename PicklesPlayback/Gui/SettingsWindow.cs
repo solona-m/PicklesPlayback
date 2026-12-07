@@ -67,7 +67,7 @@ internal sealed class SettingsWindow : Window
         using (ImRaii.Disabled(!e.Enabled))
             DrawEmoteCombo("Emote##stopemote", "##stopemotesearch", e, vm.StopEmoteFilter, f => vm.StopEmoteFilter = f, vm.PickStopEmote);
         Wrapped(p.TextDim, Messages.StopEmoteHelp);
-        foreach (var hint in SettingsViewModel.StopEmoteHints(e)) Wrapped(p.Warn, hint);
+        foreach (var hint in SettingsViewModel.StopEmoteHints(e, s.PlayEmote)) Wrapped(p.Warn, hint);
     }
 
     // Each picker passes its own ImGui ids, so the two never share open or search state.

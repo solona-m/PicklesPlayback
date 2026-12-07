@@ -501,7 +501,7 @@ public class StopEmoteTests
         r.Controller.Post(PlayCmd);
         r.Wait(4);
         Assert.Equal(new[] { StepDance, StepDance }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);   // ended locally on resume, then the On Play emote again
         Assert.Contains(Line(Bow, "playback resumed"), Debug(r));
     }
 
@@ -513,7 +513,7 @@ public class StopEmoteTests
         r.Controller.Post(PlayCmd);
         r.Wait(4);
         Assert.DoesNotContain(Bow, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
     }
 
     [Theory] // [EDGE-stop-emote-5]
@@ -527,7 +527,64 @@ public class StopEmoteTests
         r.Controller.Post(next ? new Cmd.Next() : new Cmd.Previous());
         r.Wait(4);
         Assert.DoesNotContain(Bow, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);   // nothing re-runs the dance: it is ended locally, as before
+        Assert.Contains(Line(Bow, "playback resumed"), Debug(r));
+    }
+
+    [Fact] // [EDGE-stop-emote-5]
+    public void Controller_StopNextSameFrame_OnPlayOff_PlayDuringWait_DanceEndedLocally()
+    {
+        using var r = Dancing();
+        r.Controller.Post(new Cmd.Stop());
+        r.Controller.Post(new Cmd.Next());
+        r.Wait(4);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Played);
+
+        using var r2 = Dancing();
+        r2.Controller.Post(new Edit.SetPlayEmoteEnabled(false));
+        StopAndRedraw(r2);
+        r2.Wait(0.5);
+        r2.Controller.Post(PlayCmd);
+        r2.Wait(4);
+        Assert.Equal(new[] { StepDance }, r2.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r2.Emote.Played);
+    }
+
+    [Fact] // [EDGE-stop-emote-19]
+    public void StopEmoteHints_SameAsOnPlayEmote_Warns_OnlyWhileOnPlayIsOn()
+    {
+        var stepAsStop = View(StepDance);
+        var onPlay = new PlayEmoteView(true, 0, FakeEmotePlayer.Catalog.Effective(0), FakeEmotePlayer.Catalog.Choices, true, false, null);
+        Assert.Equal(new[] { Messages.StopEmoteSameAsPlay }, SettingsViewModel.StopEmoteHints(stepAsStop, onPlay));
+        Assert.Empty(SettingsViewModel.StopEmoteHints(stepAsStop, onPlay with { Enabled = false }));
+        Assert.Empty(SettingsViewModel.StopEmoteHints(View(), onPlay));
+        Assert.Contains("SettingsViewModel.StopEmoteHints(e, s.PlayEmote)", WindowSource());
+    }
+
+    [Fact] // [EDGE-stop-emote-7]
+    public void StopEmote_PlayerFailsQuietlyInIsDoing_NoMisleadingReason_NoMoreCalls()
+    {
+        var s = new Sched();
+        var quiet = new QuietFailPlayer();
+        var guard = new EmoteGuard(quiet, s.Log);
+        var emote = new StopEmote(quiet, FakeEmotePlayer.Catalog, s.Clock, s.Game, s.Log, guard);
+        emote.OnStop(StepDance, s.Config);
+        Assert.False(emote.Pending);
+        Assert.DoesNotContain(s.Debug, l => l.Contains("not dancing at Stop"));
+        Assert.Equal(1, quiet.Calls);
+    }
+
+    /// <summary>Like GameEmotePlayer: a failing call returns false and turns itself off, without throwing.</summary>
+    private sealed class QuietFailPlayer : IEmotePlayer
+    {
+        public int Calls;
+        public bool Available { get; private set; } = true;
+        public bool IsUnlocked(ushort id) { Calls++; return true; }
+        public bool CanPlay(ushort id) { Calls++; return true; }
+        public bool Play(ushort id) { Calls++; return true; }
+        public bool IsDoing(ushort id) { Calls++; Available = false; return false; }
+        public bool StopIfDoing(ushort id) { Calls++; return false; }
     }
 
     [Fact] // [AC-stop-emote-6][EDGE-stop-emote-6]

@@ -113,14 +113,15 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (e.Unlocked == false) yield return Messages.EmoteNotUnlocked;
     }
 
-    /// <summary>Warnings under the Stop emote picker, most important first.</summary>
-    public static IEnumerable<string> StopEmoteHints(PlayEmoteView e)
+    /// <summary>Warnings under the Stop emote picker, most important first; <paramref name="onPlay"/> is the On Play emote's view.</summary>
+    public static IEnumerable<string> StopEmoteHints(PlayEmoteView e, PlayEmoteView? onPlay = null)
     {
         if (!e.Enabled) yield break;
         if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
         if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
         if (e.DefaultMissing) yield return Messages.StopEmoteDefaultMissing;
         else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
+        if (e.Effective is { } stop && onPlay is { Enabled: true, Effective: { } play } && stop.Id == play.Id) yield return Messages.StopEmoteSameAsPlay;
         if (e.Unlocked == false) yield return Messages.StopEmoteNotUnlocked;
     }
 

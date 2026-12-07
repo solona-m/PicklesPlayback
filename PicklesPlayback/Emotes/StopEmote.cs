@@ -51,7 +51,7 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             return;
         }
         if (!game.PlayerPresent) { Skip(e.Id, NoCharacter); return; }
-        if (!guard.Try(() => player.IsDoing(loop), out bool doing)) return;
+        if (!guard.Try(() => player.IsDoing(loop), out bool doing) || guard.Off) return;   // the player can fail without throwing
         if (!doing) { Skip(e.Id, NotDancingAtStop); return; }
         pending = (loop, e.Id);
         anchor = null;
@@ -63,7 +63,8 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     {
         if (pending is not { } p) return;
         if (guard.Off) { pending = null; return; }
-        if (playbackResumed) { Drop(p.Emote, Resumed); return; }
+        // Next, Prev or a Play don't always re-run the On Play emote: end the dance locally, as Stop did before.
+        if (playbackResumed) { Fallback(p, Resumed); return; }
         if (stopSwitching) return;
         var now = clock.Now;
         anchor ??= now;
@@ -75,6 +76,7 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             return;
         }
         if (!Call(() => player.IsDoing(p.Loop), out bool doing)) return;
+        if (guard.Off) { pending = null; return; }
         if (!doing) { Drop(p.Emote, EndedBeforeRun); return; }
         if (!Call(() => player.IsUnlocked(p.Emote), out bool isUnlocked)) return;
         if (!isUnlocked) { Fallback(p, NotUnlocked); return; }
