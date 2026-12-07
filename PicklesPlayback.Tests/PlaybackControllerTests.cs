@@ -1327,6 +1327,7 @@ public class PlaybackControllerTests
     {
         using var r = new ControllerRig { HoldSaves = true };
         r.Start();   // AutoPick makes the config dirty; that must not count for the edits below
+        Assert.Equal(new[] { "Muzik" }, r.Config.SongModDirectories);   // the AutoPick dirt really happened
         r.Controller.Post(new Edit.SetDelay(r.Config.SwitchDelaySeconds));   // same value
         r.Controller.Post(new Edit.SetPlayEmoteId(r.Config.PlayEmoteId));
         r.Controller.Post(new Edit.SetPlayEmoteEnabled(r.Config.PlayEmoteEnabled));
