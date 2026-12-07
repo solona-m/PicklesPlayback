@@ -160,6 +160,15 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     }
 
     /// <summary>A hint while Penumbra hasn't loaded songs that are on disk, or null.</summary>
+    private (SongLibrary? Library, string? Hint) hintFor;
+
+    /// <summary>The not-loaded hint, worked out once per library instance.</summary>
+    public string? CachedNotLoadedHint(SongLibrary library)
+    {
+        if (hintFor.Library != library) hintFor = (library, NotLoadedHint(library));
+        return hintFor.Hint;
+    }
+
     public static string? NotLoadedHint(SongLibrary library)
     {
         int n = library.Songs.Count(s => s.Flags.HasFlag(SongFlag.NotLoaded));

@@ -20,21 +20,14 @@ internal static class Repo
     public static string Read(string relative) => File.ReadAllText(Path.Combine(Root, relative));
 }
 
-// [AC-playback-plugin-11] Private plugin: shipped from the owner's machine via unlisted-plugins, never by CI.
+// [AC-playback-plugin-16] Private plugin: shipped from the owner's machine via unlisted-plugins, never by CI.
 public class DistributionPolicyTests
 {
-    [Fact] // [AC-playback-plugin-16]
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-77]
     public void NoWorkflowPublishes()
     {
         string dir = Path.Combine(Repo.Root, ".github", "workflows");
-        if (!Directory.Exists(dir)) return;
-        foreach (var f in Directory.GetFiles(dir, "*.y*ml"))
-        {
-            string y = File.ReadAllText(f);
-            Assert.DoesNotContain("action-gh-release", y);
-            Assert.DoesNotContain("contents: write", y);
-            Assert.DoesNotContain("dispatches", y);
-        }
+        Assert.Empty(Directory.Exists(dir) ? Directory.GetFiles(dir, "*.y*ml") : Array.Empty<string>());
     }
 }
 

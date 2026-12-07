@@ -25,6 +25,7 @@ internal sealed class ControllerRig : IDisposable
     public readonly List<TimeSpan> SaveTimes = new();
     public bool SaveFails;
     public int Scans;
+    public bool FailNextScan;
     public readonly List<bool> ScanFull = new();
     public PlaybackController Controller = null!;
 
@@ -51,6 +52,7 @@ internal sealed class ControllerRig : IDisposable
         {
             Scans++;
             ScanFull.Add(only == null);
+            if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry);
         return Controller;
@@ -107,6 +109,7 @@ public class PlaybackControllerTests
         r.Build();
         Assert.Equal(0, r.Pen.Refreshes);
         Assert.Empty(r.Pen.Calls);
+        Assert.Equal(0, r.Registry.Reads);
         r.Update(2);
         Assert.Equal(1, r.Scans);
         Assert.Equal(new[] { "Muzik" }, r.Config.SongModDirectories);
@@ -594,7 +597,7 @@ public class PlaybackControllerTests
     }
 
     [Fact] // [AC-playback-plugin-14][AC-playback-plugin-17][EDGE-playback-plugin-71][EDGE-playback-plugin-90]
-    public void UnrelatedModAdded_NoScan_NewSongModJoinsOnNextFullScan()
+    public void UnrelatedModAdded_NoScan_NewSongModOfferedButNotTicked()
     {
         using var r = new ControllerRig();
         r.Start();
@@ -605,8 +608,8 @@ public class PlaybackControllerTests
         Assert.Equal(scans, r.Scans); // not the main mod: no scan
         r.Controller.Post(new Edit.Rescan(true));
         r.Update(3);
-        Assert.Equal(new[] { "Muzik", "Muzik2" }, r.Config.SongModDirectories.OrderBy(d => d));
-        Assert.Contains(r.Snap.SongMods, m => m.Directory == "Muzik2");
+        Assert.Equal(new[] { "Muzik" }, r.Config.SongModDirectories); // never added behind the DJ's back
+        Assert.Contains(r.Snap.SongMods, m => m.Directory == "Muzik2" && !m.Selected);
     }
 
     [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-71] the DJ's own choice isn't overridden by a newly installed song mod
@@ -1221,7 +1224,8 @@ public class PlaybackControllerTests
         r.Pen.List!.Remove("Muzik");
         r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Deleted, "Muzik", null));
         r.Wait(Gap);
-        Assert.Equal(new[] { "Muzik2" }, r.Config.SongModDirectories); // the default follows what's installed
+        Assert.Equal(new[] { "Muzik", "Muzik2" }, r.Config.SongModDirectories); // kept: Muzik2 is still installed
+        Assert.Equal("Muzik2", r.Snap.Following!.Directory);
         Directory.Move(aside, muzik);
         r.Pen.List["Muzik"] = "Muzik Mod";
         int scans = r.Scans;
@@ -1247,15 +1251,52 @@ public class PlaybackControllerTests
         Directory.Move(muzik, aside);
         r.Pen.List!.Remove("Muzik");
         r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Deleted, "Muzik", null));
-        r.Wait(Gap);   // two left: AutoPick takes both, Muzik drops off
-        Assert.DoesNotContain("Muzik", r.Config.SongModDirectories);
+        r.Wait(Gap);   // Muzik2 is still installed, so the list is kept as it is
+        Assert.Equal(new[] { "Muzik", "Muzik2" }, r.Config.SongModDirectories);
         Directory.Move(aside, muzik);
         r.Pen.List["Muzik"] = "Muzik Mod";
         r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Added, "Muzik", null));
-        r.Wait(Gap);   // three again: AutoPick ticks none, but the dropped mod comes back
-        Assert.Contains("Muzik", r.Config.SongModDirectories);
+        r.Wait(Gap);
+        Assert.Equal(new[] { "Muzik", "Muzik2" }, r.Config.SongModDirectories);   // the third mod never got ticked
         Assert.Equal("Muzik", r.Snap.Following!.Directory);
         Assert.Equal(new[] { "Muzik" }, r.Watcher.Watched);
         Assert.Contains(r.Snap.Library.Songs, s => s.Key.ModDirectory == "Muzik");
+    }
+
+    [Fact] // [AC-playback-plugin-14][AC-playback-plugin-17][EDGE-playback-plugin-105][EDGE-playback-plugin-106]
+    public void NotChosen_OnlyListedModDeleted_AutoPickReplaces_ReAddedModComesBack()
+    {
+        var config = new Configuration { SongModsChosen = false, SongModDirectories = ["Muzik"] };
+        using var r = new ControllerRig(config);
+        AddMuzik2(r);
+        r.Start();
+        Assert.Equal(new[] { "Muzik" }, r.Config.SongModDirectories);
+        string muzik = Path.Combine(r.Mods.Root, "Muzik"), aside = Path.Combine(r.Mods.Root, "aside");
+        Directory.Move(muzik, aside);
+        r.Pen.List!.Remove("Muzik");
+        r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Deleted, "Muzik", null));
+        r.Wait(Gap);   // nothing listed is installed: AutoPick fills it
+        Assert.Equal(new[] { "Muzik2" }, r.Config.SongModDirectories);
+        Directory.Move(aside, muzik);
+        r.Pen.List["Muzik"] = "Muzik Mod";
+        r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Added, "Muzik", null));
+        r.Wait(Gap);
+        Assert.Equal(new[] { "Muzik2", "Muzik" }, r.Config.SongModDirectories);
+    }
+
+    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-107]
+    public void ScanFaults_LoggedWithContext_FullScanRetried()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        int scans = r.Scans;
+        r.FailNextScan = true;
+        r.Controller.Post(new Edit.Rescan(true));
+        r.Update(3);
+        Assert.Contains(r.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("Library scan failed: InvalidOperationException: disk"));
+        Assert.Equal(scans + 1, r.Scans);
+        r.Wait(PlaybackController.RefreshInterval.TotalSeconds + 1);
+        Assert.Equal(scans + 2, r.Scans);
+        Assert.True(r.ScanFull[^1]);   // the retry keeps the full scope
     }
 }

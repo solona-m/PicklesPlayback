@@ -49,12 +49,40 @@ public class SongModScannerTests : IDisposable
         Assert.Equal(new[] { "DeletedOnDisk", "NotInPenumbra" }, r.NotFound);
     }
 
-    [Fact] // [EDGE-playback-plugin-49]
-    public async Task Cancellation_StopsBetweenMods()
+    [Fact] // [AC-playback-plugin-2]
+    public void Cancellation_StopsBetweenMods()
+    {
+        SongMod("A");
+        SongMod("B");
+        using var cts = new CancellationTokenSource();
+        var only = new CancelAfterFirst(cts, "A", "B");
+        Assert.ThrowsAny<OperationCanceledException>(() => SongModScanner.Scan(mods.Root, List("A", "B"), only, cts.Token));
+        Assert.Equal(new[] { "A", "B" }, only.Yielded);   // A was read, the loop stopped before reading B
+    }
+
+    [Fact] // [AC-playback-plugin-2]
+    public async Task Cancellation_BeforeStart_Throws()
     {
         SongMod("A");
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SongModScanner.ScanAsync(mods.Root, List("A"), null, cts.Token));
+    }
+
+    /// <summary>Cancels the scan once the first folder has been handed out.</summary>
+    private sealed class CancelAfterFirst(CancellationTokenSource cts, params string[] dirs) : IReadOnlyCollection<string>
+    {
+        public readonly List<string> Yielded = new();
+        public int Count => dirs.Length;
+        public IEnumerator<string> GetEnumerator()
+        {
+            foreach (var d in dirs)
+            {
+                if (Yielded.Count == 1) cts.Cancel();
+                Yielded.Add(d);
+                yield return d;
+            }
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

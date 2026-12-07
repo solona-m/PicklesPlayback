@@ -69,7 +69,7 @@ if ([string]$manifest.AssemblyVersion -ne $Version) {
 $shipped = $null
 if ($manifest.PSObject.Properties['Changelog']) { $shipped = $manifest.Changelog }
 if ((Normalize $shipped) -cne (Normalize $Changelog)) {
-    Fail 'Changelog' "the manifest's Changelog does not match the tag message (was a rebuild missing the Changelog environment variable?)"
+    Fail 'Changelog' "the manifest's Changelog does not match the one given (was a rebuild missing the Changelog environment variable?)"
 }
 
 Write-Host ("check-package: OK - {0:N0} bytes, PicklesPlayback {1}" -f $size, $Version)

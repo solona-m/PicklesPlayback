@@ -49,14 +49,14 @@ public class PenumbraIpcLabelTests
         Assert.Equal(18, pi.Gates.Count);
     }
 
-    [Theory]
+    [Theory] // [AC-playback-plugin-1][EDGE-playback-plugin-2][EDGE-playback-plugin-3]
     [InlineData(5, 0, true)]
     [InlineData(5, 12, true)]
     [InlineData(4, 99, false)]
     [InlineData(6, 0, false)]
     public void Compatible_OnlyBreaking5(int breaking, int features, bool ok) => Assert.Equal(ok, PenumbraIpc.IsCompatible((breaking, features)));
 
-    [Fact] // [AC-playback-plugin-1][EDGE-playback-plugin-44]
+    [Fact] // [AC-playback-plugin-1][EDGE-playback-plugin-2][EDGE-playback-plugin-3]
     public void Classify_Order()
     {
         Assert.Equal(PenumbraStatus.Missing, PenumbraIpc.Classify(() => throw new InvalidOperationException(), () => true));

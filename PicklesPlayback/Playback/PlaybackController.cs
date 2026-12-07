@@ -77,7 +77,8 @@ internal sealed class PlaybackController : IDisposable
     private bool registryRead;
     private bool registryChanged;
     private readonly HashSet<string> knownSongMods = new(StringComparer.Ordinal);   // song mods seen this session
-    private readonly HashSet<string> droppedByDefault = new(StringComparer.Ordinal); // taken off by an automatic default this session
+    private bool scanWasFull;
+    private readonly HashSet<string> droppedByDefault = new(StringComparer.Ordinal); // taken off by AutoPick this session
     private IReadOnlyList<string> followedFor = Array.Empty<string>();
     private IReadOnlyDictionary<string, string>? scanList;
     private FollowedMod? followed;
@@ -280,6 +281,7 @@ internal sealed class PlaybackController : IDisposable
         bool full = scanFullPending | (ReadRegistry(scheduleOnChange: false) && !config.SongModsChosen);
         scanPending = false;
         scanFullPending = false;
+        scanWasFull = full;
         scanCts = new CancellationTokenSource();
         IReadOnlyCollection<string>? only = full ? null : config.SongModDirectories.ToList();
         scan = scanFunc(root, new Dictionary<string, string>(list), only, scanCts.Token);
@@ -291,7 +293,18 @@ internal sealed class PlaybackController : IDisposable
         scan = null;
         scanCts?.Dispose();
         scanCts = null;
-        if (!done.IsCompletedSuccessfully) { log.Debug("[Pickles] Library scan stopped."); return; }
+        if (!done.IsCompletedSuccessfully)
+        {
+            if (done.IsFaulted)
+            {
+                log.Debug("[Pickles] Library scan failed: " + LogText.Describe(done.Exception!.GetBaseException()));
+                scanPending = true;   // try again later, with the same scope
+                scanFullPending |= scanWasFull;
+                scanRetryAt = clock.Now + RefreshInterval;
+            }
+            else log.Debug("[Pickles] Library scan stopped.");
+            return;
+        }
         var result = done.Result;
         scanProblems = result.Problems.Count;
         foreach (var p in result.Problems.Take(20)) log.Debug("[Pickles] " + LogText.StripPaths(p));
@@ -303,14 +316,14 @@ internal sealed class PlaybackController : IDisposable
             knownSongMods.UnionWith(installed);
             if (!config.SongModsChosen)
             {
-                // Not chosen by hand: the editor's DJ mod first, then what's installed. Never drops a mod still playing.
+                // Not chosen by hand: the editor's DJ mod goes first. A list with an installed mod is kept as it is;
+                // AutoPick only replaces a list with none, and a mod it dropped comes back when re-installed.
                 var fromEditor = MainModResolver.DefaultFromRegistry(registryName, scanList, installed);
-                var returning = droppedByDefault.Where(installed.Contains).ToList();   // dropped earlier, installed again
-                var picked = SongModScanner.AutoPick(result).ToList();
-                if (picked.Count == 0 && (fromEditor != null || returning.Count > 0))
-                    picked = config.SongModDirectories.Where(installed.Contains).ToList();
+                var returning = droppedByDefault.Where(installed.Contains).ToList();
+                var picked = config.SongModDirectories.Any(installed.Contains) ? config.SongModDirectories.ToList() : SongModScanner.AutoPick(result).ToList();
+                picked = picked.Concat(returning.Where(d => !picked.Contains(d))).ToList();
                 if (fromEditor != null) picked = picked.Where(d => d != fromEditor).Prepend(fromEditor).ToList();
-                picked = picked.Concat(returning.Where(d => !picked.Contains(d))).Take(Configuration.MaxSongMods).ToList();
+                picked = picked.Take(Configuration.MaxSongMods).ToList();
                 if (picked.Count > 0 && !picked.SequenceEqual(config.SongModDirectories))
                 {
                     droppedByDefault.UnionWith(config.SongModDirectories.Where(d => !picked.Contains(d)));

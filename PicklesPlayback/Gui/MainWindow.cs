@@ -16,6 +16,7 @@ internal sealed class MainWindow : Window
     private readonly Func<ControllerSnapshot> snapshot;
     private readonly Action openSettings;
     private float settingsWidth = 120;
+    private float clearWidth = 80;
     private readonly LibraryViewModel library;
     private readonly QueueViewModel queue;
     private readonly ThemePalette p = PickleTheme.Palette;
@@ -175,7 +176,7 @@ internal sealed class MainWindow : Window
 
         var rows = library.Rows(s.Library);
         ImGui.TextColored(p.TextDim, $"{rows.Count} of {s.Library.Songs.Count} songs");
-        if (LibraryViewModel.NotLoadedHint(s.Library) is { } hint) ImGui.TextColored(p.Warn, hint);
+        if (library.CachedNotLoadedHint(s.Library) is { } hint) ImGui.TextColored(p.Warn, hint);
         ImGui.SameLine();
         ImGui.BeginDisabled(library.Selected.Count == 0);
         if (ImGui.Button($"Add selected ({library.Selected.Count})")) library.AddSelected(s.Library);
@@ -274,19 +275,32 @@ internal sealed class MainWindow : Window
 
     private void DrawQueue(ControllerSnapshot s)
     {
-        Shiny.SectionHeading(p, $"Queue ({s.Queue.Count})");
+        ImGui.TextColored(p.AccentBright, $"Queue ({s.Queue.Count})");
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, QueueViewModel.Remaining(s));
+        ImGui.SameLine(ImGui.GetContentRegionMax().X - clearWidth);   // right-aligned on its measured width
+        ImGui.BeginDisabled(s.Queue.Count == 0 || confirmClear);
+        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Trash, "Clear")) confirmClear = true;
+        ImGui.EndDisabled();
+        clearWidth = ImGui.GetItemRectSize().X;
+        if (confirmClear)
+        {
+            ImGui.TextColored(p.Warn, QueueViewModel.IsActive(s) ? "Clear everything but the playing song?" : "Clear the queue?");
+            ImGui.SameLine();
+            if (ImGui.Button("Clear##yes")) { queue.Clear(); confirmClear = false; }
+            ImGui.SameLine();
+            if (ImGui.Button("Cancel##clear")) confirmClear = false;
+        }
+        Shiny.SectionHeading(p, "");
 
         DrawSavedQueues(s);
 
         if (QueueViewModel.MessageText(s) is { } msg) ImGui.TextColored(p.TextDim, msg);
 
-        float footer = ImGui.GetFrameHeightWithSpacing() + 4;
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp
                     | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate;
-        if (ImGui.BeginTable("##queue", 4, flags, new Vector2(0, -footer)))
+        if (ImGui.BeginTable("##queue", 4, flags, new Vector2(0, -1)))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
             ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
@@ -306,20 +320,6 @@ internal sealed class MainWindow : Window
         }
         if (queue.Dragging != null && !ImGui.IsMouseDown(ImGuiMouseButton.Left)) queue.EndDrag(s);
 
-        if (!confirmClear)
-        {
-            ImGui.BeginDisabled(s.Queue.Count == 0);
-            if (ImGui.Button("Clear queue")) confirmClear = true;
-            ImGui.EndDisabled();
-        }
-        else
-        {
-            ImGui.TextColored(p.Warn, QueueViewModel.IsActive(s) ? "Clear everything but the playing song?" : "Clear the queue?");
-            ImGui.SameLine();
-            if (ImGui.Button("Clear##yes")) { queue.Clear(); confirmClear = false; }
-            ImGui.SameLine();
-            if (ImGui.Button("Cancel##clear")) confirmClear = false;
-        }
     }
 
     private void DrawQueueRow(ControllerSnapshot s, QueueRow row, int index, bool transport)

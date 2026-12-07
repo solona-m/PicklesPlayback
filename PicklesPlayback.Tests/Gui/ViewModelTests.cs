@@ -79,6 +79,18 @@ public class LibraryViewModelTests
         G("M", "Party", OffOpt(), S("Gamma - Ann (100 BPM) [1A G#m] (00:02:00)"))));
 
     [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-72]
+    public void NotLoadedHint_CachedPerLibraryInstance()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Lib(Mod("M", G("M", "P", OffOpt(), S("a (00:01:00)"), S("b (00:01:00)"))));
+        var notLoaded = lib.WithLoadedState(_ => new Dictionary<string, (string[], int)> { ["P"] = (new[] { "Off", "a (00:01:00)" }, 0) });
+        string? first = vm.CachedNotLoadedHint(notLoaded);
+        Assert.NotNull(first);
+        Assert.Same(first, vm.CachedNotLoadedHint(notLoaded));   // same instance: not recounted
+        Assert.Null(vm.CachedNotLoadedHint(lib));
+    }
+
+    [Fact] // [AC-playback-plugin-2]
     public void NotLoadedHint_CountsSongs_NullWhenAllLoaded()
     {
         var lib = Lib(Mod("M", G("M", "P", OffOpt(), S("a (00:01:00)"), S("b (00:01:00)"), S("c (00:01:00)"), S("d (00:01:00)"))));

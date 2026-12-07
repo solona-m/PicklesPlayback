@@ -57,7 +57,7 @@ internal static class Shiny
     /// <summary>A section title with a green underline that fades out to the right.</summary>
     public static void SectionHeading(ThemePalette p, string title)
     {
-        ImGui.TextColored(p.AccentBright, title);
+        if (title.Length > 0) ImGui.TextColored(p.AccentBright, title);   // empty: just the underline
         var dl = ImGui.GetWindowDrawList();
         var min = ImGui.GetCursorScreenPos();
         float w = ImGui.GetContentRegionAvail().X;
