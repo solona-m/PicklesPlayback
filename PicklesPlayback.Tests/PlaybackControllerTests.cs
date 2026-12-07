@@ -25,6 +25,7 @@ internal sealed class ControllerRig : IDisposable
     public readonly List<TimeSpan> SaveTimes = new();
     public bool SaveFails;
     public int Scans;
+    public readonly List<bool> ScanFull = new();
     public PlaybackController Controller = null!;
 
     public ControllerRig(Configuration? config = null)
@@ -49,6 +50,7 @@ internal sealed class ControllerRig : IDisposable
         }, Log, (root, list, only, ct) =>
         {
             Scans++;
+            ScanFull.Add(only == null);
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry);
         return Controller;
@@ -59,6 +61,7 @@ internal sealed class ControllerRig : IDisposable
         Controller = new PlaybackController(Pen, Clock, Game, Config, () => Saves++, Log, (root, list, only, ct) =>
         {
             Scans++;
+            ScanFull.Add(only == null);
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: source);
         return Controller;
@@ -1120,5 +1123,22 @@ public class PlaybackControllerTests
         r.Watcher.Changed = true;
         r.Wait(Gap);
         Assert.Equal(4, r.Snap.Library.Songs.Count);
+    }
+
+    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-100]
+    public void RegistryChangeSeenAtScanStart_ScanUpgradedToFull_NoSecondScan()
+    {
+        using var r = new ControllerRig();
+        AddMuzik2(r);
+        r.Start();
+        r.Wait(1);
+        r.Registry.Name = "Muzik2";
+        r.Controller.Post(new Edit.Rescan(false));
+        r.Update(3);
+        Assert.True(r.ScanFull[^1]); // a chosen-only rescan, upgraded because the editor's mod changed
+        Assert.Equal("Muzik2", r.Config.SongModDirectories[0]);
+        int scans = r.Scans;
+        r.Wait(PlaybackController.RefreshInterval.TotalSeconds + Gap);
+        Assert.Equal(scans, r.Scans);
     }
 }
