@@ -18,4 +18,6 @@ internal static class Format
         unknown == 0 ? $"{Time(known)} left" : $"{Time(known)} left + {unknown} song{(unknown == 1 ? "" : "s")} of unknown length";
 
     public static string Bpm(int? bpm) => bpm is { } b ? $"{b}" : "";
+
+    public static string Energy(int? energy) => energy is { } e ? $"{e}" : "";
 }

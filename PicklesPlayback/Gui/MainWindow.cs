@@ -140,6 +140,7 @@ internal sealed class MainWindow : Window
             return;
         }
 
+        library.UseOverrides(s.Energies);
         float w = ImGui.GetContentRegionAvail().X;
         string name = library.Name, artist = library.Artist;
         ImGui.SetNextItemWidth(w * 0.5f - 4);
@@ -156,6 +157,17 @@ internal sealed class MainWindow : Window
         bpm |= ImGui.InputInt("##bpmmax", ref max, 0);
         if (bpm) library.SetBpm(min, max);
         ImGui.SameLine(); ImGui.TextColored(p.TextDim, "BPM"); ImGui.SameLine();
+
+        int emin = library.EnergyMin, emax = library.EnergyMax;
+        ImGui.SetNextItemWidth(40);
+        bool energy = ImGui.InputInt("##emin", ref emin, 0);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Lowest energy (1-10). 0 means no limit.");
+        ImGui.SameLine(); ImGui.TextColored(p.TextDim, "to"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(40);
+        energy |= ImGui.InputInt("##emax", ref emax, 0);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Highest energy (1-10). 0 means no limit.");
+        if (energy) library.SetEnergy(emin, emax);
+        ImGui.SameLine(); ImGui.TextColored(p.TextDim, "Energy"); ImGui.SameLine();
 
         string keyLabel = library.Keys.Count == 0 ? "Keys" : $"Keys ({string.Join(" ", library.Keys.OrderBy(Camelot.SortIndex))})";
         if (ImGui.Button(keyLabel + "###keys")) ImGui.OpenPopup("##wheel");
@@ -186,13 +198,14 @@ internal sealed class MainWindow : Window
 
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.Resizable
                     | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings;
-        if (!ImGui.BeginTable("##songs", 4, flags, new Vector2(0, -1))) return;
+        if (!ImGui.BeginTable("##songs", 5, flags, new Vector2(0, -1))) return;
         ImGui.TableSetupScrollFreeze(0, 1);
         ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
         // Saved widths could keep these narrower than their headers, so they're fixed and not saved.
         const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize;
         ImGui.TableSetupColumn("Key", Fixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
         ImGui.TableSetupColumn("BPM", Fixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
+        ImGui.TableSetupColumn("Energy", Fixed, ColumnWidth("Energy", "10"), (uint)SongSort.Energy);
         ImGui.TableSetupColumn("Length", Fixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
         ImGui.TableHeadersRow();
         var sort = ImGui.TableGetSortSpecs();
@@ -227,7 +240,21 @@ internal sealed class MainWindow : Window
         int n = library.MenuKeys(s.Library).Count;
         if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue at end", n), "", false, n > 0)) library.QueueAtEnd(s.Library);
         if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue next", n), "", false, n > 0)) library.QueueNext(s.Library);
+        if (n > 0 && EnergyMenu(library.MenuHasOverride(s.Library)) is { } pick) library.SetMenuEnergy(s.Library, pick.Energy);
         ImGui.EndPopup();
+    }
+
+    /// <summary>The "Energy" submenu: 1..10, and "Clear my energy" when one is set. Null when nothing was picked.</summary>
+    private static (int? Energy, bool Picked)? EnergyMenu(bool hasOverride)
+    {
+        if (!ImGui.BeginMenu("Energy")) return null;
+        (int?, bool)? result = null;
+        for (int e = 1; e <= 10; e++)
+            if (ImGui.MenuItem(e.ToString())) result = (e, true);
+        ImGui.Separator();
+        if (ImGui.MenuItem("Clear my energy", "", false, hasOverride)) result = (null, true);
+        ImGui.EndMenu();
+        return result;
     }
 
     /// <summary>Puts the next item at the right edge of the current column (or window) on this line.</summary>
@@ -262,6 +289,7 @@ internal sealed class MainWindow : Window
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
+        ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, folder.Count.ToString());
     }
 
@@ -288,6 +316,11 @@ internal sealed class MainWindow : Window
         Shiny.KeyChip(p, song.Parsed.CamelotCode);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Bpm(song.Parsed.Bpm));
+        ImGui.TableNextColumn();
+        int? energy = library.EnergyOf(song);
+        bool own = library.IsOverridden(song);
+        ImGui.TextColored(own ? p.Highlight : p.TextDim, Format.Energy(energy));
+        if (energy != null && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, song.Parsed.Length == null ? "" : Format.Time(song.Parsed.Length));
     }
@@ -318,15 +351,19 @@ internal sealed class MainWindow : Window
 
         if (QueueViewModel.MessageText(s) is { } msg) ImGui.TextColored(p.TextDim, msg);
 
+        var (energies, playing) = queue.Energies(s);
+        Shiny.EnergyLine(p, energies, playing, 34);
+
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp
                     | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate | ImGuiTableFlags.NoSavedSettings;
-        if (ImGui.BeginTable("##queue", 5, flags, new Vector2(0, -1)))
+        if (ImGui.BeginTable("##queue", 6, flags, new Vector2(0, -1)))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
             ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
             ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
             ImGui.TableSetupColumn("BPM", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
+            ImGui.TableSetupColumn("Energy", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Energy", "10"), (uint)SongSort.Energy);
             ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
             ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, 110);
             ImGui.TableHeadersRow();
@@ -356,6 +393,7 @@ internal sealed class MainWindow : Window
         string? noFilter = LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code);
         if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(row.Bpm, row.Code); queue.CloseMenu(); }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code)!);
+        if (EnergyMenu(row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
         ImGui.EndPopup();
     }
 
@@ -396,6 +434,14 @@ internal sealed class MainWindow : Window
         ImGui.TableNextColumn();
         if (row.Bpm is { } bpm) ImGui.TextColored(p.TextDim, bpm.ToString());
         else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));   // a blank cell still takes the right-click
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
+        ImGui.TableNextColumn();
+        if (row.Energy is { } e)
+        {
+            ImGui.TextColored(row.EnergyOverridden ? p.Highlight : p.TextDim, Format.Energy(e));
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(e, row.EnergyOverridden));
+        }
+        else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Time(row.Length));
