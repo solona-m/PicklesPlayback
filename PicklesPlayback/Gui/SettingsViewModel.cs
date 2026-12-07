@@ -50,6 +50,7 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
             {
                 { Origin: MainModOrigin.Registry } f => ($"Following changes to: {f.Name} (from Pickles Playlist Editor)", false),
                 { } f => ($"Following changes to: {f.Name} (your song mod with the most songs)", false),
+                null when s.SongMods.Any(m => m.Selected) => ("Not following changes: none of your song mods has songs right now.", false),
                 null => ("Not following changes: no song mod chosen yet.", false),
             },
         };

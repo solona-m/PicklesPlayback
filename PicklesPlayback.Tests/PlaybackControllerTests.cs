@@ -1195,8 +1195,34 @@ public class PlaybackControllerTests
         r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Added, "Muzik", null)); // the update re-installs it
         r.Wait(Gap);
         Assert.Equal(scans + 1, r.Scans);
+        Assert.True(r.ScanFull[^1]);
         Assert.Equal("Muzik", r.Snap.Following!.Directory);
         Assert.Equal(new[] { "Muzik" }, r.Watcher.Watched);
         Assert.Equal(4, r.Snap.Library.Songs.Count);
+    }
+
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-17][EDGE-playback-plugin-105][EDGE-playback-plugin-106]
+    public void NotChosen_ThreeSongMods_MainModDeletedThenReAdded_BackInList()
+    {
+        var config = new Configuration { SongModsChosen = false, SongModDirectories = ["Muzik", "Muzik2"] };
+        using var r = new ControllerRig(config);
+        AddMuzik2(r);
+        AddThird(r);   // three song mods: AutoPick ticks none, so the list stays as it was
+        r.Start();
+        Assert.Equal(new[] { "Muzik", "Muzik2" }, r.Config.SongModDirectories);
+        string muzik = Path.Combine(r.Mods.Root, "Muzik"), aside = Path.Combine(r.Mods.Root, "aside");
+        Directory.Move(muzik, aside);
+        r.Pen.List!.Remove("Muzik");
+        r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Deleted, "Muzik", null));
+        r.Wait(Gap);   // two left: AutoPick takes both, Muzik drops off
+        Assert.DoesNotContain("Muzik", r.Config.SongModDirectories);
+        Directory.Move(aside, muzik);
+        r.Pen.List["Muzik"] = "Muzik Mod";
+        r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Added, "Muzik", null));
+        r.Wait(Gap);   // three again: AutoPick ticks none, but the dropped mod comes back
+        Assert.Contains("Muzik", r.Config.SongModDirectories);
+        Assert.Equal("Muzik", r.Snap.Following!.Directory);
+        Assert.Equal(new[] { "Muzik" }, r.Watcher.Watched);
+        Assert.Contains(r.Snap.Library.Songs, s => s.Key.ModDirectory == "Muzik");
     }
 }

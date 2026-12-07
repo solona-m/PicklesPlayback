@@ -77,6 +77,7 @@ internal sealed class PlaybackController : IDisposable
     private bool registryRead;
     private bool registryChanged;
     private readonly HashSet<string> knownSongMods = new(StringComparer.Ordinal);   // song mods seen this session
+    private readonly HashSet<string> droppedByDefault = new(StringComparer.Ordinal); // taken off by an automatic default this session
     private IReadOnlyList<string> followedFor = Array.Empty<string>();
     private IReadOnlyDictionary<string, string>? scanList;
     private FollowedMod? followed;
@@ -304,11 +305,16 @@ internal sealed class PlaybackController : IDisposable
             {
                 // Not chosen by hand: the editor's DJ mod first, then what's installed. Never drops a mod still playing.
                 var fromEditor = MainModResolver.DefaultFromRegistry(registryName, scanList, installed);
+                var returning = droppedByDefault.Where(installed.Contains).ToList();   // dropped earlier, installed again
                 var picked = SongModScanner.AutoPick(result).ToList();
-                if (picked.Count == 0 && fromEditor != null) picked = config.SongModDirectories.Where(installed.Contains).ToList();
-                if (fromEditor != null) picked = picked.Where(d => d != fromEditor).Prepend(fromEditor).Take(Configuration.MaxSongMods).ToList();
+                if (picked.Count == 0 && (fromEditor != null || returning.Count > 0))
+                    picked = config.SongModDirectories.Where(installed.Contains).ToList();
+                if (fromEditor != null) picked = picked.Where(d => d != fromEditor).Prepend(fromEditor).ToList();
+                picked = picked.Concat(returning.Where(d => !picked.Contains(d))).Take(Configuration.MaxSongMods).ToList();
                 if (picked.Count > 0 && !picked.SequenceEqual(config.SongModDirectories))
                 {
+                    droppedByDefault.UnionWith(config.SongModDirectories.Where(d => !picked.Contains(d)));
+                    droppedByDefault.ExceptWith(picked);
                     config.SongModDirectories = picked;
                     dirty = true;
                 }

@@ -333,6 +333,7 @@ public class SettingsFollowingTextTests
             ("Editor note.", true),
         }, lines);
         Assert.Equal(new[] { ("Not following changes: no song mod chosen yet.", false) }, SettingsViewModel.FollowingText(Snap(null, null, 0)));
-        Assert.Single(SettingsViewModel.FollowingText(Snap(null, null, 2))); // nothing followed: no "along with it" line
+        Assert.Equal(new[] { ("Not following changes: none of your song mods has songs right now.", false) },
+                     SettingsViewModel.FollowingText(Snap(null, null, 2))); // nothing followed: no "along with it" line
     }
 }

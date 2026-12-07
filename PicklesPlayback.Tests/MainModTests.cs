@@ -146,8 +146,7 @@ public class RegistryMainModSourceTests
             if (rel == "Library/MainModSource.cs") { Assert.DoesNotContain("global using", c); continue; }
             foreach (var t in tokens) Assert.False(c.Contains(t), $"{rel} mentions {t}");
         }
-        foreach (var f in Directory.GetFiles(Repo.Root, "*.*proj", SearchOption.AllDirectories)
-                     .Concat(Directory.GetFiles(Repo.Root, "*.props", SearchOption.AllDirectories)))
+        foreach (var f in new[] { "*.*proj", "*.props", "*.targets" }.SelectMany(p => Directory.GetFiles(Repo.Root, p, SearchOption.AllDirectories)))
         {
             if (f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)) continue;
             Assert.DoesNotContain("Microsoft.Win32", File.ReadAllText(f));
