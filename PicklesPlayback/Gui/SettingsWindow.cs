@@ -48,6 +48,7 @@ internal sealed class SettingsWindow : Window
         ImGui.Spacing();
         ImGui.TextColored(p.AccentBright, "Song mods");
         ImGui.TextColored(p.TextDim, s.SongModsChosen ? "Your choice." : "Picked automatically. Tick to choose yourself.");
+        foreach (var (text, warn) in SettingsViewModel.FollowingText(s)) ImGui.TextColored(warn ? p.Warn : p.TextDim, LibraryViewModel.Safe(text));
         if (s.SongMods.Count == 0) ImGui.TextColored(p.TextDim, s.Scanning ? "Looking for song mods…" : "No mod with songs found.");
         foreach (var m in s.SongMods)
         {

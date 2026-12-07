@@ -7,9 +7,14 @@ namespace PicklesPlayback.Penumbra;
 public enum PenumbraEvents
 {
     None = 0, Initialized = 1, Disposed = 2, EnabledChanged = 4,
-    /// <summary>A mod was added, deleted or moved, or the mod folder changed.</summary>
+    /// <summary>The mod root moved, or too many mod events to track: re-read everything.</summary>
     ModsChanged = 8,
 }
+
+public enum ModEventKind { Added, Deleted, Moved }
+
+/// <summary>A Penumbra mod event and the folder it names (Moved: old and new).</summary>
+public readonly record struct ModEvent(ModEventKind Kind, string Directory, string? NewDirectory);
 
 public enum CollectionState { Unknown, Ok, NoCharacter, NoCollection }
 
@@ -21,6 +26,9 @@ public interface IPenumbraService : IPenumbraControl
 
     /// <summary>Events seen since the last call (set from any thread, read here).</summary>
     PenumbraEvents TakeEvents();
+
+    /// <summary>Mods added, deleted or moved since the last call, oldest first.</summary>
+    IReadOnlyList<ModEvent> TakeModEvents();
 
     /// <summary>Mod folders Penumbra reported as edited since the last call.</summary>
     IReadOnlyCollection<string> TakeEditedMods();

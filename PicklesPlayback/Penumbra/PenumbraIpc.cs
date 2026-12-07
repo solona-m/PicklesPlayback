@@ -73,11 +73,15 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     private readonly ICallGateSubscriber<string, string, object> modMoved;
     private readonly ICallGateSubscriber<string, bool, object> modDirectoryChanged;
     private readonly ICallGateSubscriber<object, Guid, string, bool, object> modSettingChanged;
-    private readonly Action<string> onModAddedOrDeleted;
+    private readonly Action<string> onModAdded;
+    private readonly Action<string> onModDeleted;
     private readonly Action<string, string> onModMoved;
     private readonly Action<string, bool> onModDirectoryChanged;
     private readonly Action<object, Guid, string, bool> onModSettingChanged;
     private readonly ConcurrentDictionary<string, byte> editedMods = new(StringComparer.Ordinal);
+    private readonly ConcurrentQueue<ModEvent> modEvents = new();
+    private int modEventCount;
+    internal const int MaxModEvents = 64;
     private int pendingEvents;
 
     public PenumbraStatus Status { get; private set; } = PenumbraStatus.Missing;
@@ -111,19 +115,44 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         disposed.Subscribe(onDisposed);
         enabledChange.Subscribe(onEnabledChange);
 
-        onModAddedOrDeleted = _ => Flag(PenumbraEvents.ModsChanged);
-        onModMoved = (_, _) => Flag(PenumbraEvents.ModsChanged);
+        onModAdded = dir => Enqueue(new ModEvent(ModEventKind.Added, dir ?? "", null));
+        onModDeleted = dir => Enqueue(new ModEvent(ModEventKind.Deleted, dir ?? "", null));
+        onModMoved = (from, to) => Enqueue(new ModEvent(ModEventKind.Moved, from ?? "", to));
         onModDirectoryChanged = (_, _) => Flag(PenumbraEvents.ModsChanged);
         // The change kind is Penumbra's enum; taken as object so Dalamud's call gate needn't convert it.
         onModSettingChanged = (change, _, mod, _) =>
         {
             if (ChangeKind(change) == ModSettingChangeEdited && !string.IsNullOrEmpty(mod)) editedMods.TryAdd(mod, 0);
         };
-        modAdded.Subscribe(onModAddedOrDeleted);
-        modDeleted.Subscribe(onModAddedOrDeleted);
+        modAdded.Subscribe(onModAdded);
+        modDeleted.Subscribe(onModDeleted);
         modMoved.Subscribe(onModMoved);
         modDirectoryChanged.Subscribe(onModDirectoryChanged);
         modSettingChanged.Subscribe(onModSettingChanged);
+    }
+
+    /// <summary>Bounded: past the cap an event is dropped and a full re-read flagged instead.</summary>
+    private void Enqueue(ModEvent e)
+    {
+        if (Interlocked.Increment(ref modEventCount) > MaxModEvents)
+        {
+            Interlocked.Decrement(ref modEventCount);
+            Flag(PenumbraEvents.ModsChanged);
+            return;
+        }
+        modEvents.Enqueue(e);
+    }
+
+    public IReadOnlyList<ModEvent> TakeModEvents()
+    {
+        if (modEvents.IsEmpty) return Array.Empty<ModEvent>();
+        var list = new List<ModEvent>();
+        while (modEvents.TryDequeue(out var e))
+        {
+            Interlocked.Decrement(ref modEventCount);
+            list.Add(e);
+        }
+        return list;
     }
 
     public IReadOnlyCollection<string> TakeEditedMods()
@@ -267,8 +296,8 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         try { initialized.Unsubscribe(onInitialized); } catch (Exception) { }
         try { disposed.Unsubscribe(onDisposed); } catch (Exception) { }
         try { enabledChange.Unsubscribe(onEnabledChange); } catch (Exception) { }
-        try { modAdded.Unsubscribe(onModAddedOrDeleted); } catch (Exception) { }
-        try { modDeleted.Unsubscribe(onModAddedOrDeleted); } catch (Exception) { }
+        try { modAdded.Unsubscribe(onModAdded); } catch (Exception) { }
+        try { modDeleted.Unsubscribe(onModDeleted); } catch (Exception) { }
         try { modMoved.Unsubscribe(onModMoved); } catch (Exception) { }
         try { modDirectoryChanged.Unsubscribe(onModDirectoryChanged); } catch (Exception) { }
         try { modSettingChanged.Unsubscribe(onModSettingChanged); } catch (Exception) { }

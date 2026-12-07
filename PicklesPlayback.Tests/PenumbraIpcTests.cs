@@ -99,7 +99,7 @@ public class PenumbraIpcAvailabilityTests
         Assert.DoesNotContain(log.Lines, l => l.Level is "Warning" or "Error");
     }
 
-    [Fact] // [AC-playback-plugin-1][AC-playback-plugin-14][EDGE-playback-plugin-48][EDGE-playback-plugin-71]
+    [Fact] // [AC-playback-plugin-1][AC-playback-plugin-14][EDGE-playback-plugin-48][EDGE-playback-plugin-90][EDGE-playback-plugin-92]
     public void Events_SetFlags_TakenOnce()
     {
         var pi = new GateRecorder();
@@ -110,7 +110,23 @@ public class PenumbraIpcAvailabilityTests
         Assert.Equal(PenumbraEvents.None, ipc.TakeEvents());
         pi.Fire(PenumbraIpc.LabelModAdded, "X");
         pi.Fire(PenumbraIpc.LabelModMoved, "X", "Y");
+        Assert.Equal(PenumbraEvents.None, ipc.TakeEvents());
+        Assert.Equal(new[] { new ModEvent(ModEventKind.Added, "X", null), new ModEvent(ModEventKind.Moved, "X", "Y") }, ipc.TakeModEvents());
+        Assert.Empty(ipc.TakeModEvents());
+        pi.Fire(PenumbraIpc.LabelModDirectoryChanged, "D:/mods", true);
         Assert.Equal(PenumbraEvents.ModsChanged, ipc.TakeEvents());
+    }
+
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-90]
+    public void ModEventQueue_BoundedAt64_OverflowRaisesModsChanged()
+    {
+        var pi = new GateRecorder();
+        using var ipc = new PenumbraIpc(pi.Create(), new FakeLog());
+        for (int i = 0; i < 100; i++) pi.Fire(PenumbraIpc.LabelModAdded, "M" + i);
+        Assert.Equal(64, ipc.TakeModEvents().Count);
+        Assert.Equal(PenumbraEvents.ModsChanged, ipc.TakeEvents());
+        pi.Fire(PenumbraIpc.LabelModAdded, "again"); // drained: room again
+        Assert.Single(ipc.TakeModEvents());
     }
 
     [Theory] // [AC-playback-plugin-15][EDGE-playback-plugin-69] our own TrySetModSetting/TrySetMod raise Setting (3) / EnableState (1): never treated as edits

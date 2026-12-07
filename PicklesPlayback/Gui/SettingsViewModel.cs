@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using PicklesPlayback.Library;
 using System;
 using System.Linq;
 using PicklesPlayback.Playback;
@@ -38,4 +40,21 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     }
 
     public void Rescan(bool full) => post(new EditCommand.Rescan(full));
+
+    /// <summary>Which song mod is followed for changes, and why; Warn lines are drawn in the warning colour.</summary>
+    public static IReadOnlyList<(string Text, bool Warn)> FollowingText(ControllerSnapshot s)
+    {
+        var lines = new List<(string, bool)>
+        {
+            s.Following switch
+            {
+                { Origin: MainModOrigin.Registry } f => ($"Following changes to: {f.Name} (from Pickles Playlist Editor)", false),
+                { } f => ($"Following changes to: {f.Name} (your song mod with the most songs)", false),
+                null => ("Not following changes: no song mod chosen yet.", false),
+            },
+        };
+        if (s.SongMods.Count(m => m.Selected) > 1) lines.Add(("Other song mods update when you press Look for song mods again.", false));
+        if (s.EditorNote != null) lines.Add((s.EditorNote, true));
+        return lines;
+    }
 }

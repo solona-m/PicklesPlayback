@@ -310,3 +310,28 @@ public class SettingsViewModelTests
         Assert.Empty(((EditCommand.SetSongMods)posted[1]).ModDirectories);
     }
 }
+
+public class SettingsFollowingTextTests
+{
+    private static ControllerSnapshot Snap(FollowedMod? f, string? note, int selected) => ControllerSnapshot.Initial with
+    {
+        Following = f,
+        EditorNote = note,
+        SongMods = Enumerable.Range(0, selected).Select(i => new SongModChoice("M" + i, "Mod " + i, 1, true, false)).ToList(),
+    };
+
+    [Fact] // [AC-playback-plugin-17]
+    public void FollowingText_RegistryMostSongsNone_OtherModsNote_EditorNoteWarn()
+    {
+        Assert.Equal(new[] { ("Following changes to: Gimme (from Pickles Playlist Editor)", false) },
+                     SettingsViewModel.FollowingText(Snap(new FollowedMod("G", "Gimme", MainModOrigin.Registry), null, 1)));
+        var lines = SettingsViewModel.FollowingText(Snap(new FollowedMod("O", "Other", MainModOrigin.MostSongs), "Editor note.", 2));
+        Assert.Equal(new[]
+        {
+            ("Following changes to: Other (your song mod with the most songs)", false),
+            ("Other song mods update when you press Look for song mods again.", false),
+            ("Editor note.", true),
+        }, lines);
+        Assert.Equal(new[] { ("Not following changes: no song mod chosen yet.", false) }, SettingsViewModel.FollowingText(Snap(null, null, 0)));
+    }
+}

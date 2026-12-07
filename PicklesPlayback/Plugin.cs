@@ -47,7 +47,8 @@ public sealed class Plugin : IDalamudPlugin
         updateFailures = new RepeatLimiter(TimeSpan.FromSeconds(5), () => clock.Now);
         penumbra = new PenumbraIpc(PluginInterface, log);
         controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
-                                            () => PluginInterface.SavePluginConfig(config), log, watcher: new ModWatcher(log));
+                                            () => PluginInterface.SavePluginConfig(config), log,
+                                            watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log));
 
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post);
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);

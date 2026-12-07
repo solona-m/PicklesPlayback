@@ -46,6 +46,15 @@ internal sealed class FakePenumbra : IPenumbraService
 
     public HashSet<string> EditedMods { get; } = new();
 
+    public List<ModEvent> ModEvents { get; } = new();
+
+    public IReadOnlyList<ModEvent> TakeModEvents()
+    {
+        var list = ModEvents.ToList();
+        ModEvents.Clear();
+        return list;
+    }
+
     public IReadOnlyCollection<string> TakeEditedMods()
     {
         var list = EditedMods.ToList();
@@ -129,4 +138,11 @@ internal sealed class FakeModWatcher : IModWatcher
     public void Watch(string modRoot, IReadOnlyCollection<string> modDirectories) { Watched.Clear(); Watched.AddRange(modDirectories); }
     public bool TakeChanged() { bool c = Changed; Changed = false; return c; }
     public void Dispose() { }
+}
+
+internal sealed class FakeMainModSource : IMainModSource
+{
+    public string? Name { get; set; }
+    public int Reads { get; private set; }
+    public string? ReadModName() { Reads++; return Name; }
 }

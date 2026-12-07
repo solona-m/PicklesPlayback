@@ -22,7 +22,7 @@ internal sealed record ControllerSnapshot(
     PlaybackSnapshot Playback, IReadOnlyList<QueueRow> Queue, SongLibrary Library, PenumbraStatus Status,
     CollectionState Collection, string? EditMessage, bool Scanning, IReadOnlyList<SongModChoice> SongMods,
     IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
-    int ScanProblems, bool SongModsChosen, bool LibraryLoaded)
+    int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null)
 {
     public bool TransportEnabled => Status == PenumbraStatus.Available && Collection == CollectionState.Ok;
 
@@ -72,6 +72,12 @@ internal sealed class PlaybackController : IDisposable
     private bool scanFullPending;
     private TimeSpan? scanRetryAt;
     private readonly IModWatcher watcher;
+    private readonly IMainModSource mainMod;
+    private string? registryName;
+    private bool registryRead;
+    private IReadOnlyDictionary<string, string>? scanList;
+    private FollowedMod? followed;
+    private string? editorNote;
     private TimeSpan? changeDueAt;
     private bool changeFull;
     private string? scanRoot;
@@ -92,9 +98,10 @@ internal sealed class PlaybackController : IDisposable
 
     public PlaybackController(IPenumbraService penumbra, IClock clock, IGameState game, Configuration config, Action save,
                               ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
-                              IModWatcher? watcher = null)
+                              IModWatcher? watcher = null, IMainModSource? mainMod = null)
     {
         this.watcher = watcher ?? new NullModWatcher();
+        this.mainMod = mainMod ?? new NullMainModSource();
         this.penumbra = penumbra;
         this.clock = clock;
         this.game = game;
@@ -178,6 +185,8 @@ internal sealed class PlaybackController : IDisposable
                 _ => CollectionState.Unknown,
             };
 
+        ReadRegistry(scheduleOnChange: true);
+
         if (!started || events.HasFlag(PenumbraEvents.Initialized) || (available && !wasAvailable && !libraryLoaded))
         {
             scanPending = true;
@@ -199,8 +208,16 @@ internal sealed class PlaybackController : IDisposable
     private void NoteModChanges(PenumbraEvents events)
     {
         if (events.HasFlag(PenumbraEvents.ModsChanged)) MarkChange(full: true);
+        // Only the main DJ mod is followed. With none yet, an added or renamed mod may be the first song mod.
+        foreach (var e in penumbra.TakeModEvents())
+        {
+            bool counts = followed == null
+                ? e.Kind != ModEventKind.Deleted
+                : e.Directory == followed.Directory || e.NewDirectory == followed.Directory;
+            if (counts) MarkChange(full: true);
+        }
         var edited = penumbra.TakeEditedMods();
-        if (edited.Count > 0 && edited.Any(d => config.SongModDirectories.Contains(d, StringComparer.Ordinal))) MarkChange(full: false);
+        if (followed != null && edited.Contains(followed.Directory, StringComparer.Ordinal)) MarkChange(full: false);
         if (watcher.TakeChanged()) MarkChange(full: false);
         if (changeDueAt is { } due && clock.Now >= due)
         {
@@ -209,6 +226,16 @@ internal sealed class PlaybackController : IDisposable
             scanFullPending |= changeFull;
             changeFull = false;
         }
+    }
+
+    /// <summary>The editor's DJ mod setting; a change re-reads the library so the default and watcher follow it.</summary>
+    private void ReadRegistry(bool scheduleOnChange)
+    {
+        string? name = mainMod.ReadModName();
+        bool changed = registryRead && !string.Equals(name, registryName, StringComparison.Ordinal);
+        registryName = name;
+        registryRead = true;
+        if (changed && scheduleOnChange) MarkChange(full: !config.SongModsChosen);
     }
 
     private void MarkChange(bool full)
@@ -238,6 +265,8 @@ internal sealed class PlaybackController : IDisposable
         }
         scanRetryAt = null;
         scanRoot = root;
+        scanList = new Dictionary<string, string>(list);
+        ReadRegistry(scheduleOnChange: false);
         bool full = scanFullPending;
         scanPending = false;
         scanFullPending = false;
@@ -262,8 +291,9 @@ internal sealed class PlaybackController : IDisposable
             lastFull = result;
             if (!config.SongModsChosen)
             {
-                // Not chosen by hand: follow what's installed (a second song mod added later joins in).
-                var picked = SongModScanner.AutoPick(result).ToList();
+                // Not chosen by hand: the editor's DJ mod when it has songs, else what's installed.
+                var fromEditor = MainModResolver.DefaultFromRegistry(registryName, scanList, result.SongMods.Select(m => m.ModDirectory));
+                var picked = fromEditor != null ? new List<string> { fromEditor } : SongModScanner.AutoPick(result).ToList();
                 if (picked.Count > 0 && !picked.SequenceEqual(config.SongModDirectories))
                 {
                     config.SongModDirectories = picked;
@@ -281,10 +311,25 @@ internal sealed class PlaybackController : IDisposable
         bool first = !libraryLoaded;
         libraryLoaded = true;
         Queue.Revalidate(library);
-        if (scanRoot != null) watcher.Watch(scanRoot, config.SongModDirectories);
+        Follow();
         string summary = $"[Pickles] Library: {library.Songs.Count} songs in {library.Groups.Count} playlists from {mods.Count} mod(s).";
         if (first || library.Songs.Count != before) log.Info(summary);
         else log.Debug(summary);
+    }
+
+    private void Follow()
+    {
+        var counts = library.Songs.GroupBy(s => s.Key.ModDirectory, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        var r = MainModResolver.Resolve(registryName, scanList, config.SongModDirectories, d => counts.GetValueOrDefault(d));
+        editorNote = r.EditorNote;
+        if (r.Followed != followed)
+        {
+            if (r.Followed != null)
+                log.Info($"[Pickles] Following changes to {r.Followed.Directory} ({(r.Followed.Origin == MainModOrigin.Registry ? "Pickles Playlist Editor's mod" : "the song mod with the most songs")}).");
+            else if (followed != null) log.Info("[Pickles] Not following any song mod for changes.");
+            followed = r.Followed;
+        }
+        if (scanRoot != null) watcher.Watch(scanRoot, followed == null ? Array.Empty<string>() : new[] { followed.Directory });
     }
 
     // ------------------------------------------------------------------ edits
@@ -394,7 +439,7 @@ internal sealed class PlaybackController : IDisposable
 
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
-            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded);
+            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
