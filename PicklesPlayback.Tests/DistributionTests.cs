@@ -20,78 +20,21 @@ internal static class Repo
     public static string Read(string relative) => File.ReadAllText(Path.Combine(Root, relative));
 }
 
-// [AC-playback-plugin-11]
-public class WorkflowTests
+// [AC-playback-plugin-11] Private plugin: shipped from the owner's machine via unlisted-plugins, never by CI.
+public class DistributionPolicyTests
 {
-    private static readonly string[] Releases = { ".github/workflows/testing-release.yml", ".github/workflows/release.yml" };
-
     [Fact]
-    public void TestWorkflow_ReadOnly_NoSecrets_NoRelease()
+    public void NoWorkflowPublishes()
     {
-        string y = Repo.Read(".github/workflows/test.yml").Replace("
-", "
-");
-        Assert.Contains("permissions:
-  contents: read", y);
-        Assert.DoesNotContain("secrets.", y);
-        Assert.DoesNotContain("action-gh-release", y);
-        Assert.DoesNotContain("tags:", y);
-        Assert.Contains("branches: [ test, main ]", y);
-        Assert.Contains("--filter \"Speed!=Slow\"", y);
-    }
-
-    [Theory]
-    [InlineData(".github/workflows/testing-release.yml", "'testing-*'", "true", "false")]
-    [InlineData(".github/workflows/release.yml", "'v*'", "false", "true")]
-    public void ReleaseWorkflows_Tags_Latest_PackageCheck(string file, string tag, string prerelease, string latest)
-    {
-        string y = Repo.Read(file).Replace("
-", "
-");
-        Assert.Contains($"tags:
-      - {tag}", y);
-        Assert.Contains("permissions:
-  contents: write", y);
-        Assert.Contains("GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}", y);
-        Assert.Contains($"make_latest: {latest}", y);
-        Assert.Contains("generate_release_notes: false", y);
-        Assert.Contains("body: ${{ env.Changelog }}", y);
-        Assert.Contains("check-package.ps1", y);
-        Assert.Contains("persist-credentials: false", y);
-        Assert.Contains("plugin  = \"PicklesPlayback\"", y);
-        if (prerelease == "true") Assert.DoesNotContain("prerelease: false", y);
-        else Assert.DoesNotContain("prerelease: true", y);
-        Assert.Contains($"prerelease: {prerelease}", y);
-    }
-
-    [Fact]
-    public void TestingTag_ShapeChecked()
-    {
-        Assert.Contains("^testing-[0-9]{1,10}$", Repo.Read(".github/workflows/testing-release.yml"));
-    }
-
-    [Fact]
-    public void StableRelease_AnnotatedTagOnMain_MatchingVersion()
-    {
-        string y = Repo.Read(".github/workflows/release.yml");
-        Assert.Contains("git merge-base --is-ancestor", y);
-        Assert.Contains("lightweight tag", y);
-        Assert.Contains("-ne \"v$version\"", y);
-    }
-
-    [Fact]
-    public void AllActions_PinnedToShas()
-    {
-        foreach (var f in Releases.Append(".github/workflows/test.yml"))
-        foreach (Match m in Regex.Matches(Repo.Read(f), @"uses:\s*(\S+)"))
-            Assert.Matches(@"@[0-9a-f]{40}$", m.Groups[1].Value);
-    }
-
-    [Fact] // the version comes from the commit count: a shallow clone would undercount
-    public void Workflows_FullHistory()
-    {
-        foreach (var f in Releases.Append(".github/workflows/test.yml"))
-            Assert.Contains("fetch-depth: 0", Repo.Read(f));
+        string dir = Path.Combine(Repo.Root, ".github", "workflows");
+        if (!Directory.Exists(dir)) return;
+        foreach (var f in Directory.GetFiles(dir, "*.y*ml"))
+        {
+            string y = File.ReadAllText(f);
+            Assert.DoesNotContain("action-gh-release", y);
+            Assert.DoesNotContain("contents: write", y);
+            Assert.DoesNotContain("dispatches", y);
+        }
     }
 }
 
@@ -104,8 +47,8 @@ public class PluginManifestTests
         Assert.Contains("<DalamudApiLevel>15</DalamudApiLevel>", c);
         Assert.Contains("<AssemblyName>PicklesPlayback</AssemblyName>", c);
         Assert.Contains("Pickles Playback", c);
-        Assert.Contains("<RepoUrl>https://github.com/solona-m/PicklesPlayback</RepoUrl>", c);
-        Assert.Contains("https://raw.githubusercontent.com/solona-m/PicklesPlayback/test/PicklesPlayback/images/icon.png", c);
+        Assert.Contains("<RepoUrl>https://github.com/solona-m/unlisted-plugins</RepoUrl>", c);
+        Assert.DoesNotContain("raw.githubusercontent.com", c);   // a private repo's raw files aren't public
         Assert.Contains("Penumbra", c);
         Assert.Contains("/pickles", c);
         Assert.True(File.Exists(Path.Combine(Repo.Root, "PicklesPlayback", "images", "icon.png")));
@@ -128,7 +71,7 @@ public class PluginManifestTests
     [Fact]
     public void Solution_ListsBothProjects()
     {
-        string slnx = Repo.Read("PicklesPlayback.slnx").Replace('\', '/');
+        string slnx = Repo.Read("PicklesPlayback.slnx").Replace('\\', '/');
         Assert.Contains("PicklesPlayback/PicklesPlayback.csproj", slnx);
         Assert.Contains("PicklesPlayback.Tests/PicklesPlayback.Tests.csproj", slnx);
     }
@@ -137,10 +80,10 @@ public class PluginManifestTests
 public class ReadmeTests
 {
     [Fact]
-    public void Readme_CoversUsageLimitsAndReleases()
+    public void Readme_CoversUsageLimitsAndPublishing()
     {
         string r = Repo.Read("README.md");
-        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "testing-<n>", "v<version>", "PLUGINS_REPO_TOKEN", "(00:03:04)", "MIT" })
+        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "publish-plugin.sh", "check-package.ps1", "(00:03:04)", "MIT" })
             Assert.Contains(s, r);
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
     }

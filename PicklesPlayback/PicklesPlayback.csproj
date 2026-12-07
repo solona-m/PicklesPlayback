@@ -25,8 +25,8 @@
     <DalamudApiLevel>15</DalamudApiLevel>
     <Tags>dj;music;penumbra;sync;queue</Tags>
     <CategoryTags>utility</CategoryTags>
-    <RepoUrl>https://github.com/solona-m/PicklesPlayback</RepoUrl>
-    <IconUrl>https://raw.githubusercontent.com/solona-m/PicklesPlayback/test/PicklesPlayback/images/icon.png</IconUrl>
+    <!-- Private plugin: listed via solona-m/unlisted-plugins. No IconUrl, since a private repo's files aren't public. -->
+    <RepoUrl>https://github.com/solona-m/unlisted-plugins</RepoUrl>
     <!-- Empty on purpose: the release workflows set a Changelog environment variable from the annotated tag. -->
     <Changelog Condition="'$(Changelog)' == ''"></Changelog>
   </PropertyGroup>

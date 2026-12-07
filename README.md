@@ -12,11 +12,14 @@ by default), and redraws your character so the new song starts.
   `Title - Artist (124 BPM) [8B C] (00:03:04)`. Songs without a length still play, but won't move on by themselves:
   press Next.
 
-## Install (testing builds)
+## Install
 
-Testing builds are on this repo's Releases page as `testing-<n>`. Until the plugin is listed in the custom
-plugin repository, load it as a dev plugin: unzip `latest.zip` into a folder and add that folder under
-Dalamud Settings → Experimental → Dev Plugin Locations.
+Pickles Playback is a private plugin, served from Solona's unlisted plugin repository rather than the main listing.
+
+1. In game, type `/xlsettings` and open **Experimental**.
+2. Under **Custom Plugin Repositories**, add the repo URL Solona gave you (`https://dl.solona.info/u/<key>/repo.json`),
+   tick **Enabled**, and save.
+3. Open `/xlplugins` and install Pickles Playback.
 
 ## Using it
 
@@ -53,12 +56,15 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
   `PicklesPlayback.slnx` holds both projects.
 - Version is `yyMM.<commit count>`, so builds in the same month only go up. Bump `Plugin.BuildNumber` for every build
   meant for the game.
-- Releases: push `testing-<n>` for a prerelease (never "Latest"), or an annotated `v<version>` tag on `main` for a
-  stable release. The stable tag must equal `v` plus the built version, and its message is the changelog.
-- Release workflows notify the plugins repo when `PLUGINS_REPO_TOKEN` is set; without it the nightly sync lists the
-  release.
-- `tools/check-package.ps1` guards each release zip: size, manifest name and version, and the changelog.
-- Listing in the custom plugin repository needs a PicklesPlayback entry there (not done yet).
+- This repo is private. Builds ship from the owner's machine through `solona-m/unlisted-plugins`
+  (`E:\repos\unlisted-plugins`), never from CI:
+  1. `dotnet build PicklesPlayback/PicklesPlayback.csproj -c Release`
+  2. `./tools/check-package.ps1 -Zip PicklesPlayback/bin/Release/win-x64/PicklesPlayback/latest.zip -Version <AssemblyVersion> -MaxBytes 4MB`
+     checks size, manifest name and version, and the changelog.
+  3. In unlisted-plugins: `scripts/publish-plugin.sh <this repo>/PicklesPlayback/bin/Release/win-x64/PicklesPlayback "<changelog>"`,
+     then commit its `repo.json`. It refuses to overwrite a published version, so commit here first to bump it.
+- No `IconUrl`: a private repo's files aren't public, so installed copies show the default icon (dev builds use
+  `images/icon.png`).
 
 ## License
 
