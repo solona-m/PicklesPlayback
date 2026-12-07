@@ -92,6 +92,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>False until the DJ has confirmed or changed the song mod selection (first-run auto-pick runs only then).</summary>
     public bool SongModsChosen { get; set; }
 
+    /// <summary>True once the DJ finished or skipped the feature tour, so it never starts on its own again.</summary>
+    public bool TourSeen { get; set; }
+
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<string> SongModDirectories { get; set; } = [];
 

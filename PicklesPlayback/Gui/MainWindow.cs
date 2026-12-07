@@ -22,6 +22,8 @@ internal sealed class MainWindow : Window
     private readonly ThemePalette p = PickleTheme.Palette;
     private ThemeScope? scope;
     private bool confirmDelete;
+    private readonly TourViewModel tour;
+    private float tourCardHeight;   // measured last frame; 0 until the card first draws
 
     public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings)
         : base($"Cue-cumber (build {Plugin.BuildNumber})###PicklesPlaybackMain")
@@ -30,6 +32,7 @@ internal sealed class MainWindow : Window
         this.openSettings = openSettings;
         library = new LibraryViewModel(postEdit);
         queue = new QueueViewModel(postEdit, postPlayback);
+        tour = new TourViewModel(postEdit);
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(760, 480), MaximumSize = new Vector2(3000, 3000) };
         Size = new Vector2(1100, 680);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -43,9 +46,15 @@ internal sealed class MainWindow : Window
         scope = null;
     }
 
+    public void StartTour() => tour.Start();
+
+    public override void OnClose() => tour.WindowClosed();
+
     public override void Draw()
     {
         var s = snapshot();
+        tour.Sync(s.LibraryLoaded && s.Library.Songs.Count > 0, s.TourSeen);
+        tour.BeginFrame();
         Shiny.PickleSkin(p);
         Shiny.WindowGlow(p);
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
@@ -54,14 +63,60 @@ internal sealed class MainWindow : Window
         DrawNowPlaying(s);
         ImGui.Spacing();
 
-        if (!ImGui.BeginTable("##panes", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV)) return;
-        ImGui.TableSetupColumn("Library", ImGuiTableColumnFlags.WidthStretch, 0.55f);
-        ImGui.TableSetupColumn("Queue", ImGuiTableColumnFlags.WidthStretch, 0.45f);
-        ImGui.TableNextColumn();
-        DrawLibrary(s);
-        ImGui.TableNextColumn();
-        DrawQueue(s);
-        ImGui.EndTable();
+        if (ImGui.BeginTable("##panes", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))
+        {
+            ImGui.TableSetupColumn("Library", ImGuiTableColumnFlags.WidthStretch, 0.55f);
+            ImGui.TableSetupColumn("Queue", ImGuiTableColumnFlags.WidthStretch, 0.45f);
+            ImGui.TableNextColumn();
+            DrawLibrary(s);
+            ImGui.TableNextColumn();
+            DrawQueue(s);
+            ImGui.EndTable();
+        }
+        if (tour.Active) DrawTour();
+    }
+
+    private void MarkItem(TourTarget t) => tour.Mark(t, ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+
+    // The last child of the window, so it draws over the panes and gets the clicks there.
+    private void DrawTour()
+    {
+        var fullMin = ImGui.GetWindowPos();
+        var fullMax = fullMin + ImGui.GetWindowSize();
+        var winMin = fullMin + ImGui.GetWindowContentRegionMin();
+        var winMax = fullMin + ImGui.GetWindowContentRegionMax();
+        var style = ImGui.GetStyle();
+        if (tourCardHeight <= 0) tourCardHeight = ImGui.GetTextLineHeightWithSpacing() * 5 + ImGui.GetFrameHeightWithSpacing() + style.WindowPadding.Y * 2;
+        var size = new Vector2(TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax), tourCardHeight);
+        TourRect? target = tour.Spotlight is { } t ? TourLayout.Clamp(t, winMin, winMax) : null;
+        ImGui.SetCursorScreenPos(TourLayout.PlaceCard(size, target, winMin, winMax, 8));
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, p.Background);
+        if (ImGui.BeginChild("##tour", size, true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
+        {
+            if (target is { } r)
+            {
+                var dl = ImGui.GetWindowDrawList();
+                dl.PushClipRect(fullMin, fullMax, false);   // the outline sits outside the card
+                Shiny.Spotlight(p, dl, r);
+                dl.PopClipRect();
+            }
+            ImGui.TextColored(p.TextDim, tour.Counter);
+            ImGui.TextColored(p.Highlight, tour.Current.Title);
+            ImGui.PushTextWrapPos(0);
+            ImGui.TextUnformatted(tour.Current.Body);
+            ImGui.PopTextWrapPos();
+            ImGui.Spacing();
+            ImGui.BeginDisabled(!tour.CanGoBack);
+            if (ImGui.Button(Messages.TourBack)) tour.Back();
+            ImGui.EndDisabled();
+            ImGui.SameLine();
+            if (ImGui.Button(tour.NextLabel)) tour.Next();
+            RightAlign(ImGui.CalcTextSize(Messages.TourSkip).X + style.FramePadding.X * 2);
+            if (ImGui.Button(Messages.TourSkip)) tour.Skip();
+            tourCardHeight = ImGui.GetCursorPosY() + style.WindowPadding.Y;
+        }
+        ImGui.EndChild();
+        ImGui.PopStyleColor();
     }
 
     private Vector4 ToneColor(Tone t) => t switch
@@ -81,7 +136,7 @@ internal sealed class MainWindow : Window
         float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
         int warnLines = Math.Min(vm.Warnings.Count, 2);
         float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8;
-        if (!ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
+        if (!ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); MarkItem(TourTarget.NowPlaying); return; }
         Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
         Shiny.PanelGlow(p);
 
@@ -115,10 +170,12 @@ internal sealed class MainWindow : Window
         var afterRow = ImGui.GetCursorScreenPos();
         ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
+        MarkItem(TourTarget.Settings);
         settingsWidth = ImGui.GetItemRectSize().X;
         ImGui.SetCursorScreenPos(afterRow);
         ImGui.Dummy(Vector2.Zero);   // an item after moving the cursor, so the child's bounds come from items
         ImGui.EndChild();
+        MarkItem(TourTarget.NowPlaying);
     }
 
     // ------------------------------------------------------------------ library
@@ -143,6 +200,7 @@ internal sealed class MainWindow : Window
         library.UseOverrides(s.Energies);
         float w = ImGui.GetContentRegionAvail().X;
         string name = library.Name, artist = library.Artist;
+        var filtersTop = ImGui.GetCursorScreenPos();
         ImGui.SetNextItemWidth(w * 0.5f - 4);
         if (ImGui.InputTextWithHint("##name", "Song name", ref name, 128)) library.SetName(name);
         ImGui.SameLine();
@@ -182,8 +240,10 @@ internal sealed class MainWindow : Window
         }
         ImGui.SameLine();
         if (ImGui.Button("Clear")) library.ClearFilters();
+        tour.Mark(TourTarget.Filters, filtersTop, new Vector2(filtersTop.X + w, ImGui.GetCursorScreenPos().Y));
 
         var rows = library.Rows(s.Library);
+        var songsTop = ImGui.GetCursorScreenPos();
         ImGui.TextColored(p.TextDim, $"{rows.Count} of {s.Library.Songs.Count} songs");
         if (library.CachedNotLoadedHint(s.Library) is { } hint) ImGui.TextColored(p.Warn, hint);
         ImGui.SameLine();
@@ -230,6 +290,7 @@ internal sealed class MainWindow : Window
         clipper.End();
         clipper.Destroy();
         ImGui.EndTable();
+        tour.Mark(TourTarget.Songs, songsTop, ImGui.GetItemRectMax());
         DrawLibraryMenu(s);
     }
 
@@ -347,10 +408,14 @@ internal sealed class MainWindow : Window
             ImGui.SetTooltip(QueueViewModel.IsActive(s) ? "Click twice to clear everything but the playing song." : "Click twice to clear the queue.");
         Shiny.SectionHeading(p, "");
 
+        var savedTop = ImGui.GetCursorScreenPos();
+        float savedWidth = ImGui.GetContentRegionAvail().X;
         DrawSavedQueues(s);
+        tour.Mark(TourTarget.SavedQueues, savedTop, new Vector2(savedTop.X + savedWidth, ImGui.GetCursorScreenPos().Y));
 
         if (QueueViewModel.MessageText(s) is { } msg) ImGui.TextColored(p.TextDim, msg);
 
+        var queueTop = ImGui.GetCursorScreenPos();
         Shiny.EnergyLine(p, queue.EnergyLayout(s, ImGui.GetContentRegionAvail().X, EnergyLineHeight), EnergyLineHeight);
 
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
@@ -375,6 +440,7 @@ internal sealed class MainWindow : Window
             bool transport = QueueViewModel.TransportEnabled(s);
             for (int i = 0; i < s.Queue.Count; i++) DrawQueueRow(s, s.Queue[i], i, transport);
             ImGui.EndTable();
+            tour.Mark(TourTarget.Queue, queueTop, ImGui.GetItemRectMax());
         }
         DrawQueueMenu(s);
         if (queue.Dragging != null && !ImGui.IsMouseDown(ImGuiMouseButton.Left)) queue.EndDrag(s);

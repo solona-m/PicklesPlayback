@@ -26,4 +26,6 @@ public abstract record EditCommand
     public sealed record Rescan(bool Full) : EditCommand;
     /// <summary>Sets the DJ's energy (1..10) for these songs, or clears it when null.</summary>
     public sealed record SetEnergyOverride(IReadOnlyList<SongKey> Keys, int? Energy) : EditCommand;
+    /// <summary>The feature tour was finished or skipped.</summary>
+    public sealed record MarkTourSeen : EditCommand;
 }

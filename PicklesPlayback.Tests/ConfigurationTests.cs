@@ -213,4 +213,31 @@ public class ConfigurationTests
         Assert.Contains("nothing is saved until you change something", warning);
         Assert.DoesNotContain("\\", warning!);
     }
+
+    [Fact] // [AC-feature-tour-6][EDGE-feature-tour-15]
+    public void TourSeen_MissingField_ReadsFalse()
+    {
+        Assert.False(new Configuration().TourSeen);
+        var json = JsonConvert.SerializeObject(new Configuration { TourSeen = true }, Formatting.Indented, Dalamud);
+        var old = string.Join("\n", json.Split('\n').Where(l => !l.Contains("\"TourSeen\"")));
+        Assert.DoesNotContain("TourSeen", old);
+        Assert.False(JsonConvert.DeserializeObject<Configuration>(old, Dalamud)!.TourSeen);
+    }
+
+    [Fact] // [AC-feature-tour-3][EDGE-feature-tour-15]
+    public void TourSeen_RoundTrips_Twice_AndFutureVersionKept()
+    {
+        Assert.True(RoundTrip(RoundTrip(new Configuration { TourSeen = true })).TourSeen);
+        Assert.False(RoundTrip(RoundTrip(new Configuration())).TourSeen);
+        var future = new Configuration { Version = 99, TourSeen = true };
+        future.Migrate();
+        Assert.True(future.TourSeen);
+    }
+
+    [Fact] // [EDGE-feature-tour-8]
+    public void Load_ReadThrows_TourSeenDefaultsFalse()
+    {
+        var c = Configuration.Load(() => throw new JsonReaderException("bad"), () => { }, out _, out _);
+        Assert.False(c.TourSeen);
+    }
 }
