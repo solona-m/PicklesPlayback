@@ -38,10 +38,14 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     {
         if (Off || !config.PlayEmoteEnabled || catalog.Effective(config.PlayEmoteId) is not { } e) return;
         pendingId = e.Id;
+        playedId = null;
         redrawAt = clock.Now;
     }
 
     public void Cancel() => pendingId = null;
+
+    /// <summary>Playback went idle without a Stop (the queue ran out): a later Stop must not end the DJ's own emote.</summary>
+    public void ForgetPlayed() => playedId = null;
 
     /// <summary>The DJ pressed Stop: drop a pending emote and end the one we started, if the character is still doing it.</summary>
     public void OnStop()
@@ -119,7 +123,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         {
             result = false;
             pendingId = null;
-            if (!Disabled) log.Warning("[Pickles] Emotes are off until the plugin reloads: " + LogText.Describe(e));
+            if (!Disabled) log.Warning("[Pickles] Emotes are off until the plugin reloads: " + e.GetType().Name);
             Disabled = true;
             return false;
         }

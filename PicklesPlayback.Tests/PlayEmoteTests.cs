@@ -385,7 +385,7 @@ public class PlayEmoteTests
         }
         Assert.Equal(calls, s.Player.Calls);
         var warn = Assert.Single(s.Lines("Warning"));
-        Assert.Contains("InvalidOperationException", warn);
+        Assert.Equal("[Pickles] Emotes are off until the plugin reloads: InvalidOperationException", warn);
         Assert.True(s.Emote.View(s.Config).EmotesOff);
     }
 
@@ -790,6 +790,31 @@ public class PlayEmoteTests
     }
 
     [Fact] // [AC-playback-plugin-29]
+    public void Controller_QueueRanOutThenStop_DoesNotEndDjsOwnEmote()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Add("a (00:01:00)");
+        r.Controller.Post(PlayCmd);
+        r.Wait(2);
+        Assert.Single(r.Emote.Played);
+        r.Wait(65);   // the queue runs out: silence, then idle
+        Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
+        r.Controller.Post(new Cmd.Stop());   // the DJ now does /stepdance themselves, then presses Stop
+        r.Update();
+        Assert.Empty(r.Emote.Stopped);
+    }
+
+    [Fact] // [EDGE-playback-plugin-34]
+    public void Controller_Dispose_CancelsPendingEmote()
+    {
+        var src = File.ReadAllText(Path.Combine(SourceRoot(), "Playback", "PlaybackController.cs"));
+        int dispose = src.IndexOf("public void Dispose()", StringComparison.Ordinal);
+        Assert.True(dispose > 0);
+        Assert.Contains("playEmote.Cancel();", src[dispose..(dispose + 120)]);
+    }
+
+    [Fact] // [AC-playback-plugin-29]
     public void PlayEmote_PlayReturnedFalse_StopEndsNothing()
     {
         var s = new Sched();
@@ -978,8 +1003,13 @@ public class PlayEmoteTests
     public void GameEmotePlayer_BlocksOnConditionFlags_AndGuardsCalls()
     {
         var text = File.ReadAllText(Path.Combine(SourceRoot(), "Emotes", "GameEmotePlayer.cs"));
-        foreach (var flag in new[] { "Mounted", "InCombat", "BetweenAreas", "OccupiedInCutSceneEvent", "WatchingCutscene", "Casting", "Unconscious" })
-            Assert.Contains("ConditionFlag." + flag, text);
+        foreach (var flag in new[] { "InCombat", "Mounted", "RidingPillion", "Mounting", "BetweenAreas", "BetweenAreas51", "OccupiedInCutSceneEvent",
+                                     "WatchingCutscene", "WatchingCutscene78", "Unconscious", "Casting", "Jumping", "InFlight", "Performing",
+                                     "LoggingOut", "Transformed" })
+            Assert.Contains($"condition[ConditionFlag.{flag}]", text);
+        Assert.Contains("clientState.IsGPosing", text);
+        Assert.Contains("clientState.IsLoggedIn", text);
+        Assert.Contains("e.GetType().Name", text);   // the warning names the exception type only
         Assert.Contains("public bool Available => !unavailable;", text);
         Assert.Equal(4, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);
         Assert.Equal(4, Regex.Matches(text, @"if \(unavailable").Count);

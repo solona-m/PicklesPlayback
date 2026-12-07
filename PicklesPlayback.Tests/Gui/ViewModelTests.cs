@@ -62,7 +62,7 @@ public class NowPlayingViewModelTests
         Assert.Equal(4, typeof(PlaybackCommand).GetNestedTypes().Length);
     }
 
-    [Fact]
+    [Fact] // [AC-playback-plugin-12][EDGE-playback-plugin-139]
     public void Idle_And_Interrupted()
     {
         var idle = new NowPlayingViewModel(PlaybackSnapshot.Initial);
@@ -140,7 +140,7 @@ public class LibraryViewModelTests
         Assert.Equal(new[] { "Gamma - Ann (100 BPM) [1A G#m] (00:02:00)" }, add.Keys.Select(k => k.OptionName));
     }
 
-    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18]
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18][EDGE-playback-plugin-109]
     public void FolderRows_SeveralMods_LabelNamesTheMod()
     {
         var vm = new LibraryViewModel(_ => { });
@@ -225,7 +225,7 @@ public class LibraryViewModelTests
 
 public class QueueViewModelTests
 {
-    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19][EDGE-playback-plugin-110]
     public void DragAndDrop_OneMoveToTarget_SameRowOrNoTargetPostsNothing()
     {
         var edits = new List<EditCommand>();
@@ -267,7 +267,7 @@ public class QueueViewModelTests
         Assert.True(vm.ClearArmed(t + TimeSpan.FromSeconds(15)));
     }
 
-    [Fact] // [AC-playback-plugin-5][AC-playback-plugin-7][AC-playback-plugin-11]
+    [Fact] // [AC-playback-plugin-1][AC-playback-plugin-5][AC-playback-plugin-7][AC-playback-plugin-11][AC-playback-plugin-28][EDGE-playback-plugin-54][EDGE-playback-plugin-142]
     public void CenterButton_PlaysWhenIdle_StopsWhileActive_StopAllowedWithoutTransport()
     {
         var plays = new List<PlaybackCommand>();
@@ -284,6 +284,25 @@ public class QueueViewModelTests
         Assert.IsType<PlaybackCommand.Stop>(plays[^1]);
     }
 
+    [Fact] // [AC-playback-plugin-28][EDGE-playback-plugin-142][EDGE-playback-plugin-117]
+    public void CenterButton_StoppingOrInterrupted_ShowsPlay_SwitchingShowsStop()
+    {
+        var plays = new List<PlaybackCommand>();
+        var vm = new QueueViewModel(_ => { }, plays.Add);
+        var switching = Snap(PlaybackState.Switching, col: CollectionState.NoCollection);
+        Assert.Equal((CenterAction.Stop, true), QueueViewModel.Center(switching));
+        vm.PressCenter(switching);
+        Assert.IsType<PlaybackCommand.Stop>(Assert.Single(plays));
+        var stopping = Snap(PlaybackState.Switching) with { Playback = PlaybackSnapshot.Initial with { State = PlaybackState.Switching, Stopping = true } };
+        Assert.Equal((CenterAction.Play, true), QueueViewModel.Center(stopping));
+        var stoppingNoPen = stopping with { Status = PenumbraStatus.Missing };
+        Assert.Equal((CenterAction.Play, false), QueueViewModel.Center(stoppingNoPen));
+        vm.PressCenter(stoppingNoPen);
+        Assert.Single(plays);
+        Assert.Equal((CenterAction.Play, true), QueueViewModel.Center(Snap(PlaybackState.Interrupted)));
+        Assert.Equal((CenterAction.Play, false), QueueViewModel.Center(Snap(PlaybackState.Interrupted, pen: PenumbraStatus.Missing)));
+    }
+
     [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
     public void HeaderSort_PostsSortQueue()
     {
@@ -292,7 +311,7 @@ public class QueueViewModelTests
         Assert.Equal(new EditCommand[] { new EditCommand.SortQueue(SongSort.Length, true) }, edits);
     }
 
-    [Fact] // [AC-playback-plugin-5][AC-playback-plugin-19]
+    [Fact] // [AC-playback-plugin-5][AC-playback-plugin-19][EDGE-playback-plugin-111]
     public void PlayEntry_PostsPlayWithId_OnlyWhenTransportEnabled()
     {
         var plays = new List<PlaybackCommand>();

@@ -30,7 +30,7 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTa
 
     public bool CanPlay(ushort id)
     {
-        if (unavailable || !clientState.IsLoggedIn || Blocked()) return false;
+        if (unavailable || !clientState.IsLoggedIn || clientState.IsGPosing || Blocked()) return false;
         try
         {
             var em = FFXIVClientStructs.FFXIV.Client.Game.Control.EmoteManager.Instance();
@@ -68,12 +68,14 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTa
         condition[ConditionFlag.Mounted] || condition[ConditionFlag.InCombat] || condition[ConditionFlag.BetweenAreas]
         || condition[ConditionFlag.BetweenAreas51] || condition[ConditionFlag.OccupiedInCutSceneEvent]
         || condition[ConditionFlag.WatchingCutscene] || condition[ConditionFlag.WatchingCutscene78]
-        || condition[ConditionFlag.Casting] || condition[ConditionFlag.Unconscious] || condition[ConditionFlag.Jumping];
+        || condition[ConditionFlag.Casting] || condition[ConditionFlag.Unconscious] || condition[ConditionFlag.Jumping]
+        || condition[ConditionFlag.RidingPillion] || condition[ConditionFlag.Mounting] || condition[ConditionFlag.InFlight]
+        || condition[ConditionFlag.Performing] || condition[ConditionFlag.LoggingOut] || condition[ConditionFlag.Transformed];
 
     private bool Fail(Exception e)
     {
         unavailable = true;
-        log.Warning("[Pickles] Emotes are off until the plugin reloads: " + LogText.Describe(e));
+        log.Warning("[Pickles] Emotes are off until the plugin reloads: " + e.GetType().Name);
         return false;
     }
 }

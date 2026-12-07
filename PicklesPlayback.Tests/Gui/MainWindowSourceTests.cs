@@ -31,7 +31,8 @@ public class MainWindowSourceTests
         int act = src.IndexOf("TableSetupColumn(\"##actions\", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort", table, StringComparison.Ordinal);
         Assert.True(song < key && key < bpm && bpm < len && len < act, "column order");
         var row = Method(src, "private void DrawQueueRow");
-        Assert.Contains("row.Bpm?.ToString() ?? \"\"", row);
+        Assert.Contains("if (row.Bpm is { } bpm) ImGui.TextColored(p.TextDim, bpm.ToString());", row);
+        Assert.Contains("else ImGui.Dummy(", row);   // blank cells still take the right-click
         Assert.Equal(4, Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) queue\.OpenMenu\(row\.EntryId\)").Count);
     }
 
@@ -85,7 +86,7 @@ public class MainWindowSourceTests
         Assert.DoesNotContain("GradientHeader", Src("MainWindow.cs"));
     }
 
-    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18]
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18][EDGE-playback-plugin-140]
     public void LibraryTable_NoSavedSettings_FixedNoResizeKeyBpmLength()
     {
         var src = Src("MainWindow.cs");

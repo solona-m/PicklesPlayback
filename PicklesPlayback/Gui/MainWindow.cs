@@ -117,6 +117,7 @@ internal sealed class MainWindow : Window
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
         settingsWidth = ImGui.GetItemRectSize().X;
         ImGui.SetCursorScreenPos(afterRow);
+        ImGui.Dummy(Vector2.Zero);   // an item after moving the cursor, so the child's bounds come from items
         ImGui.EndChild();
     }
 
@@ -392,7 +393,8 @@ internal sealed class MainWindow : Window
         Shiny.KeyChip(p, row.Code);
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
-        ImGui.TextColored(p.TextDim, row.Bpm?.ToString() ?? "");
+        if (row.Bpm is { } bpm) ImGui.TextColored(p.TextDim, bpm.ToString());
+        else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));   // a blank cell still takes the right-click
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Time(row.Length));

@@ -41,7 +41,7 @@ public class QueueModelTests
         Assert.False(q.Move(q.Entries[2].EntryId, +1));
     }
 
-    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19][EDGE-playback-plugin-114]
     public void MoveTo_LandsAtIndex_Clamped_NoOpWhenSame()
     {
         var q = new QueueModel();
@@ -61,7 +61,7 @@ public class QueueModelTests
         Assert.False(q.MoveTo(Guid.NewGuid(), 0));
     }
 
-    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19][EDGE-playback-plugin-112]
     public void SortBy_NameKeyLength_Stable_IdsKept_MissingLast()
     {
         var q = new QueueModel();
@@ -100,7 +100,7 @@ public class QueueModelTests
         Assert.Equal(QueueModel.MaxEntries, q.Entries.Count);
     }
 
-    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19][EDGE-playback-plugin-10][EDGE-playback-plugin-112]
     public void SortBy_Bpm_MissingLast_BothDirections()
     {
         var q = new QueueModel();

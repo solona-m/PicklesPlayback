@@ -882,7 +882,7 @@ public class PlaybackControllerTests
         Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
     }
 
-    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19][EDGE-playback-plugin-112]
     public void SortQueue_ReordersAndSaves_PlayingSongKeepsPlaying()
     {
         using var r = new ControllerRig();
@@ -1320,5 +1320,18 @@ public class PlaybackControllerTests
         r.Add("a (00:01:00)");
         r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
         Assert.Equal(2, r.Saves);
+    }
+
+    [Fact] // [AC-playback-plugin-10][AC-playback-plugin-13][EDGE-playback-plugin-26]
+    public void HeldSaves_NoOpDjEdit_DoesNotRelease()
+    {
+        using var r = new ControllerRig { HoldSaves = true };
+        r.Start();   // AutoPick makes the config dirty; that must not count for the edits below
+        r.Controller.Post(new Edit.SetDelay(r.Config.SwitchDelaySeconds));   // same value
+        r.Controller.Post(new Edit.SetPlayEmoteId(r.Config.PlayEmoteId));
+        r.Controller.Post(new Edit.SetPlayEmoteEnabled(r.Config.PlayEmoteEnabled));
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
+        r.Controller.FlushConfig();
+        Assert.Equal(0, r.SaveAttempts);
     }
 }

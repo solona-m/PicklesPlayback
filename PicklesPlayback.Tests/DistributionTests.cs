@@ -33,7 +33,7 @@ public class DistributionPolicyTests
 
 public class PluginManifestTests
 {
-    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-68][AC-playback-plugin-11]
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-68][AC-playback-plugin-11][EDGE-playback-plugin-116]
     public void Csproj_ManifestFields()
     {
         string c = Repo.Read("PicklesPlayback/PicklesPlayback.csproj");

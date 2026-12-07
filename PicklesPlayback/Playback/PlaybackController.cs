@@ -150,6 +150,7 @@ internal sealed class PlaybackController : IDisposable
         Engine.Tick();
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
+        if (Engine.State == PlaybackState.Idle) playEmote.ForgetPlayed();
         if (Queue.Version != queueVersion)
         {
             config.CurrentQueue = Queue.ToData();
@@ -558,7 +559,11 @@ internal sealed class PlaybackController : IDisposable
         return choices;
     }
 
-    public void Dispose() => watcher.Dispose();
+    public void Dispose()
+    {
+        playEmote.Cancel();
+        watcher.Dispose();
+    }
 }
 
 internal sealed class NullModWatcher : IModWatcher

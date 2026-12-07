@@ -63,7 +63,7 @@ public class PlaybackEngineTests
     private static readonly Cmd PrevCmd = new Cmd.Previous();
     private static readonly Cmd StopCmd = new Cmd.Stop();
 
-    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-15]
+    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-15][EDGE-playback-plugin-138]
     public void ManualPlay_FirstEntryFails_RetryWaitsDelay()
     {
         var r = EngineRig.Abc();
@@ -79,7 +79,7 @@ public class PlaybackEngineTests
         Assert.Equal(1, r.Pen.Redraws);
     }
 
-    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-14]
+    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-14][EDGE-playback-plugin-138]
     public void AllFailedWhilePlaying_SilenceWaitsDelay()
     {
         var r = EngineRig.Abc();
@@ -112,7 +112,7 @@ public class PlaybackEngineTests
         Assert.Equal(TimeSpan.Zero, r.Engine.Snapshot().Elapsed);
     }
 
-    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-25]
+    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-25][EDGE-playback-plugin-138]
     public void ZeroDelay_RedrawNextTickNotSameTick()
     {
         var r = EngineRig.Abc();
@@ -140,7 +140,7 @@ public class PlaybackEngineTests
         Assert.Equal(2, r.Pen.Redraws);
     }
 
-    [Fact] // [AC-playback-plugin-6]
+    [Fact] // [AC-playback-plugin-6][EDGE-playback-plugin-138]
     public void SongEnds_AdvancesToNext_SameSequence()
     {
         var r = EngineRig.Abc();
