@@ -9,7 +9,7 @@ namespace PicklesPlayback.Tests;
 
 public class EnergyOverridesTests
 {
-    [Fact] // [AC-energy-score-6] [EDGE-energy-score-32]
+    [Fact] // [AC-energy-score-6] [EDGE-energy-score-32] [EDGE-energy-score-24]
     public void SongNameParser_EnergyCases()
     {
         var p = SongNameParser.Parse("Song - Artist [E7] (128 BPM) [8A Am] (00:03:45)");
@@ -149,8 +149,12 @@ public class EnergyOverridesTests
         r.Controller.Post(new Edit.SetEnergyOverride(Keys(r, "a (00:01:00)"), 3));
         r.Update();
         Assert.Equal(Configuration.MaxEnergyOverrides, r.Config.EnergyOverrides.Count);
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds);
+        int savesAtCap = r.Saves;
         r.Controller.Post(new Edit.SetEnergyOverride(Keys(r, "b (00:01:00)"), 3));
         r.Update();
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds);
+        Assert.Equal(savesAtCap, r.Saves); // refused: nothing written
         Assert.Equal(Messages.TooManyEnergyOverrides(Configuration.MaxEnergyOverrides), r.Snap.EditMessage);
         Assert.Equal(Configuration.MaxEnergyOverrides, r.Config.EnergyOverrides.Count);
         r.Controller.Post(new Edit.SetEnergyOverride(Keys(r, "a (00:01:00)"), 9));

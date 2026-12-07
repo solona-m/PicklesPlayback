@@ -495,33 +495,29 @@ internal sealed class PlaybackController : IDisposable
         var list = config.EnergyOverrides ??= [];
         var targets = keys.Select(k => (k.ModDirectory, k.GroupName, Base: library.Get(k)?.Parsed.Base ?? SongNameParser.BaseName(k.OptionName)))
                           .Where(t => t.Base.Length > 0).Distinct().ToList();
-        int index(string mod, string group, string b) =>
-            list.FindIndex(o => o.ModDirectory == mod && o.GroupName == group && o.BaseName == b);
+        // One index per call, so a large batch against a long list stays linear.
+        var byKey = new Dictionary<(string, string, string), EnergyOverrideData>();
+        foreach (var o in list) byKey[(o.ModDirectory, o.GroupName, o.BaseName)] = o;
         if (energy == null)
         {
-            int removed = 0;
-            foreach (var t in targets)
-            {
-                int i = index(t.ModDirectory, t.GroupName, t.Base);
-                if (i >= 0) { list.RemoveAt(i); removed++; }
-            }
-            if (removed == 0) return null;
+            var drop = targets.Where(t => byKey.ContainsKey(t)).ToHashSet();
+            if (drop.Count == 0) return null;
+            list.RemoveAll(o => drop.Contains((o.ModDirectory, o.GroupName, o.BaseName)));
         }
         else
         {
-            int adding = targets.Count(t => index(t.ModDirectory, t.GroupName, t.Base) < 0);
+            int adding = targets.Count(t => !byKey.ContainsKey(t));
             if (adding > 0 && list.Count + adding > Configuration.MaxEnergyOverrides)
                 return Messages.TooManyEnergyOverrides(Configuration.MaxEnergyOverrides);
             bool changed = false;
             foreach (var t in targets)
             {
-                int i = index(t.ModDirectory, t.GroupName, t.Base);
-                if (i < 0)
+                if (!byKey.TryGetValue(t, out var o))
                 {
                     list.Add(new EnergyOverrideData { ModDirectory = t.ModDirectory, GroupName = t.GroupName, BaseName = t.Base, Energy = energy.Value });
                     changed = true;
                 }
-                else if (list[i].Energy != energy.Value) { list[i].Energy = energy.Value; changed = true; }
+                else if (o.Energy != energy.Value) { o.Energy = energy.Value; changed = true; }
             }
             if (!changed) return null;
         }

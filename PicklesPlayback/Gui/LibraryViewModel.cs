@@ -74,6 +74,9 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public int? EnergyOf(Song s) => energies.EnergyOf(s);
     public bool IsOverridden(Song s) => energies.OverrideOf(s) != null;
 
+    /// <summary>The song's energy and whether it's the DJ's own, with one lookup.</summary>
+    public (int? Energy, bool Own) EnergyCell(Song s) => energies.OverrideOf(s) is { } own ? (own, true) : (s.Parsed.Energy, false);
+
     public static string EnergyTooltip(int? energy, bool overridden) =>
         energy is not { } e ? "No energy yet. Right-click to set your own."
         : overridden ? $"Your energy: {e}. Right-click to change or clear it."

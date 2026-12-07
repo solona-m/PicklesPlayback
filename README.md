@@ -44,7 +44,7 @@ Type `/pickles` to open the window.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to
-  your own mod's library. Right-click songs in the library or the queue and pick Energy to set your own value (shown
+  your own mod's library, so with several song mods, filtering or sorting across them compares different scales. Right-click songs in the library or the queue and pick Energy to set your own value (shown
   highlighted) or Clear my energy. Your values outlive the editor renaming the song and are saved with the other
   settings. A thin line above the queue shows the set's energy in play order, with the playing song marked; songs with
   no energy leave gaps.

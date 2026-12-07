@@ -317,10 +317,10 @@ internal sealed class MainWindow : Window
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Bpm(song.Parsed.Bpm));
         ImGui.TableNextColumn();
-        int? energy = library.EnergyOf(song);
-        bool own = library.IsOverridden(song);
-        ImGui.TextColored(own ? p.Highlight : p.TextDim, Format.Energy(energy));
-        if (energy != null && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));
+        var (energy, own) = library.EnergyCell(song);
+        if (energy != null) ImGui.TextColored(own ? p.Highlight : p.TextDim, Format.Energy(energy));
+        else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, song.Parsed.Length == null ? "" : Format.Time(song.Parsed.Length));
     }
@@ -351,8 +351,7 @@ internal sealed class MainWindow : Window
 
         if (QueueViewModel.MessageText(s) is { } msg) ImGui.TextColored(p.TextDim, msg);
 
-        var (energies, playing) = queue.Energies(s);
-        Shiny.EnergyLine(p, energies, playing, 34);
+        Shiny.EnergyLine(p, width => queue.EnergyLayout(s, width, EnergyLineHeight), EnergyLineHeight);
 
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp
@@ -441,7 +440,11 @@ internal sealed class MainWindow : Window
             ImGui.TextColored(row.EnergyOverridden ? p.Highlight : p.TextDim, Format.Energy(e));
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(e, row.EnergyOverridden));
         }
-        else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
+        else
+        {
+            ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(null, false));
+        }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Time(row.Length));
@@ -524,6 +527,8 @@ internal sealed class MainWindow : Window
         }
         ImGui.EndDisabled();
     }
+
+    private const float EnergyLineHeight = 34;
 
     private const int SavedQueueStoreMax = Queues.SavedQueueStore.MaxNameLength + 1;
 }

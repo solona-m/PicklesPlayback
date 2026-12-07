@@ -51,6 +51,13 @@ public class EnergyShapeTests
         Assert.Equal(1, current);
         Assert.Same(energies, vm.Energies(s).Energies); // cached per row list
         Assert.Equal(-1, vm.Energies(ControllerSnapshot.Initial with { Queue = new[] { R(2) } }).Current);
+        // The layout is cached until the queue, the playing song or the size changes.
+        var layout = vm.EnergyLayout(s, 200, 34);
+        Assert.Same(layout, vm.EnergyLayout(s, 200, 34));
+        Assert.NotSame(layout, vm.EnergyLayout(s, 300, 34));
+        Assert.Equal("", Format.Energy(null));
+        Assert.Equal("10", Format.Energy(10));
+        Assert.Same(Format.Energy(7), Format.Energy(7));
 
         vm.SetEnergy(rows[0], 9);
         vm.SetEnergy(rows[0], null);

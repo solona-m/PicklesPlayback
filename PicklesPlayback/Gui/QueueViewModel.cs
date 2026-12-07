@@ -60,6 +60,18 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         return (energiesFor.Energies, energiesFor.Current);
     }
 
+    private (IReadOnlyList<int?>? Energies, int Current, float Width, float Height, EnergyShapeLayout Layout) layoutFor =
+        (null, -1, 0, 0, EnergyShapeLayout.Hidden);
+
+    /// <summary>The energy line's layout relative to (0,0), rebuilt only when the queue, the playing song or the size changes.</summary>
+    public EnergyShapeLayout EnergyLayout(ControllerSnapshot s, float width, float height)
+    {
+        var (energies, current) = Energies(s);
+        if (!ReferenceEquals(layoutFor.Energies, energies) || layoutFor.Current != current || layoutFor.Width != width || layoutFor.Height != height)
+            layoutFor = (energies, current, width, height, EnergyShape.Layout(energies, current, System.Numerics.Vector2.Zero, width, height));
+        return layoutFor.Layout;
+    }
+
     // right-click menu: the target is kept here and looked up again in each frame's snapshot
     private bool menuRequested;
     public Guid? MenuEntry { get; private set; }
