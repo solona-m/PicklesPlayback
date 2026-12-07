@@ -62,8 +62,15 @@ public class LibraryDragTests
             int table = src.IndexOf(t, StringComparison.Ordinal);
             Assert.Contains("ImGuiTableFlags.NoSavedSettings", src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table]);
         }
-        Assert.Contains("library.SetSort(", src);
-        Assert.Contains("queue.Sort(", src);
+        foreach (var (t, call) in new[] { ("BeginTable(\"##songs\", 5", "library.SetSort("), ("BeginTable(\"##queue\", 6", "queue.Sort(") })
+        {
+            int table = src.IndexOf(t, StringComparison.Ordinal);
+            int headers = src.IndexOf("TableHeadersRow()", table, StringComparison.Ordinal);
+            int specs = src.IndexOf("TableGetSortSpecs()", headers, StringComparison.Ordinal);
+            int sorted = src.IndexOf(call, specs, StringComparison.Ordinal);
+            Assert.True(table >= 0 && headers > table && specs > headers && sorted > specs, call);
+            Assert.True(sorted < src.IndexOf("EndTable()", table, StringComparison.Ordinal), call);
+        }
         Assert.Contains("ImGuiTableFlags.SortTristate", src);
         var config = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Configuration.cs"));
         Assert.DoesNotMatch(@"public\s+\w+\s+\w*Width\w*\s*\{", config);   // widths aren't saved
@@ -284,15 +291,11 @@ public class LibraryDragTests
     [Fact] // [AC-columns-names-drag-7][EDGE-columns-names-drag-18]
     public void LibraryDragLifecycle_NeverReorders()
     {
-        var edits = new List<EditCommand>();
-        var queue = new QueueViewModel(edits.Add, _ => { });
         var (vm, libEdits, lib) = Rig();
         vm.BeginDrag(lib, RowOf(Song(lib, "A")));
         vm.HoverSlot(1);
         vm.MouseUp(lib, new[] { Q(), Q() }, true);
-        Assert.Null(queue.Dragging);
-        Assert.Empty(edits);
-        Assert.DoesNotContain(libEdits, e => e is Edit.MoveEntryTo);
+        Assert.IsType<Edit.InsertBefore>(Assert.Single(libEdits));
     }
 
     [Fact] // [AC-columns-names-drag-8][EDGE-columns-names-drag-1]
@@ -428,6 +431,7 @@ public class LibraryDragTests
             int drag = row.IndexOf("ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)", StringComparison.Ordinal);
             Assert.True(sel > 0 && drag > sel, sig);
         }
+        Assert.Contains("library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));", Method(src, "private void DrawSongRow"));
     }
 
     [Fact] // [AC-columns-names-drag-7][EDGE-columns-names-drag-15]
@@ -441,6 +445,15 @@ public class LibraryDragTests
         int tour = draw.IndexOf("DrawTour()", StringComparison.Ordinal);
         Assert.True(clear >= 0 && clear < panes && end < up && up < tour, "clear, panes, mouse up, tour");
         Assert.DoesNotContain("library.Dragging && !ImGui.IsMouseDown", draw);   // the press flag must clear even with no drag
+    }
+
+    [Fact] // [EDGE-columns-names-drag-13] review: a drag left over from frames the window wasn't drawn is dropped
+    public void Draw_CancelsDragLeftFromUndrawnFrames()
+    {
+        var draw = Method(Src("MainWindow.cs"), "public override void Draw()");
+        int stale = draw.IndexOf("if (ImGui.GetFrameCount() != lastDrawFrame + 1) library.CancelDrag();", StringComparison.Ordinal);
+        Assert.True(stale >= 0 && stale < draw.IndexOf("library.ClearDropSlot();", StringComparison.Ordinal));
+        Assert.Contains("lastDrawFrame = ImGui.GetFrameCount();", draw);
     }
 
     [Fact] // [EDGE-columns-names-drag-12][EDGE-columns-names-drag-15]
@@ -465,7 +478,10 @@ public class LibraryDragTests
         var src = Src("MainWindow.cs");
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? \"Double-click", Method(src, "private void DrawSongRow"));
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(\"Click to open", Method(src, "private void DrawFolderRow"));
-        Assert.Contains("if (queue.Dragging == null && !library.Dragging && ImGui.IsItemHovered())", Method(src, "private void DrawQueueRow"));
+        var queueRow = Method(src, "private void DrawQueueRow");
+        Assert.Contains("if (queue.Dragging == null && !library.Dragging && ImGui.IsItemHovered())", queueRow);
+        Assert.DoesNotMatch(@"[^!.\w]\s*if \(ImGui\.IsItemHovered\(\)\) ImGui\.SetTooltip\(LibraryViewModel\.EnergyTooltip", queueRow);   // energy cells too
+        Assert.Equal(2, Regex.Matches(queueRow, @"if \(!library\.Dragging && ImGui\.IsItemHovered\(\)\) ImGui\.SetTooltip\(LibraryViewModel\.EnergyTooltip").Count);
     }
 }
 
@@ -522,6 +538,23 @@ public class InsertBeforeControllerTests
         r.Controller.Post(new Cmd.Next());
         r.Wait(3);
         Assert.Equal(below, r.Snap.Playback.CurrentEntryId);
+    }
+
+    [Fact] // [EDGE-columns-names-drag-8]
+    public void InsertBefore_Stopped_AboveLastPlayedIsPlayed()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Add("a (00:01:00)", "b (00:01:00)");
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        r.Controller.Post(new Cmd.Stop());
+        r.Wait(3);
+        Assert.NotNull(r.Snap.Playback.LastPlayedEntryId);
+        r.Controller.Post(new Edit.InsertBefore(new[] { r.Key("c (00:01:00)") }, IdOf(r, "a (00:01:00)")));
+        r.Update();
+        Assert.True(r.Snap.Queue[0].IsPlayed);
+        Assert.False(r.Snap.Queue[2].IsPlayed);
     }
 
     [Fact] // [AC-columns-names-drag-9][EDGE-columns-names-drag-6]

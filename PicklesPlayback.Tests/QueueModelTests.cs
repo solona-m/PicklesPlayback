@@ -228,6 +228,8 @@ public class QueueModelTests
         Assert.Equal($"The queue holds at most {QueueModel.MaxEntries} songs.", q.InsertBefore(null, new[] { K("x"), K("y") }));
         Assert.Equal(QueueModel.MaxEntries - 1, q.Count);
         Assert.Equal(v, q.Version);
+        Assert.Null(q.InsertBefore(null, new[] { K("last") }));   // exactly at the cap is fine
+        Assert.Equal(QueueModel.MaxEntries, q.Count);
     }
 
     [Fact] // [EDGE-columns-names-drag-9]

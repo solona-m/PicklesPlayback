@@ -22,6 +22,7 @@ internal sealed class MainWindow : Window
     private readonly ThemePalette p = PickleTheme.Palette;
     private ThemeScope? scope;
     private bool confirmDelete;
+    private int lastDrawFrame = -10;
     private readonly TourViewModel tour;
     private float tourCardHeight;   // measured last frame; 0 until the card first draws
     private int tourCardStep = -1;
@@ -75,6 +76,9 @@ internal sealed class MainWindow : Window
         DrawNowPlaying(s);
         ImGui.Spacing();
 
+        // a drag left over from frames this window wasn't drawn (UI hidden mid-drag) mustn't drop on return
+        if (ImGui.GetFrameCount() != lastDrawFrame + 1) library.CancelDrag();
+        lastDrawFrame = ImGui.GetFrameCount();
         library.ClearDropSlot();
         if (ImGui.BeginTable("##panes", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))
         {
@@ -413,7 +417,7 @@ internal sealed class MainWindow : Window
         var (energy, own) = library.EnergyCell(song);
         if (energy != null) ImGui.TextColored(own ? p.Highlight : p.TextDim, Format.Energy(energy));
         else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));
+        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, song.Parsed.Length == null ? "" : Format.Time(song.Parsed.Length));
     }
@@ -568,12 +572,12 @@ internal sealed class MainWindow : Window
         if (row.Energy is { } e)
         {
             ImGui.TextColored(row.EnergyOverridden ? p.Highlight : p.TextDim, Format.Energy(e));
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(e, row.EnergyOverridden));
+            if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(e, row.EnergyOverridden));
         }
         else
         {
             ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(null, false));
+            if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(null, false));
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
         ImGui.TableNextColumn();

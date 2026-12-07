@@ -94,7 +94,6 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         entryId is { } id ? s.Queue.FirstOrDefault(r => r.EntryId == id) : null;
     public static string? RemoveBlockedReason(QueueRow row) => CanRemove(row) ? null : Messages.PlayingCantBeRemoved;
 
-    /// <summary>The entry being dragged, and the row it would land on.</summary>
     // ---- library songs dropped into the queue
 
     /// <summary>Queue row spans this frame, filled only while a library drag is on.</summary>
@@ -121,6 +120,7 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
 
     public static string RowInfo(QueueRow row) => RowReason(row) ?? $"{row.Name}\n{row.Key.GroupName}";
 
+    /// <summary>The entry being dragged, and the row it would land on.</summary>
     public Guid? Dragging { get; private set; }
     public int? DropIndex { get; private set; }
 
