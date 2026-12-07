@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using PicklesPlayback.Gui.Theme;
@@ -212,6 +213,24 @@ internal static class Shiny
             dl.AddCircleFilled(new Vector2(fx, min.Y + round), round * 0.9f, U32(p.Highlight));
         }
         ImGui.Dummy(new Vector2(width, height));
+    }
+
+    /// <summary>The queue's energy in order: lines with gaps for unknown songs, dots when there's room, the playing song marked.</summary>
+    /// <remarks><paramref name="layout"/> is relative to (0,0) and sized to the available width; the caller caches it.</remarks>
+    public static void EnergyLine(ThemePalette p, EnergyShapeLayout layout, float height)
+    {
+        if (layout.IsHidden) return;
+        float width = ImGui.GetContentRegionAvail().X;
+        var min = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(min, min + new Vector2(width, height), U32(p.Surface with { W = 0.6f }), 4);
+        if (layout.MarkerX is { } mx) dl.AddLine(new Vector2(min.X + mx, min.Y), new Vector2(min.X + mx, min.Y + height), U32(p.Highlight with { W = 0.8f }), 2);
+        uint line = U32(p.AccentBright);
+        foreach (var run in layout.Runs)
+            for (int i = 1; i < run.Count; i++) dl.AddLine(min + run[i - 1], min + run[i], line, 1.5f);
+        foreach (var d in layout.Dots) dl.AddCircleFilled(min + d, 2f, line);
+        ImGui.Dummy(new Vector2(width, height));
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Energy across the queue, in play order. Gaps are songs with no energy yet.");
     }
 
     /// <summary>A small rounded chip in the key's wheel colour. Advances the cursor like an item.</summary>

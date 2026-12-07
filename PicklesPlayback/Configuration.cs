@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.Serialization;
 using Dalamud.Configuration;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
 using PicklesPlayback.Library;
 
 namespace PicklesPlayback;
@@ -20,6 +23,34 @@ public sealed class QueueItemData
     public SongKey ToKey() => new(ModDirectory, GroupName, OptionName);
 
     public static QueueItemData From(SongKey k) => new() { ModDirectory = k.ModDirectory, GroupName = k.GroupName, OptionName = k.OptionName };
+}
+
+/// <summary>The DJ's own energy for a song, keyed by its parsed base so it survives the editor renaming the option.</summary>
+[Serializable]
+public sealed class EnergyOverrideData
+{
+    public string ModDirectory { get; set; } = "";
+    public string GroupName { get; set; } = "";
+    public string BaseName { get; set; } = "";
+
+    [JsonIgnore]
+    public int Energy { get; set; }
+
+    // Read as a token so 7.5, true or {} can't derail the reader; anything but a 1..10 integer reads as 0 (invalid).
+    [JsonProperty(nameof(Energy))]
+    private JToken? EnergyJson
+    {
+        get => Energy;
+        set => Energy = value is { Type: JTokenType.Integer } t && t.Value<long>() is >= 1 and <= 10 and var v ? (int)v : 0;
+    }
+
+    [JsonIgnore]
+    public bool IsValid => !string.IsNullOrEmpty(ModDirectory) && !string.IsNullOrEmpty(GroupName) && !string.IsNullOrEmpty(BaseName)
+                           && Energy is >= 1 and <= 10;
+
+    // A hand-edited bad value (7.5, null, "seven") leaves the entry invalid, so Clamp drops it, rather than failing the whole config.
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error) => error.Handled = true;
 }
 
 [Serializable]
@@ -46,6 +77,7 @@ public sealed class Configuration : IPluginConfiguration
     public const int MaxSongMods = 8;
     public const int MaxSavedQueues = 200;
     public const int MaxSavedEntries = 20000;
+    public const int MaxEnergyOverrides = 20000;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -69,6 +101,22 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<SavedQueue> SavedQueues { get; set; } = [];
 
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<EnergyOverrideData> EnergyOverrides { get; set; } = [];
+
+    // A malformed override list is dropped on its own; any other bad setting still fails the load as before.
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error)
+    {
+        if (error.Path?.StartsWith(nameof(EnergyOverrides), StringComparison.Ordinal) != true) return;
+        error.Handled = true;
+        EnergyOverridesDropped = true;
+    }
+
+    /// <summary>The override list couldn't be read and was dropped; Load keeps a copy of the file.</summary>
+    [JsonIgnore]
+    internal bool EnergyOverridesDropped { get; private set; }
+
     /// <summary>1..65535 kept; any other int means the default.</summary>
     public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;
 
@@ -91,7 +139,8 @@ public sealed class Configuration : IPluginConfiguration
     {
         warning = null;
         holdSaves = false;
-        try { return read() as Configuration ?? new Configuration(); }
+        Configuration loaded;
+        try { loaded = read() as Configuration ?? new Configuration(); }
         catch (Exception e)
         {
             string type = e.GetType().Name;
@@ -107,6 +156,20 @@ public sealed class Configuration : IPluginConfiguration
             }
             return new Configuration();
         }
+        if (loaded.EnergyOverridesDropped)
+        {
+            try
+            {
+                keepCopy();
+                warning = "Your own energy values couldn't be read and were left out. A copy was kept as PicklesPlayback.json.bad.";
+            }
+            catch (Exception)
+            {
+                holdSaves = true;
+                warning = "Your own energy values couldn't be read and no copy could be kept; nothing is saved until you change something.";
+            }
+        }
+        return loaded;
     }
 
     /// <summary>Repairs nulls and bad values. Over-cap lists are kept as read; growth past the caps is refused elsewhere.</summary>
@@ -119,6 +182,9 @@ public sealed class Configuration : IPluginConfiguration
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();
         SavedQueues = (SavedQueues ?? []).Where(q => q != null && !string.IsNullOrWhiteSpace(q.Name)).ToList();
         foreach (var q in SavedQueues) q.Items = (q.Items ?? []).Where(i => i != null && i.IsValid).ToList();
+        // Last entry wins for a repeated song.
+        EnergyOverrides = (EnergyOverrides ?? []).Where(o => o != null && o.IsValid)
+            .GroupBy(o => (o.ModDirectory, o.GroupName, o.BaseName)).Select(g => g.Last()).ToList();
     }
 
     public int SavedEntryCount => SavedQueues.Sum(q => q.Items.Count);

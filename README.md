@@ -42,6 +42,13 @@ Type `/pickles` to open the window.
 - **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
   stopped; it replaces any emote you're doing, and Stop ends it. Untick it in Settings to turn it off.
 
+- **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
+  column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your
+  own mod's library, so with several song mods, filtering or sorting across them compares different scales.
+  Right-click songs in the library or the queue and pick Energy to set your own value (shown highlighted) or Clear my
+  energy. Your values outlive the editor renaming the song and are saved with the other settings. A thin line above
+  the queue shows the set's energy in play order, with the playing song marked; songs with no energy leave gaps.
+
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`.
 
 The plugin follows changes to your song mods: songs or playlists added in the editor show up a couple of seconds after
@@ -61,6 +68,9 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
 - The emote runs on your own character; people synced to you may see it cut short by the redraw or keep dancing after
   Stop. It's skipped when it can't run (not unlocked, mounted, in combat, in a cutscene).
 - If a game error turns emotes off, settings says so; reload the plugin to turn them back on.
+- Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
+  older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.
+- Your own energy values are lost if an older Cue-cumber build (without energy) saves its settings.
 
 ## Maintainer notes
 

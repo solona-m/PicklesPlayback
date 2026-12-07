@@ -26,6 +26,85 @@ public class ConfigurationTests
     [InlineData(3.5f, 3.5f)]
     public void ClampDelay_DefaultsAndBounds(float input, float expected) => Assert.Equal(expected, Configuration.ClampDelay(input));
 
+    [Theory] // [EDGE-energy-score-27]
+    [InlineData("7.5")]
+    [InlineData("null")]
+    [InlineData("true")]
+    [InlineData("\"seven\"")]
+    [InlineData("99999999999")]
+    [InlineData("99999999999999999999999")]
+    [InlineData("{}")]
+    public void EnergyOverride_BadValue_DropsOnlyThatEntry(string energy)
+    {
+        var c = new Configuration();
+        c.SavedQueues.Add(new SavedQueue { Name = "Friday", Items = [new QueueItemData { ModDirectory = "M", GroupName = "G", OptionName = "B" }] });
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Bad", Energy = 5 });
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Good", Energy = 8 });
+        string json = JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud).Replace("\"Energy\": 5", "\"Energy\": " + energy);
+        Assert.DoesNotContain("\"Energy\": 5", json);
+        var back = JsonConvert.DeserializeObject<Configuration>(json, Dalamud)!;
+        back.Clamp();
+        Assert.Single(back.SavedQueues);
+        Assert.Equal(new[] { "Good" }, back.EnergyOverrides.Select(o => o.BaseName));
+        Assert.False(back.EnergyOverridesDropped);
+    }
+
+    [Fact] // [EDGE-energy-score-27]
+    public void EnergyOverride_ObjectInTextMember_FallsBackToCopy()
+    {
+        var c = new Configuration();
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Good", Energy = 8 });
+        var o = Newtonsoft.Json.Linq.JObject.Parse(JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud));
+        var bad = (Newtonsoft.Json.Linq.JObject)o["EnergyOverrides"]![0]!.DeepClone();
+        bad["ModDirectory"] = new Newtonsoft.Json.Linq.JObject();
+        ((Newtonsoft.Json.Linq.JArray)o["EnergyOverrides"]!).Insert(0, bad);
+        // The reader can't recover from an object in a text field, so the whole load takes the safe path: a copy and defaults.
+        string json = o.ToString();
+        int copies = 0;
+        Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => copies++, out var warning, out _);
+        Assert.Equal(1, copies);
+        Assert.StartsWith("Settings couldn't be read", warning);
+    }
+
+    [Fact] // [EDGE-energy-score-27]
+    public void EnergyOverrides_ListDropped_KeepsCopyAndWarns()
+    {
+        var c = new Configuration { SwitchDelaySeconds = 3.5f };
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Good", Energy = 8 });
+        var o = Newtonsoft.Json.Linq.JObject.Parse(JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud));
+        ((Newtonsoft.Json.Linq.JArray)o["EnergyOverrides"]!).Add(5); // a valid entry next to a non-object one
+        string json = o.ToString();
+        int copies = 0;
+        var back = Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => copies++, out var warning, out bool hold);
+        Assert.True(back.EnergyOverridesDropped);
+        Assert.Equal(3.5f, back.SwitchDelaySeconds);
+        Assert.Equal(1, copies);
+        Assert.False(hold);
+        Assert.Contains("PicklesPlayback.json.bad", warning);
+        // No copy possible: saves are held so the file isn't overwritten.
+        Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => throw new IOException("locked"), out var w2, out bool h2);
+        Assert.True(h2);
+        Assert.NotNull(w2);
+    }
+
+    [Theory] // [EDGE-energy-score-27]
+    [InlineData("{}")]
+    [InlineData("\"x\"")]
+    [InlineData("[1, 2]")]
+    [InlineData("[null, {\"BaseName\": 3}]")]
+    public void EnergyOverrides_BadShape_KeepsOtherSettings(string list)
+    {
+        var c = new Configuration { SwitchDelaySeconds = 3.5f };
+        c.SavedQueues.Add(new SavedQueue { Name = "Friday", Items = [new QueueItemData { ModDirectory = "M", GroupName = "G", OptionName = "B" }] });
+        var o = Newtonsoft.Json.Linq.JObject.Parse(JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud));
+        o["EnergyOverrides"] = Newtonsoft.Json.Linq.JToken.Parse(list);
+        var back = JsonConvert.DeserializeObject<Configuration>(o.ToString(), Dalamud)!;
+        back.Clamp();
+        Assert.Single(back.SavedQueues);
+        Assert.Equal(3.5f, back.SwitchDelaySeconds);
+        Assert.Empty(back.EnergyOverrides);
+    }
+
     [Fact]
     public void Defaults() => Assert.Equal(2.0f, new Configuration().SwitchDelaySeconds);
 

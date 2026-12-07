@@ -18,4 +18,8 @@ internal static class Format
         unknown == 0 ? $"{Time(known)} left" : $"{Time(known)} left + {unknown} song{(unknown == 1 ? "" : "s")} of unknown length";
 
     public static string Bpm(int? bpm) => bpm is { } b ? $"{b}" : "";
+
+    private static readonly string[] EnergyText = ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+
+    public static string Energy(int? energy) => energy is >= 1 and <= 10 ? EnergyText[energy.Value] : "";
 }

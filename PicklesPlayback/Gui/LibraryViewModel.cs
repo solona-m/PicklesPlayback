@@ -32,6 +32,9 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public int BpmMax { get; private set; }
     public string? Group { get; private set; }
     public bool Compatible { get; private set; }
+    public int EnergyMin { get; private set; }
+    public int EnergyMax { get; private set; }
+    private EnergyOverrides energies = EnergyOverrides.Empty;
     public SongSort Sort { get; private set; } = SongSort.Library;
     public bool Descending { get; private set; }
     public IReadOnlySet<string> Keys => keys;
@@ -49,6 +52,36 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         (BpmMin, BpmMax) = (min, max);
         version++;
     }
+    /// <summary>0 means no limit.</summary>
+    public void SetEnergy(int min, int max)
+    {
+        min = Math.Clamp(min, 0, 10);
+        max = Math.Clamp(max, 0, 10);
+        if (min == EnergyMin && max == EnergyMax) return;
+        (EnergyMin, EnergyMax) = (min, max);
+        version++;
+    }
+
+    /// <summary>The snapshot's overrides; a new set (only made on a change) re-filters and re-sorts.</summary>
+    public void UseOverrides(EnergyOverrides? overrides)
+    {
+        overrides ??= EnergyOverrides.Empty;
+        if (ReferenceEquals(overrides, energies)) return;
+        energies = overrides;
+        version++;
+    }
+
+    public int? EnergyOf(Song s) => energies.EnergyOf(s);
+    public bool IsOverridden(Song s) => energies.OverrideOf(s) != null;
+
+    /// <summary>The song's energy and whether it's the DJ's own, with one lookup.</summary>
+    public (int? Energy, bool Own) EnergyCell(Song s) => energies.OverrideOf(s) is { } own ? (own, true) : (s.Parsed.Energy, false);
+
+    public static string EnergyTooltip(int? energy, bool overridden) =>
+        energy is not { } e ? "No energy yet. Right-click to set your own."
+        : overridden ? $"Your energy: {e}. Right-click to change or clear it."
+        : $"Energy {e}, from the song name. Right-click to set your own.";
+
     public void SetGroup(string? g) { if (g != Group) { Group = g; version++; } }
     public void SetCompatible(bool c) { if (c != Compatible) { Compatible = c; version++; } }
     public void SetSort(SongSort by, bool descending)
@@ -68,6 +101,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     {
         Name = Artist = "";
         BpmMin = BpmMax = 0;
+        EnergyMin = EnergyMax = 0;
         Group = null;
         keys.Clear();
         Compatible = false;
@@ -133,6 +167,17 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public void QueueAtEnd(SongLibrary library) => PostMenu(library, keys => new EditCommand.AddToQueue(keys));
     public void QueueNext(SongLibrary library) => PostMenu(library, keys => new EditCommand.QueueNext(keys));
 
+    /// <summary>Sets (1..10) or clears the DJ's energy on the menu's songs; the selection stays.</summary>
+    public void SetMenuEnergy(SongLibrary library, int? energy)
+    {
+        var keysToPost = MenuKeys(library);
+        if (keysToPost.Count > 0) post(new EditCommand.SetEnergyOverride(keysToPost, energy));
+        CloseMenu();
+    }
+
+    public bool MenuHasOverride(SongLibrary library) =>
+        MenuKeys(library).Any(k => library.Get(k) is { } s && energies.OverrideOf(s) != null);
+
     private void PostMenu(SongLibrary library, Func<IReadOnlyList<SongKey>, EditCommand> make)
     {
         var keysToPost = MenuKeys(library);
@@ -142,7 +187,8 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     }
 
     public LibraryFilter Filter => new(Name, Artist, BpmMin > 0 ? BpmMin : null, BpmMax > 0 ? BpmMax : null, Group,
-                                       new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase), Compatible);
+                                       new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase), Compatible,
+                                       EnergyMin > 0 ? EnergyMin : null, EnergyMax > 0 ? EnergyMax : null);
 
     /// <summary>Keys the compatible toggle adds (for the wheel's highlight).</summary>
     public IReadOnlySet<string> CompatibleKeys => Compatible ? Filter.EffectiveKeys() : new HashSet<string>();
@@ -152,7 +198,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         if (cachedFor.Library == library && cachedFor.Version == version) return rows;
         cachedFor = (library, version);
         Recomputes++;
-        rows = SongSorter.Sort(Filter.Apply(library.Songs), Sort, Descending);
+        rows = SongSorter.Sort(Filter.Apply(library.Songs, energies), Sort, Descending, energies);
         selected.RemoveWhere(k => library.Get(k) == null);
         return rows;
     }

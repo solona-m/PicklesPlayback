@@ -1,5 +1,6 @@
 using PicklesPlayback.Library;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Playback;
@@ -45,6 +46,31 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void Move(Guid id, int delta) => postEdit(new EditCommand.MoveEntry(id, delta));
 
     public void Sort(SongSort by, bool descending) => postEdit(new EditCommand.SortQueue(by, descending));
+
+    /// <summary>Sets (1..10) or clears the DJ's energy for a queued song.</summary>
+    public void SetEnergy(QueueRow row, int? energy) => postEdit(new EditCommand.SetEnergyOverride(new[] { row.Key }, energy));
+
+    private (IReadOnlyList<QueueRow>? Rows, IReadOnlyList<int?> Energies, int Current) energiesFor = (null, Array.Empty<int?>(), -1);
+
+    /// <summary>Each queued song's energy in queue order, and the playing song's index (-1 when idle). Cached per row list.</summary>
+    public (IReadOnlyList<int?> Energies, int Current) Energies(ControllerSnapshot s)
+    {
+        if (!ReferenceEquals(energiesFor.Rows, s.Queue))
+            energiesFor = (s.Queue, s.Queue.Select(r => r.Energy).ToList(), s.Queue.ToList().FindIndex(r => r.IsCurrent));
+        return (energiesFor.Energies, energiesFor.Current);
+    }
+
+    private (IReadOnlyList<int?>? Energies, int Current, float Width, float Height, EnergyShapeLayout Layout) layoutFor =
+        (null, -1, 0, 0, EnergyShapeLayout.Hidden);
+
+    /// <summary>The energy line's layout relative to (0,0), rebuilt only when the queue, the playing song or the size changes.</summary>
+    public EnergyShapeLayout EnergyLayout(ControllerSnapshot s, float width, float height)
+    {
+        var (energies, current) = Energies(s);
+        if (!ReferenceEquals(layoutFor.Energies, energies) || layoutFor.Current != current || layoutFor.Width != width || layoutFor.Height != height)
+            layoutFor = (energies, current, width, height, EnergyShape.Layout(energies, current, System.Numerics.Vector2.Zero, width, height));
+        return layoutFor.Layout;
+    }
 
     // right-click menu: the target is kept here and looked up again in each frame's snapshot
     private bool menuRequested;
