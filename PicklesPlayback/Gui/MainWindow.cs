@@ -109,7 +109,7 @@ internal sealed class MainWindow : Window
         ImGui.EndDisabled();
         ImGui.SameLine();
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Stop, "Stop")) queue.Stop();
-        ImGui.SameLine(ImGui.GetContentRegionMax().X - settingsWidth);   // right-aligned on its measured width
+        RightAlign(settingsWidth);
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
         settingsWidth = ImGui.GetItemRectSize().X;
         ImGui.EndChild();
@@ -219,6 +219,14 @@ internal sealed class MainWindow : Window
         ImGui.EndTable();
     }
 
+    /// <summary>Puts the next item at the right edge of the current column (or window) on this line.</summary>
+    private static void RightAlign(float width)
+    {
+        ImGui.SameLine();
+        float x = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - width;
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), x));
+    }
+
     /// <summary>Wide enough for the header (with its sort arrow) and the widest expected value.</summary>
     private static float ColumnWidth(string header, string sample) =>
         Math.Max(ImGui.CalcTextSize(header).X + ImGui.GetFontSize() + 6, ImGui.CalcTextSize(sample).X + 8);
@@ -278,7 +286,7 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.AccentBright, $"Queue ({s.Queue.Count})");
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, QueueViewModel.Remaining(s));
-        ImGui.SameLine(ImGui.GetContentRegionMax().X - clearWidth);   // right-aligned on its measured width
+        RightAlign(clearWidth);
         ImGui.BeginDisabled(s.Queue.Count == 0 || confirmClear);
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Trash, "Clear")) confirmClear = true;
         ImGui.EndDisabled();
