@@ -77,8 +77,24 @@ internal sealed class MainWindow : Window
     {
         var vm = new NowPlayingViewModel(s.Playback);
         float lines = ImGui.GetTextLineHeightWithSpacing();
-        if (!ImGui.BeginChild("##now", new Vector2(0, lines * 4.6f + 18), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
+        float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
+        if (!ImGui.BeginChild("##now", new Vector2(0, 2 * orb + 8 + lines * 3.6f + 18), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
         Shiny.PanelGlow(p);
+
+        var rowStart = ImGui.GetCursorScreenPos();
+        float rowWidth = ImGui.GetContentRegionAvail().X;
+        var (center, centerEnabled) = QueueViewModel.Center(s);
+        switch (Shiny.Transport(p, orb, QueueViewModel.TransportEnabled(s), center, centerEnabled))
+        {
+            case Shiny.TransportHit.Prev: queue.Previous(s); break;
+            case Shiny.TransportHit.Next: queue.Next(s); break;
+            case Shiny.TransportHit.Center: queue.PressCenter(s); break;
+        }
+        var afterRow = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
+        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
+        settingsWidth = ImGui.GetItemRectSize().X;
+        ImGui.SetCursorScreenPos(afterRow);
 
         ImGui.TextColored(p.Highlight, vm.Title);
         if (vm.KeyCode != null || vm.Bpm != null)
@@ -96,20 +112,6 @@ internal sealed class MainWindow : Window
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, "   " + vm.StateText);
         foreach (var w in vm.Warnings.Take(2)) ImGui.TextColored(p.Warn, LibraryViewModel.Safe(w));
-
-        bool transport = QueueViewModel.TransportEnabled(s);
-        ImGui.BeginDisabled(!transport);
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.StepBackward, "Prev")) queue.Previous(s);
-        ImGui.SameLine();
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Play, "Play")) queue.Play(s);
-        ImGui.SameLine();
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.StepForward, "Next")) queue.Next(s);
-        ImGui.EndDisabled();
-        ImGui.SameLine();
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Stop, "Stop")) queue.Stop();
-        RightAlign(settingsWidth);
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
-        settingsWidth = ImGui.GetItemRectSize().X;
         ImGui.EndChild();
     }
 

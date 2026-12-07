@@ -267,6 +267,23 @@ public class QueueViewModelTests
         Assert.True(vm.ClearArmed(t + TimeSpan.FromSeconds(15)));
     }
 
+    [Fact] // [AC-playback-plugin-5][AC-playback-plugin-7][AC-playback-plugin-11]
+    public void CenterButton_PlaysWhenIdle_StopsWhileActive_StopAllowedWithoutTransport()
+    {
+        var plays = new List<PlaybackCommand>();
+        var vm = new QueueViewModel(_ => { }, plays.Add);
+        Assert.Equal((CenterAction.Play, true), QueueViewModel.Center(Snap()));
+        vm.PressCenter(Snap());
+        Assert.IsType<PlaybackCommand.Play>(Assert.Single(plays));
+        Assert.Equal((CenterAction.Play, false), QueueViewModel.Center(Snap(pen: PenumbraStatus.Missing)));
+        vm.PressCenter(Snap(pen: PenumbraStatus.Missing));
+        Assert.Single(plays);
+        var playing = Snap(PlaybackState.Playing, pen: PenumbraStatus.Missing);
+        Assert.Equal((CenterAction.Stop, true), QueueViewModel.Center(playing));
+        vm.PressCenter(playing);
+        Assert.IsType<PlaybackCommand.Stop>(plays[^1]);
+    }
+
     [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
     public void HeaderSort_PostsSortQueue()
     {

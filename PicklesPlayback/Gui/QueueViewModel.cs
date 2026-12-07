@@ -6,6 +6,8 @@ using PicklesPlayback.Playback;
 
 namespace PicklesPlayback.Gui;
 
+internal enum CenterAction { Play, Stop }
+
 /// <summary>Queue panel state: transport, rows, saved queues. Posts commands only.</summary>
 internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback)
 {
@@ -16,6 +18,18 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public string? PendingOverwrite { get; private set; }
 
     public static bool TransportEnabled(ControllerSnapshot s) => s.TransportEnabled;
+
+    /// <summary>The big centre button: Stop while a song is on (always allowed), otherwise Play.</summary>
+    public static (CenterAction Action, bool Enabled) Center(ControllerSnapshot s) =>
+        IsActive(s) ? (CenterAction.Stop, true) : (CenterAction.Play, s.TransportEnabled);
+
+    public void PressCenter(ControllerSnapshot s)
+    {
+        var (action, enabled) = Center(s);
+        if (!enabled) return;
+        if (action == CenterAction.Stop) Stop();
+        else Play(s);
+    }
 
     public static bool CanLoad(ControllerSnapshot s) => s.Playback.State is not (PlaybackState.Switching or PlaybackState.Playing);
 

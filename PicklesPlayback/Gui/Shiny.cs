@@ -140,4 +140,101 @@ internal static class Shiny
         dl.AddText(min + new Vector2(5, 1), U32(code != null ? new Vector4(0.08f, 0.1f, 0.06f, 1) : p.TextDim), text);
         ImGui.Dummy(size);
     }
+
+    internal enum TransportHit { None, Prev, Center, Next }
+
+    /// <summary>A centred, glossy transport: a pill with Prev and Next and a big round centre button. Returns what was clicked.</summary>
+    public static TransportHit Transport(ThemePalette p, float r, bool sidesEnabled, CenterAction center, bool centerEnabled)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var start = ImGui.GetCursorScreenPos();
+        float avail = ImGui.GetContentRegionAvail().X;
+        float side = r * 1.8f, pillH = r * 1.2f;
+        var c = new Vector2(MathF.Round(start.X + avail / 2), start.Y + r + 3);
+        var pillMin = new Vector2(c.X - r - side, c.Y - pillH / 2);
+        var pillMax = new Vector2(c.X + r + side, c.Y + pillH / 2);
+        var hit = TransportHit.None;
+
+        bool Hit(string id, Vector2 at, Vector2 size, bool enabled, string tip, out bool hover, out bool held)
+        {
+            ImGui.SetCursorScreenPos(at);
+            ImGui.BeginDisabled(!enabled);
+            bool clicked = ImGui.InvisibleButton(id, size);
+            hover = enabled && ImGui.IsItemHovered();
+            held = enabled && ImGui.IsItemActive();
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
+            return clicked && enabled;
+        }
+        if (Hit("##prev", pillMin, new Vector2(side, pillH), sidesEnabled, "Previous song", out var prevHover, out var prevHeld)) hit = TransportHit.Prev;
+        if (Hit("##next", new Vector2(c.X + r, pillMin.Y), new Vector2(side, pillH), sidesEnabled, "Next song", out var nextHover, out var nextHeld)) hit = TransportHit.Next;
+        if (Hit("##center", c - new Vector2(r, r), new Vector2(2 * r, 2 * r), centerEnabled,
+                center == CenterAction.Stop ? "Stop" : "Play", out var midHover, out var midHeld)) hit = TransportHit.Center;
+
+        // pill: dark glass with a top gloss and a green rim
+        float round = pillH / 2;
+        dl.AddRectFilled(pillMin + new Vector2(0, 2), pillMax + new Vector2(0, 2), U32(new Vector4(0, 0, 0, 0.45f)), round);
+        dl.AddRectFilled(pillMin, pillMax, U32(p.Surface), round);
+        void SideTint(Vector2 min, Vector2 max, bool hover, bool held)
+        {
+            if (!hover) return;
+            dl.PushClipRect(min, max, true);
+            dl.AddRectFilled(pillMin, pillMax, U32(p.Accent with { W = held ? 0.45f : 0.28f }), round);
+            dl.PopClipRect();
+        }
+        SideTint(pillMin, new Vector2(c.X, pillMax.Y), prevHover, prevHeld);
+        SideTint(new Vector2(c.X, pillMin.Y), pillMax, nextHover, nextHeld);
+        dl.PushClipRect(pillMin, new Vector2(pillMax.X, c.Y), true);
+        dl.AddRectFilled(pillMin, pillMax, U32(new Vector4(1, 1, 1, 0.07f)), round);
+        dl.PopClipRect();
+        dl.AddRect(pillMin, pillMax, U32(p.Border), round, ImDrawFlags.None, 1.5f);
+
+        Vector4 IconColor(bool enabled, bool hover) => !enabled ? p.TextDim with { W = 0.5f } : hover ? p.AccentBright : p.Text;
+        float s = r * 0.32f;
+        var prevAt = new Vector2(pillMin.X + side * 0.48f, c.Y);
+        var nextAt = new Vector2(pillMax.X - side * 0.48f, c.Y);
+        uint prevCol = U32(IconColor(sidesEnabled, prevHover)), nextCol = U32(IconColor(sidesEnabled, nextHover));
+        // |<<  and  >>|
+        dl.AddRectFilled(prevAt + new Vector2(-s * 1.15f, -s * 0.8f), prevAt + new Vector2(-s * 0.85f, s * 0.8f), prevCol);
+        dl.AddTriangleFilled(prevAt + new Vector2(-s * 0.85f, 0), prevAt + new Vector2(0, -s * 0.8f), prevAt + new Vector2(0, s * 0.8f), prevCol);
+        dl.AddTriangleFilled(prevAt + new Vector2(0, 0), prevAt + new Vector2(s * 0.85f, -s * 0.8f), prevAt + new Vector2(s * 0.85f, s * 0.8f), prevCol);
+        dl.AddRectFilled(nextAt + new Vector2(s * 0.85f, -s * 0.8f), nextAt + new Vector2(s * 1.15f, s * 0.8f), nextCol);
+        dl.AddTriangleFilled(nextAt + new Vector2(s * 0.85f, 0), nextAt + new Vector2(0, -s * 0.8f), nextAt + new Vector2(0, s * 0.8f), nextCol);
+        dl.AddTriangleFilled(nextAt + new Vector2(0, 0), nextAt + new Vector2(-s * 0.85f, -s * 0.8f), nextAt + new Vector2(-s * 0.85f, s * 0.8f), nextCol);
+
+        // centre: a shaded green orb with a gloss cap
+        dl.AddCircleFilled(c + new Vector2(0, 2), r + 3, U32(new Vector4(0, 0, 0, 0.55f)), 48);
+        dl.AddCircleFilled(c, r + 2.5f, U32(p.Background with { W = 1 }), 48);
+        var dark = centerEnabled ? p.SurfaceActive : p.Surface;
+        var light = !centerEnabled ? p.SurfaceHover : midHeld ? p.Accent : midHover ? p.AccentBright with { W = 1 } : p.Accent;
+        const int steps = 8;
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = i / (float)steps;
+            dl.AddCircleFilled(c + new Vector2(0, r * 0.25f * t), r * (1 - 0.55f * t), U32(Vector4.Lerp(dark, light, t)), 48);
+        }
+        dl.PushClipRect(c - new Vector2(r, r), new Vector2(c.X + r, c.Y - r * 0.05f), true);
+        dl.AddCircleFilled(c + new Vector2(0, r * 0.1f), r * 0.86f, U32(new Vector4(1, 1, 1, centerEnabled ? 0.22f : 0.08f)), 48);
+        dl.PopClipRect();
+        dl.AddCircle(c, r, U32(centerEnabled ? p.AccentBright : p.Border), 48, 1.5f);
+
+        uint ink = U32(centerEnabled ? new Vector4(0.97f, 0.98f, 0.95f, 1) : p.TextDim);
+        uint shadow = U32(new Vector4(0, 0, 0, 0.35f));
+        if (center == CenterAction.Play)
+        {
+            Vector2 a = c + new Vector2(-r * 0.26f, -r * 0.4f), b = c + new Vector2(-r * 0.26f, r * 0.4f), d = c + new Vector2(r * 0.44f, 0);
+            dl.AddTriangleFilled(a + new Vector2(1, 1.5f), b + new Vector2(1, 1.5f), d + new Vector2(1, 1.5f), shadow);
+            dl.AddTriangleFilled(a, b, d, ink);
+        }
+        else
+        {
+            float h = r * 0.3f;
+            dl.AddRectFilled(c - new Vector2(h, h) + new Vector2(1, 1.5f), c + new Vector2(h, h) + new Vector2(1, 1.5f), shadow, 2);
+            dl.AddRectFilled(c - new Vector2(h, h), c + new Vector2(h, h), ink, 2);
+        }
+
+        ImGui.SetCursorScreenPos(start);
+        ImGui.Dummy(new Vector2(avail, 2 * r + 8));
+        return hit;
+    }
 }
