@@ -14,23 +14,25 @@ internal static class PickleTheme
     public static readonly Vector4 DillFlower = Hex(0xE8D44D);
     public static readonly Vector4 Cream = Hex(0xF4F1DE);
 
+    // Mostly black, with pickle green as the accent.
     public static readonly ThemePalette Palette = new(
         Name: "Pickle",
-        Background: Hex(0x1F2B16, 0.97f),
-        Surface: Hex(0x2A3B1E),
-        SurfaceHover: Hex(0x3A5426),
-        SurfaceActive: Hex(0x4C6B2C),
+        Background: Hex(0x0A0A0A, 0.97f),
+        Surface: Hex(0x161816),
+        SurfaceHover: Hex(0x1F2A17),
+        SurfaceActive: Hex(0x2F4F1F),
         Accent: Pickle,
         AccentBright: Gherkin,
         Highlight: DillFlower,
-        Text: Cream,
-        TextDim: Hex(0xB8BFA0),
-        Border: Hex(0x4C6B2C, 0.8f),
+        Text: Hex(0xEDEDE8),
+        TextDim: Hex(0x9C9E96),
+        Border: Hex(0x2F4F1F, 0.9f),
         Warn: Hex(0xF0A33A),
         Danger: Hex(0xE5534B),
-        HeaderFrom: DeepDill,
-        HeaderTo: Pickle,
+        HeaderFrom: Hex(0x101010),
+        HeaderTo: DeepDill,
         BarFrom: Pickle,
         BarTo: Gherkin,
-        Shimmer: Hex(0xF4F1DE, 0.55f));
+        Shimmer: Hex(0xF4F1DE, 0.45f),
+        Glow: Hex(0x2F4F1F, 0.6f));
 }

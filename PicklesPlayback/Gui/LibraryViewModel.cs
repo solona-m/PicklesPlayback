@@ -8,6 +8,12 @@ using PicklesPlayback.Playback;
 namespace PicklesPlayback.Gui;
 
 /// <summary>Library filter and selection state. The filtered list is cached and rebuilt only when an input changes.</summary>
+/// <summary>A library row: a folder (one Penumbra group) or a song inside an open folder.</summary>
+internal sealed record LibraryRow(string FolderKey, string Label, int Count, bool Open, Song? Song)
+{
+    public bool IsFolder => Song == null;
+}
+
 internal sealed class LibraryViewModel(Action<EditCommand> post)
 {
     private readonly HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
@@ -15,6 +21,10 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     private int version;
     private (SongLibrary? Library, int Version) cachedFor;
     private IReadOnlyList<Song> rows = Array.Empty<Song>();
+    private readonly HashSet<string> openFolders = new(StringComparer.Ordinal);
+    private int foldersVersion;
+    private (SongLibrary? Library, int Version, int Folders) folderCacheFor;
+    private IReadOnlyList<LibraryRow> folderRows = Array.Empty<LibraryRow>();
 
     public string Name { get; private set; } = "";
     public string Artist { get; private set; } = "";
@@ -78,6 +88,44 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         rows = SongSorter.Sort(Filter.Apply(library.Songs), Sort, Descending);
         selected.RemoveWhere(k => library.Get(k) == null);
         return rows;
+    }
+
+    public static string FolderKeyOf(SongKey key) => key.ModDirectory + "/" + key.GroupName;
+
+    /// <summary>Opens or closes a folder. While a filter is on, folders with matches are shown open anyway.</summary>
+    public void ToggleFolder(string folderKey)
+    {
+        if (!openFolders.Remove(folderKey)) openFolders.Add(folderKey);
+        foldersVersion++;
+    }
+
+    /// <summary>The filtered songs grouped into folders, one per Penumbra group, in the mod's group order.</summary>
+    public IReadOnlyList<LibraryRow> FolderRows(SongLibrary library)
+    {
+        var songs = Rows(library);
+        if (folderCacheFor.Library == library && folderCacheFor.Version == version && folderCacheFor.Folders == foldersVersion) return folderRows;
+        folderCacheFor = (library, version, foldersVersion);
+        bool filtering = Filter.IsActive;
+        bool manyMods = library.Groups.Select(g => g.ModDirectory).Distinct().Count() > 1;
+        var byFolder = songs.GroupBy(s => FolderKeyOf(s.Key)).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+        var list = new List<LibraryRow>();
+        foreach (var g in library.Groups)
+        {
+            string key = g.ModDirectory + "/" + g.Name;
+            if (!byFolder.TryGetValue(key, out var inFolder) || inFolder.Count == 0) continue;
+            bool open = filtering || openFolders.Contains(key);
+            string label = manyMods ? $"{g.Name}  ·  {inFolder[0].ModName}" : g.Name;
+            list.Add(new LibraryRow(key, label, inFolder.Count, open, null));
+            if (open) list.AddRange(inFolder.Select(s => new LibraryRow(key, s.Parsed.Base, 1, true, s)));
+        }
+        return folderRows = list;
+    }
+
+    /// <summary>Adds a folder's shown songs, in the order they're shown.</summary>
+    public void AddFolder(SongLibrary library, string folderKey)
+    {
+        var shown = Rows(library).Where(s => FolderKeyOf(s.Key) == folderKey).Select(s => s.Key).ToList();
+        if (shown.Count > 0) post(new EditCommand.AddToQueue(shown));
     }
 
     public void ToggleSelected(SongKey key, bool additive)

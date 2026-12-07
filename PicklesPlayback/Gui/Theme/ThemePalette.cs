@@ -21,4 +21,5 @@ internal sealed record ThemePalette(
     Vector4 HeaderTo,
     Vector4 BarFrom,
     Vector4 BarTo,
-    Vector4 Shimmer);
+    Vector4 Shimmer,
+    Vector4 Glow);

@@ -34,6 +34,46 @@ internal static class Shiny
 {
     private static uint U32(Vector4 c) => ImGui.GetColorU32(c);
 
+    private static Vector4 Clear(Vector4 c) => c with { W = 0 };
+
+    /// <summary>A green glow rising from the bottom of the current window (call first in Draw).</summary>
+    public static void WindowGlow(ThemePalette p)
+    {
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        uint clear = U32(Clear(p.Glow)), glow = U32(p.Glow);
+        ImGui.GetWindowDrawList().AddRectFilledMultiColor(pos + new Vector2(0, size.Y * 0.45f), pos + size, clear, clear, glow, glow);
+    }
+
+    /// <summary>A diagonal glow from the top-left of the current child window.</summary>
+    public static void PanelGlow(ThemePalette p)
+    {
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        uint clear = U32(Clear(p.Glow)), glow = U32(p.Glow);
+        ImGui.GetWindowDrawList().AddRectFilledMultiColor(pos, pos + size, glow, clear, clear, clear);
+    }
+
+    /// <summary>A section title with a green underline that fades out to the right.</summary>
+    public static void SectionHeading(ThemePalette p, string title)
+    {
+        ImGui.TextColored(p.AccentBright, title);
+        var dl = ImGui.GetWindowDrawList();
+        var min = ImGui.GetCursorScreenPos();
+        float w = ImGui.GetContentRegionAvail().X;
+        dl.AddRectFilledMultiColor(min, min + new Vector2(w, 2), U32(p.Accent), U32(Clear(p.Accent)), U32(Clear(p.Accent)), U32(p.Accent));
+        ImGui.Dummy(new Vector2(0, 4));
+    }
+
+    /// <summary>A glow behind a row, fading out to the right. Takes no space.</summary>
+    public static void RowGlow(ThemePalette p, float height)
+    {
+        var min = ImGui.GetCursorScreenPos();
+        float w = ImGui.GetContentRegionAvail().X;
+        uint glow = U32(p.Glow), clear = U32(Clear(p.Glow));
+        ImGui.GetWindowDrawList().AddRectFilledMultiColor(min, min + new Vector2(w, height), glow, clear, clear, glow);
+    }
+
     /// <summary>A full-width gradient band with a title and a dill-flower underline.</summary>
     public static void GradientHeader(ThemePalette p, string title, string subtitle, float height)
     {

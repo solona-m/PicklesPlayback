@@ -15,6 +15,7 @@ internal sealed class MainWindow : Window
 {
     private readonly Func<ControllerSnapshot> snapshot;
     private readonly Action openSettings;
+    private float settingsWidth = 120;
     private readonly LibraryViewModel library;
     private readonly QueueViewModel queue;
     private readonly ThemePalette p = PickleTheme.Palette;
@@ -45,6 +46,7 @@ internal sealed class MainWindow : Window
     public override void Draw()
     {
         var s = snapshot();
+        Shiny.WindowGlow(p);
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
         Shiny.GradientHeader(p, "Pickles Playback", s.Scanning ? "Reading song mods…" : $"{s.Library.Songs.Count} songs", 34);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
@@ -77,6 +79,7 @@ internal sealed class MainWindow : Window
         var vm = new NowPlayingViewModel(s.Playback);
         float lines = ImGui.GetTextLineHeightWithSpacing();
         if (!ImGui.BeginChild("##now", new Vector2(0, lines * 4.6f + 18), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
+        Shiny.PanelGlow(p);
 
         ImGui.TextColored(p.Highlight, vm.Title);
         if (vm.KeyCode != null || vm.Bpm != null)
@@ -105,8 +108,9 @@ internal sealed class MainWindow : Window
         ImGui.EndDisabled();
         ImGui.SameLine();
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Stop, "Stop")) queue.Stop();
-        ImGui.SameLine(ImGui.GetContentRegionMax().X - 90);
+        ImGui.SameLine(ImGui.GetContentRegionMax().X - settingsWidth);   // right-aligned on its measured width
         if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
+        settingsWidth = ImGui.GetItemRectSize().X;
         ImGui.EndChild();
     }
 
@@ -114,7 +118,7 @@ internal sealed class MainWindow : Window
 
     private void DrawLibrary(ControllerSnapshot s)
     {
-        ImGui.TextColored(p.AccentBright, "Library");
+        Shiny.SectionHeading(p, "Library");
         if (!s.LibraryLoaded)
         {
             ImGui.TextColored(p.TextDim, s.Scanning ? "Reading song mods…" : "Waiting for Penumbra.");
@@ -183,13 +187,12 @@ internal sealed class MainWindow : Window
 
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.Resizable
                     | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp;
-        if (!ImGui.BeginTable("##songs", 5, flags, new Vector2(0, -1))) return;
+        if (!ImGui.BeginTable("##songs", 4, flags, new Vector2(0, -1))) return;
         ImGui.TableSetupScrollFreeze(0, 1);
         ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
         ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, 44, (uint)SongSort.Key);
         ImGui.TableSetupColumn("BPM", ImGuiTableColumnFlags.WidthFixed, 40, (uint)SongSort.Bpm);
         ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, 56, (uint)SongSort.Length);
-        ImGui.TableSetupColumn("Playlist", ImGuiTableColumnFlags.WidthStretch, 1f, (uint)SongSort.Playlist);
         ImGui.TableHeadersRow();
         var sort = ImGui.TableGetSortSpecs();
         if (sort.SpecsDirty && sort.SpecsCount > 0)
@@ -199,21 +202,49 @@ internal sealed class MainWindow : Window
             sort.SpecsDirty = false;
         }
 
+        var folders = library.FolderRows(s.Library);
         var clipper = ImGui.ImGuiListClipper();
-        clipper.Begin(rows.Count);
+        clipper.Begin(folders.Count);
         while (clipper.Step())
         {
-            for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++) DrawSongRow(rows[i], i);
+            for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
+            {
+                if (folders[i].IsFolder) DrawFolderRow(folders[i], s.Library, i);
+                else DrawSongRow(folders[i].Song!, i);
+            }
         }
         clipper.End();
         clipper.Destroy();
         ImGui.EndTable();
     }
 
+    private void DrawFolderRow(LibraryRow folder, SongLibrary lib, int index)
+    {
+        ImGui.TableNextRow();
+        ImGui.TableNextColumn();
+        Shiny.RowGlow(p, ImGui.GetFrameHeight());
+        ImGui.PushID(index);
+        string arrow = folder.Open ? "v" : ">";
+        ImGui.PushStyleColor(ImGuiCol.Text, p.AccentBright);
+        if (ImGui.Selectable($"{arrow}  {folder.Label}##folder", false, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
+        {
+            if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.AddFolder(lib, folder.FolderKey);
+            else library.ToggleFolder(folder.FolderKey);
+        }
+        ImGui.PopStyleColor();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Click to open or close. Double-click to add every song shown in it.");
+        ImGui.PopID();
+        ImGui.TableNextColumn();
+        ImGui.TableNextColumn();
+        ImGui.TableNextColumn();
+        ImGui.TextColored(p.TextDim, folder.Count.ToString());
+    }
+
     private void DrawSongRow(Song song, int index)
     {
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
+        ImGui.Indent(14);
         ImGui.PushID(index);
         string? reason = LibraryViewModel.Reason(song);
         if (reason != null) ImGui.PushStyleColor(ImGuiCol.Text, p.Warn);
@@ -226,21 +257,20 @@ internal sealed class MainWindow : Window
         if (reason != null) ImGui.PopStyleColor();
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Ctrl-click to select several.");
         ImGui.PopID();
+        ImGui.Unindent(14);
         ImGui.TableNextColumn();
         Shiny.KeyChip(p, song.Parsed.CamelotCode);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Bpm(song.Parsed.Bpm));
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, song.Parsed.Length == null ? "" : Format.Time(song.Parsed.Length));
-        ImGui.TableNextColumn();
-        ImGui.TextColored(p.TextDim, song.Key.GroupName);
     }
 
     // ------------------------------------------------------------------ queue
 
     private void DrawQueue(ControllerSnapshot s)
     {
-        ImGui.TextColored(p.AccentBright, $"Queue ({s.Queue.Count})");
+        Shiny.SectionHeading(p, $"Queue ({s.Queue.Count})");
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, QueueViewModel.Remaining(s));
 

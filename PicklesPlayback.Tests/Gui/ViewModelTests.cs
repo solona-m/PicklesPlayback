@@ -91,6 +91,48 @@ public class LibraryViewModelTests
         Assert.Null(LibraryViewModel.NotLoadedHint(lib));
     }
 
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18]
+    public void FolderRows_OnePerGroup_ClosedByDefault_ToggleOpens()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Library();
+        var rows = vm.FolderRows(lib);
+        Assert.Equal(new[] { "Love", "Party" }, rows.Select(r => r.Label));
+        Assert.All(rows, r => Assert.True(r.IsFolder && !r.Open));
+        Assert.Equal(new[] { 4, 1 }, rows.Select(r => r.Count));
+        vm.ToggleFolder("M/Love");
+        rows = vm.FolderRows(lib);
+        Assert.Equal(6, rows.Count); // Love's folder, its 4 songs, then Party's folder
+        Assert.True(rows[0].Open);
+        Assert.All(rows.Skip(1).Take(4), r => Assert.Equal("M/Love", r.FolderKey));
+        Assert.Same(rows, vm.FolderRows(lib)); // cached until something changes
+    }
+
+    [Fact] // [AC-playback-plugin-3][AC-playback-plugin-18]
+    public void FolderRows_FilterOpensMatchingFolders_HidesEmptyOnes_AddFolderAddsShown()
+    {
+        var posted = new List<EditCommand>();
+        var vm = new LibraryViewModel(posted.Add);
+        var lib = Library();
+        vm.SetArtist("Ann");
+        var rows = vm.FolderRows(lib);
+        Assert.Equal(new[] { "Love", "Alpha - Ann", "Party", "Gamma - Ann" }, rows.Select(r => r.Label));
+        Assert.True(rows[0].Open && rows[2].Open);
+        vm.SetName("Gamma");
+        Assert.Equal(new[] { "Party", "Gamma - Ann" }, vm.FolderRows(lib).Select(r => r.Label)); // Love has no match: hidden
+        vm.AddFolder(lib, "M/Party");
+        var add = Assert.IsType<EditCommand.AddToQueue>(Assert.Single(posted));
+        Assert.Equal(new[] { "Gamma - Ann (100 BPM) [1A G#m] (00:02:00)" }, add.Keys.Select(k => k.OptionName));
+    }
+
+    [Fact] // [AC-playback-plugin-2][AC-playback-plugin-18]
+    public void FolderRows_SeveralMods_LabelNamesTheMod()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        var lib = Lib(Mod("A", G("A", "Love", OffOpt(), S("x (00:01:00)"))), Mod("B", G("B", "Love", OffOpt(), S("y (00:01:00)"))));
+        Assert.Equal(new[] { "Love  ·  A name", "Love  ·  B name" }, vm.FolderRows(lib).Select(r => r.Label));
+    }
+
     [Fact] // [EDGE-playback-plugin-33]
     public void FilterRecomputedOnlyOnChange()
     {
