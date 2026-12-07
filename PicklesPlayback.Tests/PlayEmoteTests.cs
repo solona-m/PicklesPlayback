@@ -917,6 +917,26 @@ public class PlayEmoteTests
         Assert.Contains("Messages.EmoteHelp", src);
     }
 
+    [Fact] // [AC-playback-plugin-12]
+    public void SongMods_SelectedFirst_ThenMostSongs_ThenName()
+    {
+        var mods = new[]
+        {
+            new SongModChoice("d1", "Small", 2, false, false), new SongModChoice("d2", "Big", 60, false, false),
+            new SongModChoice("d3", "Mine", 4, true, false), new SongModChoice("d4", "Also", 20, true, false),
+            new SongModChoice("d5", "Alpha", 2, false, false),
+        };
+        Assert.Equal(new[] { "Also", "Mine", "Big", "Alpha", "Small" }, SettingsViewModel.OrderSongMods(mods).Select(m => m.Name));
+    }
+
+    [Fact] // [AC-playback-plugin-12]
+    public void Settings_SectionsUseHeadingLines_SongModsOrdered()
+    {
+        var src = File.ReadAllText(Path.Combine(SourceRoot(), "Gui", "SettingsWindow.cs"));
+        foreach (var t in new[] { "Song switch", "On Play", "Song mods" }) Assert.Contains($"Shiny.SectionHeading(p, \"{t}\")", src);
+        Assert.Contains("SettingsViewModel.OrderSongMods(s.SongMods)", src);
+    }
+
     // ---------------------------------------------------------------- source scans
 
     internal static string SourceRoot()

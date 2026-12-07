@@ -42,6 +42,11 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void Rescan(bool full) => post(new EditCommand.Rescan(full));
 
+    /// <summary>Ticked mods first, then most songs, then by name.</summary>
+    public static IReadOnlyList<SongModChoice> OrderSongMods(IReadOnlyList<SongModChoice> mods) =>
+        mods.OrderByDescending(m => m.Selected).ThenByDescending(m => m.Songs)
+            .ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(m => m.Directory, StringComparer.Ordinal).ToList();
+
     public string EmoteFilter { get; set; } = "";
 
     public void ToggleEmote(ControllerSnapshot s) => post(new EditCommand.SetPlayEmoteEnabled(!(s.PlayEmote ?? PlayEmoteView.Initial).Enabled));

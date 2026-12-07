@@ -45,7 +45,7 @@ internal sealed class SettingsWindow : Window
     private void DrawOnPlay(ControllerSnapshot s)
     {
         var e = s.PlayEmote ?? PlayEmoteView.Initial;
-        ImGui.TextColored(p.AccentBright, "On Play");
+        Shiny.SectionHeading(p, "On Play");
         bool on = e.Enabled;
         if (ImGui.Checkbox("Do an emote when I press Play", ref on)) vm.ToggleEmote(s);
         using (ImRaii.Disabled(!e.Enabled))
@@ -73,7 +73,7 @@ internal sealed class SettingsWindow : Window
         vm.Sync(s);
         Shiny.GradientHeader(p, "Settings", "", 28);
 
-        ImGui.TextColored(p.AccentBright, "Song switch");
+        Shiny.SectionHeading(p, "Song switch");
         float delay = vm.Delay;
         ImGui.SetNextItemWidth(220);
         if (ImGui.SliderFloat("Autoplay delay between songs (seconds)", ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
@@ -84,11 +84,11 @@ internal sealed class SettingsWindow : Window
         DrawOnPlay(s);
 
         ImGui.Spacing();
-        ImGui.TextColored(p.AccentBright, "Song mods");
+        Shiny.SectionHeading(p, "Song mods");
         Wrapped(p.TextDim, s.SongModsChosen ? "Your choice." : "Picked automatically. Tick to choose yourself.");
         foreach (var (text, warn) in SettingsViewModel.FollowingText(s)) Wrapped(warn ? p.Warn : p.TextDim, LibraryViewModel.Safe(text));
         if (s.SongMods.Count == 0) ImGui.TextColored(p.TextDim, s.Scanning ? "Looking for song mods…" : "No mod with songs found.");
-        foreach (var m in s.SongMods)
+        foreach (var m in SettingsViewModel.OrderSongMods(s.SongMods))
         {
             bool on = m.Selected;
             string label = m.Missing ? $"{m.Name} (not found)" : $"{m.Name} ({m.Songs} songs)";
