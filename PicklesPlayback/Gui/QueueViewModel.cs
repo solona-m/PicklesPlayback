@@ -63,6 +63,13 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void BeginDrag(Guid id) { if (Dragging == null) { Dragging = id; DropIndex = null; } }
     public void HoverDrop(int index) { if (Dragging != null) DropIndex = index; }
 
+    /// <summary>Where the drop line goes on row <paramref name="index"/>: below when moving down, above when moving up; null on itself.</summary>
+    public static bool? DropBelow(ControllerSnapshot s, Guid dragging, int index)
+    {
+        int from = s.Queue.ToList().FindIndex(r => r.EntryId == dragging);
+        return from < 0 || from == index ? null : index > from;
+    }
+
     /// <summary>Mouse released: one move, straight to the target row.</summary>
     public void EndDrag(ControllerSnapshot s)
     {

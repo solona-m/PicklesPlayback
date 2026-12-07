@@ -9,6 +9,26 @@ namespace PicklesPlayback.Gui;
 /// <summary>Pure maths behind the shiny bits.</summary>
 internal static class ShimmerMath
 {
+    /// <summary>Stable pseudo-random 0..1 per integer (texture and bar variety).</summary>
+    public static float Hash(int i)
+    {
+        double v = Math.Sin(i * 12.9898 + 78.233) * 43758.5453;
+        return (float)(v - Math.Floor(v));
+    }
+
+    /// <summary>
+    /// Height 0..1 of equalizer bar <paramref name="bar"/>: bounces with the beat while playing
+    /// (a pulse on every beat), low and still otherwise.
+    /// </summary>
+    public static float BarLevel(int bar, double seconds, int? bpm, bool playing)
+    {
+        if (!playing) return 0.06f + 0.04f * Hash(bar);
+        double beat = seconds * Math.Clamp(bpm ?? 120, 40, 240) / 60.0;
+        double pulse = Math.Exp(-(beat - Math.Floor(beat)) * 3.5);
+        double wave = Math.Abs(Math.Sin(beat * Math.PI * 0.5 + bar * 0.73)) * (0.6 + 0.4 * Math.Sin(bar * 1.7 + beat * 0.25));
+        return (float)Math.Clamp(0.15 + 0.45 * wave + 0.35 * pulse * Hash(bar), 0, 1);
+    }
+
     public const double Period = 2.4;
 
     /// <summary>Played fraction, clamped to [0, 1]; 0 when the length is unknown.</summary>
@@ -43,6 +63,72 @@ internal static class Shiny
         var size = ImGui.GetWindowSize();
         uint clear = U32(Clear(p.Glow)), glow = U32(p.Glow);
         ImGui.GetWindowDrawList().AddRectFilledMultiColor(pos + new Vector2(0, size.Y * 0.45f), pos + size, clear, clear, glow, glow);
+    }
+
+    /// <summary>Equalizer bars across the bottom of the current child window, behind its contents.</summary>
+    public static void Equalizer(ThemePalette p, double time, int? bpm, bool playing)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        float barW = MathF.Max(4f, MathF.Round(ImGui.GetFontSize() * 0.55f));
+        float gap = MathF.Max(2f, MathF.Round(barW * 0.5f));
+        int bars = Math.Max(1, (int)((size.X - gap) / (barW + gap)));
+        float x0 = pos.X + (size.X - bars * (barW + gap) + gap) / 2;
+        uint top = U32(p.Accent with { W = 0.04f }), bottom = U32(p.Accent with { W = 0.22f });
+        for (int i = 0; i < bars; i++)
+        {
+            float level = ShimmerMath.BarLevel(i, time, bpm, playing);
+            float h = (size.Y - 4) * level;
+            var min = new Vector2(x0 + i * (barW + gap), pos.Y + size.Y - h);
+            var max = new Vector2(min.X + barW, pos.Y + size.Y);
+            dl.AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
+            dl.AddRectFilled(min, new Vector2(max.X, min.Y + 2), U32(p.Highlight with { W = 0.08f + 0.22f * level }));
+        }
+    }
+
+    /// <summary>A faint bumpy pickle-skin texture over the current window's background.</summary>
+    public static void PickleSkin(ThemePalette p)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var pos = ImGui.GetWindowPos();
+        var size = ImGui.GetWindowSize();
+        float cell = MathF.Max(16f, MathF.Round(ImGui.GetFontSize() * 2.2f));
+        uint bump = U32(p.Highlight with { W = 0.03f }), shade = U32(new Vector4(0, 0, 0, 0.16f));
+        int rows = (int)(size.Y / cell) + 1, cols = (int)(size.X / cell) + 1;
+        for (int y = 0; y < rows; y++)
+        for (int x = 0; x < cols; x++)
+        {
+            int k = y * 1031 + x;
+            float jx = (ShimmerMath.Hash(k) - 0.5f) * cell * 0.6f, jy = (ShimmerMath.Hash(k + 7) - 0.5f) * cell * 0.6f;
+            var c = pos + new Vector2((x + (y % 2) * 0.5f) * cell + jx, (y + 0.5f) * cell + jy);
+            float r = cell * (0.08f + 0.10f * ShimmerMath.Hash(k + 13));
+            dl.AddCircleFilled(c + new Vector2(r * 0.4f, r * 0.4f), r, shade, 10);
+            dl.AddCircleFilled(c, r, bump, 10);
+        }
+    }
+
+    /// <summary>The dragged queue row floating under the mouse, with a shadow.</summary>
+    public static void DragCard(ThemePalette p, string text)
+    {
+        var dl = ImGui.GetForegroundDrawList();
+        var pad = new Vector2(10, 5);
+        var size = ImGui.CalcTextSize(text) + pad * 2;
+        var min = ImGui.GetMousePos() + new Vector2(14, 6);
+        float round = 6;
+        dl.AddRectFilled(min + new Vector2(3, 4), min + size + new Vector2(3, 4), U32(new Vector4(0, 0, 0, 0.45f)), round);
+        dl.AddRectFilledMultiColor(min, min + size, U32(p.SurfaceActive), U32(p.SurfaceActive), U32(p.Surface), U32(p.Surface));
+        dl.AddRect(min, min + size, U32(p.AccentBright with { W = 0.8f }), round, ImDrawFlags.None, 1.5f);
+        dl.AddText(min + pad, U32(p.Highlight), text);
+    }
+
+    /// <summary>A glowing line where the dragged row will land (top or bottom edge of the hovered row).</summary>
+    public static void DropLine(ThemePalette p, float y, float x0, float x1)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(new Vector2(x0, y - 3), new Vector2(x1, y + 3), U32(p.AccentBright with { W = 0.18f }), 3);
+        dl.AddRectFilled(new Vector2(x0, y - 1), new Vector2(x1, y + 1), U32(p.Highlight));
+        dl.AddCircleFilled(new Vector2(x0 + 3, y), 3.5f, U32(p.Highlight));
     }
 
     /// <summary>A diagonal glow from the top-left of the current child window.</summary>

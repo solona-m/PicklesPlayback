@@ -46,6 +46,7 @@ internal sealed class MainWindow : Window
     public override void Draw()
     {
         var s = snapshot();
+        Shiny.PickleSkin(p);
         Shiny.WindowGlow(p);
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
@@ -81,6 +82,7 @@ internal sealed class MainWindow : Window
         int warnLines = Math.Min(vm.Warnings.Count, 2);
         float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8;
         if (!ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
+        Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
         Shiny.PanelGlow(p);
 
         ImGui.TextColored(p.Highlight, vm.Title);
@@ -362,16 +364,24 @@ internal sealed class MainWindow : Window
         ImGui.TableNextColumn();
         var color = row.IsCurrent ? p.Highlight : row.Status != EntryStatus.Ok ? p.Warn : row.IsPlayed ? p.TextDim : p.Text;
         if (row.IsCurrent) ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(p.Accent with { W = 0.35f }));
-        if (queue.Dragging != null && queue.DropIndex == index)
-            ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, ImGui.GetColorU32(p.AccentBright with { W = 0.3f }));
-        ImGui.PushStyleColor(ImGuiCol.Text, color);
         bool dragged = queue.Dragging == row.EntryId;
+        if (dragged) color = color with { W = 0.35f };   // its slot shows as a ghost while it floats
+        ImGui.PushStyleColor(ImGuiCol.Text, color);
         if (ImGui.Selectable((row.IsCurrent ? "> " : "") + row.Primary + "##q", dragged, ImGuiSelectableFlags.AllowDoubleClick)
             && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && transport && row.Status == EntryStatus.Ok)
             queue.Play(s, row.EntryId);   // double-click skips to this song
         ImGui.PopStyleColor();
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) queue.BeginDrag(row.EntryId);
         if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);
+        if (dragged) Shiny.DragCard(p, LibraryViewModel.Safe(row.Primary));
+        if (queue.Dragging != null && queue.DropIndex == index && !dragged && QueueViewModel.DropBelow(s, queue.Dragging.Value, index) is { } below)
+        {
+            var win = ImGui.GetWindowPos();
+            float x0 = win.X + ImGui.GetWindowContentRegionMin().X, x1 = win.X + ImGui.GetWindowContentRegionMax().X;
+            ImGui.PushClipRect(win, win + ImGui.GetWindowSize(), false);   // across every column, not just Song
+            Shiny.DropLine(p, below ? ImGui.GetItemRectMax().Y + 1 : ImGui.GetItemRectMin().Y - 1, x0, x1);
+            ImGui.PopClipRect();
+        }
         if (queue.Dragging == null && ImGui.IsItemHovered())
         {
             string info = QueueViewModel.RowReason(row) ?? (row.Rest.Length > 0 ? $"{row.Primary} - {row.Rest}\n{row.Key.GroupName}" : row.Key.GroupName);
