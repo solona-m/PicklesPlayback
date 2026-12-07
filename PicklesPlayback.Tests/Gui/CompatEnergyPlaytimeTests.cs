@@ -248,13 +248,16 @@ public class CompatEnergyPlaytimeTests
             Row(null, EntryStatus.Unplayable),
             Row(TimeSpan.FromMinutes(9), EntryStatus.Failed));
         Assert.Equal((TimeSpan.FromMinutes(12), 1), vm.Total(s));
+        Assert.Equal(("Total 12:00 + 1 unknown", "1 song has no length in its name, so it isn't counted."), vm.TotalLabel(s));
     }
 
     [Fact] // [EDGE-compat-energy-playtime-20]
     public void QueueTotal_BeforeLibraryLoads_NoUnknown()
     {
         var vm = new QueueViewModel(_ => { }, _ => { });
-        var (known, unknown) = vm.Total(Snap(false, Row(null), Row(TimeSpan.FromMinutes(2))));
+        var before = Snap(false, Row(null), Row(TimeSpan.FromMinutes(2)));
+        var (known, unknown) = vm.Total(before);
+        Assert.Equal(("Total ?:??", (string?)null), vm.TotalLabel(before));
         Assert.Null(known);
         Assert.Equal(0, unknown);
         Assert.Equal("Total ?:??", Format.Total(known, unknown));
