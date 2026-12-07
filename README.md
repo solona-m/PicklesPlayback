@@ -25,16 +25,22 @@ Cue-cumber is a private plugin, served from Solona's unlisted plugin repository 
 
 Type `/pickles` to open the window.
 
-- **Library** (left): every song in your song mods. Filter by name, artist, BPM range or Camelot key (click
-  keys on the wheel; "Include compatible keys" adds the neighbours). Double-click a song to queue it, or select several
-  (Ctrl-click) and press Add selected. Add all shown queues everything the filters show.
-- **Queue** (right): play any row, move rows up and down, remove them, or clear the queue. The playing song can't be
-  removed; use Next or Stop. Save the queue under a name, then Load, Append or Delete saved queues. Load is only
-  available while stopped, so a saved queue can't replace a set mid-song; Append works any time.
-- **Now playing** (top): the song, its key and BPM, a progress bar, and Prev / Play / Next / Stop. Stop picks the
-  playlist's Off option and redraws.
-- **Settings**: the redraw delay (0 to 10 seconds) and which mods are your song mods. With one or two song mods
-  installed they're picked for you.
+- **Library** (left): every song in your song mods, in a folder per playlist (click a folder to open it). Filter by
+  name, artist, BPM range or Camelot key (click keys on the wheel; "Include compatible keys" adds the neighbours).
+  Double-click a song to queue it at the end, or select several (Ctrl-click) and press Add selected. Right-click a song
+  or folder for Queue at end or Queue next (right after the playing song).
+- **Queue** (right): double-click a row to play it now. Drag rows to reorder them, or click a Song, Key, BPM or Length
+  header to sort. Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM in its key or
+  a compatible key; name and artist stay). The playing song can't be removed; use Next or Stop. Clear needs a second
+  click. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
+  so a saved queue can't replace a set mid-song; Append works any time.
+- **Now playing** (top): the song, its key and BPM, and a progress bar. The round button under the song plays, or
+  stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
+  once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
+- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play emote, and which
+  mods are your song mods. With one or two song mods installed they're picked for you.
+- **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
+  stopped; it replaces any emote you're doing, and Stop ends it. Untick it in Settings to turn it off.
 
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`.
 
@@ -52,6 +58,9 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
   otherwise your song mod with the most songs. Other song mods are re-read along with it, or when you press
   Look for song mods again.
 - Editing a playlist while one of its songs plays can change what Penumbra plays; the next song switch puts it right.
+- The emote runs on your own character; people synced to you may see it cut short by the redraw or keep dancing after
+  Stop. It's skipped when it can't run (not unlocked, mounted, in combat, in a cutscene).
+- If a game error turns emotes off, settings says so; reload the plugin to turn them back on.
 
 ## Maintainer notes
 

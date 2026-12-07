@@ -94,7 +94,7 @@ internal static class Shiny
         var pos = ImGui.GetWindowPos();
         var size = ImGui.GetWindowSize();
         float cell = MathF.Max(16f, MathF.Round(ImGui.GetFontSize() * 2.2f));
-        uint bump = U32(p.Highlight with { W = 0.03f }), shade = U32(new Vector4(0, 0, 0, 0.16f));
+        uint bump = U32(p.Highlight with { W = 0.045f }), shade = U32(new Vector4(0, 0, 0, 0.22f));
         int rows = (int)(size.Y / cell) + 1, cols = (int)(size.X / cell) + 1;
         for (int y = 0; y < rows; y++)
         for (int x = 0; x < cols; x++)

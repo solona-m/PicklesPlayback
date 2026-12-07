@@ -48,6 +48,19 @@ public class ThemeStyleTests
         Assert.Equal(PickleTheme.Pickle, PickleTheme.Palette.Accent);
         Assert.Equal("Pickle", PickleTheme.Palette.Name);
     }
+
+    private static float Luma(Vector4 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
+
+    [Fact] // [AC-playback-plugin-11]
+    public void Palette_MostlyBlack_GreenAccentsAndGlow()
+    {
+        var p = PickleTheme.Palette;
+        foreach (var dark in new[] { p.Background, p.Surface }) Assert.True(Luma(dark) < 0.1f, "surfaces stay near black");
+        foreach (var green in new[] { p.Accent, p.AccentBright, p.SurfaceActive, p.Glow })
+            Assert.True(green.Y > green.X && green.Y > green.Z, "accents are green");
+        Assert.True(Luma(p.AccentBright) > Luma(p.Accent));
+        Assert.InRange(p.Glow.W, 0.1f, 0.9f);
+    }
 }
 
 public class ShimmerMathTests
