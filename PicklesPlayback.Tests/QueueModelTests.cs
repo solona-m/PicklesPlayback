@@ -78,6 +78,28 @@ public class QueueModelTests
         Assert.Equal(v, q.Version);
     }
 
+    [Fact] // [AC-playback-plugin-27][EDGE-playback-plugin-135][EDGE-playback-plugin-58]
+    public void InsertAfter_AnchorOrTop_BlockInOrder_CapRefused()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("b") });
+        var a = q.Entries[0].EntryId;
+        int v = q.Version;
+        Assert.Null(q.InsertAfter(a, new[] { K("x"), K("y") }));
+        Assert.Equal(new[] { "a", "x", "y", "b" }, q.Entries.Select(e => e.Key.OptionName));
+        Assert.Equal(v + 1, q.Version);
+        Assert.Null(q.InsertAfter(null, new[] { K("top") }));
+        Assert.Null(q.InsertAfter(Guid.NewGuid(), new[] { K("gone") }));   // unknown anchor: top too
+        Assert.Equal(new[] { "gone", "top", "a", "x", "y", "b" }, q.Entries.Select(e => e.Key.OptionName));
+        v = q.Version;
+        Assert.Null(q.InsertAfter(a, Array.Empty<SongKey>()));
+        Assert.Equal(v, q.Version);
+        var full = Enumerable.Repeat(K("f"), QueueModel.MaxEntries - q.Entries.Count).ToList();
+        Assert.Null(q.InsertAfter(a, full));
+        Assert.NotNull(q.InsertAfter(a, new[] { K("over") }));   // refused whole
+        Assert.Equal(QueueModel.MaxEntries, q.Entries.Count);
+    }
+
     [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
     public void SortBy_Bpm_MissingLast_BothDirections()
     {

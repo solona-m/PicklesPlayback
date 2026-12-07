@@ -63,6 +63,40 @@ public class PlaybackEngineTests
     private static readonly Cmd PrevCmd = new Cmd.Previous();
     private static readonly Cmd StopCmd = new Cmd.Stop();
 
+    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-15]
+    public void ManualPlay_FirstEntryFails_RetryWaitsDelay()
+    {
+        var r = EngineRig.Abc();
+        r.AddAll("a (00:01:00)", "b (00:01:00)");
+        r.Pen.FailSetOption["a (00:01:00)"] = 5;
+        r.Frame(PlayCmd);   // a fails; the retry picks b as autoplay would
+        r.Frame();
+        Assert.Equal("b (00:01:00)", r.Selected);
+        Assert.Equal(0, r.Pen.Redraws);
+        r.Wait(1.5);
+        Assert.Equal(0, r.Pen.Redraws);
+        r.Wait(1);
+        Assert.Equal(1, r.Pen.Redraws);
+    }
+
+    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-14]
+    public void AllFailedWhilePlaying_SilenceWaitsDelay()
+    {
+        var r = EngineRig.Abc();
+        r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
+        r.Frame(PlayCmd);
+        r.Frame();
+        Assert.Equal(1, r.Pen.Redraws);
+        r.Pen.FailSetOption["b (00:01:00)"] = 5;
+        r.Pen.FailSetOption["c (00:01:00)"] = 5;
+        r.Wait(60);   // a ends; b and c fail
+        r.Wait(1);
+        Assert.Equal(1, r.Pen.Redraws);   // the Off switch waits the autoplay delay
+        r.Wait(2);
+        Assert.Equal(2, r.Pen.Redraws);
+        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+    }
+
     [Fact] // [AC-playback-plugin-5]
     public void Play_SelectsNow_RedrawsNextFrameWithoutDelay_ClockStartsAtRedraw()
     {
