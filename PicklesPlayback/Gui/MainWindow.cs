@@ -91,7 +91,9 @@ internal sealed class MainWindow : Window
         TourRect? target = tour.Spotlight is { } t ? TourLayout.Clamp(t, winMin, winMax) : null;
         ImGui.SetCursorScreenPos(TourLayout.PlaceCard(size, target, winMin, winMax, 8));
         ImGui.PushStyleColor(ImGuiCol.ChildBg, p.Background);
-        if (ImGui.BeginChild("##tour", size, true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
+        // Capped at a large font scale: let it scroll, so the buttons stay reachable.
+        var cardFlags = tourCardHeight > size.Y ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+        if (ImGui.BeginChild("##tour", size, true, cardFlags))
         {
             if (target is { } r)
             {

@@ -279,6 +279,8 @@ public class MainWindowSourceTests
         Assert.Contains("TourLayout.PlaceCard(", tour);
         Assert.Contains("TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax)", tour);
         Assert.Contains("TourLayout.CardHeight(tourCardHeight, winMin, winMax)", tour);
+        Assert.Contains("var cardFlags = tourCardHeight > size.Y ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;", tour);
+        Assert.Contains("BeginChild(\"##tour\", size, true, cardFlags)", tour);
         int end = tour.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
         Assert.DoesNotContain("SetCursorScreenPos", tour[end..]);
     }
