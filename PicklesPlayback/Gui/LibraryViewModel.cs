@@ -137,7 +137,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     {
         var keysToPost = MenuKeys(library);
         if (keysToPost.Count > 0) post(make(keysToPost));
-        if (menuOnSelected) selected.Clear();
+        if (menuOnSelected) foreach (var k in keysToPost) selected.Remove(k);   // picks the filters hide stay, like Add selected
         CloseMenu();
     }
 
@@ -224,7 +224,12 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     }
 
     /// <summary>ImGui treats "##" in a label as the start of its ID; keep it visible.</summary>
-    public static string Label(string text) => text.Replace("##", "# #");
+    public static string Label(string text)
+    {
+        var s = text;
+        while (s.Contains("##", StringComparison.Ordinal)) s = s.Replace("##", "# #", StringComparison.Ordinal);
+        return s.EndsWith('#') ? s + " " : s;   // an appended "##id" mustn't join a trailing '#'
+    }
 
     public void AddAllShown(SongLibrary library)
     {

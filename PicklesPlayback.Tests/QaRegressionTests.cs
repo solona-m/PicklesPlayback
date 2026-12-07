@@ -127,19 +127,51 @@ public class QaRegressionTests
     }
 
     [Theory] // [AC-playback-plugin-2][AC-playback-plugin-19]
-    [InlineData("Weird ## name", "Weird # # name")]
-    [InlineData("A ### B", "A # ## B")]
-    [InlineData("plain", "plain")]
-    public void Label_KeepsHashesVisible(string text, string expected)
+    [InlineData("Weird ## name")]
+    [InlineData("A ### B")]
+    [InlineData("####")]
+    [InlineData("F#")]
+    [InlineData("a##")]
+    [InlineData("plain")]
+    public void Label_WholeTextStaysVisible_BeforeAnyIdSuffix(string text)
     {
-        Assert.Equal(expected, LibraryViewModel.Label(text));
-        Assert.DoesNotContain("##", LibraryViewModel.Label(text).Replace("# #", ""));
+        var label = LibraryViewModel.Label(text);
+        Assert.Equal(label.Length, (label + "##row").IndexOf("##", StringComparison.Ordinal));   // ImGui shows up to the first ##
+        Assert.Equal(text.Count(c => c == '#'), label.Count(c => c == '#'));                      // every # survives
+        if (!text.Contains('#')) Assert.Equal(text, label);
+    }
+
+    [Fact] // [AC-playback-plugin-26]
+    public void LibraryMenu_OnSelection_KeepsHiddenPicks()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        var lib = r.Snap.Library;
+        var posted = new List<EditCommand>();
+        var vm = new LibraryViewModel(posted.Add);
+        foreach (var song in lib.Songs) vm.ToggleSelected(song.Key, true);
+        vm.SetName("b");
+        var shown = lib.Songs.First(x => x.Key.OptionName.StartsWith("b"));
+        vm.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(shown.Key), shown.Parsed.Base, 1, true, shown));
+        vm.QueueNext(lib);
+        Assert.Single(Assert.IsType<Edit.QueueNext>(Assert.Single(posted)).Keys);
+        Assert.Equal(2, vm.Selected.Count);
+    }
+
+    [Fact] // [AC-playback-plugin-12]
+    public void Controller_NinthSongMod_RefusalReachesSettings()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Controller.Post(new Edit.SetSongMods(Enumerable.Range(0, Configuration.MaxSongMods + 1).Select(i => "m" + i).ToList()));
+        r.Update();
+        Assert.Equal(Messages.TooManySongMods(Configuration.MaxSongMods), SettingsViewModel.SongModMessage(r.Snap));
     }
 
     [Fact] // [AC-playback-plugin-12]
     public void SongModCapRefusal_ShownInSettings_OtherMessagesNot()
     {
-        var s = ControllerSnapshot.Initial with { EditMessage = $"Pick at most {Configuration.MaxSongMods} song mods." };
+        var s = ControllerSnapshot.Initial with { EditMessage = Messages.TooManySongMods(Configuration.MaxSongMods) };
         Assert.Equal(s.EditMessage, SettingsViewModel.SongModMessage(s));
         Assert.Null(SettingsViewModel.SongModMessage(s with { EditMessage = "Saved 'set'." }));
         var src = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "SettingsWindow.cs"));

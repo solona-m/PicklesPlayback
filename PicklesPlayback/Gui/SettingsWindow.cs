@@ -91,7 +91,7 @@ internal sealed class SettingsWindow : Window
         foreach (var m in SettingsViewModel.OrderSongMods(s.SongMods))
         {
             bool on = m.Selected;
-            string label = m.Missing ? $"{m.Name} (not found)" : $"{m.Name} ({m.Songs} songs)";
+            string label = LibraryViewModel.Label(m.Missing ? $"{m.Name} (not found)" : $"{m.Name} ({m.Songs} songs)");
             if (ImGui.Checkbox(label + "##" + m.Directory, ref on)) vm.ToggleSongMod(s, m.Directory);
         }
         if (SettingsViewModel.SongModMessage(s) is { } refused) Wrapped(p.Warn, refused);

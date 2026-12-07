@@ -467,7 +467,7 @@ internal sealed class PlaybackController : IDisposable
                 return null;
             case EditCommand.SetSongMods sm:
                 var dirs = sm.ModDirectories.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
-                if (dirs.Count > Configuration.MaxSongMods) return $"Pick at most {Configuration.MaxSongMods} song mods.";
+                if (dirs.Count > Configuration.MaxSongMods) return Messages.TooManySongMods(Configuration.MaxSongMods);
                 config.SongModDirectories = dirs;
                 config.SongModsChosen = true;
                 dirty = true;

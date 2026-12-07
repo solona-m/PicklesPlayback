@@ -444,7 +444,7 @@ internal sealed class MainWindow : Window
         if (s.SavedQueueNames.Count == 0) return;
         if (queue.SelectedSaved != null && !s.SavedQueueNames.Contains(queue.SelectedSaved)) queue.SelectedSaved = null;
         ImGui.SetNextItemWidth(150);
-        if (ImGui.BeginCombo("##saved", queue.SelectedSaved ?? "Saved queues"))
+        if (ImGui.BeginCombo("##saved", queue.SelectedSaved is { } picked ? LibraryViewModel.Label(picked) : "Saved queues"))
         {
             for (int i = 0; i < s.SavedQueueNames.Count; i++)
             {

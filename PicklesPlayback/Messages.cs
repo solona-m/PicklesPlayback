@@ -31,5 +31,7 @@ internal static class Messages
     public const string EmotesOff = "Emotes are off until the plugin reloads (a game error).";
     public static string EmoteNotInGame(int id) => $"Emote #{id} isn't in this game version. Pick another.";
 
+    public static string TooManySongMods(int max) => $"Pick at most {max} song mods.";
+
     public static string GroupHasNoOff(string group) => $"Playlist '{group}' has no Off option and may override this song.";
 }

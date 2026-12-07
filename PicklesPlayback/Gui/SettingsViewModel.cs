@@ -44,7 +44,7 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     /// <summary>The song-mod cap refusal, shown in settings where the tick was made (it also shows in the queue panel).</summary>
     public static string? SongModMessage(ControllerSnapshot s) =>
-        s.EditMessage == $"Pick at most {Configuration.MaxSongMods} song mods." ? s.EditMessage : null;
+        s.EditMessage == Messages.TooManySongMods(Configuration.MaxSongMods) ? s.EditMessage : null;
 
     /// <summary>Ticked mods first, then most songs, then by name.</summary>
     public static IReadOnlyList<SongModChoice> OrderSongMods(IReadOnlyList<SongModChoice> mods) =>
