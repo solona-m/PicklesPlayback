@@ -78,23 +78,10 @@ internal sealed class MainWindow : Window
         var vm = new NowPlayingViewModel(s.Playback);
         float lines = ImGui.GetTextLineHeightWithSpacing();
         float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
-        if (!ImGui.BeginChild("##now", new Vector2(0, 2 * orb + 8 + lines * 3.6f + 18), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
+        int warnLines = Math.Min(vm.Warnings.Count, 2);
+        float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8;
+        if (!ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
         Shiny.PanelGlow(p);
-
-        var rowStart = ImGui.GetCursorScreenPos();
-        float rowWidth = ImGui.GetContentRegionAvail().X;
-        var (center, centerEnabled) = QueueViewModel.Center(s);
-        switch (Shiny.Transport(p, orb, QueueViewModel.TransportEnabled(s), center, centerEnabled))
-        {
-            case Shiny.TransportHit.Prev: queue.Previous(s); break;
-            case Shiny.TransportHit.Next: queue.Next(s); break;
-            case Shiny.TransportHit.Center: queue.PressCenter(s); break;
-        }
-        var afterRow = ImGui.GetCursorScreenPos();
-        ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
-        settingsWidth = ImGui.GetItemRectSize().X;
-        ImGui.SetCursorScreenPos(afterRow);
 
         ImGui.TextColored(p.Highlight, vm.Title);
         if (vm.KeyCode != null || vm.Bpm != null)
@@ -112,6 +99,22 @@ internal sealed class MainWindow : Window
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, "   " + vm.StateText);
         foreach (var w in vm.Warnings.Take(2)) ImGui.TextColored(p.Warn, LibraryViewModel.Safe(w));
+
+        // transport under the song info
+        var rowStart = ImGui.GetCursorScreenPos();
+        float rowWidth = ImGui.GetContentRegionAvail().X;
+        var (center, centerEnabled) = QueueViewModel.Center(s);
+        switch (Shiny.Transport(p, orb, QueueViewModel.TransportEnabled(s), center, centerEnabled))
+        {
+            case Shiny.TransportHit.Prev: queue.Previous(s); break;
+            case Shiny.TransportHit.Next: queue.Next(s); break;
+            case Shiny.TransportHit.Center: queue.PressCenter(s); break;
+        }
+        var afterRow = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
+        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
+        settingsWidth = ImGui.GetItemRectSize().X;
+        ImGui.SetCursorScreenPos(afterRow);
         ImGui.EndChild();
     }
 
