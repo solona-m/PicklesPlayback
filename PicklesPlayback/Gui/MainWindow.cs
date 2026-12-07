@@ -105,19 +105,18 @@ internal sealed class MainWindow : Window
         var size = new Vector2(width, TourLayout.CardHeight(tourCardHeight, winMin, winMax));
         TourRect? target = tour.Spotlight is { } t ? TourLayout.Clamp(t, winMin, winMax) : null;
         ImGui.SetCursorScreenPos(TourLayout.PlaceCard(size, target, winMin, winMax, 8));
-        ImGui.PushStyleColor(ImGuiCol.ChildBg, p.Background);
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, p.Surface with { W = 1f });
         ImGui.PushID(tour.Step);   // a fresh child per step, so a scrolled card starts at the top
         // Capped at a large font scale: let it scroll, so the buttons stay reachable.
         var cardFlags = tourCardHeight > size.Y ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
         if (ImGui.BeginChild("##tour", size, true, cardFlags))
         {
-            if (target is { } r)
-            {
-                var dl = ImGui.GetWindowDrawList();
-                dl.PushClipRect(fullMin, fullMax, false);   // the outline sits outside the card
-                Shiny.Spotlight(p, dl, r);
-                dl.PopClipRect();
-            }
+            var dl = ImGui.GetWindowDrawList();
+            var cardMin = ImGui.GetWindowPos();
+            dl.PushClipRect(fullMin, fullMax, false);   // the shadow and outline sit outside the card
+            Shiny.TourCard(p, dl, cardMin, cardMin + ImGui.GetWindowSize());
+            if (target is { } r) Shiny.Spotlight(p, dl, r);
+            dl.PopClipRect();
             ImGui.TextColored(p.TextDim, tour.Counter);
             ImGui.TextColored(p.Highlight, tour.Current.Title);
             ImGui.PushTextWrapPos(0);

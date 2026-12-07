@@ -260,11 +260,19 @@ public class MainWindowSourceTests
     public void DrawTour_OpaqueBackground()
     {
         var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
-        int push = tour.IndexOf("PushStyleColor(ImGuiCol.ChildBg, p.Background)", StringComparison.Ordinal);
+        int push = tour.IndexOf("PushStyleColor(ImGuiCol.ChildBg, p.Surface with { W = 1f })", StringComparison.Ordinal);
         int begin = tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal);
         int end = tour.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
         int pop = tour.LastIndexOf("ImGui.PopStyleColor();", StringComparison.Ordinal);
         Assert.True(push >= 0 && push < begin && end > begin && pop > end);
+        // Drawn solid with a contrasting border, first thing inside the card, so the text sits on it.
+        int card = tour.IndexOf("Shiny.TourCard(p, dl, cardMin, cardMin + ImGui.GetWindowSize());", StringComparison.Ordinal);
+        Assert.True(card > begin && card < tour.IndexOf("tour.Counter", StringComparison.Ordinal));
+        var shiny = Src("Shiny.cs");
+        var fn = shiny[shiny.IndexOf("public static void TourCard(", StringComparison.Ordinal)..];
+        fn = fn[..fn.IndexOf("\n    }", StringComparison.Ordinal)];
+        Assert.Contains("U32(p.Surface with { W = 1f })", fn);
+        Assert.Contains("U32(p.Highlight)", fn);
     }
 
     [Fact] // [EDGE-feature-tour-23][AC-feature-tour-9]
