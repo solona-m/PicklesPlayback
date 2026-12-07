@@ -637,6 +637,8 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal((4, 6), (vm.EnergyMin, vm.EnergyMax));
         vm.SetName("S1");   // now far fewer show; the range stays
         vm.UseOverrides(EnergyOverrides.From([new EnergyOverrideData { ModDirectory = "M", GroupName = "P", BaseName = "S0 - x", Energy = 9 }]));
+        vm.Rows(lib);
+        vm.Rows(Many(5, 5));   // a rebuild and a rescanned library
         Assert.Equal((4, 6), (vm.EnergyMin, vm.EnergyMax));
         vm.FilterCompatible(lib, 120, "8B", 5);
         Assert.Equal((3, 7), (vm.EnergyMin, vm.EnergyMax));
@@ -667,6 +669,11 @@ public class CompatEnergyPlaytimeTests
             .Concat(Enumerable.Range(15, 10).Select(i => S($"S{i} - x [E5] (120 BPM) [3A]"))).ToArray())));
         Assert.Equal((3, 7), EnergyAfter(lib, 120, "8B", 5));   // only the 8B set (15) counts
         Assert.Equal((4, 6), EnergyAfter(lib, 120, null, 5));   // keys untouched: all 25 count
+        var bpm = Lib(Mod("M", G("M", "P", new[] { OffOpt() }
+            .Concat(Enumerable.Range(0, 15).Select(i => S($"S{i} - x [E5] (120 BPM) [8B C]")))
+            .Concat(Enumerable.Range(15, 10).Select(i => S($"S{i} - x [E5] (150 BPM) [8B C]"))).ToArray())));
+        Assert.Equal((3, 7), EnergyAfter(bpm, 120, null, 5));   // only the new BPM range (15) counts
+        Assert.Equal((4, 6), EnergyAfter(bpm, null, null, 5));
     }
 
     [Fact] // [AC-compat-energy-playtime-9]
