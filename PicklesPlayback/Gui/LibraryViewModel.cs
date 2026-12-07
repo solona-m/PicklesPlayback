@@ -84,15 +84,15 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     {
         bool key = ValidCode(code);
         string range = bpm is { } b ? $"{Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}" : "";
-        if (bpm != null && key) return $"Sets BPM to {range} and keys to {code} plus compatible keys. Name, artist and playlist stay.";
-        if (bpm != null) return $"Sets BPM to {range}. Keys and name, artist and playlist stay.";
-        if (key) return $"Sets keys to {code} plus compatible keys. BPM and name, artist and playlist stay.";
+        if (bpm != null && key) return $"Sets BPM to {range} and keys to {code} plus compatible keys. Name and artist stay.";
+        if (bpm != null) return $"Sets BPM to {range}. Keys, name and artist stay.";
+        if (key) return $"Sets keys to {code} plus compatible keys. BPM, name and artist stay.";
         return null;
     }
 
     private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
 
-    /// <summary>BPM within ±10 and the song's key plus compatible keys; name, artist and playlist are left alone.</summary>
+    /// <summary>BPM within ±10 and the song's key plus compatible keys; name and artist are left alone.</summary>
     public void FilterCompatible(int? bpm, string? code)
     {
         if (CompatibleBlockedReason(bpm, code) != null) return;

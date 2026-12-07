@@ -25,7 +25,7 @@ Cue-cumber is a private plugin, served from Solona's unlisted plugin repository 
 
 Type `/pickles` to open the window.
 
-- **Library** (left): every song in your song mods. Filter by name, artist, BPM range, playlist, or Camelot key (click
+- **Library** (left): every song in your song mods. Filter by name, artist, BPM range or Camelot key (click
   keys on the wheel; "Include compatible keys" adds the neighbours). Double-click a song to queue it, or select several
   (Ctrl-click) and press Add selected. Add all shown queues everything the filters show.
 - **Queue** (right): play any row, move rows up and down, remove them, or clear the queue. The playing song can't be

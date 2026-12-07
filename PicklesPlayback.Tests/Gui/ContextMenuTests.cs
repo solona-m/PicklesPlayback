@@ -165,9 +165,9 @@ public class ContextMenuTests
     [Fact] // [AC-playback-plugin-25]
     public void CompatibleHint_SaysWhatChangesAndWhatStays()
     {
-        Assert.Equal("Sets BPM to 110-130 and keys to 8B plus compatible keys. Name, artist and playlist stay.", LibraryViewModel.CompatibleHint(120, "8B"));
-        Assert.Equal("Sets BPM to 110-130. Keys and name, artist and playlist stay.", LibraryViewModel.CompatibleHint(120, null));
-        Assert.Equal("Sets keys to 8B plus compatible keys. BPM and name, artist and playlist stay.", LibraryViewModel.CompatibleHint(null, "8B"));
+        Assert.Equal("Sets BPM to 110-130 and keys to 8B plus compatible keys. Name and artist stay.", LibraryViewModel.CompatibleHint(120, "8B"));
+        Assert.Equal("Sets BPM to 110-130. Keys, name and artist stay.", LibraryViewModel.CompatibleHint(120, null));
+        Assert.Equal("Sets keys to 8B plus compatible keys. BPM, name and artist stay.", LibraryViewModel.CompatibleHint(null, "8B"));
         Assert.Null(LibraryViewModel.CompatibleHint(null, null));
     }
 
@@ -179,7 +179,7 @@ public class ContextMenuTests
         Assert.Equal((0, 15), (vm.BpmMin, vm.BpmMax));
         vm.FilterCompatible(995, null);
         Assert.Equal((985, 999), (vm.BpmMin, vm.BpmMax));
-        Assert.Equal("Sets BPM to 0-15. Keys and name, artist and playlist stay.", LibraryViewModel.CompatibleHint(5, null));
+        Assert.Equal("Sets BPM to 0-15. Keys, name and artist stay.", LibraryViewModel.CompatibleHint(5, null));
     }
 
     [Fact] // [EDGE-playback-plugin-131]

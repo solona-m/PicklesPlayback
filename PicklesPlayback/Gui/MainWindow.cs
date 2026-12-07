@@ -154,15 +154,6 @@ internal sealed class MainWindow : Window
         if (bpm) library.SetBpm(min, max);
         ImGui.SameLine(); ImGui.TextColored(p.TextDim, "BPM"); ImGui.SameLine();
 
-        ImGui.SetNextItemWidth(160);
-        if (ImGui.BeginCombo("##group", library.Group ?? "All playlists"))
-        {
-            if (ImGui.Selectable("All playlists", library.Group == null)) library.SetGroup(null);
-            foreach (var g in s.Library.Groups.Select(g => g.Name).Distinct())
-                if (ImGui.Selectable(g, library.Group == g)) library.SetGroup(g);
-            ImGui.EndCombo();
-        }
-        ImGui.SameLine();
         string keyLabel = library.Keys.Count == 0 ? "Keys" : $"Keys ({string.Join(" ", library.Keys.OrderBy(Camelot.SortIndex))})";
         if (ImGui.Button(keyLabel + "###keys")) ImGui.OpenPopup("##wheel");
         if (ImGui.BeginPopup("##wheel"))
