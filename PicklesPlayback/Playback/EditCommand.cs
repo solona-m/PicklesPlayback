@@ -23,6 +23,8 @@ public abstract record EditCommand
     public sealed record SetDelay(float Seconds) : EditCommand;
     public sealed record SetPlayEmoteEnabled(bool Enabled) : EditCommand;
     public sealed record SetPlayEmoteId(int EmoteId) : EditCommand;
+    public sealed record SetStopEmoteEnabled(bool Enabled) : EditCommand;
+    public sealed record SetStopEmoteId(int EmoteId) : EditCommand;
     public sealed record SetAutoFilterCompatible(bool Enabled) : EditCommand;
     public sealed record SetCompatibleEnergyRange(int Range) : EditCommand;
     public sealed record SetSongMods(IReadOnlyList<string> ModDirectories) : EditCommand;

@@ -53,22 +53,35 @@ internal sealed class SettingsWindow : Window
         bool on = e.Enabled;
         if (ImGui.Checkbox("Do an emote when I press Play", ref on)) vm.ToggleEmote(s);
         using (ImRaii.Disabled(!e.Enabled))
-        {
-            ImGui.SetNextItemWidth(ImGui.CalcTextSize("Step Dance (/stepdance)").X + ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X * 2 + 8);
-            if (ImGui.BeginCombo("Emote##emote", SettingsViewModel.EmotePreview(e)))
-            {
-                ImGui.SetNextItemWidth(-1);
-                string filter = vm.EmoteFilter;
-                if (ImGui.InputTextWithHint("##emotesearch", "Search", ref filter, 64)) vm.EmoteFilter = filter;
-                var shown = SettingsViewModel.FilterEmotes(e.Choices, vm.EmoteFilter);
-                if (shown.Count == 0) ImGui.TextColored(p.TextDim, "No emote matches.");
-                foreach (var c in shown)
-                    if (ImGui.Selectable(LibraryViewModel.Safe(c.Label) + "##" + c.Id, e.Effective?.Id == c.Id)) vm.PickEmote(c.Id);
-                ImGui.EndCombo();
-            }
-        }
+            DrawEmoteCombo("Emote##emote", "##emotesearch", e, vm.EmoteFilter, f => vm.EmoteFilter = f, vm.PickEmote);
         Wrapped(p.TextDim, Messages.EmoteHelp);
         foreach (var hint in SettingsViewModel.EmoteHints(e)) Wrapped(p.Warn, hint);
+    }
+
+    private void DrawOnStop(ControllerSnapshot s)
+    {
+        var e = s.StopEmote ?? PlayEmoteView.Initial;
+        Shiny.SectionHeading(p, "On Stop");
+        bool on = e.Enabled;
+        if (ImGui.Checkbox(Messages.StopEmoteLabel, ref on)) vm.ToggleStopEmote(s);
+        using (ImRaii.Disabled(!e.Enabled))
+            DrawEmoteCombo("Emote##stopemote", "##stopemotesearch", e, vm.StopEmoteFilter, f => vm.StopEmoteFilter = f, vm.PickStopEmote);
+        Wrapped(p.TextDim, Messages.StopEmoteHelp);
+        foreach (var hint in SettingsViewModel.StopEmoteHints(e)) Wrapped(p.Warn, hint);
+    }
+
+    // Each picker passes its own ImGui ids, so the two never share open or search state.
+    private void DrawEmoteCombo(string comboLabel, string searchId, PlayEmoteView e, string filter, Action<string> setFilter, Action<ushort> pick)
+    {
+        ImGui.SetNextItemWidth(ImGui.CalcTextSize("Step Dance (/stepdance)").X + ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X * 2 + 8);
+        if (!ImGui.BeginCombo(comboLabel, SettingsViewModel.EmotePreview(e))) return;
+        ImGui.SetNextItemWidth(-1);
+        if (ImGui.InputTextWithHint(searchId, "Search", ref filter, 64)) setFilter(filter);
+        var shown = SettingsViewModel.FilterEmotes(e.Choices, filter);
+        if (shown.Count == 0) ImGui.TextColored(p.TextDim, "No emote matches.");
+        foreach (var c in shown)
+            if (ImGui.Selectable(LibraryViewModel.Safe(c.Label) + "##" + c.Id, e.Effective?.Id == c.Id)) pick(c.Id);
+        ImGui.EndCombo();
     }
 
     public override void Draw()
@@ -86,6 +99,9 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         DrawOnPlay(s);
+
+        ImGui.Spacing();
+        DrawOnStop(s);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, "Filter compatible");

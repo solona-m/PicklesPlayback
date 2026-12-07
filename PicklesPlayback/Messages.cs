@@ -34,6 +34,10 @@ internal static class Messages
     public const string EmoteListUnreadable = "The emote list couldn't be read.";
     public const string EmotesOff = "Emotes are off until the plugin reloads (a game error).";
     public static string EmoteNotInGame(int id) => $"Emote #{id} isn't in this game version. Pick another.";
+    public const string StopEmoteLabel = "Do an emote when I press Stop";
+    public const string StopEmoteHelp = "Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only.";
+    public const string StopEmoteDefaultMissing = "Bow wasn't found in the game data. Pick an emote.";
+    public const string StopEmoteNotUnlocked = "Not unlocked on this character, so Stop ends the dance on your screen only.";
 
     public static string TooManySongMods(int max) => $"Pick at most {max} song mods.";
 
@@ -51,7 +55,7 @@ internal static class Messages
     public const string TourSavedTitle = "Saved queues";
     public const string TourSavedBody = "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).";
     public const string TourSettingsTitle = "Settings";
-    public const string TourSettingsBody = "Autoplay delay, the emote on Play, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
+    public const string TourSettingsBody = "Autoplay delay, the emotes on Play and Stop, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
     public const string TourBack = "Back";
     public const string TourNext = "Next";
     public const string TourDone = "Done";

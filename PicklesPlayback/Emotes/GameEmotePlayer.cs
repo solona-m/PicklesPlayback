@@ -50,18 +50,29 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTa
         catch (Exception e) { return Fail(e); }
     }
 
+    public bool IsDoing(ushort id)
+    {
+        if (unavailable || !clientState.IsLoggedIn || objects.LocalPlayer is not { } me) return false;
+        try { return Looping((Character*)me.Address, id); }
+        catch (Exception e) { return Fail(e); }
+    }
+
     public bool StopIfDoing(ushort id)
     {
         if (unavailable || !clientState.IsLoggedIn || objects.LocalPlayer is not { } me) return false;
         try
         {
             var chara = (Character*)me.Address;
-            if (chara == null || chara->Mode != CharacterModes.EmoteLoop || chara->EmoteController.EmoteId != id) return false;
+            if (!Looping(chara, id)) return false;
             chara->SetMode(CharacterModes.Normal, 0);
             return true;
         }
         catch (Exception e) { return Fail(e); }
     }
+
+    // Only our own emote counts: the loop must still be this emote id.
+    private static bool Looping(Character* chara, ushort id) =>
+        chara != null && chara->Mode == CharacterModes.EmoteLoop && chara->EmoteController.EmoteId == id;
 
     // [AC-playback-plugin-23] states where an emote can't or shouldn't run
     private bool Blocked() =>
