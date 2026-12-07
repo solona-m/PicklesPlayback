@@ -116,6 +116,19 @@ public class CompatEnergyPlaytimeTests
         Assert.Null(LibraryViewModel.CompatibleHint(null, "13C", 0));
     }
 
+    [Fact] // [EDGE-compat-energy-playtime-3]
+    public void FilterCompatible_EnergyOnly_SetsEnergy_BpmAndKeysStay()
+    {
+        var vm = new LibraryViewModel(_ => { });
+        vm.SetBpm(50, 60);
+        vm.ToggleKey("3A");
+        vm.FilterCompatible(null, null, 5);
+        Assert.Equal((4, 6), (vm.EnergyMin, vm.EnergyMax));
+        Assert.Equal((50, 60), (vm.BpmMin, vm.BpmMax));
+        Assert.Equal(new[] { "3A" }, vm.Keys);
+        Assert.False(vm.Compatible);
+    }
+
     [Fact] // [AC-compat-energy-playtime-2][EDGE-compat-energy-playtime-5]
     public void CompatibleBlockedReason_OnlyWhenAllThreeMissing()
     {
@@ -252,11 +265,14 @@ public class CompatEnergyPlaytimeTests
     public void QueueTotal_CachedPerRowListAndLoaded()
     {
         var vm = new QueueViewModel(_ => { }, _ => { });
-        var rows = new List<QueueRow> { Row(TimeSpan.FromMinutes(2)) };
-        var s = Snap(true, rows.ToArray());
+        var rows = new[] { Row(TimeSpan.FromMinutes(2)) };
+        var s = Snap(true, rows);
         Assert.Equal((TimeSpan.FromMinutes(2), 0), vm.Total(s));
-        rows[0] = Row(TimeSpan.FromMinutes(30));   // not the snapshot's list
+        var label = vm.TotalLabel(s);
+        rows[0] = Row(TimeSpan.FromMinutes(30));   // same list, changed behind the cache's back
         Assert.Equal((TimeSpan.FromMinutes(2), 0), vm.Total(s));   // same list: cached
+        Assert.Same(label.Text, vm.TotalLabel(s).Text);   // formatted once
+        Assert.Equal("Total 2:00", label.Text);
         Assert.Equal(((TimeSpan?)null, 0), vm.Total(s with { LibraryLoaded = false }));   // flag flipped: recomputed
         Assert.Equal((TimeSpan.FromMinutes(7), 0), vm.Total(Snap(true, Row(TimeSpan.FromMinutes(7)))));   // new list: recomputed
     }
@@ -266,11 +282,11 @@ public class CompatEnergyPlaytimeTests
     {
         var body = Method(Src("MainWindow.cs"), "private void DrawQueue(ControllerSnapshot s)");
         int title = body.IndexOf("$\"Queue ({s.Queue.Count})\"", StringComparison.Ordinal);
-        int total = body.IndexOf("ImGui.TextColored(p.TextDim, Format.Total(totalKnown, totalUnknown));", StringComparison.Ordinal);
+        int total = body.IndexOf("ImGui.TextColored(p.TextDim, totalText);", StringComparison.Ordinal);
         int left = body.IndexOf("ImGui.TextColored(p.TextDim, \"·  \" + QueueViewModel.Remaining(s));", StringComparison.Ordinal);
         Assert.True(title >= 0 && title < total && total < left, "Queue (N), then Total, then left");
-        Assert.Contains("Format.TotalTooltip(totalUnknown)", body);
-        Assert.Contains("var (totalKnown, totalUnknown) = queue.Total(s);", body);
+        Assert.Contains("if (totalTip != null && ImGui.IsItemHovered()) ImGui.SetTooltip(totalTip);", body);
+        Assert.Contains("var (totalText, totalTip) = queue.TotalLabel(s);", body);
         var before = body[..total];
         Assert.DoesNotContain("if (", before[title..]);   // drawn unconditionally
     }
@@ -321,6 +337,8 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal(new Edit.SetAutoFilterCompatible(true), edits[1]);
 
         Assert.Equal("Filter compatible on right-click and when adding songs", Messages.AutoFilterCompatibleLabel);
+        Assert.Equal("Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and 1 energy, in a compatible key. Name and artist stay. Songs with no BPM, key or energy are hidden. Right-click still opens the menu.",
+            Messages.AutoFilterCompatibleHelp);
         var src = Src("SettingsWindow.cs");
         int onPlay = src.IndexOf("DrawOnPlay(s);", StringComparison.Ordinal);
         int heading = src.IndexOf("Shiny.SectionHeading(p, \"Filter compatible\");", StringComparison.Ordinal);
@@ -469,6 +487,10 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal(2, edits.Count);
         Assert.Equal((0, 0, 0, 0), (vm.BpmMin, vm.BpmMax, vm.EnergyMin, vm.EnergyMax));
         Assert.Empty(vm.Keys);
+
+        (vm, _, lib) = AddRig(true, QueueModel.MaxEntries - 1, true);   // exactly fills the queue: accepted
+        vm.Add(lib, Song(lib, "C").Key);
+        AssertFilteredBy(vm, Song(lib, "C"));
     }
 
     [Fact] // [EDGE-compat-energy-playtime-9]

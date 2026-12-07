@@ -413,9 +413,9 @@ internal sealed class MainWindow : Window
     {
         ImGui.TextColored(p.AccentBright, $"Queue ({s.Queue.Count})");
         ImGui.SameLine();
-        var (totalKnown, totalUnknown) = queue.Total(s);
-        ImGui.TextColored(p.TextDim, Format.Total(totalKnown, totalUnknown));
-        if (Format.TotalTooltip(totalUnknown) is { } totalTip && ImGui.IsItemHovered()) ImGui.SetTooltip(totalTip);
+        var (totalText, totalTip) = queue.TotalLabel(s);
+        ImGui.TextColored(p.TextDim, totalText);
+        if (totalTip != null && ImGui.IsItemHovered()) ImGui.SetTooltip(totalTip);
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, "·  " + QueueViewModel.Remaining(s));
         var now = TimeSpan.FromSeconds(ImGui.GetTime());
