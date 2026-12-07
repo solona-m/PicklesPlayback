@@ -379,12 +379,17 @@ public class TourTests
         var target = new TourRect(min, new Vector2(752, 254));
         var card = new Vector2(744, 330);
         Assert.Equal(new Vector2(8, 142), TourLayout.PlaceCard(card, target, min, max, 8));   // pushed to the bottom, not back over the target
+        // The same, flipped: a target filling the bottom sends the card to the top.
+        Assert.Equal(new Vector2(8, 46), TourLayout.PlaceCard(card, new TourRect(new Vector2(8, 264), max), min, max, 8));
 
         // A tall target down the left: the right side hides less than the clamped left fallback.
         var left = new TourRect(new Vector2(100, 50), new Vector2(500, 530));
         var pos = TourLayout.PlaceCard(new Vector2(500, 300), left, WinMin, WinMax, 8);
         Assert.Equal(360, pos.X);
         Inside(pos, new Vector2(500, 300));
+        // Flipped: a tall target down the right sends the card left.
+        var right = new TourRect(new Vector2(460, 50), new Vector2(860, 530));
+        Assert.Equal(100, TourLayout.PlaceCard(new Vector2(500, 300), right, WinMin, WinMax, 8).X);
     }
 
     [Theory] // [EDGE-feature-tour-24]

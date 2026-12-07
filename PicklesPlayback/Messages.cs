@@ -47,7 +47,7 @@ internal static class Messages
     public const string TourSavedTitle = "Saved queues";
     public const string TourSavedBody = "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).";
     public const string TourSettingsTitle = "Settings";
-    public const string TourSettingsBody = "Autoplay delay, the emote on Play, and which song mods to use. /pickles play, next, prev and stop work from chat. Show the tour again is at the bottom of Settings.";
+    public const string TourSettingsBody = "Autoplay delay, the emote on Play, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
     public const string TourBack = "Back";
     public const string TourNext = "Next";
     public const string TourDone = "Done";

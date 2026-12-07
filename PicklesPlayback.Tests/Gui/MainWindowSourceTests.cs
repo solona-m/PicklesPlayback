@@ -285,7 +285,7 @@ public class MainWindowSourceTests
         Assert.DoesNotContain("SetCursorScreenPos", tour[end..]);
     }
 
-    [Fact] // [EDGE-feature-tour-25][EDGE-feature-tour-14]
+    [Fact] // [EDGE-feature-tour-25]
     public void DrawTour_SeedsCardHeight()
     {
         var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
