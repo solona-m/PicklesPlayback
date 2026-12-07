@@ -575,16 +575,49 @@ public class StopEmoteTests
         Assert.Equal(1, quiet.Calls);
     }
 
+    [Theory] // [EDGE-stop-emote-7]
+    [InlineData("IsDoing")]
+    [InlineData("IsUnlocked")]
+    [InlineData("CanPlay")]
+    public void StopEmote_PlayerFailsQuietlyAtFireTime_DropsSilently_NoFallback(string member)
+    {
+        var s = new Sched();
+        var quiet = new QuietFailPlayer { FailOn = member, FailAfter = member == "IsDoing" ? 1 : 0 };
+        var guard = new EmoteGuard(quiet, s.Log);
+        var emote = new StopEmote(quiet, FakeEmotePlayer.Catalog, s.Clock, s.Game, s.Log, guard);
+        emote.OnStop(StepDance, s.Config);
+        Assert.True(emote.Pending);
+        emote.Tick(false, false);
+        for (int i = 0; i < 30; i++) { s.Clock.Advance(0.1); emote.Tick(false, false); }
+        Assert.False(emote.Pending);
+        Assert.DoesNotContain(s.Debug, l => l.Contains("Stop emote"));   // no misleading reason
+        Assert.Equal(0, quiet.PlayCalls + quiet.StopCalls);
+        int calls = quiet.Calls;
+        emote.OnStop(StepDance, s.Config);
+        emote.SettingUnticked();
+        Assert.Equal(calls, quiet.Calls);
+    }
+
     /// <summary>Like GameEmotePlayer: a failing call returns false and turns itself off, without throwing.</summary>
     private sealed class QuietFailPlayer : IEmotePlayer
     {
-        public int Calls;
+        public int Calls, PlayCalls, StopCalls;
+        public string FailOn = "IsDoing";
+        public int FailAfter;   // successful calls of FailOn before it fails
         public bool Available { get; private set; } = true;
-        public bool IsUnlocked(ushort id) { Calls++; return true; }
-        public bool CanPlay(ushort id) { Calls++; return true; }
-        public bool Play(ushort id) { Calls++; return true; }
-        public bool IsDoing(ushort id) { Calls++; Available = false; return false; }
-        public bool StopIfDoing(ushort id) { Calls++; return false; }
+        private bool Answer(string member, bool ok)
+        {
+            Calls++;
+            if (member != FailOn) return ok;
+            if (FailAfter-- > 0) return ok;
+            Available = false;
+            return false;
+        }
+        public bool IsUnlocked(ushort id) => Answer(nameof(IsUnlocked), true);
+        public bool CanPlay(ushort id) => Answer(nameof(CanPlay), true);
+        public bool Play(ushort id) { PlayCalls++; return Answer(nameof(Play), true); }
+        public bool IsDoing(ushort id) => Answer(nameof(IsDoing), true);
+        public bool StopIfDoing(ushort id) { StopCalls++; return Answer(nameof(StopIfDoing), false); }
     }
 
     [Fact] // [AC-stop-emote-6][EDGE-stop-emote-6]

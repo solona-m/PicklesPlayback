@@ -76,7 +76,6 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             return;
         }
         if (!Call(() => player.IsDoing(p.Loop), out bool doing)) return;
-        if (guard.Off) { pending = null; return; }
         if (!doing) { Drop(p.Emote, EndedBeforeRun); return; }
         if (!Call(() => player.IsUnlocked(p.Emote), out bool isUnlocked)) return;
         if (!isUnlocked) { Fallback(p, NotUnlocked); return; }
@@ -124,9 +123,10 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
                                  catalog.Loaded && config.StopEmoteId == 0 && catalog.StopDefaultId == null, shownUnlock, off);
     }
 
+    // A failed call drops the wait, whether it threw or the player turned itself off and answered false.
     private bool Call(Func<bool> call, out bool result)
     {
-        if (guard.Try(call, out result)) return true;
+        if (guard.Try(call, out result) && !guard.Off) return true;
         pending = null;
         return false;
     }
