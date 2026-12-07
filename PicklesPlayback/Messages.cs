@@ -3,6 +3,8 @@ namespace PicklesPlayback;
 /// <summary>English UI text in one place, ready to translate later.</summary>
 internal static class Messages
 {
+    public const string PlayingCantBeRemoved = "The playing song can't be removed. Use Next or Stop.";
+    public const string NoBpmOrKey = "This song has no BPM or key in its name.";
     public const string PenumbraMissing = "Penumbra isn't running. Cue-cumber needs it to switch songs.";
     public const string PenumbraIncompatible = "This Penumbra version isn't supported (needs API 5).";
     public const string PenumbraModsDisabled = "Penumbra mods are turned off.";

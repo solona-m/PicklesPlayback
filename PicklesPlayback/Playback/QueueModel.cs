@@ -50,6 +50,18 @@ internal sealed class QueueModel
         return null;
     }
 
+    /// <summary>Inserts the keys as a block right after <paramref name="anchor"/> (at the top when it's null or unknown).</summary>
+    public string? InsertAfter(Guid? anchor, IEnumerable<SongKey> keys)
+    {
+        var list = keys.ToList();
+        if (entries.Count + list.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (list.Count == 0) return null;
+        int at = anchor is { } a && IndexOf(a) is var i and >= 0 ? i + 1 : 0;
+        entries.InsertRange(at, list.Select(k => new QueueEntry(Guid.NewGuid(), k)));
+        Version++;
+        return null;
+    }
+
     public bool Move(Guid id, int delta)
     {
         int i = IndexOf(id), j = i + delta;

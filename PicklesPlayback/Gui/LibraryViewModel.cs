@@ -74,6 +74,73 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         version++;
     }
 
+    public const int CompatibleBpmRange = 10;
+
+    public static string? CompatibleBlockedReason(int? bpm, string? code) =>
+        bpm == null && !ValidCode(code) ? Messages.NoBpmOrKey : null;
+
+    /// <summary>What Filter compatible will change, and what stays.</summary>
+    public static string? CompatibleHint(int? bpm, string? code)
+    {
+        bool key = ValidCode(code);
+        string range = bpm is { } b ? $"{Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}" : "";
+        if (bpm != null && key) return $"Sets BPM to {range} and keys to {code} plus compatible keys. Name, artist and playlist stay.";
+        if (bpm != null) return $"Sets BPM to {range}. Keys and name, artist and playlist stay.";
+        if (key) return $"Sets keys to {code} plus compatible keys. BPM and name, artist and playlist stay.";
+        return null;
+    }
+
+    private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
+
+    /// <summary>BPM within ±10 and the song's key plus compatible keys; name, artist and playlist are left alone.</summary>
+    public void FilterCompatible(int? bpm, string? code)
+    {
+        if (CompatibleBlockedReason(bpm, code) != null) return;
+        if (bpm is { } b) (BpmMin, BpmMax) = (Math.Max(0, b - CompatibleBpmRange), Math.Min(999, b + CompatibleBpmRange));
+        if (ValidCode(code))
+        {
+            keys.Clear();
+            keys.Add(code!);
+            Compatible = true;
+        }
+        version++;
+    }
+
+    // right-click menu
+    private bool menuRequested;
+    private bool menuOnSelected;
+    public LibraryRow? MenuRow { get; private set; }
+    public void OpenMenu(LibraryRow row)
+    {
+        MenuRow = row;
+        menuOnSelected = row.Song != null && selected.Contains(row.Song.Key);
+        menuRequested = true;
+    }
+    public bool TakeMenuRequest() { bool r = menuRequested; menuRequested = false; return r; }
+    public void CloseMenu() { MenuRow = null; menuRequested = false; }
+
+    /// <summary>The songs the menu acts on: the selection when the clicked song is in it, else that song, or a folder's shown songs.</summary>
+    public IReadOnlyList<SongKey> MenuKeys(SongLibrary library)
+    {
+        if (MenuRow is not { } row) return Array.Empty<SongKey>();
+        if (row.Song == null) return Rows(library).Where(s => FolderKeyOf(s.Key) == row.FolderKey).Select(s => s.Key).ToList();
+        if (menuOnSelected) return Rows(library).Where(s => selected.Contains(s.Key)).Select(s => s.Key).ToList();
+        return new[] { row.Song.Key };
+    }
+
+    public static string MenuLabel(string verb, int count) => count > 1 ? $"{verb} ({count} songs)" : verb;
+
+    public void QueueAtEnd(SongLibrary library) => PostMenu(library, keys => new EditCommand.AddToQueue(keys));
+    public void QueueNext(SongLibrary library) => PostMenu(library, keys => new EditCommand.QueueNext(keys));
+
+    private void PostMenu(SongLibrary library, Func<IReadOnlyList<SongKey>, EditCommand> make)
+    {
+        var keysToPost = MenuKeys(library);
+        if (keysToPost.Count > 0) post(make(keysToPost));
+        if (menuOnSelected) selected.Clear();
+        CloseMenu();
+    }
+
     public LibraryFilter Filter => new(Name, Artist, BpmMin > 0 ? BpmMin : null, BpmMax > 0 ? BpmMax : null, Group,
                                        new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase), Compatible);
 

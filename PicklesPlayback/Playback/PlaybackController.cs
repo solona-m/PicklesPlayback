@@ -12,7 +12,7 @@ using PicklesPlayback.Queues;
 namespace PicklesPlayback.Playback;
 
 internal sealed record QueueRow(Guid EntryId, SongKey Key, string Primary, string Rest, TimeSpan? Length, string? Code,
-                                EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed);
+                                EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed, int? Bpm = null);
 
 /// <summary>A found song mod for the settings checklist.</summary>
 internal sealed record SongModChoice(string Directory, string Name, int Songs, bool Selected, bool Missing);
@@ -403,11 +403,15 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.MoveEntryTo mt:
                 Queue.MoveTo(mt.EntryId, mt.Index);
                 return null;
+            case EditCommand.QueueNext qn:
+                var nextErr = Queue.InsertAfter(Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, qn.Keys);
+                if (nextErr == null) Revalidate();
+                return nextErr;
             case EditCommand.SortQueue sq:
                 Queue.SortBy(sq.By, sq.Descending);
                 return null;
             case EditCommand.RemoveEntry r:
-                return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? "The playing song can't be removed. Use Next or Stop." : null);
+                return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
             case EditCommand.ClearQueue:
                 Queue.Clear(protectedId);
                 return null;
@@ -509,7 +513,7 @@ internal sealed class PlaybackController : IDisposable
             bool current = e.EntryId == pb.CurrentEntryId;
             bool played = markerIndex >= 0 && (i < markerIndex || (i == markerIndex && pb.CurrentEntryId == null));
             list.Add(new QueueRow(e.EntryId, e.Key, parsed.Primary, parsed.Rest, parsed.Length, parsed.CamelotCode, e.Status, e.Reason,
-                                  current, played));
+                                  current, played, parsed.Bpm));
         }
         return list;
     }

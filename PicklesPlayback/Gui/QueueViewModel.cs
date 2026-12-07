@@ -46,6 +46,16 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
 
     public void Sort(SongSort by, bool descending) => postEdit(new EditCommand.SortQueue(by, descending));
 
+    // right-click menu: the target is kept here and looked up again in each frame's snapshot
+    private bool menuRequested;
+    public Guid? MenuEntry { get; private set; }
+    public void OpenMenu(Guid entryId) { if (Dragging != null) return; MenuEntry = entryId; menuRequested = true; }
+    public bool TakeMenuRequest() { bool r = menuRequested; menuRequested = false; return r; }
+    public void CloseMenu() { MenuEntry = null; menuRequested = false; }
+    public static QueueRow? MenuRow(ControllerSnapshot s, Guid? entryId) =>
+        entryId is { } id ? s.Queue.FirstOrDefault(r => r.EntryId == id) : null;
+    public static string? RemoveBlockedReason(QueueRow row) => CanRemove(row) ? null : Messages.PlayingCantBeRemoved;
+
     /// <summary>The entry being dragged, and the row it would land on.</summary>
     public Guid? Dragging { get; private set; }
     public int? DropIndex { get; private set; }

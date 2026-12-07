@@ -222,6 +222,17 @@ internal sealed class MainWindow : Window
         clipper.End();
         clipper.Destroy();
         ImGui.EndTable();
+        DrawLibraryMenu(s);
+    }
+
+    private void DrawLibraryMenu(ControllerSnapshot s)
+    {
+        if (library.TakeMenuRequest()) ImGui.OpenPopup("##libmenu");
+        if (!ImGui.BeginPopup("##libmenu")) return;
+        int n = library.MenuKeys(s.Library).Count;
+        if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue at end", n), "", false, n > 0)) library.QueueAtEnd(s.Library);
+        if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue next", n), "", false, n > 0)) library.QueueNext(s.Library);
+        ImGui.EndPopup();
     }
 
     /// <summary>Puts the next item at the right edge of the current column (or window) on this line.</summary>
@@ -250,7 +261,8 @@ internal sealed class MainWindow : Window
             else library.ToggleFolder(folder.FolderKey);
         }
         ImGui.PopStyleColor();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Click to open or close. Double-click to add every song shown in it.");
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(folder);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Click to open or close. Double-click to add every song shown in it. Right-click for more.");
         ImGui.PopID();
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
@@ -273,7 +285,8 @@ internal sealed class MainWindow : Window
             else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl || ImGui.GetIO().KeyShift);
         }
         if (reason != null) ImGui.PopStyleColor();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Ctrl-click to select several.");
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Ctrl-click to select several. Right-click for more.");
         ImGui.PopID();
         ImGui.Unindent(14);
         ImGui.TableNextColumn();
@@ -312,7 +325,7 @@ internal sealed class MainWindow : Window
 
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp
-                    | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate;
+                    | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate | ImGuiTableFlags.NoSavedSettings;
         if (ImGui.BeginTable("##queue", 4, flags, new Vector2(0, -1)))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
@@ -331,8 +344,23 @@ internal sealed class MainWindow : Window
             for (int i = 0; i < s.Queue.Count; i++) DrawQueueRow(s, s.Queue[i], i, transport);
             ImGui.EndTable();
         }
+        DrawQueueMenu(s);
         if (queue.Dragging != null && !ImGui.IsMouseDown(ImGuiMouseButton.Left)) queue.EndDrag(s);
 
+    }
+
+    private void DrawQueueMenu(ControllerSnapshot s)
+    {
+        if (queue.TakeMenuRequest()) ImGui.OpenPopup("##qmenu");
+        if (!ImGui.BeginPopup("##qmenu")) return;
+        if (QueueViewModel.MenuRow(s, queue.MenuEntry) is not { } row) { ImGui.CloseCurrentPopup(); ImGui.EndPopup(); return; }
+        string? blocked = QueueViewModel.RemoveBlockedReason(row);
+        if (ImGui.MenuItem("Delete", "", false, blocked == null)) { queue.Remove(row); queue.CloseMenu(); }
+        if (blocked != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(blocked);
+        string? noFilter = LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code);
+        if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(row.Bpm, row.Code); queue.CloseMenu(); }
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code)!);
+        ImGui.EndPopup();
     }
 
     private void DrawQueueRow(ControllerSnapshot s, QueueRow row, int index, bool transport)
@@ -355,12 +383,15 @@ internal sealed class MainWindow : Window
         if (queue.Dragging == null && ImGui.IsItemHovered())
         {
             string info = QueueViewModel.RowReason(row) ?? (row.Rest.Length > 0 ? $"{row.Primary} - {row.Rest}\n{row.Key.GroupName}" : row.Key.GroupName);
-            ImGui.SetTooltip(info + "\nDouble-click to play it now. Drag to reorder.");
+            ImGui.SetTooltip(info + "\nDouble-click to play it now. Drag to reorder. Right-click for more.");
         }
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         Shiny.KeyChip(p, row.Code);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Time(row.Length));
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
         ImGui.TableNextColumn();
         ImGui.BeginDisabled(!transport || row.Status != EntryStatus.Ok);
         if (ImGuiComponents.IconButton(1, FontAwesomeIcon.Play)) queue.Play(s, row.EntryId);
@@ -378,8 +409,8 @@ internal sealed class MainWindow : Window
         ImGui.BeginDisabled(!QueueViewModel.CanRemove(row));
         if (ImGuiComponents.IconButton(4, FontAwesomeIcon.Times)) queue.Remove(row);
         ImGui.EndDisabled();
-        if (!QueueViewModel.CanRemove(row) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("The playing song can't be removed. Use Next or Stop.");
+        if (QueueViewModel.RemoveBlockedReason(row) is { } why && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(why);
         ImGui.PopID();
     }
 
