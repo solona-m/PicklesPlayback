@@ -1,0 +1,29 @@
+<Project>
+  <PropertyGroup>
+    <DALAMUD_HOME Condition="'$(DALAMUD_HOME)' == ''">$(AppData)\XIVLauncher\addon\Hooks\dev</DALAMUD_HOME>
+    <DalamudLibPath Condition="'$(DalamudLibPath)' == ''">$(DALAMUD_HOME)\</DalamudLibPath>
+  </PropertyGroup>
+
+  <!-- Every build is stamped yyMM.<git commit count> (UTC), as Milieu does, so a tag name, the manifest's
+       AssemblyVersion and the listing all agree. release.yml rejects a v-tag that differs from the built version. -->
+  <Target Name="ComputePlaybackVersion" BeforeTargets="GetAssemblyVersion;GenerateNuspec;Build" Condition="'$(PlaybackVersion)' == ''">
+    <!-- stderr goes to NUL: ConsoleToMsBuild captures both streams, so a git warning would land in the version. -->
+    <Exec Command="git rev-list --count HEAD 2&gt;NUL" ConsoleToMsBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitCommitCount" />
+    </Exec>
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(GitCommitCount)', '^\d+$'))"
+           Text="ComputePlaybackVersion: could not read a commit count from git (got '$(GitCommitCount)'). Is git on PATH, and is this a git checkout?" />
+    <CreateProperty Value="$([System.DateTime]::UtcNow.ToString('yyMM')).$(GitCommitCount)">
+      <Output TaskParameter="Value" PropertyName="PlaybackVersion" />
+    </CreateProperty>
+    <CreateProperty Value="$(PlaybackVersion)">
+      <Output TaskParameter="Value" PropertyName="Version" />
+    </CreateProperty>
+    <CreateProperty Value="$(PlaybackVersion)">
+      <Output TaskParameter="Value" PropertyName="AssemblyVersion" />
+    </CreateProperty>
+    <CreateProperty Value="$(PlaybackVersion)">
+      <Output TaskParameter="Value" PropertyName="FileVersion" />
+    </CreateProperty>
+  </Target>
+</Project>
