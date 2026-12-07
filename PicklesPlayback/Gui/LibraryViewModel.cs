@@ -109,23 +109,29 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     }
 
     public const int CompatibleBpmRange = 10;
-    public const int CompatibleEnergyRange = 1;
-    public const int CompatibleEnergyWideRange = 2;
     public const int CompatibleWidenBelow = 20;
+
+    /// <summary>One step wider than the set range, for when few songs show.</summary>
+    public static int WideEnergyRange(int range) => Math.Clamp(range + 1, 1, 10);
 
     public static string? CompatibleBlockedReason(int? bpm, string? code, int? energy) =>
         bpm == null && !ValidCode(code) && ValidEnergy(energy) == null ? Messages.NoBpmKeyOrEnergy : null;
 
     /// <summary>What Filter compatible will set, clear and hide, and what stays.</summary>
-    public static string? CompatibleHint(int? bpm, string? code, int? energy)
+    public static string? CompatibleHint(int? bpm, string? code, int? energy, int range)
     {
+        range = Configuration.ClampEnergyRange(range);
         if (CompatibleBlockedReason(bpm, code, energy) != null) return null;
         bool key = ValidCode(code);
         int? e = ValidEnergy(energy);
         var sets = new List<string>();
         var hidden = new List<string>();
         if (bpm is { } b) { sets.Add($"BPM to {Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}"); hidden.Add("BPM"); }
-        if (e is { } en) sets.Add($"energy to {EnergyRange(en, CompatibleEnergyRange)} ({EnergyRange(en, CompatibleEnergyWideRange)} if that shows fewer than {CompatibleWidenBelow} songs)");
+        if (e is { } en)
+        {
+            var (narrow, wide) = (EnergyBounds(en, range), EnergyBounds(en, WideEnergyRange(range)));
+            sets.Add("energy to " + EnergyText(narrow) + (wide != narrow ? $" ({wide.Min}-{wide.Max} if that shows fewer than {CompatibleWidenBelow} songs)" : ""));
+        }
         if (key) { sets.Add($"keys to {code} plus compatible keys"); hidden.Add("key"); }
         if (e != null) hidden.Add("energy");
         var stay = new List<string>();
@@ -146,14 +152,15 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
     private static int? ValidEnergy(int? e) => e is >= 1 and <= 10 ? e : null;
     private static (int Min, int Max) EnergyBounds(int e, int range) => (Math.Max(1, e - range), Math.Min(10, e + range));
-    private static string EnergyRange(int e, int range) { var (lo, hi) = EnergyBounds(e, range); return $"{lo}-{hi}"; }
+    private static string EnergyText((int Min, int Max) b) => b.Min == b.Max ? $"{b.Min}" : $"{b.Min}-{b.Max}";
 
     /// <summary>
-    /// BPM within ±10, the song's key plus compatible keys, and energy within ±1 (±2 when that shows fewer than 20 songs;
-    /// cleared when the song has none). Name and artist are left alone. The width is decided once, here.
+    /// BPM within ±10, the song's key plus compatible keys, and energy within the set range (one wider when that shows
+    /// fewer than 20 songs; cleared when the song has none). Name and artist are left alone. The width is decided once, here.
     /// </summary>
-    public void FilterCompatible(SongLibrary library, int? bpm, string? code, int? energy)
+    public void FilterCompatible(SongLibrary library, int? bpm, string? code, int? energy, int range)
     {
+        range = Configuration.ClampEnergyRange(range);
         if (CompatibleBlockedReason(bpm, code, energy) != null) return;
         if (bpm is { } b) (BpmMin, BpmMax) = (Math.Max(0, b - CompatibleBpmRange), Math.Min(999, b + CompatibleBpmRange));
         if (ValidCode(code))
@@ -164,10 +171,12 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         }
         if (ValidEnergy(energy) is { } e)
         {
-            (EnergyMin, EnergyMax) = EnergyBounds(e, CompatibleEnergyRange);
+            var narrow = EnergyBounds(e, range);
+            var wide = EnergyBounds(e, WideEnergyRange(range));
+            (EnergyMin, EnergyMax) = narrow;
             // counted after BPM and keys are set, with every other filter as it is
-            if (library.Songs.Count > 0 && Filter.Apply(library.Songs, energies).Take(CompatibleWidenBelow).Count() < CompatibleWidenBelow)
-                (EnergyMin, EnergyMax) = EnergyBounds(e, CompatibleEnergyWideRange);
+            if (wide != narrow && library.Songs.Count > 0 && Filter.Apply(library.Songs, energies).Take(CompatibleWidenBelow).Count() < CompatibleWidenBelow)
+                (EnergyMin, EnergyMax) = wide;
         }
         else (EnergyMin, EnergyMax) = (0, 0);   // an old range would hide this song
         version++;
@@ -176,16 +185,17 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     private bool autoFilterCompatible;
     private int queued;
     private bool nextLandsAtEnd;
+    private int energyRange = Configuration.DefaultCompatibleEnergyRange;
 
-    /// <summary>This frame's setting and queue state, for the filter that follows an add.</summary>
-    public void UseQueueState(bool autoFilterCompatible, int queued, bool nextLandsAtEnd) =>
-        (this.autoFilterCompatible, this.queued, this.nextLandsAtEnd) = (autoFilterCompatible, queued, nextLandsAtEnd);
+    /// <summary>This frame's settings and queue state, for the filter that follows an add.</summary>
+    public void UseQueueState(bool autoFilterCompatible, int energyRange, int queued, bool nextLandsAtEnd) =>
+        (this.autoFilterCompatible, this.energyRange, this.queued, this.nextLandsAtEnd) = (autoFilterCompatible, energyRange, queued, nextLandsAtEnd);
 
     // the last posted song is now the end of the queue, unless the queue would refuse the add
     private void AfterAdd(SongLibrary library, IReadOnlyList<SongKey> posted)
     {
         if (!autoFilterCompatible || posted.Count == 0 || queued + posted.Count > QueueModel.MaxEntries) return;
-        if (library.Get(posted[^1]) is { } song) FilterCompatible(library, song.Parsed.Bpm, song.Parsed.CamelotCode, EnergyOf(song));
+        if (library.Get(posted[^1]) is { } song) FilterCompatible(library, song.Parsed.Bpm, song.Parsed.CamelotCode, EnergyOf(song), energyRange);
     }
 
     // right-click menu

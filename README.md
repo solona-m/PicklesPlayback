@@ -33,9 +33,9 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
   Double-click a song to queue it at the end, or select several (Ctrl-click) and press Add selected. Right-click a song
   or folder for Queue at end or Queue next (right after the playing song).
 - **Queue** (right): double-click a row to play it now. Drag rows to reorder them, or click a Song, Key, BPM or Length
-  header to sort. Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and 1 energy
-  (2 if fewer than 20 songs show), in its key or a compatible key; name and artist stay, and songs missing any of
-  these are hidden; a song with no energy clears the energy range). The header shows the queue's total time (songs with no length in their name are
+  header to sort. Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and the
+  Energy either side setting (3 by default, one wider if fewer than 20 songs show), in its key or a compatible key;
+  name and artist stay, and songs missing any of these are hidden; a song with no energy clears the energy range). The header shows the queue's total time (songs with no length in their name are
   counted as unknown) and the time left. The playing song can't be removed; use Next or Stop. Clear needs a second
   click. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
   so a saved queue can't replace a set mid-song; Append works any time.
@@ -44,7 +44,8 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
   once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play emote, Filter
   compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
-  end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), and which
+  end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
+  either side setting (0 to 9, 3 by default; 0 shows only the same energy), and which
   mods are your song mods. With one or two song mods installed they're picked for you.
 - **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
   stopped; it replaces any emote you're doing, and Stop ends it. Untick it in Settings to turn it off.

@@ -7,17 +7,20 @@ using PicklesPlayback.Playback;
 
 namespace PicklesPlayback.Gui;
 
-/// <summary>Settings window state. The delay slider posts once, when the drag ends, so a drag doesn't save every frame.</summary>
+/// <summary>Settings window state. The sliders post once, when the drag ends, so a drag doesn't save every frame.</summary>
 internal sealed class SettingsViewModel(Action<EditCommand> post)
 {
     private bool editing;
+    private bool editingRange;
 
     public float Delay { get; private set; } = Configuration.DefaultDelaySeconds;
+    public int EnergyRange { get; private set; } = Configuration.DefaultCompatibleEnergyRange;
 
     /// <summary>Follows the saved value while the slider isn't being dragged.</summary>
     public void Sync(ControllerSnapshot s)
     {
         if (!editing) Delay = s.DelaySeconds;
+        if (!editingRange) EnergyRange = s.CompatibleEnergyRange;
     }
 
     public void DelayChanged(float value)
@@ -31,6 +34,22 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (!editing) return;
         editing = false;
         if (Delay != s.DelaySeconds) post(new EditCommand.SetDelay(Delay));
+    }
+
+    /// <summary>A drag the window closed on never posted; drop it so the sliders show the saved values again.</summary>
+    public void WindowClosed() => (editing, editingRange) = (false, false);
+
+    public void EnergyRangeChanged(int value)
+    {
+        editingRange = true;
+        EnergyRange = Configuration.ClampEnergyRange(value);
+    }
+
+    public void EnergyRangeDeactivated(ControllerSnapshot s)
+    {
+        if (!editingRange) return;
+        editingRange = false;
+        if (EnergyRange != s.CompatibleEnergyRange) post(new EditCommand.SetCompatibleEnergyRange(EnergyRange));
     }
 
     public void ToggleSongMod(ControllerSnapshot s, string directory)

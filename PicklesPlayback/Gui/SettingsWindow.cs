@@ -30,6 +30,8 @@ internal sealed class SettingsWindow : Window
 
     public override void PreDraw() => scope = new ThemeScope(p);
 
+    public override void OnClose() => vm.WindowClosed();
+
     public override void PostDraw()
     {
         scope?.Dispose();
@@ -90,6 +92,11 @@ internal sealed class SettingsWindow : Window
         bool auto = s.AutoFilterCompatible;
         if (ImGui.Checkbox(Messages.AutoFilterCompatibleLabel, ref auto)) vm.ToggleAutoFilterCompatible(s);
         Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);
+        int range = vm.EnergyRange;
+        ImGui.SetNextItemWidth(220);
+        if (ImGui.SliderInt(Messages.CompatibleEnergyRangeLabel, ref range, 0, Configuration.MaxCompatibleEnergyRange, "%d", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);
+        if (ImGui.IsItemDeactivatedAfterEdit()) vm.EnergyRangeDeactivated(s);
+        Wrapped(p.TextDim, Messages.CompatibleEnergyRangeHelp);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, "Song mods");

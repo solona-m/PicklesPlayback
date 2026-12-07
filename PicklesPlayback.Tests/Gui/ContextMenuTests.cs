@@ -106,7 +106,7 @@ public class ContextMenuTests
     {
         var vm = new LibraryViewModel(_ => { });
         var lib = Library();
-        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null);
+        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal((110, 130), (vm.BpmMin, vm.BpmMax));
         Assert.Equal(new[] { "8B" }, vm.Keys);
         Assert.True(vm.Compatible);
@@ -125,7 +125,7 @@ public class ContextMenuTests
         vm.SetSort(SongSort.Bpm, true);
         vm.ToggleSelected(lib.Songs[0].Key, false);
         vm.ToggleFolder("M/P2");
-        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null);
+        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal(("A", "x", "P1"), (vm.Name, vm.Artist, vm.Group));
         Assert.Equal((SongSort.Bpm, true), (vm.Sort, vm.Descending));
         Assert.Single(vm.Selected);
@@ -137,12 +137,12 @@ public class ContextMenuTests
     {
         var vm = new LibraryViewModel(_ => { });
         vm.ToggleKey("3A");
-        vm.FilterCompatible(SongLibrary.Empty, 120, null, null);   // BPM only: keys stay
+        vm.FilterCompatible(SongLibrary.Empty, 120, null, null, Configuration.DefaultCompatibleEnergyRange);   // BPM only: keys stay
         Assert.Equal((110, 130), (vm.BpmMin, vm.BpmMax));
         Assert.Equal(new[] { "3A" }, vm.Keys);
         Assert.False(vm.Compatible);
         vm.SetBpm(50, 60);
-        vm.FilterCompatible(SongLibrary.Empty, null, "9B", null);  // key only: BPM stays
+        vm.FilterCompatible(SongLibrary.Empty, null, "9B", null, Configuration.DefaultCompatibleEnergyRange);  // key only: BPM stays
         Assert.Equal((50, 60), (vm.BpmMin, vm.BpmMax));
         Assert.Equal(new[] { "9B" }, vm.Keys);
         Assert.True(vm.Compatible);
@@ -156,7 +156,7 @@ public class ContextMenuTests
         Assert.Equal(Messages.NoBpmKeyOrEnergy, LibraryViewModel.CompatibleBlockedReason(null, null, null));
         Assert.Equal(Messages.NoBpmKeyOrEnergy, LibraryViewModel.CompatibleBlockedReason(null, "13C", null));
         var before = vm.Filter;
-        vm.FilterCompatible(SongLibrary.Empty, null, null, null);
+        vm.FilterCompatible(SongLibrary.Empty, null, null, null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal((50, 60), (vm.BpmMin, vm.BpmMax));
         Assert.Empty(vm.Keys);
         Assert.Equal(before.Compatible, vm.Compatible);
@@ -165,21 +165,21 @@ public class ContextMenuTests
     [Fact] // [AC-playback-plugin-25]
     public void CompatibleHint_SaysWhatChangesAndWhatStays()
     {
-        Assert.Equal("Sets BPM to 110-130 and keys to 8B plus compatible keys. This song has no energy, so the energy range is cleared. Songs with no BPM or key are hidden. Name and artist stay.", LibraryViewModel.CompatibleHint(120, "8B", null));
-        Assert.Equal("Sets BPM to 110-130. This song has no energy, so the energy range is cleared. Songs with no BPM are hidden. Keys, name and artist stay.", LibraryViewModel.CompatibleHint(120, null, null));
-        Assert.Equal("Sets keys to 8B plus compatible keys. This song has no energy, so the energy range is cleared. Songs with no key are hidden. BPM, name and artist stay.", LibraryViewModel.CompatibleHint(null, "8B", null));
-        Assert.Null(LibraryViewModel.CompatibleHint(null, null, null));
+        Assert.Equal("Sets BPM to 110-130 and keys to 8B plus compatible keys. This song has no energy, so the energy range is cleared. Songs with no BPM or key are hidden. Name and artist stay.", LibraryViewModel.CompatibleHint(120, "8B", null, Configuration.DefaultCompatibleEnergyRange));
+        Assert.Equal("Sets BPM to 110-130. This song has no energy, so the energy range is cleared. Songs with no BPM are hidden. Keys, name and artist stay.", LibraryViewModel.CompatibleHint(120, null, null, Configuration.DefaultCompatibleEnergyRange));
+        Assert.Equal("Sets keys to 8B plus compatible keys. This song has no energy, so the energy range is cleared. Songs with no key are hidden. BPM, name and artist stay.", LibraryViewModel.CompatibleHint(null, "8B", null, Configuration.DefaultCompatibleEnergyRange));
+        Assert.Null(LibraryViewModel.CompatibleHint(null, null, null, Configuration.DefaultCompatibleEnergyRange));
     }
 
     [Fact] // [EDGE-playback-plugin-130]
     public void FilterCompatible_BpmEdges_ClampedTo0And999()
     {
         var vm = new LibraryViewModel(_ => { });
-        vm.FilterCompatible(SongLibrary.Empty, 5, null, null);
+        vm.FilterCompatible(SongLibrary.Empty, 5, null, null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal((0, 15), (vm.BpmMin, vm.BpmMax));
-        vm.FilterCompatible(SongLibrary.Empty, 995, null, null);
+        vm.FilterCompatible(SongLibrary.Empty, 995, null, null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal((985, 999), (vm.BpmMin, vm.BpmMax));
-        Assert.Equal("Sets BPM to 0-15. This song has no energy, so the energy range is cleared. Songs with no BPM are hidden. Keys, name and artist stay.", LibraryViewModel.CompatibleHint(5, null, null));
+        Assert.Equal("Sets BPM to 0-15. This song has no energy, so the energy range is cleared. Songs with no BPM are hidden. Keys, name and artist stay.", LibraryViewModel.CompatibleHint(5, null, null, Configuration.DefaultCompatibleEnergyRange));
     }
 
     [Fact] // [EDGE-playback-plugin-131]
@@ -189,7 +189,7 @@ public class ContextMenuTests
         vm.ToggleKey("1A");
         vm.ToggleKey("5B");
         vm.SetBpm(10, 20);
-        vm.FilterCompatible(SongLibrary.Empty, 100, "12B", null);
+        vm.FilterCompatible(SongLibrary.Empty, 100, "12B", null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal(new[] { "12B" }, vm.Keys);
         Assert.Equal((90, 110), (vm.BpmMin, vm.BpmMax));
         Assert.True(vm.Compatible);
@@ -199,10 +199,10 @@ public class ContextMenuTests
     public void FilterCompatible_RingWraps_BadCodeIsNoKey()
     {
         var vm = new LibraryViewModel(_ => { });
-        vm.FilterCompatible(SongLibrary.Empty, null, "12B", null);
+        vm.FilterCompatible(SongLibrary.Empty, null, "12B", null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal(new[] { "11B", "12A", "12B", "1B" }, vm.CompatibleKeys.OrderBy(k => k));
-        Assert.Null(LibraryViewModel.CompatibleHint(null, "0A", null));
-        vm.FilterCompatible(SongLibrary.Empty, 80, "Am", null);   // not a Camelot code: only BPM changes
+        Assert.Null(LibraryViewModel.CompatibleHint(null, "0A", null, Configuration.DefaultCompatibleEnergyRange));
+        vm.FilterCompatible(SongLibrary.Empty, 80, "Am", null, Configuration.DefaultCompatibleEnergyRange);   // not a Camelot code: only BPM changes
         Assert.Equal(new[] { "12B" }, vm.Keys);
         Assert.Equal((70, 90), (vm.BpmMin, vm.BpmMax));
     }
@@ -236,7 +236,7 @@ public class ContextMenuTests
     {
         var vm = new LibraryViewModel(_ => { });
         Assert.Empty(vm.Rows(SongLibrary.Empty));
-        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null);
+        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null, Configuration.DefaultCompatibleEnergyRange);
         Assert.Equal(new[] { "A", "B", "C" }, Shown(vm, Library()).OrderBy(n => n));
     }
 
@@ -246,7 +246,7 @@ public class ContextMenuTests
         var vm = new LibraryViewModel(_ => { });
         var lib = Library();
         Assert.All(vm.FolderRows(lib), f => Assert.False(f.Open));
-        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null);
+        vm.FilterCompatible(SongLibrary.Empty, 120, "8B", null, Configuration.DefaultCompatibleEnergyRange);
         var rows = vm.FolderRows(lib);
         Assert.Equal("P1", rows[0].Label);
         Assert.True(rows[0].Open);
