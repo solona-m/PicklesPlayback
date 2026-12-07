@@ -2,6 +2,8 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
+using Dalamud.Interface.Utility.Raii;
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui.Theme;
 using PicklesPlayback.Playback;
 
@@ -32,6 +34,31 @@ internal sealed class SettingsWindow : Window
         scope = null;
     }
 
+    private void DrawOnPlay(ControllerSnapshot s)
+    {
+        var e = s.PlayEmote ?? PlayEmoteView.Initial;
+        ImGui.TextColored(p.AccentBright, "On Play");
+        bool on = e.Enabled;
+        if (ImGui.Checkbox("Do an emote when I press Play", ref on)) vm.ToggleEmote(s);
+        using (ImRaii.Disabled(!e.Enabled))
+        {
+            ImGui.SetNextItemWidth(220);
+            if (ImGui.BeginCombo("Emote##emote", SettingsViewModel.EmotePreview(e)))
+            {
+                ImGui.SetNextItemWidth(-1);
+                string filter = vm.EmoteFilter;
+                if (ImGui.InputTextWithHint("##emotesearch", "Search", ref filter, 64)) vm.EmoteFilter = filter;
+                var shown = SettingsViewModel.FilterEmotes(e.Choices, vm.EmoteFilter);
+                if (shown.Count == 0) ImGui.TextColored(p.TextDim, "No emote matches.");
+                foreach (var c in shown)
+                    if (ImGui.Selectable(LibraryViewModel.Safe(c.Label) + "##" + c.Id, e.Effective?.Id == c.Id)) vm.PickEmote(c.Id);
+                ImGui.EndCombo();
+            }
+        }
+        ImGui.TextColored(p.TextDim, Messages.EmoteHelp);
+        foreach (var hint in SettingsViewModel.EmoteHints(e)) ImGui.TextColored(p.Warn, hint);
+    }
+
     public override void Draw()
     {
         var s = snapshot();
@@ -43,7 +70,10 @@ internal sealed class SettingsWindow : Window
         ImGui.SetNextItemWidth(220);
         if (ImGui.SliderFloat("Autoplay delay between songs (seconds)", ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
         if (ImGui.IsItemDeactivatedAfterEdit()) vm.DelayDeactivated(s);
-        ImGui.TextColored(p.TextDim, "Time between picking the next song in Penumbra and redrawing your character.");
+        ImGui.TextColored(p.TextDim, Messages.DelayHelp);
+
+        ImGui.Spacing();
+        DrawOnPlay(s);
 
         ImGui.Spacing();
         ImGui.TextColored(p.AccentBright, "Song mods");

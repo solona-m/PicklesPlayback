@@ -1,3 +1,4 @@
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Library;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
@@ -27,6 +28,8 @@ internal sealed class ControllerRig : IDisposable
     public int Scans;
     public bool FailNextScan;
     public bool HoldSaves;
+    public readonly FakeEmotePlayer Emote = new();
+    public EmoteCatalog Emotes = FakeEmotePlayer.Catalog;
     public readonly List<bool> ScanFull = new();
     public PlaybackController Controller = null!;
 
@@ -55,7 +58,7 @@ internal sealed class ControllerRig : IDisposable
             ScanFull.Add(only == null);
             if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
-        }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves);
+        }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes);
         return Controller;
     }
 

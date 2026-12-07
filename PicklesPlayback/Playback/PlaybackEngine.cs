@@ -44,6 +44,7 @@ internal sealed class PlaybackEngine
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
     private bool attemptedThisFrame;
+    private bool playArmed, playStarted;   // a Play from stop, until its redraw (for the emote)
     private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
     private int failureStreak;
     private IReadOnlyList<string> warnings = Array.Empty<string>();
@@ -85,6 +86,25 @@ internal sealed class PlaybackEngine
 
     public void ApplyFrame(IReadOnlyList<PlaybackCommand> commands)
     {
+        ApplyFrameCore(commands);
+        KeepArm();
+    }
+
+    /// <summary>True once, on the redraw frame of a song started by Play while nothing was playing.</summary>
+    public bool TakePlayStart()
+    {
+        bool started = playStarted;
+        playStarted = false;
+        return started;
+    }
+
+    private bool ArmableNow => (State == PlaybackState.Switching && !stopping) || retryAfter != null;
+
+    // Every way out of a pending start drops the arm, without listing them.
+    private void KeepArm() => playArmed &= ArmableNow;
+
+    private void ApplyFrameCore(IReadOnlyList<PlaybackCommand> commands)
+    {
         attemptedThisFrame = false;
         if (commands.Count == 0) return;
 
@@ -100,10 +120,12 @@ internal sealed class PlaybackEngine
         Guid? last = stopping ? CurrentEntryId ?? LastPlayedEntryId : LastPlayedEntryId;
         Target? target = null;
         bool explicitPick = false;
+        bool playFromStopped = false;
 
         foreach (var cmd in commands)
         {
             explicitPick = cmd is PlaybackCommand.Play { EntryId: not null };
+            if (cmd is PlaybackCommand.Play && vs != VState.Active) playFromStopped = true;
             switch (vs, cmd)
             {
                 case (VState.Active, PlaybackCommand.Play p):
@@ -157,6 +179,7 @@ internal sealed class PlaybackEngine
         }
 
         if (target != null) Apply(target, explicitPick);
+        if (playFromStopped && ArmableNow) playArmed = true;
     }
 
     private Guid? AfterOrFirst(Guid? last, bool wrap)
@@ -310,6 +333,12 @@ internal sealed class PlaybackEngine
 
     public void Tick()
     {
+        TickCore();
+        KeepArm();
+    }
+
+    private void TickCore()
+    {
         bool switchedThisFrame = attemptedThisFrame;
         attemptedThisFrame = false;
 
@@ -329,6 +358,8 @@ internal sealed class PlaybackEngine
             if (!game.PlayerPresent) return; // held until the character is back
             penumbra.Redraw();
             if (stopping) { GoIdle(Message); return; }
+            playStarted |= playArmed;
+            playArmed = false;
             State = PlaybackState.Playing;
             startedAt = clock.Now;
             if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;

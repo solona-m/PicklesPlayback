@@ -51,6 +51,12 @@ public sealed class Configuration : IPluginConfiguration
 
     public float SwitchDelaySeconds { get; set; } = DefaultDelaySeconds;
 
+    /// <summary>Do an emote when Play starts a song from stop.</summary>
+    public bool PlayEmoteEnabled { get; set; } = true;
+
+    /// <summary>Emote sheet row id; 0 = the default (/stepdance).</summary>
+    public int PlayEmoteId { get; set; }
+
     /// <summary>False until the DJ has confirmed or changed the song mod selection (first-run auto-pick runs only then).</summary>
     public bool SongModsChosen { get; set; }
 
@@ -62,6 +68,9 @@ public sealed class Configuration : IPluginConfiguration
 
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<SavedQueue> SavedQueues { get; set; } = [];
+
+    /// <summary>1..65535 kept; any other int means the default.</summary>
+    public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;
 
     public static float ClampDelay(float seconds) =>
         float.IsNaN(seconds) || float.IsInfinity(seconds) ? DefaultDelaySeconds : Math.Clamp(seconds, 0f, MaxDelaySeconds);
@@ -104,6 +113,7 @@ public sealed class Configuration : IPluginConfiguration
     public void Clamp()
     {
         SwitchDelaySeconds = ClampDelay(SwitchDelaySeconds);
+        PlayEmoteId = ClampEmoteId(PlayEmoteId);
         SongModDirectories = (SongModDirectories ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();

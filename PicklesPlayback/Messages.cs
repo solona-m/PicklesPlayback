@@ -23,5 +23,13 @@ internal static class Messages
     public const string PenumbraNotAvailable = "Penumbra isn't available.";
     public const string WaitingForCharacter = "Waiting for your character to redraw.";
 
+    public const string DelayHelp = "Only between songs during autoplay; Play, Next, Prev and Stop switch at once.";
+    public const string EmoteHelp = "Done about a second after the song starts, when you press Play while nothing is playing; it replaces any emote you're doing. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene).";
+    public const string EmoteNotUnlocked = "Not unlocked on this character, so it's skipped.";
+    public const string EmoteDefaultMissing = "Step Dance wasn't found in the game data. Pick an emote.";
+    public const string EmoteListUnreadable = "The emote list couldn't be read.";
+    public const string EmotesOff = "Emotes are off until the plugin reloads (a game error).";
+    public static string EmoteNotInGame(int id) => $"Emote #{id} isn't in this game version. Pick another.";
+
     public static string GroupHasNoOff(string group) => $"Playlist '{group}' has no Off option and may override this song.";
 }

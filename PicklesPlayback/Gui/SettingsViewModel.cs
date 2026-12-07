@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using PicklesPlayback.Library;
 using System;
 using System.Linq;
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Playback;
 
 namespace PicklesPlayback.Gui;
@@ -40,6 +41,37 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     }
 
     public void Rescan(bool full) => post(new EditCommand.Rescan(full));
+
+    public string EmoteFilter { get; set; } = "";
+
+    public void ToggleEmote(ControllerSnapshot s) => post(new EditCommand.SetPlayEmoteEnabled(!(s.PlayEmote ?? PlayEmoteView.Initial).Enabled));
+
+    public void PickEmote(ushort id)
+    {
+        post(new EditCommand.SetPlayEmoteId(id));
+        EmoteFilter = "";
+    }
+
+    public static IReadOnlyList<EmoteChoice> FilterEmotes(IReadOnlyList<EmoteChoice> choices, string filter) =>
+        string.IsNullOrWhiteSpace(filter) ? choices
+            : choices.Where(c => c.Name.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                              || c.Command.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+    public static string EmotePreview(PlayEmoteView e) =>
+        e.Effective != null ? LibraryViewModel.Safe(e.Effective.Label)
+        : e.ConfiguredId != 0 ? $"Unknown emote #{e.ConfiguredId}"
+        : "Choose an emote";
+
+    /// <summary>Warnings under the emote picker, most important first.</summary>
+    public static IEnumerable<string> EmoteHints(PlayEmoteView e)
+    {
+        if (!e.Enabled) yield break;
+        if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
+        if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
+        if (e.DefaultMissing) yield return Messages.EmoteDefaultMissing;
+        else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
+        if (e.Unlocked == false) yield return Messages.EmoteNotUnlocked;
+    }
 
     /// <summary>Which song mod is followed for changes, and why; Warn lines are drawn in the warning colour.</summary>
     public static IReadOnlyList<(string Text, bool Warn)> FollowingText(ControllerSnapshot s)

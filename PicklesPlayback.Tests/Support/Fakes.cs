@@ -1,3 +1,4 @@
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
@@ -145,4 +146,31 @@ internal sealed class FakeMainModSource : IMainModSource
     public string? Name { get; set; }
     public int Reads { get; private set; }
     public string? ReadModName() { Reads++; return Name; }
+}
+
+/// <summary>Records emote calls; Throw/ThrowOn make a call throw, Available=false is the session kill switch.</summary>
+internal sealed class FakeEmotePlayer : IEmotePlayer
+{
+    public static readonly EmoteCatalog Catalog = EmoteCatalog.Build(
+        new[] { new EmoteRow(101, "Step Dance", "/stepdance"), new EmoteRow(5, "Dance", "/dance"), new EmoteRow(16, "Wave", "/wave") },
+        new (uint, IReadOnlyList<string>)[] { (101, new[] { "/stepdance", "" }), (5, new[] { "/dance" }), (16, new[] { "/wave" }) });
+
+    public bool Available { get; set; } = true;
+    public bool Unlocked { get; set; } = true;
+    public bool CanRun { get; set; } = true;
+    public bool PlayResult { get; set; } = true;
+    public bool Throw { get; set; }
+    public string? ThrowOn { get; set; }
+    public List<ushort> Played { get; } = new();
+    public int UnlockCalls, CanPlayCalls, PlayCalls;
+    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls;
+
+    private void MaybeThrow(string method)
+    {
+        if (Throw || ThrowOn == method) throw new InvalidOperationException("native " + method);
+    }
+
+    public bool IsUnlocked(ushort id) { UnlockCalls++; MaybeThrow(nameof(IsUnlocked)); return Unlocked; }
+    public bool CanPlay(ushort id) { CanPlayCalls++; MaybeThrow(nameof(CanPlay)); return CanRun; }
+    public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); return PlayResult; }
 }

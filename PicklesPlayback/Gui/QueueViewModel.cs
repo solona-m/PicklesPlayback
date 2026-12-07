@@ -21,7 +21,7 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
 
     /// <summary>The big centre button: Stop while a song is on (always allowed), otherwise Play.</summary>
     public static (CenterAction Action, bool Enabled) Center(ControllerSnapshot s) =>
-        IsActive(s) ? (CenterAction.Stop, true) : (CenterAction.Play, s.TransportEnabled);
+        IsActive(s) && !s.Playback.Stopping ? (CenterAction.Stop, true) : (CenterAction.Play, s.TransportEnabled);
 
     public void PressCenter(ControllerSnapshot s)
     {

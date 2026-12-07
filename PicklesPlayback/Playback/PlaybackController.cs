@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
@@ -22,7 +23,8 @@ internal sealed record ControllerSnapshot(
     PlaybackSnapshot Playback, IReadOnlyList<QueueRow> Queue, SongLibrary Library, PenumbraStatus Status,
     CollectionState Collection, string? EditMessage, bool Scanning, IReadOnlyList<SongModChoice> SongMods,
     IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
-    int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null)
+    int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
+    PlayEmoteView? PlayEmote = null)
 {
     public bool TransportEnabled => Status == PenumbraStatus.Available && Collection == CollectionState.Ok;
 
@@ -57,6 +59,7 @@ internal sealed class PlaybackController : IDisposable
     private readonly ILogSink log;
     private readonly ScanFunc scanFunc;
     private readonly SavedQueueStore store;
+    private readonly PlayEmote playEmote;
     private readonly ConcurrentQueue<EditCommand> edits = new();
     private readonly ConcurrentQueue<PlaybackCommand> commands = new();
 
@@ -104,7 +107,8 @@ internal sealed class PlaybackController : IDisposable
 
     public PlaybackController(IPenumbraService penumbra, IClock clock, IGameState game, Configuration config, Action save,
                               ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
-                              IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false)
+                              IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false,
+                              IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null)
     {
         holdSaves = holdSavesUntilEdit;
         this.watcher = watcher ?? new NullModWatcher();
@@ -119,6 +123,7 @@ internal sealed class PlaybackController : IDisposable
         this.scanFunc = scanFunc ?? ((r, l, o, c) => SongModScanner.ScanAsync(r, l, o, c));
         store = new SavedQueueStore(config, utcNow ?? (() => DateTime.UtcNow));
         Queue.Replace(QueueModel.KeysOf(config.CurrentQueue));
+        playEmote = new PlayEmote(emotePlayer ?? new NullEmotePlayer(), emotes ?? EmoteCatalog.Empty, clock, game, log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)));
     }
@@ -143,6 +148,8 @@ internal sealed class PlaybackController : IDisposable
         DrainEdits();
         DrainCommands();
         Engine.Tick();
+        if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
+        playEmote.Tick(Engine.State == PlaybackState.Playing);
         if (Queue.Version != queueVersion)
         {
             config.CurrentQueue = Queue.ToData();
@@ -176,6 +183,7 @@ internal sealed class PlaybackController : IDisposable
         bool player = game.PlayerPresent;
         bool due = !started || (events & ~PenumbraEvents.ModsChanged) != PenumbraEvents.None || clock.Now - lastRefresh >= RefreshInterval || (player && !lastPlayerPresent);
         lastPlayerPresent = player;
+        playEmote.Refresh(due, player, config);
         if (!due) return;
 
         bool wasAvailable = penumbra.Status == PenumbraStatus.Available;
@@ -442,6 +450,20 @@ internal sealed class PlaybackController : IDisposable
                 config.SwitchDelaySeconds = value;
                 dirty = true;
                 return null;
+            case EditCommand.SetPlayEmoteEnabled pe:
+                if (pe.Enabled == config.PlayEmoteEnabled) return null;
+                config.PlayEmoteEnabled = pe.Enabled;
+                dirty = true;
+                playEmote.MarkUnlockStale();
+                if (!pe.Enabled) playEmote.Cancel();
+                return null;
+            case EditCommand.SetPlayEmoteId pi:
+                int emoteId = Configuration.ClampEmoteId(pi.EmoteId);
+                if (emoteId == config.PlayEmoteId) return null;
+                config.PlayEmoteId = emoteId;
+                dirty = true;
+                playEmote.MarkUnlockStale();
+                return null;
             case EditCommand.SetSongMods sm:
                 var dirs = sm.ModDirectories.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
                 if (dirs.Count > Configuration.MaxSongMods) return $"Pick at most {Configuration.MaxSongMods} song mods.";
@@ -495,7 +517,7 @@ internal sealed class PlaybackController : IDisposable
 
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
-            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote);
+            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config));
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
