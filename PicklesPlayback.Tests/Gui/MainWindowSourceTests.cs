@@ -105,6 +105,25 @@ public class MainWindowSourceTests
         Assert.DoesNotContain("All playlists", src);
     }
 
+    [Fact]
+    public void LibraryFilters_DividersBetweenBpmEnergyKeys()
+    {
+        var src = Src("MainWindow.cs");
+        int bpm = src.IndexOf("ImGui.TextColored(p.TextDim, \"BPM\");", StringComparison.Ordinal);
+        int first = src.IndexOf("Shiny.FilterDivider(p);", bpm, StringComparison.Ordinal);
+        int emin = src.IndexOf("\"##emin\"", StringComparison.Ordinal);
+        int energy = src.IndexOf("ImGui.TextColored(p.TextDim, \"Energy\");", StringComparison.Ordinal);
+        int second = src.IndexOf("Shiny.FilterDivider(p);", energy, StringComparison.Ordinal);
+        int keys = src.IndexOf("\"###keys\"", StringComparison.Ordinal);
+        Assert.True(bpm > 0 && bpm < first && first < emin, "divider between BPM and energy");
+        Assert.True(energy > emin && energy < second && second < keys, "divider between energy and keys");
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(src, @"Shiny\.FilterDivider\(p\); ImGui\.SameLine\(\);").Count);
+        var shiny = Src("Shiny.cs");
+        var fn = shiny[shiny.IndexOf("public static void FilterDivider", StringComparison.Ordinal)..];
+        fn = fn[..fn.IndexOf("\n    }", StringComparison.Ordinal)];
+        Assert.Contains("ImGui.Dummy(", fn);   // reserves its width, so SameLine items don't overlap it
+    }
+
     [Fact] // [AC-playback-plugin-28][EDGE-playback-plugin-143]
     public void Transport_BelowSongInfo_NoTextTransportButtons()
     {
