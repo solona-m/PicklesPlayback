@@ -101,10 +101,13 @@ internal sealed class SongLibrary
     {
         var lookup = new Dictionary<string, IReadOnlyDictionary<string, (string[] Options, int Type)>?>(StringComparer.Ordinal);
         foreach (var m in Mods) lookup[m.ModDirectory] = available(m.ModDirectory);
-        return new SongLibrary(Mods, key =>
+        bool NotLoaded(SongKey key)
         {
             if (!lookup.TryGetValue(key.ModDirectory, out var groupsOf) || groupsOf == null) return false; // unknown: don't guess
             return !groupsOf.TryGetValue(key.GroupName, out var g) || !g.Options.Contains(key.OptionName, StringComparer.Ordinal);
-        });
+        }
+        // Same answer as now: keep this instance, so views and queue rows aren't rebuilt every recheck.
+        if (Songs.All(s => s.Flags.HasFlag(SongFlag.NotLoaded) == NotLoaded(s.Key))) return this;
+        return new SongLibrary(Mods, NotLoaded);
     }
 }

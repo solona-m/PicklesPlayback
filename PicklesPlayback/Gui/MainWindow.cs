@@ -171,6 +171,7 @@ internal sealed class MainWindow : Window
 
         var rows = library.Rows(s.Library);
         ImGui.TextColored(p.TextDim, $"{rows.Count} of {s.Library.Songs.Count} songs");
+        if (LibraryViewModel.NotLoadedHint(s.Library) is { } hint) ImGui.TextColored(p.Warn, hint);
         ImGui.SameLine();
         ImGui.BeginDisabled(library.Selected.Count == 0);
         if (ImGui.Button($"Add selected ({library.Selected.Count})")) library.AddSelected(s.Library);

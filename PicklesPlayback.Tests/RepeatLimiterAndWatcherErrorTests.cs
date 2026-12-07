@@ -15,7 +15,7 @@ public class RepeatLimiterTests
         int allowed = 0, lastSuppressed = 0;
         for (int i = 0; i < 600; i++) // 10 s at 60 fps
         {
-            if (limiter.Allow("boom", out int s)) { allowed++; lastSuppressed = s; }
+            if (limiter.Allow(out int s)) { allowed++; lastSuppressed = s; }
             now += TimeSpan.FromSeconds(1.0 / 60);
         }
         Assert.InRange(allowed, 2, 3);
@@ -23,12 +23,17 @@ public class RepeatLimiterTests
     }
 
     [Fact] // [EDGE-playback-plugin-67]
-    public void DifferentKey_AllowedAtOnce()
+    public void ChangingMessageEveryFrame_StillBounded()
     {
-        var limiter = new RepeatLimiter(TimeSpan.FromSeconds(5), () => TimeSpan.Zero);
-        Assert.True(limiter.Allow("a", out _));
-        Assert.False(limiter.Allow("a", out _));
-        Assert.True(limiter.Allow("b", out _));
+        var now = TimeSpan.Zero;
+        var limiter = new RepeatLimiter(TimeSpan.FromSeconds(5), () => now);
+        int allowed = 0;
+        for (int i = 0; i < 600; i++) // a new message text each frame shares the one budget
+        {
+            if (limiter.Allow(out _)) allowed++;
+            now += TimeSpan.FromSeconds(1.0 / 60);
+        }
+        Assert.InRange(allowed, 2, 3);
     }
 }
 

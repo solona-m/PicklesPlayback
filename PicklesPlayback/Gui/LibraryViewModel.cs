@@ -111,6 +111,15 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         if (shown.Count > 0) post(new EditCommand.AddToQueue(shown));
     }
 
+    /// <summary>A hint while Penumbra hasn't loaded songs that are on disk, or null.</summary>
+    public static string? NotLoadedHint(SongLibrary library)
+    {
+        int n = library.Songs.Count(s => s.Flags.HasFlag(SongFlag.NotLoaded));
+        if (n == 0) return null;
+        return (n == 1 ? "1 song isn't" : $"{n} songs aren't")
+               + " loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).";
+    }
+
     /// <summary>Why a song can't play, or null.</summary>
     public static string? Reason(Song s) =>
         s.Flags.HasFlag(SongFlag.DuplicateName) ? Messages.DuplicateName

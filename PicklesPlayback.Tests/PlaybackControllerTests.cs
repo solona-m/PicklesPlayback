@@ -20,6 +20,8 @@ internal sealed class ControllerRig : IDisposable
     public readonly FakeModWatcher Watcher = new();
     public readonly Configuration Config;
     public int Saves;
+    public int SaveAttempts;
+    public bool SaveFails;
     public int Scans;
     public PlaybackController Controller = null!;
 
@@ -36,7 +38,12 @@ internal sealed class ControllerRig : IDisposable
 
     public PlaybackController Build()
     {
-        Controller = new PlaybackController(Pen, Clock, Game, Config, () => Saves++, Log, (root, list, only, ct) =>
+        Controller = new PlaybackController(Pen, Clock, Game, Config, () =>
+        {
+            SaveAttempts++;
+            if (SaveFails) throw new IOException("locked");
+            Saves++;
+        }, Log, (root, list, only, ct) =>
         {
             Scans++;
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
@@ -107,7 +114,7 @@ public class PlaybackControllerTests
         Assert.Equal("a (00:01:00)", r.Pen.Selected("Muzik", "Love")); // edits drain before playback commands
     }
 
-    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74] [AC-playback-plugin-10][EDGE-playback-plugin-34]
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74][AC-playback-plugin-10][EDGE-playback-plugin-34]
     public void QueueEdit_ConfigMirrorsQueue_SavedOnceGapPasses()
     {
         using var r = new ControllerRig();
@@ -123,7 +130,7 @@ public class PlaybackControllerTests
         Assert.Equal(saves + 1, r.Saves);
     }
 
-    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74] [EDGE-playback-plugin-34] no high-rate disk writes
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74][EDGE-playback-plugin-34] no high-rate disk writes
     public void RapidEdits_SaveAtMostOncePerInterval_PendingFlushedLater()
     {
         using var r = new ControllerRig();
@@ -146,7 +153,7 @@ public class PlaybackControllerTests
         Assert.Equal(settled, r.Saves); // nothing written while idle or playing
     }
 
-    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74] [EDGE-playback-plugin-34]
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74][EDGE-playback-plugin-34]
     public void FlushConfig_WritesPendingChangeNow()
     {
         using var r = new ControllerRig();
@@ -377,7 +384,7 @@ public class PlaybackControllerTests
         Assert.True(r.Saves > saves);
     }
 
-    [Fact] // [EDGE-playback-plugin-31][EDGE-playback-plugin-63] [EDGE-playback-plugin-31]
+    [Fact] // [EDGE-playback-plugin-31][EDGE-playback-plugin-63]
     public void ModRemoved_EntriesStale()
     {
         var config = new Configuration { SongModsChosen = true, SongModDirectories = ["Muzik"] };
@@ -389,7 +396,7 @@ public class PlaybackControllerTests
         Assert.Contains(r.Snap.SongMods, m => m.Directory == "Muzik" && m.Missing);
     }
 
-    [Fact] // [AC-playback-plugin-6][AC-playback-plugin-14][AC-playback-plugin-15][EDGE-playback-plugin-53][EDGE-playback-plugin-65] [AC-playback-plugin-6][EDGE-playback-plugin-53]
+    [Fact] // [AC-playback-plugin-6][AC-playback-plugin-14][AC-playback-plugin-15][EDGE-playback-plugin-53][EDGE-playback-plugin-65]
     public void LibrarySwapMidSong_CurrentKeepsSnapshotLength_ReResolvedAtNextSwitch()
     {
         using var r = new ControllerRig();
@@ -759,5 +766,65 @@ public class PlaybackControllerTests
         r.Watcher.Changed = true;
         r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
         Assert.Equal(EntryStatus.Ok, r.Snap.Queue[0].Status);
+    }
+
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-74]
+    public void SaveFailure_RetriedNextInterval_FlushOnUnloadWrites_WarningBounded()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds);
+        r.SaveFails = true;
+        r.Add("a (00:01:00)");
+        r.Update();
+        int attempts = r.SaveAttempts;
+        Assert.True(attempts >= 1);
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
+        Assert.True(r.SaveAttempts > attempts); // retried, not dropped
+        r.Wait(120);
+        Assert.InRange(r.Log.Lines.Count(l => l.Level == "Warning" && l.Text.Contains("Couldn't save")), 1, 3);
+        r.SaveFails = false;
+        int saves = r.Saves;
+        r.Controller.FlushConfig();
+        Assert.Equal(saves + 1, r.Saves);
+        Assert.Equal("a (00:01:00)", r.Config.CurrentQueue[0].OptionName);
+    }
+
+    [Fact] // [AC-playback-plugin-13][EDGE-playback-plugin-13]
+    public void RenameDuringPlayback_OneSave_NotRepeated()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Add("a (00:01:00)", "b (00:01:00)");
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(10);
+        int saves = r.Saves;
+        r.Mods.V4("Muzik", "Muzik Mod",
+            Group("Love", Off(), SongOption("a (00:01:00)", "a.scd"), SongOption("b (00:01:30)", "b.scd"), SongOption("c (00:01:00)", "c.scd")));
+        r.Controller.Post(new Edit.Rescan(false));
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
+        Assert.Equal(saves + 1, r.Saves);
+        Assert.Equal("b (00:01:30)", r.Config.CurrentQueue[1].OptionName);
+        r.Wait(150); // b plays to its end: no more writes
+        Assert.Equal(saves + 1, r.Saves);
+    }
+
+    [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-72]
+    public void NotLoaded_UnchangedRecheck_KeepsLibraryInstance_HintShown()
+    {
+        using var r = new ControllerRig();
+        r.Pen.Available["Muzik"] = new Dictionary<string, (string[], int)> { ["Love"] = (new[] { "Off", "a (00:01:00)" }, 0) };
+        r.Start();
+        var lib = r.Snap.Library;
+        Assert.Equal("2 songs aren't loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).",
+                     PicklesPlayback.Gui.LibraryViewModel.NotLoadedHint(lib));
+        r.Wait(PlaybackController.RefreshInterval.TotalSeconds * 3);
+        Assert.Same(lib, r.Snap.Library); // rechecked, nothing changed: no rebuild
+        r.Pen.Available["Muzik"] = new Dictionary<string, (string[], int)>
+        {
+            ["Love"] = (new[] { "Off", "a (00:01:00)", "b (00:01:00)", "c (00:01:00)" }, 0),
+        };
+        r.Wait(PlaybackController.RefreshInterval.TotalSeconds + 0.5);
+        Assert.Null(PicklesPlayback.Gui.LibraryViewModel.NotLoadedHint(r.Snap.Library));
     }
 }

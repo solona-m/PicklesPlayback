@@ -40,6 +40,15 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     public const int RedrawTypeRedraw = 0;   // Penumbra.Api.Enums.RedrawType.Redraw
     public const int ModSettingChangeEdited = 7;   // Penumbra.Api.Enums.ModSettingChange.Edited
 
+    /// <summary>The enum's number, or -1 for anything that isn't an enum or integer.</summary>
+    internal static int ChangeKind(object? change) => change switch
+    {
+        Enum e => Convert.ToInt32(e, System.Globalization.CultureInfo.InvariantCulture),
+        int i => i,
+        long l when l is >= int.MinValue and <= int.MaxValue => (int)l,
+        _ => -1,
+    };
+
     private readonly ILogSink log;
     private readonly ICallGateSubscriber<(int, int)> apiVersion;
     private readonly ICallGateSubscriber<bool> enabledState;
@@ -63,11 +72,11 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     private readonly ICallGateSubscriber<string, object> modDeleted;
     private readonly ICallGateSubscriber<string, string, object> modMoved;
     private readonly ICallGateSubscriber<string, bool, object> modDirectoryChanged;
-    private readonly ICallGateSubscriber<int, Guid, string, bool, object> modSettingChanged;
+    private readonly ICallGateSubscriber<object, Guid, string, bool, object> modSettingChanged;
     private readonly Action<string> onModAddedOrDeleted;
     private readonly Action<string, string> onModMoved;
     private readonly Action<string, bool> onModDirectoryChanged;
-    private readonly Action<int, Guid, string, bool> onModSettingChanged;
+    private readonly Action<object, Guid, string, bool> onModSettingChanged;
     private readonly ConcurrentDictionary<string, byte> editedMods = new(StringComparer.Ordinal);
     private int pendingEvents;
 
@@ -93,7 +102,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         modDeleted = pi.GetIpcSubscriber<string, object>(LabelModDeleted);
         modMoved = pi.GetIpcSubscriber<string, string, object>(LabelModMoved);
         modDirectoryChanged = pi.GetIpcSubscriber<string, bool, object>(LabelModDirectoryChanged);
-        modSettingChanged = pi.GetIpcSubscriber<int, Guid, string, bool, object>(LabelModSettingChanged);
+        modSettingChanged = pi.GetIpcSubscriber<object, Guid, string, bool, object>(LabelModSettingChanged);
 
         onInitialized = () => Flag(PenumbraEvents.Initialized);
         onDisposed = () => Flag(PenumbraEvents.Disposed);
@@ -105,9 +114,10 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         onModAddedOrDeleted = _ => Flag(PenumbraEvents.ModsChanged);
         onModMoved = (_, _) => Flag(PenumbraEvents.ModsChanged);
         onModDirectoryChanged = (_, _) => Flag(PenumbraEvents.ModsChanged);
+        // The change kind is Penumbra's enum; taken as object so Dalamud's call gate needn't convert it.
         onModSettingChanged = (change, _, mod, _) =>
         {
-            if (change == ModSettingChangeEdited && !string.IsNullOrEmpty(mod)) editedMods.TryAdd(mod, 0);
+            if (ChangeKind(change) == ModSettingChangeEdited && !string.IsNullOrEmpty(mod)) editedMods.TryAdd(mod, 0);
         };
         modAdded.Subscribe(onModAddedOrDeleted);
         modDeleted.Subscribe(onModAddedOrDeleted);

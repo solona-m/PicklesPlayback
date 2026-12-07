@@ -40,7 +40,7 @@ public class DistributionPolicyTests
 
 public class PluginManifestTests
 {
-    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-68] [AC-playback-plugin-11]
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-68][AC-playback-plugin-11]
     public void Csproj_ManifestFields()
     {
         string c = Repo.Read("PicklesPlayback/PicklesPlayback.csproj");
@@ -95,7 +95,11 @@ public class PackageCheckScriptTests : IDisposable
 {
     private readonly string dir = Directory.CreateTempSubdirectory("pp-pkg-").FullName;
 
-    public void Dispose() => Directory.Delete(dir, true);
+    public void Dispose()
+    {
+        foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); // git objects are read-only
+        Directory.Delete(dir, true);
+    }
 
     private string Zip(string? internalName = "PicklesPlayback", string version = "2612.1.0.0", string? changelog = null, bool dll = true, int padBytes = 0)
     {
@@ -112,7 +116,7 @@ public class PackageCheckScriptTests : IDisposable
         return path;
     }
 
-    private static (int Code, string Err) Run(string zip, string version, string changelog = "", string max = "4MB")
+    private static (int Code, string Err) Run(string zip, string version, string changelog = "", string max = "4MB", string? repo = null)
     {
         string script = Path.Combine(Repo.Root, "tools", "check-package.ps1");
         var psi = new ProcessStartInfo("powershell.exe")
@@ -120,7 +124,8 @@ public class PackageCheckScriptTests : IDisposable
             RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false,
         };
         foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-                                  $"& '{script}' -Zip '{zip}' -Version '{version}' -Changelog '{changelog}' -MaxBytes {max}; exit $LASTEXITCODE" })
+                                  $"& '{script}' -Zip '{zip}' -Version '{version}' -Changelog '{changelog}' -MaxBytes {max} "
+                                  + (repo == null ? "-AllowDirty" : $"-RepoRoot '{repo}'") + "; exit $LASTEXITCODE" })
             psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
         string err = p.StandardError.ReadToEnd();
@@ -151,6 +156,31 @@ public class PackageCheckScriptTests : IDisposable
         var (code, err) = Run(Zip(name, version, dll: dll), "2612.1.0.0");
         Assert.Equal(1, code);
         Assert.Contains(check, err);
+    }
+
+    [Fact] // [AC-playback-plugin-16]
+    public void DirtyTree_Refused_CleanTreePasses()
+    {
+        string repo = Path.Combine(dir, "repo");
+        Directory.CreateDirectory(repo);
+        Git(repo, "init", "-q");
+        Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init");
+        Assert.Equal(0, Run(Zip(), "2612.1.0.0", repo: repo).Code);
+        File.WriteAllText(Path.Combine(repo, "new.txt"), "x");
+        var (code, err) = Run(Zip(), "2612.1.0.0", repo: repo);
+        Assert.Equal(1, code);
+        Assert.Contains("clean tree", err);
+    }
+
+    private static void Git(string cwd, params string[] args)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = cwd, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        p.StandardOutput.ReadToEnd();
+        p.StandardError.ReadToEnd();
+        p.WaitForExit();
+        Assert.Equal(0, p.ExitCode);
     }
 
     [Fact]

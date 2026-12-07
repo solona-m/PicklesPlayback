@@ -81,6 +81,7 @@ internal sealed class PlaybackController : IDisposable
     private string? editMessage;
     private bool dirty;
     private TimeSpan? lastSave;
+    private readonly RepeatLimiter saveFailures;
     private (int, int, Guid?, Guid?, SongLibrary?) rowsStamp;
     private IReadOnlyList<QueueRow> rows = Array.Empty<QueueRow>();
     private volatile ControllerSnapshot snapshot = ControllerSnapshot.Initial;
@@ -100,6 +101,7 @@ internal sealed class PlaybackController : IDisposable
         this.config = config;
         this.save = save;
         this.log = log;
+        saveFailures = new RepeatLimiter(TimeSpan.FromMinutes(1), () => clock.Now);
         this.scanFunc = scanFunc ?? ((r, l, o, c) => SongModScanner.ScanAsync(r, l, o, c));
         store = new SavedQueueStore(config, utcNow ?? (() => DateTime.UtcNow));
         Queue.Replace(QueueModel.KeysOf(config.CurrentQueue));
@@ -143,7 +145,12 @@ internal sealed class PlaybackController : IDisposable
         dirty = false;
         lastSave = clock.Now;
         try { save(); }
-        catch (Exception e) { log.Warning("[Pickles] Couldn't save settings: " + LogText.Describe(e)); }
+        catch (Exception e)
+        {
+            dirty = true;   // retried after the next interval, and by the unload flush
+            if (saveFailures.Allow(out int suppressed))
+                log.Warning("[Pickles] Couldn't save settings: " + LogText.Describe(e) + (suppressed > 0 ? $" ({suppressed} more failures)" : ""));
+        }
     }
 
     // ------------------------------------------------------------------ status

@@ -3,11 +3,15 @@
 # swallowed. PackageCheckScriptTests runs this against synthetic zips.
 #
 #   & ./tools/check-package.ps1 -Zip latest.zip -Version 2612.12.0.0 -Changelog $env:Changelog -MaxBytes 4MB
+#
+# It refuses uncommitted changes: the version (yyMM.<commit count>) can't tell a dirty build from the commit.
 param(
     [Parameter(Mandatory = $true)][string]$Zip,
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Changelog = '',
-    [Parameter(Mandatory = $true)][long]$MaxBytes
+    [Parameter(Mandatory = $true)][long]$MaxBytes,
+    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+    [switch]$AllowDirty
 )
 
 function Fail([string]$check, [string]$message) {
@@ -18,6 +22,12 @@ function Fail([string]$check, [string]$message) {
 # CRLF and LF compare equal, surrounding whitespace is ignored, and $null, a missing key and "" are all "".
 function Normalize($value) {
     return (([string]$value) -replace "`r`n", "`n").Trim()
+}
+
+if (-not $AllowDirty) {
+    $dirty = & git -C $RepoRoot status --porcelain 2>$null
+    if ($LASTEXITCODE -ne 0) { Fail 'clean tree' "git status failed in $RepoRoot" }
+    if ($dirty) { Fail 'clean tree' 'uncommitted changes; commit, run the full suite, rebuild, then check again' }
 }
 
 if (-not (Test-Path -LiteralPath $Zip -PathType Leaf)) { Fail 'zip' "$Zip does not exist" }

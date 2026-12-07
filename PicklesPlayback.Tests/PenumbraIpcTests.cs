@@ -44,7 +44,7 @@ public class PenumbraIpcLabelTests
         Assert.Equal("Guid,String,String,Boolean,Int32", Sig(PenumbraIpc.LabelTrySetMod));
         Assert.Equal("Guid,String,String,String,String,Int32", Sig(PenumbraIpc.LabelTrySetModSetting));
         Assert.Equal("Int32,Int32,Object", Sig(PenumbraIpc.LabelRedrawObject));
-        Assert.Equal("Int32,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
+        Assert.Equal("Object,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
         Assert.Equal("String,String,Object", Sig(PenumbraIpc.LabelModMoved));
         Assert.Equal(18, pi.Gates.Count);
     }
@@ -99,7 +99,7 @@ public class PenumbraIpcAvailabilityTests
         Assert.DoesNotContain(log.Lines, l => l.Level is "Warning" or "Error");
     }
 
-    [Fact] // [AC-playback-plugin-1][AC-playback-plugin-14][EDGE-playback-plugin-48][EDGE-playback-plugin-71] [AC-playback-plugin-1][EDGE-playback-plugin-48]
+    [Fact] // [AC-playback-plugin-1][AC-playback-plugin-14][EDGE-playback-plugin-48][EDGE-playback-plugin-71]
     public void Events_SetFlags_TakenOnce()
     {
         var pi = new GateRecorder();
@@ -139,6 +139,21 @@ public class PenumbraIpcAvailabilityTests
         pi.Fire(PenumbraIpc.LabelModSettingChanged, PenumbraIpc.ModSettingChangeEdited, Guid.NewGuid(), "Muzik", false);
         pi.Fire(PenumbraIpc.LabelModSettingChanged, PenumbraIpc.ModSettingChangeEdited, Guid.NewGuid(), "Muzik", true);
         Assert.Equal(new[] { "Muzik" }, ipc.TakeEditedMods());
+        Assert.Empty(ipc.TakeEditedMods());
+    }
+
+    private enum FakeModSettingChange { Setting = 3, Edited = 7 }
+
+    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-69]
+    public void ModSettingChanged_EnumArgument_ConvertedInHandler()
+    {
+        var pi = new GateRecorder();
+        using var ipc = new PenumbraIpc(pi.Create(), new FakeLog());
+        pi.Fire(PenumbraIpc.LabelModSettingChanged, FakeModSettingChange.Setting, Guid.NewGuid(), "Muzik", false);
+        Assert.Empty(ipc.TakeEditedMods());
+        pi.Fire(PenumbraIpc.LabelModSettingChanged, FakeModSettingChange.Edited, Guid.NewGuid(), "Muzik", false);
+        Assert.Equal(new[] { "Muzik" }, ipc.TakeEditedMods());
+        pi.Fire(PenumbraIpc.LabelModSettingChanged, "Edited", Guid.NewGuid(), "Muzik", false); // not a number: ignored
         Assert.Empty(ipc.TakeEditedMods());
     }
 }

@@ -79,7 +79,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             // A failure that repeats every frame logs once per 5 s, not 60 times a second.
             string text = LogText.Describe(e);
-            if (updateFailures.Allow(text, out int suppressed))
+            if (updateFailures.Allow(out int suppressed))
                 log.Error("[Pickles] Update failed: " + text + (suppressed > 0 ? $" ({suppressed} more suppressed)" : ""));
         }
     }

@@ -58,10 +58,11 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
 - Version is `yyMM.<commit count>`, so builds in the same month only go up. Bump `Plugin.BuildNumber` for every build
   meant for the game.
 - This repo is private. Builds ship from the owner's machine through `solona-m/unlisted-plugins`
-  (`E:\repos\unlisted-plugins`), never from CI:
+  (`E:\repos\unlisted-plugins`), never from CI. Nothing runs the tests for you, so:
+  0. Start from a clean tree (`git status --porcelain` prints nothing) and run the full test suite.
   1. `dotnet build PicklesPlayback/PicklesPlayback.csproj -c Release`
   2. `./tools/check-package.ps1 -Zip PicklesPlayback/bin/Release/win-x64/PicklesPlayback/latest.zip -Version <AssemblyVersion> -MaxBytes 4MB`
-     checks size, manifest name and version, and the changelog.
+     checks a clean tree, size, manifest name and version, and the changelog.
   3. In unlisted-plugins: `scripts/publish-plugin.sh <this repo>/PicklesPlayback/bin/Release/win-x64/PicklesPlayback "<changelog>"`,
      then commit its `repo.json`. It refuses to overwrite a published version, so commit here first to bump it.
 - No `IconUrl`: a private repo's files aren't public, so installed copies show the default icon (dev builds use

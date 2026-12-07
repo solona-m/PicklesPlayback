@@ -1,25 +1,26 @@
 using System;
-using System.Collections.Generic;
 
 namespace PicklesPlayback.Logging;
 
-/// <summary>Lets the same message through at most once per interval, counting what it held back.</summary>
+/// <summary>Lets at most one message through per interval, whatever its text, counting what it held back.</summary>
+/// <remarks>One shared budget, not one per message: a failure whose text changes every frame stays bounded too.</remarks>
 internal sealed class RepeatLimiter(TimeSpan interval, Func<TimeSpan> now)
 {
-    private readonly Dictionary<string, (TimeSpan Last, int Suppressed)> seen = new(StringComparer.Ordinal);
+    private TimeSpan? last;
+    private int held;
 
-    public bool Allow(string key, out int suppressed)
+    public bool Allow(out int suppressed)
     {
         var t = now();
-        if (seen.TryGetValue(key, out var s) && t - s.Last < interval)
+        if (last is { } l && t - l < interval)
         {
-            seen[key] = (s.Last, s.Suppressed + 1);
+            held++;
             suppressed = 0;
             return false;
         }
-        suppressed = s.Suppressed;
-        if (seen.Count > 64) seen.Clear();   // distinct failures are few; keep it bounded anyway
-        seen[key] = (t, 0);
+        suppressed = held;
+        held = 0;
+        last = t;
         return true;
     }
 }
