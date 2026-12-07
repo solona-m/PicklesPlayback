@@ -307,6 +307,12 @@ public class TourTests
         var top = new TourRect(new Vector2(120, 60), new Vector2(500, 160));
         Assert.Equal(new Vector2(120, 168), TourLayout.PlaceCard(Card, top, WinMin, WinMax, 8));
 
+        // Exactly fits below (card bottom on the window edge), and exactly fits above.
+        var exactBelow = new TourRect(new Vector2(120, 60), new Vector2(500, 530 - 120 - 8));
+        Assert.Equal(new Vector2(120, 530 - 120), TourLayout.PlaceCard(Card, exactBelow, WinMin, WinMax, 8));
+        var exactAbove = new TourRect(new Vector2(120, 50 + 120 + 8), new Vector2(500, 525));
+        Assert.Equal(new Vector2(120, 50), TourLayout.PlaceCard(Card, exactAbove, WinMin, WinMax, 8));
+
         var bottom = new TourRect(new Vector2(120, 420), new Vector2(500, 520));
         Assert.Equal(new Vector2(120, 420 - 8 - 120), TourLayout.PlaceCard(Card, bottom, WinMin, WinMax, 8));
 
@@ -357,6 +363,11 @@ public class TourTests
             Inside(pos, new Vector2(width, 120));
         }
         Assert.Equal(300, TourLayout.CardWidth(300, WinMin, WinMax));
+        // A card taller than the window (large font scale) is capped to the content height and stays inside.
+        float height = TourLayout.CardHeight(900, WinMin, WinMax);
+        Assert.Equal(WinMax.Y - WinMin.Y, height);
+        Assert.Equal(120, TourLayout.CardHeight(120, WinMin, WinMax));
+        Inside(TourLayout.PlaceCard(new Vector2(300, height), new TourRect(new Vector2(120, 60), new Vector2(500, 160)), WinMin, WinMax, 8), new Vector2(300, height));
     }
 
     [Theory] // [EDGE-feature-tour-24]
@@ -364,6 +375,9 @@ public class TourTests
     [InlineData(200, 0, 400, 49)]
     [InlineData(870, 100, 900, 200)]
     [InlineData(200, 531, 400, 700)]
+    [InlineData(200, 0, 400, 50)]      // touches the top edge only
+    [InlineData(860, 100, 900, 200)]   // touches the right edge only
+    [InlineData(300, 200, 300, 260)]   // zero width (an empty item)
     public void Clamp_FullyOutside_ReturnsNull(float x0, float y0, float x1, float y1)
     {
         var r = TourLayout.Clamp(new TourRect(new Vector2(x0, y0), new Vector2(x1, y1)), WinMin, WinMax);

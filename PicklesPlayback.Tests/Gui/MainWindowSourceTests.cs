@@ -278,6 +278,7 @@ public class MainWindowSourceTests
         Assert.Contains("TourLayout.Clamp(", tour);
         Assert.Contains("TourLayout.PlaceCard(", tour);
         Assert.Contains("TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax)", tour);
+        Assert.Contains("TourLayout.CardHeight(tourCardHeight, winMin, winMax)", tour);
         int end = tour.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
         Assert.DoesNotContain("SetCursorScreenPos", tour[end..]);
     }

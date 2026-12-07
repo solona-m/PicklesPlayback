@@ -87,7 +87,7 @@ internal sealed class MainWindow : Window
         var winMax = fullMin + ImGui.GetWindowContentRegionMax();
         var style = ImGui.GetStyle();
         if (tourCardHeight <= 0) tourCardHeight = ImGui.GetTextLineHeightWithSpacing() * 5 + ImGui.GetFrameHeightWithSpacing() + style.WindowPadding.Y * 2;
-        var size = new Vector2(TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax), tourCardHeight);
+        var size = new Vector2(TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax), TourLayout.CardHeight(tourCardHeight, winMin, winMax));
         TourRect? target = tour.Spotlight is { } t ? TourLayout.Clamp(t, winMin, winMax) : null;
         ImGui.SetCursorScreenPos(TourLayout.PlaceCard(size, target, winMin, winMax, 8));
         ImGui.PushStyleColor(ImGuiCol.ChildBg, p.Background);

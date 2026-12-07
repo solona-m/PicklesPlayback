@@ -108,6 +108,9 @@ internal static class TourLayout
 
     public static float CardWidth(float preferred, Vector2 winMin, Vector2 winMax) => MathF.Min(preferred, winMax.X - winMin.X);
 
+    /// <summary>Never taller than the window (large font scales), so the card can't add a scrollbar.</summary>
+    public static float CardHeight(float measured, Vector2 winMin, Vector2 winMax) => MathF.Min(measured, winMax.Y - winMin.Y);
+
     /// <summary>Below the target, else above, else right, else left; centred with no target. Always inside the window.</summary>
     public static Vector2 PlaceCard(Vector2 cardSize, TourRect? target, Vector2 winMin, Vector2 winMax, float gap)
     {

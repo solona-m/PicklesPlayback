@@ -123,7 +123,6 @@ internal static class Shiny
         dl.AddText(min + pad, U32(p.Highlight), text);
     }
 
-    /// <summary>A glowing line where the dragged row will land (top or bottom edge of the hovered row).</summary>
     /// <summary>A glowing outline around the tour's current area, on the given draw list.</summary>
     public static void Spotlight(ThemePalette p, ImDrawListPtr dl, TourRect r)
     {
@@ -134,6 +133,7 @@ internal static class Shiny
         dl.AddRect(min, max, U32(p.AccentBright), 6, ImDrawFlags.None, 2.5f);
     }
 
+    /// <summary>A glowing line where the dragged row will land (top or bottom edge of the hovered row).</summary>
     public static void DropLine(ThemePalette p, float y, float x0, float x1)
     {
         var dl = ImGui.GetWindowDrawList();
