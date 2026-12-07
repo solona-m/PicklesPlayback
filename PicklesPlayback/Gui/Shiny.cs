@@ -216,12 +216,11 @@ internal static class Shiny
     }
 
     /// <summary>The queue's energy in order: lines with gaps for unknown songs, dots when there's room, the playing song marked.</summary>
-    /// <remarks><paramref name="layoutAt"/> gives the layout for a width, relative to (0,0); the caller caches it.</remarks>
-    public static void EnergyLine(ThemePalette p, Func<float, EnergyShapeLayout> layoutAt, float height)
+    /// <remarks><paramref name="layout"/> is relative to (0,0) and sized to the available width; the caller caches it.</remarks>
+    public static void EnergyLine(ThemePalette p, EnergyShapeLayout layout, float height)
     {
-        float width = ImGui.GetContentRegionAvail().X;
-        var layout = layoutAt(width);
         if (layout.IsHidden) return;
+        float width = ImGui.GetContentRegionAvail().X;
         var min = ImGui.GetCursorScreenPos();
         var dl = ImGui.GetWindowDrawList();
         dl.AddRectFilled(min, min + new Vector2(width, height), U32(p.Surface with { W = 0.6f }), 4);

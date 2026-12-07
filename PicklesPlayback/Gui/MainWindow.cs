@@ -351,7 +351,7 @@ internal sealed class MainWindow : Window
 
         if (QueueViewModel.MessageText(s) is { } msg) ImGui.TextColored(p.TextDim, msg);
 
-        Shiny.EnergyLine(p, width => queue.EnergyLayout(s, width, EnergyLineHeight), EnergyLineHeight);
+        Shiny.EnergyLine(p, queue.EnergyLayout(s, ImGui.GetContentRegionAvail().X, EnergyLineHeight), EnergyLineHeight);
 
         // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp

@@ -171,10 +171,10 @@ public class MainWindowSourceTests
     {
         var q = Method(Src("MainWindow.cs"), "private void DrawQueue(");
         int saved = q.IndexOf("DrawSavedQueues(s);"), msg = q.IndexOf("QueueViewModel.MessageText(s)"),
-            line = q.IndexOf("Shiny.EnergyLine(p, width => queue.EnergyLayout(s, width, EnergyLineHeight), EnergyLineHeight);"), table = q.IndexOf("BeginTable(\"##queue\"");
+            line = q.IndexOf("Shiny.EnergyLine(p, queue.EnergyLayout(s, ImGui.GetContentRegionAvail().X, EnergyLineHeight), EnergyLineHeight);"), table = q.IndexOf("BeginTable(\"##queue\"");
         Assert.True(saved < msg && msg < line && line < table);
         var shiny = Src("Shiny.cs");
-        Assert.Contains("var layout = layoutAt(width);", shiny);
+        Assert.Contains("public static void EnergyLine(ThemePalette p, EnergyShapeLayout layout, float height)", shiny);
         Assert.Contains("EnergyShape.Layout(energies, current, System.Numerics.Vector2.Zero, width, height)", Src("QueueViewModel.cs"));
         Assert.Contains("if (layout.IsHidden) return;", shiny);
     }

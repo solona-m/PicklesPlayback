@@ -94,6 +94,9 @@ public class EnergyShapeTests
         var none = lib.Songs.Single(s => s.Parsed.Base == "None");
         Assert.Equal(7, vm.EnergyOf(none));
         Assert.True(vm.IsOverridden(none));
+        Assert.Equal((7, true), vm.EnergyCell(none));
+        Assert.Equal((9, false), vm.EnergyCell(lib.Songs.Single(s => s.Parsed.Base == "High")));
+        Assert.Equal(((int?)null, false), vm.EnergyCell(Lib(Mod("M", G("M", "Q", OffOpt(), S("Bare")))).Songs[0]));
 
         // The menu posts one command for its songs and keeps the selection.
         vm.ClearFilters();
