@@ -74,7 +74,6 @@ public sealed class Configuration : IPluginConfiguration
         return null;
     }
 
-    /// <summary>Repairs nulls and bad values. Over-cap lists are kept as read; growth past the caps is refused elsewhere.</summary>
     /// <summary>
     /// Reads the settings without ever failing the load: an unreadable file gives defaults, a .bad copy and a warning.
     /// <paramref name="holdSaves"/> is true when no copy could be kept, so nothing should overwrite the file until a DJ edit.
@@ -101,6 +100,7 @@ public sealed class Configuration : IPluginConfiguration
         }
     }
 
+    /// <summary>Repairs nulls and bad values. Over-cap lists are kept as read; growth past the caps is refused elsewhere.</summary>
     public void Clamp()
     {
         SwitchDelaySeconds = ClampDelay(SwitchDelaySeconds);
