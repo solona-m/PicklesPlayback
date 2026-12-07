@@ -123,6 +123,14 @@ internal static class Shiny
         dl.AddText(min + pad, U32(p.Highlight), text);
     }
 
+    /// <summary>The tour card: a shadow, a solid fill whatever the theme's alpha, and a bright border.</summary>
+    public static void TourCard(ThemePalette p, ImDrawListPtr dl, Vector2 min, Vector2 max)
+    {
+        dl.AddRectFilled(min + new Vector2(4, 5), max + new Vector2(4, 5), U32(new Vector4(0, 0, 0, 0.6f)), 8);
+        dl.AddRectFilled(min, max, U32(p.Surface with { W = 1f }), 8);
+        dl.AddRect(min, max, U32(p.Highlight), 8, ImDrawFlags.None, 2);
+    }
+
     /// <summary>A glowing outline around the tour's current area, on the given draw list.</summary>
     public static void Spotlight(ThemePalette p, ImDrawListPtr dl, TourRect r)
     {
