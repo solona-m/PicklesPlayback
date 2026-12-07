@@ -1,6 +1,7 @@
 using System;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using PicklesPlayback.Logging;
 
@@ -10,7 +11,7 @@ namespace PicklesPlayback.Emotes;
 /// The only place that calls the game for emotes, by id (never through chat). Framework thread only.
 /// A failed call (e.g. a signature that didn't resolve after a patch) turns emotes off for the session.
 /// </summary>
-internal sealed unsafe class GameEmotePlayer(IClientState clientState, ICondition condition, ILogSink log) : IEmotePlayer
+internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTable objects, ICondition condition, ILogSink log) : IEmotePlayer
 {
     private bool unavailable;
 
@@ -45,6 +46,19 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IConditio
         {
             var em = FFXIVClientStructs.FFXIV.Client.Game.Control.EmoteManager.Instance();
             return em != null && em->ExecuteEmote(id, null);
+        }
+        catch (Exception e) { return Fail(e); }
+    }
+
+    public bool StopIfDoing(ushort id)
+    {
+        if (unavailable || !clientState.IsLoggedIn || objects.LocalPlayer is not { } me) return false;
+        try
+        {
+            var chara = (Character*)me.Address;
+            if (chara == null || chara->Mode != CharacterModes.EmoteLoop || chara->EmoteController.EmoteId != id) return false;
+            chara->SetMode(CharacterModes.Normal, 0);
+            return true;
         }
         catch (Exception e) { return Fail(e); }
     }

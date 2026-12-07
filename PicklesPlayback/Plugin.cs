@@ -59,7 +59,7 @@ public sealed class Plugin : IDalamudPlugin
         controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
                                             () => PluginInterface.SavePluginConfig(config), log,
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
-                                            emotePlayer: new GameEmotePlayer(ClientState, Condition, log), emotes: EmoteSheet.Load(Data, log));
+                                            emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log));
 
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post);
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);

@@ -21,6 +21,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     public static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(5);
 
     private ushort? pendingId;
+    private ushort? playedId;   // the emote we started, until Stop ends it
     private TimeSpan redrawAt;
     private bool unlockStale = true;
     private bool? unlocked;
@@ -42,6 +43,15 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     public void Cancel() => pendingId = null;
 
+    /// <summary>The DJ pressed Stop: drop a pending emote and end the one we started, if the character is still doing it.</summary>
+    public void OnStop()
+    {
+        pendingId = null;
+        if (playedId is not { } id) return;
+        playedId = null;
+        if (!Off && Guard(() => player.StopIfDoing(id), out bool stopped) && stopped) log.Debug($"[Pickles] Emote {id} stopped.");
+    }
+
     public void Tick(bool songPlaying)
     {
         if (pendingId is not { } id) return;
@@ -59,7 +69,11 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         if (can)
         {
             pendingId = null;   // exactly one Play, even if it returns false
-            if (Guard(() => player.Play(id), out bool started) && !started) log.Debug($"[Pickles] Emote {id} didn't start.");
+            if (Guard(() => player.Play(id), out bool started))
+            {
+                if (started) playedId = id;
+                else log.Debug($"[Pickles] Emote {id} didn't start.");
+            }
             return;
         }
         if (now >= redrawAt + GiveUp) Drop(id, "couldn't run within 5 s");

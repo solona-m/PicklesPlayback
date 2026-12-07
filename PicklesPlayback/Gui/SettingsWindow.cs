@@ -34,6 +34,14 @@ internal sealed class SettingsWindow : Window
         scope = null;
     }
 
+    // Help and warning lines wrap at the window edge.
+    private static void Wrapped(Vector4 color, string text)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, color);
+        ImGui.TextWrapped(text);
+        ImGui.PopStyleColor();
+    }
+
     private void DrawOnPlay(ControllerSnapshot s)
     {
         var e = s.PlayEmote ?? PlayEmoteView.Initial;
@@ -42,7 +50,7 @@ internal sealed class SettingsWindow : Window
         if (ImGui.Checkbox("Do an emote when I press Play", ref on)) vm.ToggleEmote(s);
         using (ImRaii.Disabled(!e.Enabled))
         {
-            ImGui.SetNextItemWidth(220);
+            ImGui.SetNextItemWidth(ImGui.CalcTextSize("Step Dance (/stepdance)").X + ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X * 2 + 8);
             if (ImGui.BeginCombo("Emote##emote", SettingsViewModel.EmotePreview(e)))
             {
                 ImGui.SetNextItemWidth(-1);
@@ -55,8 +63,8 @@ internal sealed class SettingsWindow : Window
                 ImGui.EndCombo();
             }
         }
-        ImGui.TextColored(p.TextDim, Messages.EmoteHelp);
-        foreach (var hint in SettingsViewModel.EmoteHints(e)) ImGui.TextColored(p.Warn, hint);
+        Wrapped(p.TextDim, Messages.EmoteHelp);
+        foreach (var hint in SettingsViewModel.EmoteHints(e)) Wrapped(p.Warn, hint);
     }
 
     public override void Draw()
@@ -70,15 +78,15 @@ internal sealed class SettingsWindow : Window
         ImGui.SetNextItemWidth(220);
         if (ImGui.SliderFloat("Autoplay delay between songs (seconds)", ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
         if (ImGui.IsItemDeactivatedAfterEdit()) vm.DelayDeactivated(s);
-        ImGui.TextColored(p.TextDim, Messages.DelayHelp);
+        Wrapped(p.TextDim, Messages.DelayHelp);
 
         ImGui.Spacing();
         DrawOnPlay(s);
 
         ImGui.Spacing();
         ImGui.TextColored(p.AccentBright, "Song mods");
-        ImGui.TextColored(p.TextDim, s.SongModsChosen ? "Your choice." : "Picked automatically. Tick to choose yourself.");
-        foreach (var (text, warn) in SettingsViewModel.FollowingText(s)) ImGui.TextColored(warn ? p.Warn : p.TextDim, LibraryViewModel.Safe(text));
+        Wrapped(p.TextDim, s.SongModsChosen ? "Your choice." : "Picked automatically. Tick to choose yourself.");
+        foreach (var (text, warn) in SettingsViewModel.FollowingText(s)) Wrapped(warn ? p.Warn : p.TextDim, LibraryViewModel.Safe(text));
         if (s.SongMods.Count == 0) ImGui.TextColored(p.TextDim, s.Scanning ? "Looking for song mods…" : "No mod with songs found.");
         foreach (var m in s.SongMods)
         {

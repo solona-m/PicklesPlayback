@@ -735,6 +735,71 @@ public class PlayEmoteTests
         Assert.DoesNotContain(r.Log.Lines, l => l.Level == "Error");
     }
 
+    [Fact] // [AC-playback-plugin-29]
+    public void Controller_Stop_EndsTheEmoteWeStarted_Once()
+    {
+        using var r = Rig();
+        r.Controller.Post(PlayCmd);
+        r.Wait(2);
+        Assert.Single(r.Emote.Played);
+        r.Controller.Post(new Cmd.Stop());
+        r.Update();
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
+        r.Controller.Post(new Cmd.Stop());
+        r.Update();
+        Assert.Single(r.Emote.Stopped);   // nothing left to stop
+    }
+
+    [Fact] // [AC-playback-plugin-29]
+    public void Controller_StopBeforeEmoteRan_CancelsIt_NothingToEnd()
+    {
+        using var r = Rig();
+        r.Controller.Post(PlayCmd);
+        r.Update(2);
+        r.Controller.Post(new Cmd.Stop());
+        r.Wait(3);
+        Assert.Empty(r.Emote.Played);
+        Assert.Empty(r.Emote.Stopped);
+    }
+
+    [Fact] // [AC-playback-plugin-29]
+    public void Controller_NextOrEmoteChangedByDj_NotEnded()
+    {
+        using var r = Rig();
+        r.Controller.Post(PlayCmd);
+        r.Wait(2);
+        r.Controller.Post(new Cmd.Next());
+        r.Wait(2);
+        Assert.Empty(r.Emote.Stopped);   // only Stop ends it
+        r.Emote.StillDoing = false;      // the DJ moved or did another emote
+        r.Controller.Post(new Cmd.Stop());
+        r.Update();
+        Assert.Empty(r.Emote.Stopped);
+    }
+
+    [Fact] // [AC-playback-plugin-29][EDGE-playback-plugin-141]
+    public void Controller_StopThrows_Disables_PlaybackStillStops()
+    {
+        using var r = Rig(x => x.Emote.ThrowOn = "StopIfDoing");
+        r.Controller.Post(PlayCmd);
+        r.Wait(2);
+        r.Controller.Post(new Cmd.Stop());
+        r.Wait(1);
+        Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
+        Assert.True(r.Snap.PlayEmote!.EmotesOff);
+    }
+
+    [Fact] // [AC-playback-plugin-29]
+    public void PlayEmote_PlayReturnedFalse_StopEndsNothing()
+    {
+        var s = new Sched();
+        s.Player.PlayResult = false;
+        s.Emote.OnPlayStarted(s.Config);
+        s.Run(2);
+        s.Emote.OnStop();
+        Assert.Empty(s.Player.Stopped);
+    }
+
     // ---------------------------------------------------------------- config
 
     [Fact] // [AC-playback-plugin-22]
@@ -896,7 +961,8 @@ public class PlayEmoteTests
         foreach (var flag in new[] { "Mounted", "InCombat", "BetweenAreas", "OccupiedInCutSceneEvent", "WatchingCutscene", "Casting", "Unconscious" })
             Assert.Contains("ConditionFlag." + flag, text);
         Assert.Contains("public bool Available => !unavailable;", text);
-        Assert.Equal(3, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);
-        Assert.Equal(3, Regex.Matches(text, @"if \(unavailable").Count);
+        Assert.Equal(4, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);
+        Assert.Equal(4, Regex.Matches(text, @"if \(unavailable").Count);
+        Assert.Contains("chara->EmoteController.EmoteId != id", text);   // only our own emote is ended
     }
 }

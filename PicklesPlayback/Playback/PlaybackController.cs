@@ -497,6 +497,7 @@ internal sealed class PlaybackController : IDisposable
             int dropped = list.RemoveAll(c => c is not PlaybackCommand.Stop);
             if (dropped > 0) log.Debug($"[Pickles] Ignored {dropped} transport command(s): Penumbra or the character isn't ready.");
         }
+        if (list.Any(c => c is PlaybackCommand.Stop)) playEmote.OnStop();
         Engine.ApplyFrame(list);
     }
 
