@@ -86,6 +86,12 @@ internal sealed class SettingsWindow : Window
         DrawOnPlay(s);
 
         ImGui.Spacing();
+        Shiny.SectionHeading(p, "Filter compatible");
+        bool auto = s.AutoFilterCompatible;
+        if (ImGui.Checkbox(Messages.AutoFilterCompatibleLabel, ref auto)) vm.ToggleAutoFilterCompatible(s);
+        Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);
+
+        ImGui.Spacing();
         Shiny.SectionHeading(p, "Song mods");
         Wrapped(p.TextDim, s.SongModsChosen ? "Your choice." : "Picked automatically. Tick to choose yourself.");
         foreach (var (text, warn) in SettingsViewModel.FollowingText(s)) Wrapped(warn ? p.Warn : p.TextDim, LibraryViewModel.Safe(text));

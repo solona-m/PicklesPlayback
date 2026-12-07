@@ -216,6 +216,7 @@ internal sealed class MainWindow : Window
         }
 
         library.UseOverrides(s.Energies);
+        library.UseQueueState(s.AutoFilterCompatible, s.Queue.Count, QueueViewModel.NextLandsAtEnd(s));
         float w = ImGui.GetContentRegionAvail().X;
         string name = library.Name, artist = library.Artist;
         var filtersTop = ImGui.GetCursorScreenPos();
@@ -304,7 +305,7 @@ internal sealed class MainWindow : Window
             for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
             {
                 if (folders[i].IsFolder) DrawFolderRow(folders[i], s.Library, i);
-                else DrawSongRow(folders[i].Song!, i);
+                else DrawSongRow(s.Library, folders[i].Song!, i);
             }
         }
         clipper.End();
@@ -374,7 +375,7 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.TextDim, folder.Count.ToString());
     }
 
-    private void DrawSongRow(Song song, int index)
+    private void DrawSongRow(SongLibrary lib, Song song, int index)
     {
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
@@ -385,7 +386,7 @@ internal sealed class MainWindow : Window
         bool sel = library.Selected.Contains(song.Key);
         if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
         {
-            if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(song.Key);
+            if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);
             else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl || ImGui.GetIO().KeyShift);
         }
         if (reason != null) ImGui.PopStyleColor();
@@ -412,7 +413,11 @@ internal sealed class MainWindow : Window
     {
         ImGui.TextColored(p.AccentBright, $"Queue ({s.Queue.Count})");
         ImGui.SameLine();
-        ImGui.TextColored(p.TextDim, QueueViewModel.Remaining(s));
+        var (totalText, totalTip) = queue.TotalLabel(s);
+        ImGui.TextColored(p.TextDim, totalText);
+        if (totalTip != null && ImGui.IsItemHovered()) ImGui.SetTooltip(totalTip);
+        ImGui.SameLine();
+        ImGui.TextColored(p.TextDim, "·  " + QueueViewModel.Remaining(s));
         var now = TimeSpan.FromSeconds(ImGui.GetTime());
         bool armed = queue.ClearArmed(now);
         RightAlign(clearWidth);
@@ -475,11 +480,17 @@ internal sealed class MainWindow : Window
         string? blocked = QueueViewModel.RemoveBlockedReason(row);
         if (ImGui.MenuItem("Delete", "", false, blocked == null)) { queue.Remove(row); queue.CloseMenu(); }
         if (blocked != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(blocked);
-        string? noFilter = LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code);
-        if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(row.Bpm, row.Code); queue.CloseMenu(); }
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code)!);
+        string? noFilter = LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code, row.Energy);
+        if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy); queue.CloseMenu(); }
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy)!);
         if (EnergyMenu("Energy", row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
         ImGui.EndPopup();
+    }
+
+    // with the setting on, a right-click also shows the songs that mix well with this one
+    private void QueueRightClick(ControllerSnapshot s, QueueRow row)
+    {
+        if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy);
     }
 
     private void DrawQueueRow(ControllerSnapshot s, QueueRow row, int index, bool transport)
@@ -510,16 +521,16 @@ internal sealed class MainWindow : Window
         if (queue.Dragging == null && ImGui.IsItemHovered())
         {
             string info = QueueViewModel.RowReason(row) ?? (row.Rest.Length > 0 ? $"{row.Primary} - {row.Rest}\n{row.Key.GroupName}" : row.Key.GroupName);
-            ImGui.SetTooltip(info + "\nDouble-click to play it now. Drag to reorder. Right-click for more.");
+            ImGui.SetTooltip(info + "\n" + QueueViewModel.RowHint(s.AutoFilterCompatible));
         }
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
         ImGui.TableNextColumn();
         Shiny.KeyChip(p, row.Code);
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
         ImGui.TableNextColumn();
         if (row.Bpm is { } bpm) ImGui.TextColored(p.TextDim, bpm.ToString());
         else ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));   // a blank cell still takes the right-click
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
         ImGui.TableNextColumn();
         if (row.Energy is { } e)
         {
@@ -531,10 +542,10 @@ internal sealed class MainWindow : Window
             ImGui.Dummy(new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetTextLineHeight()));
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(null, false));
         }
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
         ImGui.TableNextColumn();
         ImGui.TextColored(p.TextDim, Format.Time(row.Length));
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) queue.OpenMenu(row.EntryId);
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
         ImGui.TableNextColumn();
         ImGui.BeginDisabled(!transport || row.Status != EntryStatus.Ok);
         if (ImGuiComponents.IconButton(1, FontAwesomeIcon.Play)) queue.Play(s, row.EntryId);

@@ -4,7 +4,9 @@ namespace PicklesPlayback;
 internal static class Messages
 {
     public const string PlayingCantBeRemoved = "The playing song can't be removed. Use Next or Stop.";
-    public const string NoBpmOrKey = "This song has no BPM or key in its name.";
+    public const string NoBpmKeyOrEnergy = "This song has no BPM, key or energy.";
+    public const string AutoFilterCompatibleLabel = "Filter compatible on right-click and when adding songs";
+    public const string AutoFilterCompatibleHelp = "Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and 1 energy (2 if fewer than 20 songs show), in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.";
     public const string PenumbraMissing = "Penumbra isn't running. Cue-cumber needs it to switch songs.";
     public const string PenumbraIncompatible = "This Penumbra version isn't supported (needs API 5).";
     public const string PenumbraModsDisabled = "Penumbra mods are turned off.";
@@ -41,13 +43,13 @@ internal static class Messages
     public const string TourFiltersTitle = "Find songs";
     public const string TourFiltersBody = "Filter by name, artist, BPM range and energy (0 means no limit). Keys opens the Camelot wheel: click keys, and tick Include compatible keys for the neighbours. Clear resets the filters.";
     public const string TourSongsTitle = "Library";
-    public const string TourSongsBody = "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy.";
+    public const string TourSongsBody = "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.";
     public const string TourQueueTitle = "Queue";
-    public const string TourQueueBody = "Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. Once queued songs have energy, a line above shows how the set rises and falls.";
+    public const string TourQueueBody = "Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. With Filter compatible on in Settings, one right-click shows the songs that mix well with it. Once queued songs have energy, a line above shows how the set rises and falls.";
     public const string TourSavedTitle = "Saved queues";
     public const string TourSavedBody = "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).";
     public const string TourSettingsTitle = "Settings";
-    public const string TourSettingsBody = "Autoplay delay, the emote on Play, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
+    public const string TourSettingsBody = "Autoplay delay, the emote on Play, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
     public const string TourBack = "Back";
     public const string TourNext = "Next";
     public const string TourDone = "Done";

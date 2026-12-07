@@ -75,7 +75,19 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     // right-click menu: the target is kept here and looked up again in each frame's snapshot
     private bool menuRequested;
     public Guid? MenuEntry { get; private set; }
-    public void OpenMenu(Guid entryId) { if (Dragging != null) return; MenuEntry = entryId; menuRequested = true; }
+    public bool OpenMenu(Guid entryId) { if (Dragging != null) return false; MenuEntry = entryId; menuRequested = true; return true; }
+
+    /// <summary>Opens the menu; true when the caller should also run Filter compatible for the row.</summary>
+    public bool RightClick(QueueRow row, bool autoFilterCompatible) => OpenMenu(row.EntryId) && autoFilterCompatible;
+
+    private const string HintOn = "Double-click to play it now. Drag to reorder. Right-click to see songs that mix well with it and open the menu.";
+    private const string HintOff = "Double-click to play it now. Drag to reorder. Right-click for more.";
+
+    public static string RowHint(bool autoFilterCompatible) => autoFilterCompatible ? HintOn : HintOff;
+
+    /// <summary>Whether Queue next's songs become the end of the queue: it inserts after the playing (else last played) song, or at the top.</summary>
+    public static bool NextLandsAtEnd(ControllerSnapshot s) =>
+        s.Queue.Count == 0 || (s.Playback.CurrentEntryId ?? s.Playback.LastPlayedEntryId) is { } a && s.Queue[^1].EntryId == a;
     public bool TakeMenuRequest() { bool r = menuRequested; menuRequested = false; return r; }
     public void CloseMenu() { MenuEntry = null; menuRequested = false; }
     public static QueueRow? MenuRow(ControllerSnapshot s, Guid? entryId) =>
@@ -165,5 +177,33 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
 
     public static string? RowReason(QueueRow row) => row.Reason == null ? null : LogText.StripPaths(row.Reason);
 
-    public static string Remaining(ControllerSnapshot s) => Format.Remaining(s.RemainingKnown, s.RemainingUnknown);
+    public static string Remaining(ControllerSnapshot s) =>
+        Format.Left(!s.LibraryLoaded && s.Queue.Count > 0 ? null : s.RemainingKnown, more: s.LibraryLoaded && s.RemainingUnknown > 0);
+
+    private (IReadOnlyList<QueueRow>? Rows, bool Loaded, TimeSpan? Known, int Unknown, string Text, string? Tip) totalFor = (null, false, null, 0, "", null);
+
+    /// <summary>The header's total text and its tooltip, formatted once per row list.</summary>
+    public (string Text, string? Tip) TotalLabel(ControllerSnapshot s)
+    {
+        Total(s);
+        return (totalFor.Text, totalFor.Tip);
+    }
+
+    /// <summary>The length of the songs that can play (played ones too); unknown until the library is read. Cached per row list.</summary>
+    public (TimeSpan? Known, int Unknown) Total(ControllerSnapshot s)
+    {
+        if (ReferenceEquals(totalFor.Rows, s.Queue) && totalFor.Loaded == s.LibraryLoaded) return (totalFor.Known, totalFor.Unknown);
+        TimeSpan? known = TimeSpan.Zero;
+        int unknown = 0;
+        if (!s.LibraryLoaded && s.Queue.Count > 0) known = null;
+        else
+            foreach (var r in s.Queue)
+            {
+                if (r.Status != EntryStatus.Ok) continue;
+                if (r.Length is { } l) known += l;
+                else unknown++;
+            }
+        totalFor = (s.Queue, s.LibraryLoaded, known, unknown, Format.Total(known, unknown), Format.TotalTooltip(unknown));
+        return (known, unknown);
+    }
 }

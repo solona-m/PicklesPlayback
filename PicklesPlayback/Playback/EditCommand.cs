@@ -21,6 +21,7 @@ public abstract record EditCommand
     public sealed record SetDelay(float Seconds) : EditCommand;
     public sealed record SetPlayEmoteEnabled(bool Enabled) : EditCommand;
     public sealed record SetPlayEmoteId(int EmoteId) : EditCommand;
+    public sealed record SetAutoFilterCompatible(bool Enabled) : EditCommand;
     public sealed record SetSongMods(IReadOnlyList<string> ModDirectories) : EditCommand;
     /// <summary>Full = look through every installed mod for song mods; otherwise re-read the chosen ones.</summary>
     public sealed record Rescan(bool Full) : EditCommand;

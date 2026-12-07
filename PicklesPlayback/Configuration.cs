@@ -86,6 +86,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Do an emote when Play starts a song from stop.</summary>
     public bool PlayEmoteEnabled { get; set; } = true;
 
+    /// <summary>Right-clicking a queued song, or adding songs to the end, runs Filter compatible.</summary>
+    public bool AutoFilterCompatible { get; set; } = true;
+
     /// <summary>Emote sheet row id; 0 = the default (/stepdance).</summary>
     public int PlayEmoteId { get; set; }
 

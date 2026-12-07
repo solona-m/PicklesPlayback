@@ -178,7 +178,7 @@ public class FormatTests
     [Fact] // [AC-playback-plugin-4]
     public void Remaining()
     {
-        Assert.Equal("5:00 left", Format.Remaining(TimeSpan.FromMinutes(5), 0));
-        Assert.Equal("5:00 left + 2 songs of unknown length", Format.Remaining(TimeSpan.FromMinutes(5), 2));
+        Assert.Equal("5:00 left", Format.Left(TimeSpan.FromMinutes(5)));
+        Assert.Equal("?:?? left", Format.Left(null));
     }
 }
