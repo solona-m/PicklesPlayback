@@ -32,6 +32,7 @@ public class ConfigurationTests
     [InlineData("true")]
     [InlineData("\"seven\"")]
     [InlineData("99999999999")]
+    [InlineData("99999999999999999999999")]
     [InlineData("{}")]
     public void EnergyOverride_BadValue_DropsOnlyThatEntry(string energy)
     {
@@ -45,6 +46,45 @@ public class ConfigurationTests
         back.Clamp();
         Assert.Single(back.SavedQueues);
         Assert.Equal(new[] { "Good" }, back.EnergyOverrides.Select(o => o.BaseName));
+        Assert.False(back.EnergyOverridesDropped);
+    }
+
+    [Fact] // [EDGE-energy-score-27]
+    public void EnergyOverride_ObjectInTextMember_FallsBackToCopy()
+    {
+        var c = new Configuration();
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Good", Energy = 8 });
+        var o = Newtonsoft.Json.Linq.JObject.Parse(JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud));
+        var bad = (Newtonsoft.Json.Linq.JObject)o["EnergyOverrides"]![0]!.DeepClone();
+        bad["ModDirectory"] = new Newtonsoft.Json.Linq.JObject();
+        ((Newtonsoft.Json.Linq.JArray)o["EnergyOverrides"]!).Insert(0, bad);
+        // The reader can't recover from an object in a text field, so the whole load takes the safe path: a copy and defaults.
+        string json = o.ToString();
+        int copies = 0;
+        Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => copies++, out var warning, out _);
+        Assert.Equal(1, copies);
+        Assert.Contains("PicklesPlayback.json.bad", warning);
+    }
+
+    [Fact] // [EDGE-energy-score-27]
+    public void EnergyOverrides_ListDropped_KeepsCopyAndWarns()
+    {
+        var c = new Configuration { SwitchDelaySeconds = 3.5f };
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Good", Energy = 8 });
+        var o = Newtonsoft.Json.Linq.JObject.Parse(JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud));
+        ((Newtonsoft.Json.Linq.JArray)o["EnergyOverrides"]!).Add(5); // a valid entry next to a non-object one
+        string json = o.ToString();
+        int copies = 0;
+        var back = Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => copies++, out var warning, out bool hold);
+        Assert.True(back.EnergyOverridesDropped);
+        Assert.Equal(3.5f, back.SwitchDelaySeconds);
+        Assert.Equal(1, copies);
+        Assert.False(hold);
+        Assert.Contains("PicklesPlayback.json.bad", warning);
+        // No copy possible: saves are held so the file isn't overwritten.
+        Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => throw new IOException("locked"), out var w2, out bool h2);
+        Assert.True(h2);
+        Assert.NotNull(w2);
     }
 
     [Theory] // [EDGE-energy-score-27]

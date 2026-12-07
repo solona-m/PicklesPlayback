@@ -247,7 +247,7 @@ internal sealed class MainWindow : Window
     /// <summary>The "Energy" submenu: 1..10, and "Clear my energy" when one is set. Null when nothing was picked.</summary>
     private static (int? Energy, bool Picked)? EnergyMenu(string label, bool hasOverride)
     {
-        if (!ImGui.BeginMenu(label + "##energy")) return null;
+        if (!ImGui.BeginMenu(label + "###energy")) return null;
         (int?, bool)? result = null;
         for (int e = 1; e <= 10; e++)
             if (ImGui.MenuItem(e.ToString())) result = (e, true);

@@ -108,8 +108,14 @@ public sealed class Configuration : IPluginConfiguration
     [OnError]
     internal void OnError(StreamingContext _, ErrorContext error)
     {
-        if (error.Path?.StartsWith(nameof(EnergyOverrides), StringComparison.Ordinal) == true) error.Handled = true;
+        if (error.Path?.StartsWith(nameof(EnergyOverrides), StringComparison.Ordinal) != true) return;
+        error.Handled = true;
+        EnergyOverridesDropped = true;
     }
+
+    /// <summary>The override list couldn't be read and was dropped; Load keeps a copy of the file.</summary>
+    [JsonIgnore]
+    internal bool EnergyOverridesDropped { get; private set; }
 
     /// <summary>1..65535 kept; any other int means the default.</summary>
     public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;
@@ -133,7 +139,8 @@ public sealed class Configuration : IPluginConfiguration
     {
         warning = null;
         holdSaves = false;
-        try { return read() as Configuration ?? new Configuration(); }
+        Configuration loaded;
+        try { loaded = read() as Configuration ?? new Configuration(); }
         catch (Exception e)
         {
             string type = e.GetType().Name;
@@ -149,6 +156,20 @@ public sealed class Configuration : IPluginConfiguration
             }
             return new Configuration();
         }
+        if (loaded.EnergyOverridesDropped)
+        {
+            try
+            {
+                keepCopy();
+                warning = "Your own energy values couldn't be read and were left out. A copy was kept as PicklesPlayback.json.bad.";
+            }
+            catch (Exception)
+            {
+                holdSaves = true;
+                warning = "Your own energy values couldn't be read and no copy could be kept; nothing is saved until you change something.";
+            }
+        }
+        return loaded;
     }
 
     /// <summary>Repairs nulls and bad values. Over-cap lists are kept as read; growth past the caps is refused elsewhere.</summary>
