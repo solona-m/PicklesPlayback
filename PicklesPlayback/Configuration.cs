@@ -129,9 +129,9 @@ public sealed class Configuration : IPluginConfiguration
     [JsonIgnore]
     internal bool EnergyOverridesDropped { get; private set; }
 
-    /// <summary>1..65535 kept; any other int means the default.</summary>
     public static int ClampEnergyRange(int range) => Math.Clamp(range, 0, MaxCompatibleEnergyRange);
 
+    /// <summary>1..65535 kept; any other int means the default.</summary>
     public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;
 
     public static float ClampDelay(float seconds) =>

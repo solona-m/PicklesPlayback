@@ -11,9 +11,9 @@ namespace PicklesPlayback.Gui;
 internal sealed class SettingsViewModel(Action<EditCommand> post)
 {
     private bool editing;
+    private bool editingRange;
 
     public float Delay { get; private set; } = Configuration.DefaultDelaySeconds;
-    private bool editingRange;
     public int EnergyRange { get; private set; } = Configuration.DefaultCompatibleEnergyRange;
 
     /// <summary>Follows the saved value while the slider isn't being dragged.</summary>

@@ -15,7 +15,7 @@ namespace PicklesPlayback.Tests.Gui;
 /// <summary>Filter compatible with energy, the queue's total time, and the setting that runs Filter compatible on its own.</summary>
 public class CompatEnergyPlaytimeTests
 {
-    private const int R1 = 1;   // these tests pin the widening logic at range 1
+    private const int R1 = 1;   // these tests pin the widening logic at range 1 [EDGE-energy-range-setting-14]
 
     private static readonly string[] Names =
     {
@@ -107,7 +107,7 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal("x", vm.Artist);
     }
 
-    [Fact] // [AC-compat-energy-playtime-2][EDGE-compat-energy-playtime-3]
+    [Fact] // [AC-compat-energy-playtime-2][EDGE-compat-energy-playtime-3][EDGE-energy-range-setting-14]
     public void CompatibleHint_SetsClearsHidesAndStays()
     {
         const string cleared = " This song has no energy, so the energy range is cleared.";
@@ -531,7 +531,7 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal(2, qedits.Count);   // saved queues only post edits; the library isn't touched
     }
 
-    [Fact] // [EDGE-compat-energy-playtime-10]
+    [Fact] // [EDGE-compat-energy-playtime-10][EDGE-energy-range-setting-14]
     public void AutoAdd_AddedSongStillShown()
     {
         var (vm, _, _) = AddRig(true);
@@ -599,7 +599,7 @@ public class CompatEnergyPlaytimeTests
         return (vm.EnergyMin, vm.EnergyMax);
     }
 
-    [Fact] // [AC-compat-energy-playtime-9][EDGE-compat-energy-playtime-22]
+    [Fact] // [AC-compat-energy-playtime-9][EDGE-compat-energy-playtime-22][EDGE-energy-range-setting-14]
     public void Widen_ThresholdIs20()
     {
         Assert.Equal(20, LibraryViewModel.CompatibleWidenBelow);
@@ -614,7 +614,7 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal((3, 7), EnergyAfter(Many(1, 5), null, null, 5));  // just the source song
     }
 
-    [Fact] // [EDGE-compat-energy-playtime-24]
+    [Fact] // [EDGE-compat-energy-playtime-24][EDGE-energy-range-setting-14]
     public void Widen_ClampedTo1And10()
     {
         Assert.Equal((1, 3), EnergyAfter(Many(1, 1), null, null, 1));
