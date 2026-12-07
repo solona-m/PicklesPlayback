@@ -17,7 +17,7 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Nullable>enable</Nullable>
-    <Name>Pickles Playback</Name>
+    <Name>Cue-cumber</Name>
     <Author>Solona</Author>
     <Punchline>Queue and auto-play songs from your sync DJ mod</Punchline>
     <Description>A song queue for sync DJs. Pick songs from your DJ mod (like Pickles), filter them by name, artist, BPM or Camelot key, and queue them up: the plugin switches the Penumbra option, redraws you, and moves on when each song ends.&#xA;&#xA;Requires Penumbra. Type /pickles to open it.</Description>

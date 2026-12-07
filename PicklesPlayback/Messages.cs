@@ -3,7 +3,7 @@ namespace PicklesPlayback;
 /// <summary>English UI text in one place, ready to translate later.</summary>
 internal static class Messages
 {
-    public const string PenumbraMissing = "Penumbra isn't running. Pickles Playback needs it to switch songs.";
+    public const string PenumbraMissing = "Penumbra isn't running. Cue-cumber needs it to switch songs.";
     public const string PenumbraIncompatible = "This Penumbra version isn't supported (needs API 5).";
     public const string PenumbraModsDisabled = "Penumbra mods are turned off.";
     public const string NoCharacter = "Your character isn't loaded.";

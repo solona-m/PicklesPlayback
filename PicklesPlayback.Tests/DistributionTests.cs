@@ -39,7 +39,7 @@ public class PluginManifestTests
         string c = Repo.Read("PicklesPlayback/PicklesPlayback.csproj");
         Assert.Contains("<DalamudApiLevel>15</DalamudApiLevel>", c);
         Assert.Contains("<AssemblyName>PicklesPlayback</AssemblyName>", c);
-        Assert.Contains("Pickles Playback", c);
+        Assert.Contains("Cue-cumber", c);
         Assert.Contains("<RepoUrl>https://github.com/solona-m/unlisted-plugins</RepoUrl>", c);
         Assert.DoesNotContain("raw.githubusercontent.com", c);   // a private repo's raw files aren't public
         Assert.DoesNotContain("<IconUrl>", c);

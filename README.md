@@ -1,4 +1,4 @@
-# Pickles Playback
+# Cue-cumber
 
 An in-game Dalamud plugin for sync DJs. It lists the songs in your DJ mod (like Pickles), lets you filter them, and
 plays a queue for you through Penumbra. When a song ends it picks the next song's option, waits a moment (2 seconds
@@ -14,12 +14,12 @@ by default), and redraws your character so the new song starts.
 
 ## Install
 
-Pickles Playback is a private plugin, served from Solona's unlisted plugin repository rather than the main listing.
+Cue-cumber is a private plugin, served from Solona's unlisted plugin repository rather than the main listing.
 
 1. In game, type `/xlsettings` and open **Experimental**.
 2. Under **Custom Plugin Repositories**, add the repo URL Solona gave you (`https://dl.solona.info/u/<key>/repo.json`),
    tick **Enabled**, and save.
-3. Open `/xlplugins` and install Pickles Playback.
+3. Open `/xlplugins` and install Cue-cumber.
 
 ## Using it
 

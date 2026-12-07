@@ -25,7 +25,7 @@ internal sealed class MainWindow : Window
     private bool confirmDelete;
 
     public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings)
-        : base($"Pickles Playback (build {Plugin.BuildNumber})###PicklesPlaybackMain")
+        : base($"Cue-cumber (build {Plugin.BuildNumber})###PicklesPlaybackMain")
     {
         this.snapshot = snapshot;
         this.openSettings = openSettings;
@@ -49,7 +49,7 @@ internal sealed class MainWindow : Window
         var s = snapshot();
         Shiny.WindowGlow(p);
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
-        Shiny.GradientHeader(p, "Pickles Playback", s.Scanning ? "Reading song mods…" : $"{s.Library.Songs.Count} songs", 34);
+        Shiny.GradientHeader(p, "Cue-cumber", s.Scanning ? "Reading song mods…" : $"{s.Library.Songs.Count} songs", 34);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
 
         DrawNowPlaying(s);

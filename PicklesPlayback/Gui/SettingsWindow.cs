@@ -15,7 +15,7 @@ internal sealed class SettingsWindow : Window
     private ThemeScope? scope;
 
     public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post)
-        : base("Pickles Playback settings###PicklesPlaybackSettings")
+        : base("Cue-cumber settings###PicklesPlaybackSettings")
     {
         this.snapshot = snapshot;
         vm = new SettingsViewModel(post);

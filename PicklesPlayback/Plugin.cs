@@ -63,7 +63,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             commandAdded = CommandManager.AddHandler(CommandParser.Name, new CommandInfo(OnCommand)
             {
-                HelpMessage = "Open Pickles Playback. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
+                HelpMessage = "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
             });
             if (!commandAdded) log.Warning($"[Pickles] {CommandParser.Name} is taken by another plugin; open the window from the plugin installer.");
         }
