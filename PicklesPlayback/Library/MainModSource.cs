@@ -1,6 +1,4 @@
 using System;
-using System.IO;
-using System.Security;
 using Microsoft.Win32;
 using PicklesPlayback.Logging;
 
@@ -40,7 +38,7 @@ internal sealed class RegistryMainModSource(ILogSink log, Func<bool>? isWindows 
             string? name = (readValue(KeyPath, ValueName) as string)?.Trim();
             return string.IsNullOrEmpty(name) ? Note("not set", null) : Note($"found '{name}'", name);
         }
-        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException or ObjectDisposedException)
+        catch (Exception e) // never into the controller: a broken registry only means "not set"
         {
             return Note($"unreadable ({e.GetType().Name})", null);
         }

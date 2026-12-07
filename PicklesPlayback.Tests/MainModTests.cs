@@ -107,6 +107,7 @@ public class RegistryMainModSourceTests
     {
         new object?[] { null }, new object?[] { "" }, new object?[] { "  " }, new object?[] { 42 },
         new object?[] { new SecurityException() }, new object?[] { new UnauthorizedAccessException() }, new object?[] { new IOException() },
+        new object?[] { new InvalidOperationException() },
     };
 
     [Theory] // [AC-playback-plugin-17][EDGE-playback-plugin-86]
@@ -130,5 +131,18 @@ public class RegistryMainModSourceTests
         Assert.Equal(2, log.Lines.Count);
         Assert.All(log.Lines, l => Assert.Equal("Debug", l.Level));
         Assert.Contains("Gimme Mod", log.Lines[0].Text);
+    }
+
+    [Fact] // [AC-playback-plugin-17][EDGE-playback-plugin-89]
+    public void OnlyMainModSourceTouchesTheRegistry()
+    {
+        string root = Path.Combine(Repo.Root, "PicklesPlayback");
+        foreach (var f in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+        {
+            string rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+            if (rel.StartsWith("obj/") || rel.StartsWith("bin/") || rel == "Library/MainModSource.cs") continue;
+            string c = File.ReadAllText(f);
+            Assert.False(c.Contains("Microsoft.Win32") || c.Contains("Registry."), rel + " touches the registry");
+        }
     }
 }

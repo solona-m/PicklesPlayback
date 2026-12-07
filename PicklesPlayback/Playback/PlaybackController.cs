@@ -75,6 +75,8 @@ internal sealed class PlaybackController : IDisposable
     private readonly IMainModSource mainMod;
     private string? registryName;
     private bool registryRead;
+    private bool registryChanged;
+    private IReadOnlyList<string> followedFor = Array.Empty<string>();
     private IReadOnlyDictionary<string, string>? scanList;
     private FollowedMod? followed;
     private string? editorNote;
@@ -211,9 +213,11 @@ internal sealed class PlaybackController : IDisposable
         // Only the main DJ mod is followed. With none yet, an added or renamed mod may be the first song mod.
         foreach (var e in penumbra.TakeModEvents())
         {
+            string? arrived = e.Kind == ModEventKind.Added ? e.Directory : e.NewDirectory;
             bool counts = followed == null
                 ? e.Kind != ModEventKind.Deleted
-                : e.Directory == followed.Directory || e.NewDirectory == followed.Directory;
+                : e.Directory == followed.Directory || e.NewDirectory == followed.Directory
+                  || (arrived != null && (string.Equals(arrived, registryName, StringComparison.OrdinalIgnoreCase) || notFound.Contains(arrived, StringComparer.Ordinal)));
             if (counts) MarkChange(full: true);
         }
         var edited = penumbra.TakeEditedMods();
@@ -229,13 +233,15 @@ internal sealed class PlaybackController : IDisposable
     }
 
     /// <summary>The editor's DJ mod setting; a change re-reads the library so the default and watcher follow it.</summary>
-    private void ReadRegistry(bool scheduleOnChange)
+    private bool ReadRegistry(bool scheduleOnChange)
     {
         string? name = mainMod.ReadModName();
-        bool changed = registryRead && !string.Equals(name, registryName, StringComparison.Ordinal);
+        bool changed = registryRead && !string.Equals(name, registryName, StringComparison.Ordinal); // the first read is the baseline
         registryName = name;
         registryRead = true;
+        if (changed) registryChanged = true;
         if (changed && scheduleOnChange) MarkChange(full: !config.SongModsChosen);
+        return changed;
     }
 
     private void MarkChange(bool full)
@@ -266,8 +272,8 @@ internal sealed class PlaybackController : IDisposable
         scanRetryAt = null;
         scanRoot = root;
         scanList = new Dictionary<string, string>(list);
-        ReadRegistry(scheduleOnChange: false);
-        bool full = scanFullPending;
+        // A changed editor mod seen first here still gets the full read its default needs.
+        bool full = scanFullPending | (ReadRegistry(scheduleOnChange: false) && !config.SongModsChosen);
         scanPending = false;
         scanFullPending = false;
         scanCts = new CancellationTokenSource();
@@ -293,7 +299,8 @@ internal sealed class PlaybackController : IDisposable
             {
                 // Not chosen by hand: the editor's DJ mod when it has songs, else what's installed.
                 var fromEditor = MainModResolver.DefaultFromRegistry(registryName, scanList, result.SongMods.Select(m => m.ModDirectory));
-                var picked = fromEditor != null ? new List<string> { fromEditor } : SongModScanner.AutoPick(result).ToList();
+                var picked = SongModScanner.AutoPick(result).ToList();
+                if (fromEditor != null) picked = picked.Where(d => d != fromEditor).Prepend(fromEditor).ToList();
                 if (picked.Count > 0 && !picked.SequenceEqual(config.SongModDirectories))
                 {
                     config.SongModDirectories = picked;
@@ -311,17 +318,24 @@ internal sealed class PlaybackController : IDisposable
         bool first = !libraryLoaded;
         libraryLoaded = true;
         Queue.Revalidate(library);
-        Follow();
+        Follow(result.FullScan);
         string summary = $"[Pickles] Library: {library.Songs.Count} songs in {library.Groups.Count} playlists from {mods.Count} mod(s).";
         if (first || library.Songs.Count != before) log.Info(summary);
         else log.Debug(summary);
     }
 
-    private void Follow()
+    private void Follow(bool fullScan)
     {
         var counts = library.Songs.GroupBy(s => s.Key.ModDirectory, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         var r = MainModResolver.Resolve(registryName, scanList, config.SongModDirectories, d => counts.GetValueOrDefault(d));
         editorNote = r.EditorNote;
+        // A most-songs pick stays put through chosen-only re-reads (a half-written save mustn't move the watcher away).
+        bool repick = fullScan || registryChanged || !followedFor.SequenceEqual(config.SongModDirectories);
+        if (!repick && followed is { Origin: MainModOrigin.MostSongs } && r.Followed is not { Origin: MainModOrigin.Registry }
+            && config.SongModDirectories.Contains(followed.Directory, StringComparer.Ordinal))
+            r = r with { Followed = followed };
+        registryChanged = false;
+        followedFor = config.SongModDirectories.ToList();
         if (r.Followed != followed)
         {
             if (r.Followed != null)

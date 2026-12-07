@@ -49,7 +49,8 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.
 - Zone changes and logging out stop auto-advance; press Play to restart the song.
 - Only the main DJ mod is followed for changes: the Pickles Playlist Editor's mod when it's set and installed,
-  otherwise your song mod with the most songs. Other song mods update when you press Look for song mods again.
+  otherwise your song mod with the most songs. Other song mods are re-read along with it, or when you press
+  Look for song mods again.
 - Editing a playlist while one of its songs plays can change what Penumbra plays; the next song switch puts it right.
 
 ## Maintainer notes
