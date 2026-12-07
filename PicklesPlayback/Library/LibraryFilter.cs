@@ -9,12 +9,13 @@ namespace PicklesPlayback.Library;
 /// "Title - Artist" as often as "Artist - Title".
 /// </summary>
 internal sealed record LibraryFilter(string Name, string Artist, int? BpmMin, int? BpmMax, string? Group,
-                                     IReadOnlySet<string> Keys, bool Compatible)
+                                     IReadOnlySet<string> Keys, bool Compatible, int? EnergyMin = null, int? EnergyMax = null)
 {
     public static readonly LibraryFilter None = new("", "", null, null, null, new HashSet<string>(), false);
 
     public bool IsActive =>
-        Name.Trim().Length > 0 || Artist.Trim().Length > 0 || BpmMin.HasValue || BpmMax.HasValue || Group != null || Keys.Count > 0;
+        Name.Trim().Length > 0 || Artist.Trim().Length > 0 || BpmMin.HasValue || BpmMax.HasValue || Group != null || Keys.Count > 0
+        || EnergyMin.HasValue || EnergyMax.HasValue;
 
     /// <summary>The selected keys, plus each one's compatible keys when the toggle is on.</summary>
     public IReadOnlySet<string> EffectiveKeys()
@@ -25,8 +26,9 @@ internal sealed record LibraryFilter(string Name, string Artist, int? BpmMin, in
         return set;
     }
 
-    public IEnumerable<Song> Apply(IEnumerable<Song> songs)
+    public IEnumerable<Song> Apply(IEnumerable<Song> songs, EnergyOverrides? overrides = null)
     {
+        var energies = overrides ?? EnergyOverrides.Empty;
         string name = Name.Trim(), artist = Artist.Trim();
         var keys = Keys.Count > 0 ? EffectiveKeys() : null;
         foreach (var s in songs)
@@ -39,18 +41,24 @@ internal sealed record LibraryFilter(string Name, string Artist, int? BpmMin, in
             if (BpmMax.HasValue && p.Bpm > BpmMax) continue;
             if (Group != null && !string.Equals(s.Key.GroupName, Group, StringComparison.Ordinal)) continue;
             if (keys != null && (p.CamelotCode == null || !keys.Contains(p.CamelotCode))) continue;
+            if (EnergyMin.HasValue || EnergyMax.HasValue)
+            {
+                int? e = energies.EnergyOf(s);
+                if (e == null || e < EnergyMin || e > EnergyMax) continue;
+            }
             yield return s;
         }
     }
 }
 
-public enum SongSort { Library, Name, Artist, Bpm, Key, Length, Playlist }
+public enum SongSort { Library, Name, Artist, Bpm, Key, Length, Playlist, Energy }
 
 internal static class SongSorter
 {
     /// <summary>Stable sort; songs missing the sorted value go last.</summary>
-    public static IReadOnlyList<Song> Sort(IEnumerable<Song> songs, SongSort by, bool descending)
+    public static IReadOnlyList<Song> Sort(IEnumerable<Song> songs, SongSort by, bool descending, EnergyOverrides? overrides = null)
     {
+        var energies = overrides ?? EnergyOverrides.Empty;
         var list = songs.ToList();
         if (by == SongSort.Library) { if (descending) list.Reverse(); return list; }
         IOrderedEnumerable<Song> ordered = by switch
@@ -61,6 +69,8 @@ internal static class SongSorter
             SongSort.Bpm => list.OrderBy(s => s.Parsed.Bpm == null).ThenBy(s => descending ? -(s.Parsed.Bpm ?? 0) : s.Parsed.Bpm ?? 0),
             SongSort.Key => list.OrderBy(s => s.Parsed.CamelotCode == null)
                                 .ThenBy(s => descending ? -Camelot.SortIndex(s.Parsed.CamelotCode) : Camelot.SortIndex(s.Parsed.CamelotCode)),
+            SongSort.Energy => list.OrderBy(s => energies.EnergyOf(s) == null)
+                                   .ThenBy(s => descending ? -(energies.EnergyOf(s) ?? 0) : energies.EnergyOf(s) ?? 0),
             SongSort.Length => list.OrderBy(s => s.Parsed.Length == null)
                                    .ThenBy(s => descending ? -(s.Parsed.Length ?? TimeSpan.Zero).Ticks : (s.Parsed.Length ?? TimeSpan.Zero).Ticks),
             _ => list.OrderBy(_ => 0),

@@ -13,7 +13,8 @@ using PicklesPlayback.Queues;
 namespace PicklesPlayback.Playback;
 
 internal sealed record QueueRow(Guid EntryId, SongKey Key, string Primary, string Rest, TimeSpan? Length, string? Code,
-                                EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed, int? Bpm = null);
+                                EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed, int? Bpm = null,
+                                int? Energy = null, bool EnergyOverridden = false);
 
 /// <summary>A found song mod for the settings checklist.</summary>
 internal sealed record SongModChoice(string Directory, string Name, int Songs, bool Selected, bool Missing);
@@ -24,8 +25,10 @@ internal sealed record ControllerSnapshot(
     CollectionState Collection, string? EditMessage, bool Scanning, IReadOnlyList<SongModChoice> SongMods,
     IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
-    PlayEmoteView? PlayEmote = null)
+    PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null)
 {
+    public EnergyOverrides Energies => Energy ?? EnergyOverrides.Empty;
+
     public bool TransportEnabled => Status == PenumbraStatus.Available && Collection == CollectionState.Ok;
 
     public static readonly ControllerSnapshot Initial = new(PlaybackSnapshot.Initial, Array.Empty<QueueRow>(), SongLibrary.Empty,
@@ -97,7 +100,8 @@ internal sealed class PlaybackController : IDisposable
     private bool dirty;
     private TimeSpan? lastSave;
     private readonly RepeatLimiter saveFailures;
-    private (int, int, Guid?, Guid?, SongLibrary?) rowsStamp;
+    private (int, int, Guid?, Guid?, SongLibrary?, EnergyOverrides?) rowsStamp;
+    private EnergyOverrides overrides;
     private IReadOnlyList<QueueRow> rows = Array.Empty<QueueRow>();
     private volatile ControllerSnapshot snapshot = ControllerSnapshot.Initial;
 
@@ -122,6 +126,7 @@ internal sealed class PlaybackController : IDisposable
         saveFailures = new RepeatLimiter(TimeSpan.FromMinutes(1), () => clock.Now);
         this.scanFunc = scanFunc ?? ((r, l, o, c) => SongModScanner.ScanAsync(r, l, o, c));
         store = new SavedQueueStore(config, utcNow ?? (() => DateTime.UtcNow));
+        overrides = EnergyOverrides.From(config.EnergyOverrides ?? []);
         Queue.Replace(QueueModel.KeysOf(config.CurrentQueue));
         playEmote = new PlayEmote(emotePlayer ?? new NullEmotePlayer(), emotes ?? EmoteCatalog.Empty, clock, game, log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
@@ -417,7 +422,7 @@ internal sealed class PlaybackController : IDisposable
                 if (nextErr == null) Revalidate();
                 return nextErr;
             case EditCommand.SortQueue sq:
-                Queue.SortBy(sq.By, sq.Descending);
+                Queue.SortBy(sq.By, sq.Descending, overrides);
                 return null;
             case EditCommand.RemoveEntry r:
                 return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
@@ -477,7 +482,51 @@ internal sealed class PlaybackController : IDisposable
                 scanPending = true;
                 scanFullPending |= rs.Full;
                 return null;
+            case EditCommand.SetEnergyOverride eo:
+                return SetEnergyOverride(eo.Keys, eo.Energy);
         }
+        return null;
+    }
+
+    // Keyed by the parsed base, so the override outlives the editor adding or changing a tag. Saved only on a change.
+    private string? SetEnergyOverride(IReadOnlyList<SongKey> keys, int? energy)
+    {
+        if (energy is { } v && v is < 1 or > 10) return null;
+        var list = config.EnergyOverrides ??= [];
+        var targets = keys.Select(k => (k.ModDirectory, k.GroupName, Base: library.Get(k)?.Parsed.Base ?? SongNameParser.BaseName(k.OptionName)))
+                          .Where(t => t.Base.Length > 0).Distinct().ToList();
+        int index(string mod, string group, string b) =>
+            list.FindIndex(o => o.ModDirectory == mod && o.GroupName == group && o.BaseName == b);
+        if (energy == null)
+        {
+            int removed = 0;
+            foreach (var t in targets)
+            {
+                int i = index(t.ModDirectory, t.GroupName, t.Base);
+                if (i >= 0) { list.RemoveAt(i); removed++; }
+            }
+            if (removed == 0) return null;
+        }
+        else
+        {
+            int adding = targets.Count(t => index(t.ModDirectory, t.GroupName, t.Base) < 0);
+            if (adding > 0 && list.Count + adding > Configuration.MaxEnergyOverrides)
+                return Messages.TooManyEnergyOverrides(Configuration.MaxEnergyOverrides);
+            bool changed = false;
+            foreach (var t in targets)
+            {
+                int i = index(t.ModDirectory, t.GroupName, t.Base);
+                if (i < 0)
+                {
+                    list.Add(new EnergyOverrideData { ModDirectory = t.ModDirectory, GroupName = t.GroupName, BaseName = t.Base, Energy = energy.Value });
+                    changed = true;
+                }
+                else if (list[i].Energy != energy.Value) { list[i].Energy = energy.Value; changed = true; }
+            }
+            if (!changed) return null;
+        }
+        overrides = EnergyOverrides.From(list);
+        dirty = true;
         return null;
     }
 
@@ -508,7 +557,7 @@ internal sealed class PlaybackController : IDisposable
     private void Publish()
     {
         var pb = Engine.Snapshot();
-        var stamp = (Queue.Version, Queue.StatusVersion, pb.CurrentEntryId, pb.LastPlayedEntryId, library);
+        var stamp = (Queue.Version, Queue.StatusVersion, pb.CurrentEntryId, pb.LastPlayedEntryId, library, overrides);
         if (stamp != rowsStamp)
         {
             rowsStamp = stamp;
@@ -520,7 +569,7 @@ internal sealed class PlaybackController : IDisposable
 
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
-            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config));
+            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
@@ -535,10 +584,11 @@ internal sealed class PlaybackController : IDisposable
             var e = Queue.Entries[i];
             var song = library.Get(e.Key);
             var parsed = song?.Parsed ?? SongNameParser.Parse(e.Key.OptionName);
+            int? own = overrides.OverrideOf(e.Key.ModDirectory, e.Key.GroupName, parsed.Base);
             bool current = e.EntryId == pb.CurrentEntryId;
             bool played = markerIndex >= 0 && (i < markerIndex || (i == markerIndex && pb.CurrentEntryId == null));
             list.Add(new QueueRow(e.EntryId, e.Key, parsed.Primary, parsed.Rest, parsed.Length, parsed.CamelotCode, e.Status, e.Reason,
-                                  current, played, parsed.Bpm));
+                                  current, played, parsed.Bpm, own ?? parsed.Energy, own != null));
         }
         return list;
     }

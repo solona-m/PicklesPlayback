@@ -22,6 +22,20 @@ public sealed class QueueItemData
     public static QueueItemData From(SongKey k) => new() { ModDirectory = k.ModDirectory, GroupName = k.GroupName, OptionName = k.OptionName };
 }
 
+/// <summary>The DJ's own energy for a song, keyed by its parsed base so it survives the editor renaming the option.</summary>
+[Serializable]
+public sealed class EnergyOverrideData
+{
+    public string ModDirectory { get; set; } = "";
+    public string GroupName { get; set; } = "";
+    public string BaseName { get; set; } = "";
+    public int Energy { get; set; }
+
+    [JsonIgnore]
+    public bool IsValid => !string.IsNullOrEmpty(ModDirectory) && !string.IsNullOrEmpty(GroupName) && !string.IsNullOrEmpty(BaseName)
+                           && Energy is >= 1 and <= 10;
+}
+
 [Serializable]
 public sealed class SavedQueue
 {
@@ -46,6 +60,7 @@ public sealed class Configuration : IPluginConfiguration
     public const int MaxSongMods = 8;
     public const int MaxSavedQueues = 200;
     public const int MaxSavedEntries = 20000;
+    public const int MaxEnergyOverrides = 20000;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -68,6 +83,9 @@ public sealed class Configuration : IPluginConfiguration
 
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<SavedQueue> SavedQueues { get; set; } = [];
+
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<EnergyOverrideData> EnergyOverrides { get; set; } = [];
 
     /// <summary>1..65535 kept; any other int means the default.</summary>
     public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;
@@ -119,6 +137,9 @@ public sealed class Configuration : IPluginConfiguration
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();
         SavedQueues = (SavedQueues ?? []).Where(q => q != null && !string.IsNullOrWhiteSpace(q.Name)).ToList();
         foreach (var q in SavedQueues) q.Items = (q.Items ?? []).Where(i => i != null && i.IsValid).ToList();
+        // Last entry wins for a repeated song.
+        EnergyOverrides = (EnergyOverrides ?? []).Where(o => o != null && o.IsValid)
+            .GroupBy(o => (o.ModDirectory, o.GroupName, o.BaseName)).Select(g => g.Last()).ToList();
     }
 
     public int SavedEntryCount => SavedQueues.Sum(q => q.Items.Count);

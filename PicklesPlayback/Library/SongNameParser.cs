@@ -7,7 +7,7 @@ namespace PicklesPlayback.Library;
 
 /// <summary>A song option's name split into its base and the stats the editor appends.</summary>
 internal sealed record ParsedSongName(string Base, IReadOnlyList<string> Segments, int? Bpm, string? CamelotCode,
-                                      string? KeyName, TimeSpan? Length)
+                                      string? KeyName, TimeSpan? Length, int? Energy = null)
 {
     /// <summary>The first " - " part: often the title, sometimes the artist.</summary>
     public string Primary => Segments.Count > 0 ? Segments[0] : Base;
@@ -17,8 +17,8 @@ internal sealed record ParsedSongName(string Base, IReadOnlyList<string> Segment
 }
 
 /// <summary>
-/// Reads the suffixes the editor writes: " (128 BPM)", then " [8A Am]" (code and/or key), then " (hh:mm:ss)". Peeled
-/// in reverse order, as the editor's StatsNameParts does; a trailing [...] only counts when it reads as a key.
+/// Reads the suffixes the editor writes: " [E7]", " (128 BPM)", then " [8A Am]" (code and/or key), then " (hh:mm:ss)".
+/// Peeled in reverse order, as the editor's StatsNameParts does; a trailing [...] only counts when it reads as a key.
 /// </summary>
 internal static class SongNameParser
 {
@@ -26,13 +26,15 @@ internal static class SongNameParser
     private static readonly Regex TrailingBracket = new(@" \[([^\[\]]+)\]$", RegexOptions.CultureInvariant);
     private static readonly Regex TrailingBpm = new(@" \((\d+) BPM\)$", RegexOptions.CultureInvariant);
     private static readonly Regex CamelotCodePattern = new(@"^(1[0-2]|[1-9])[AB]$", RegexOptions.CultureInvariant);
+    private static readonly Regex TrailingEnergy = new(@" \[[Ee](10|[1-9])\]$", RegexOptions.CultureInvariant);
+    private static readonly Regex EnergyInner = new(@"^[Ee](10|[1-9])$", RegexOptions.CultureInvariant);
 
     public static ParsedSongName Parse(string? name)
     {
         string s = name ?? "";
         TimeSpan? length = null;
         string? code = null, key = null;
-        int? bpm = null;
+        int? bpm = null, energy = null;
 
         var m = TrailingLength.Match(s);
         if (m.Success)
@@ -41,7 +43,7 @@ internal static class SongNameParser
             s = s[..m.Index];
         }
         m = TrailingBracket.Match(s);
-        if (m.Success && TryReadKey(m.Groups[1].Value, out code, out key)) s = s[..m.Index];
+        if (m.Success && !EnergyInner.IsMatch(m.Groups[1].Value) && TryReadKey(m.Groups[1].Value, out code, out key)) s = s[..m.Index];
         m = TrailingBpm.Match(s);
         if (m.Success)
         {
@@ -49,10 +51,16 @@ internal static class SongNameParser
                 bpm = b;
             s = s[..m.Index];
         }
+        m = TrailingEnergy.Match(s);
+        if (m.Success)
+        {
+            energy = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            s = s[..m.Index];
+        }
 
         string baseName = s.Trim();
         var segments = baseName.Split(" - ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return new ParsedSongName(baseName, segments.Length == 0 ? new[] { baseName } : segments, bpm, code, key, length);
+        return new ParsedSongName(baseName, segments.Length == 0 ? new[] { baseName } : segments, bpm, code, key, length, energy);
     }
 
     /// <summary>The base name only: stats suffixes removed.</summary>
