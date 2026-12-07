@@ -37,7 +37,8 @@ internal static class EnergyShape
     /// </summary>
     public static EnergyShapeLayout Layout(IReadOnlyList<int?> energies, int current, Vector2 origin, float width, float height, float pad = 3f)
     {
-        if (!Visible(energies) || width <= 2 * pad || height <= 2 * pad) return EnergyShapeLayout.Hidden;
+        if (!Visible(energies) || !float.IsFinite(width) || !float.IsFinite(height) || width <= 2 * pad || height <= 2 * pad)
+            return EnergyShapeLayout.Hidden;
         int n = energies.Count;
         var runs = new List<IReadOnlyList<Vector2>>();
         var dots = new List<Vector2>();
@@ -51,6 +52,8 @@ internal static class EnergyShape
             run.Add(pt);
             if (showDots) dots.Add(pt);
         }
+        // A lone known song draws no line, so it always keeps its dot.
+        if (!showDots) foreach (var r in runs) if (r.Count == 1) dots.Add(r[0]);
         float? marker = current >= 0 && current < n ? XOf(current, n, origin.X, width, pad) : null;
         return new EnergyShapeLayout(runs, dots, marker);
     }

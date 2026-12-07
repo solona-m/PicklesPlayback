@@ -26,6 +26,45 @@ public class ConfigurationTests
     [InlineData(3.5f, 3.5f)]
     public void ClampDelay_DefaultsAndBounds(float input, float expected) => Assert.Equal(expected, Configuration.ClampDelay(input));
 
+    [Theory] // [EDGE-energy-score-27]
+    [InlineData("7.5")]
+    [InlineData("null")]
+    [InlineData("true")]
+    [InlineData("\"seven\"")]
+    [InlineData("99999999999")]
+    [InlineData("{}")]
+    public void EnergyOverride_BadValue_DropsOnlyThatEntry(string energy)
+    {
+        var c = new Configuration();
+        c.SavedQueues.Add(new SavedQueue { Name = "Friday", Items = [new QueueItemData { ModDirectory = "M", GroupName = "G", OptionName = "B" }] });
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Bad", Energy = 5 });
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Good", Energy = 8 });
+        string json = JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud).Replace("\"Energy\": 5", "\"Energy\": " + energy);
+        Assert.DoesNotContain("\"Energy\": 5", json);
+        var back = JsonConvert.DeserializeObject<Configuration>(json, Dalamud)!;
+        back.Clamp();
+        Assert.Single(back.SavedQueues);
+        Assert.Equal(new[] { "Good" }, back.EnergyOverrides.Select(o => o.BaseName));
+    }
+
+    [Theory] // [EDGE-energy-score-27]
+    [InlineData("{}")]
+    [InlineData("\"x\"")]
+    [InlineData("[1, 2]")]
+    [InlineData("[null, {\"BaseName\": 3}]")]
+    public void EnergyOverrides_BadShape_KeepsOtherSettings(string list)
+    {
+        var c = new Configuration { SwitchDelaySeconds = 3.5f };
+        c.SavedQueues.Add(new SavedQueue { Name = "Friday", Items = [new QueueItemData { ModDirectory = "M", GroupName = "G", OptionName = "B" }] });
+        var o = Newtonsoft.Json.Linq.JObject.Parse(JsonConvert.SerializeObject(c, Formatting.Indented, Dalamud));
+        o["EnergyOverrides"] = Newtonsoft.Json.Linq.JToken.Parse(list);
+        var back = JsonConvert.DeserializeObject<Configuration>(o.ToString(), Dalamud)!;
+        back.Clamp();
+        Assert.Single(back.SavedQueues);
+        Assert.Equal(3.5f, back.SwitchDelaySeconds);
+        Assert.Empty(back.EnergyOverrides);
+    }
+
     [Fact]
     public void Defaults() => Assert.Equal(2.0f, new Configuration().SwitchDelaySeconds);
 

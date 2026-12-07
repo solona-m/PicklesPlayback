@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.Serialization;
 using Dalamud.Configuration;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
 using PicklesPlayback.Library;
 
 namespace PicklesPlayback;
@@ -29,11 +32,25 @@ public sealed class EnergyOverrideData
     public string ModDirectory { get; set; } = "";
     public string GroupName { get; set; } = "";
     public string BaseName { get; set; } = "";
+
+    [JsonIgnore]
     public int Energy { get; set; }
+
+    // Read as a token so 7.5, true or {} can't derail the reader; anything but a 1..10 integer reads as 0 (invalid).
+    [JsonProperty(nameof(Energy))]
+    private JToken? EnergyJson
+    {
+        get => Energy;
+        set => Energy = value is { Type: JTokenType.Integer } t && t.Value<long>() is >= 1 and <= 10 and var v ? (int)v : 0;
+    }
 
     [JsonIgnore]
     public bool IsValid => !string.IsNullOrEmpty(ModDirectory) && !string.IsNullOrEmpty(GroupName) && !string.IsNullOrEmpty(BaseName)
                            && Energy is >= 1 and <= 10;
+
+    // A hand-edited bad value (7.5, null, "seven") leaves the entry invalid, so Clamp drops it, rather than failing the whole config.
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error) => error.Handled = true;
 }
 
 [Serializable]
@@ -86,6 +103,13 @@ public sealed class Configuration : IPluginConfiguration
 
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<EnergyOverrideData> EnergyOverrides { get; set; } = [];
+
+    // A malformed override list is dropped on its own; any other bad setting still fails the load as before.
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error)
+    {
+        if (error.Path?.StartsWith(nameof(EnergyOverrides), StringComparison.Ordinal) == true) error.Handled = true;
+    }
 
     /// <summary>1..65535 kept; any other int means the default.</summary>
     public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;

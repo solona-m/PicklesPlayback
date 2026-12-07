@@ -159,11 +159,13 @@ public class MainWindowSourceTests
     {
         var src = Src("MainWindow.cs");
         var menu = Method(src, "private static (int? Energy, bool Picked)? EnergyMenu(");
-        Assert.Contains("ImGui.BeginMenu(\"Energy\")", menu);
+        Assert.Contains("ImGui.BeginMenu(label + \"##energy\")", menu);
+        // A folder's menu says how many songs it changes, like "Queue at end (N songs)".
+        Assert.Contains("EnergyMenu(LibraryViewModel.MenuLabel(\"Energy\", n), library.MenuHasOverride(s.Library))", Method(src, "private void DrawLibraryMenu("));
         Assert.Contains("for (int e = 1; e <= 10; e++)", menu);
         Assert.Contains("ImGui.MenuItem(\"Clear my energy\", \"\", false, hasOverride)", menu);
         Assert.Contains("library.SetMenuEnergy(s.Library, pick.Energy)", Method(src, "private void DrawLibraryMenu("));
-        Assert.Contains("EnergyMenu(row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy);", Method(src, "private void DrawQueueMenu("));
+        Assert.Contains("EnergyMenu(\"Energy\", row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy);", Method(src, "private void DrawQueueMenu("));
     }
 
     [Fact] // [AC-energy-score-9]

@@ -33,7 +33,8 @@ internal static class Messages
 
     public static string TooManySongMods(int max) => $"Pick at most {max} song mods.";
 
-    public static string TooManyEnergyOverrides(int max) => $"You can set your own energy on at most {max} songs. Clear some first.";
+    public static string TooManyEnergyOverrides(int max, int clear) =>
+        $"You can set your own energy on at most {max} songs. Clear at least {clear} first.";
 
     public static string GroupHasNoOff(string group) => $"Playlist '{group}' has no Off option and may override this song.";
 }

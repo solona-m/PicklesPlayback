@@ -35,6 +35,18 @@ public class EnergyShapeTests
         Assert.Empty(lm.Dots);
         Assert.All(lm.Runs[0], pt => Assert.InRange(pt.X, 0, 300));
         Assert.Equal(297, lm.MarkerX!.Value, 3);
+
+        // Scattered known songs in a long queue: each lone one keeps its dot, so the line is never blank.
+        var sparse = Enumerable.Range(0, 200).Select(i => i % 10 == 0 ? (int?)5 : null).ToArray();
+        var ls = EnergyShape.Layout(sparse, 0, Vector2.Zero, 400, 30);
+        Assert.Equal(20, ls.Dots.Count);
+        var alt = Enumerable.Range(0, 1000).Select(i => i % 2 == 0 ? (int?)3 : null).ToArray();
+        Assert.Equal(500, EnergyShape.Layout(alt, -1, Vector2.Zero, 400, 30).Dots.Count);
+        Assert.Empty(lm.Dots); // a joined run still drops its dots when crowded
+
+        // Non-finite sizes hide the line.
+        Assert.True(EnergyShape.Layout(many, 0, Vector2.Zero, float.NaN, 30).IsHidden);
+        Assert.True(EnergyShape.Layout(many, 0, Vector2.Zero, 300, float.PositiveInfinity).IsHidden);
     }
 
     [Fact] // [AC-energy-score-8] [AC-energy-score-9]

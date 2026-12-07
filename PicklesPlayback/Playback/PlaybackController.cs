@@ -508,7 +508,7 @@ internal sealed class PlaybackController : IDisposable
         {
             int adding = targets.Count(t => !byKey.ContainsKey(t));
             if (adding > 0 && list.Count + adding > Configuration.MaxEnergyOverrides)
-                return Messages.TooManyEnergyOverrides(Configuration.MaxEnergyOverrides);
+                return Messages.TooManyEnergyOverrides(Configuration.MaxEnergyOverrides, list.Count + adding - Configuration.MaxEnergyOverrides);
             bool changed = false;
             foreach (var t in targets)
             {

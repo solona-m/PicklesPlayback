@@ -240,14 +240,14 @@ internal sealed class MainWindow : Window
         int n = library.MenuKeys(s.Library).Count;
         if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue at end", n), "", false, n > 0)) library.QueueAtEnd(s.Library);
         if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue next", n), "", false, n > 0)) library.QueueNext(s.Library);
-        if (n > 0 && EnergyMenu(library.MenuHasOverride(s.Library)) is { } pick) library.SetMenuEnergy(s.Library, pick.Energy);
+        if (n > 0 && EnergyMenu(LibraryViewModel.MenuLabel("Energy", n), library.MenuHasOverride(s.Library)) is { } pick) library.SetMenuEnergy(s.Library, pick.Energy);
         ImGui.EndPopup();
     }
 
     /// <summary>The "Energy" submenu: 1..10, and "Clear my energy" when one is set. Null when nothing was picked.</summary>
-    private static (int? Energy, bool Picked)? EnergyMenu(bool hasOverride)
+    private static (int? Energy, bool Picked)? EnergyMenu(string label, bool hasOverride)
     {
-        if (!ImGui.BeginMenu("Energy")) return null;
+        if (!ImGui.BeginMenu(label + "##energy")) return null;
         (int?, bool)? result = null;
         for (int e = 1; e <= 10; e++)
             if (ImGui.MenuItem(e.ToString())) result = (e, true);
@@ -392,7 +392,7 @@ internal sealed class MainWindow : Window
         string? noFilter = LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code);
         if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(row.Bpm, row.Code); queue.CloseMenu(); }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code)!);
-        if (EnergyMenu(row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
+        if (EnergyMenu("Energy", row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
         ImGui.EndPopup();
     }
 

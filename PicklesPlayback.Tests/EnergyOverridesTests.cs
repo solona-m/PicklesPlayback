@@ -155,7 +155,8 @@ public class EnergyOverridesTests
         r.Update();
         r.Wait(PlaybackController.SaveInterval.TotalSeconds);
         Assert.Equal(savesAtCap, r.Saves); // refused: nothing written
-        Assert.Equal(Messages.TooManyEnergyOverrides(Configuration.MaxEnergyOverrides), r.Snap.EditMessage);
+        Assert.Equal(Messages.TooManyEnergyOverrides(Configuration.MaxEnergyOverrides, 1), r.Snap.EditMessage);
+        Assert.Contains("Clear at least 1 first", r.Snap.EditMessage);
         Assert.Equal(Configuration.MaxEnergyOverrides, r.Config.EnergyOverrides.Count);
         r.Controller.Post(new Edit.SetEnergyOverride(Keys(r, "a (00:01:00)"), 9));
         r.Update();
