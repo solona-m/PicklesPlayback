@@ -292,6 +292,7 @@ internal sealed class MainWindow : Window
             for (int i = 0; i < s.Queue.Count; i++) DrawQueueRow(s, s.Queue[i], i, transport);
             ImGui.EndTable();
         }
+        if (queue.Dragging != null && !ImGui.IsMouseDown(ImGuiMouseButton.Left)) queue.EndDrag(s);
 
         if (!confirmClear)
         {
@@ -316,9 +317,21 @@ internal sealed class MainWindow : Window
         ImGui.TableNextColumn();
         var color = row.IsCurrent ? p.Highlight : row.Status != EntryStatus.Ok ? p.Warn : row.IsPlayed ? p.TextDim : p.Text;
         if (row.IsCurrent) ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(p.Accent with { W = 0.35f }));
-        ImGui.TextColored(color, (row.IsCurrent ? "> " : "") + row.Primary);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(QueueViewModel.RowReason(row) ?? (row.Rest.Length > 0 ? $"{row.Primary} - {row.Rest}\n{row.Key.GroupName}" : row.Key.GroupName));
+        if (queue.Dragging != null && queue.DropIndex == index)
+            ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, ImGui.GetColorU32(p.AccentBright with { W = 0.3f }));
+        ImGui.PushStyleColor(ImGuiCol.Text, color);
+        bool dragged = queue.Dragging == row.EntryId;
+        if (ImGui.Selectable((row.IsCurrent ? "> " : "") + row.Primary + "##q", dragged, ImGuiSelectableFlags.AllowDoubleClick)
+            && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && transport && row.Status == EntryStatus.Ok)
+            queue.Play(s, row.EntryId);   // double-click skips to this song
+        ImGui.PopStyleColor();
+        if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) queue.BeginDrag(row.EntryId);
+        if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);
+        if (queue.Dragging == null && ImGui.IsItemHovered())
+        {
+            string info = QueueViewModel.RowReason(row) ?? (row.Rest.Length > 0 ? $"{row.Primary} - {row.Rest}\n{row.Key.GroupName}" : row.Key.GroupName);
+            ImGui.SetTooltip(info + "\nDouble-click to play it now. Drag to reorder.");
+        }
         ImGui.TableNextColumn();
         Shiny.KeyChip(p, row.Code);
         ImGui.TableNextColumn();

@@ -210,6 +210,42 @@ public class LibraryViewModelTests
 
 public class QueueViewModelTests
 {
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    public void DragAndDrop_OneMoveToTarget_SameRowOrNoTargetPostsNothing()
+    {
+        var edits = new List<EditCommand>();
+        var vm = new QueueViewModel(edits.Add, _ => { });
+        var rows = new[] { Row(), Row(), Row() };
+        var s = ControllerSnapshot.Initial with { Queue = rows };
+        vm.BeginDrag(rows[0].EntryId);
+        vm.HoverDrop(1);
+        vm.HoverDrop(2);
+        vm.BeginDrag(rows[1].EntryId); // already dragging: ignored
+        vm.EndDrag(s);
+        Assert.Equal(new EditCommand[] { new EditCommand.MoveEntryTo(rows[0].EntryId, 2) }, edits);
+        Assert.Null(vm.Dragging);
+        vm.BeginDrag(rows[1].EntryId);
+        vm.HoverDrop(1);
+        vm.EndDrag(s);                 // dropped where it was
+        vm.BeginDrag(rows[2].EntryId);
+        vm.EndDrag(s);                 // never over a row
+        vm.HoverDrop(0);               // not dragging
+        Assert.Single(edits);
+        Assert.Null(vm.DropIndex);
+    }
+
+    [Fact] // [AC-playback-plugin-5][AC-playback-plugin-19]
+    public void PlayEntry_PostsPlayWithId_OnlyWhenTransportEnabled()
+    {
+        var plays = new List<PlaybackCommand>();
+        var vm = new QueueViewModel(_ => { }, plays.Add);
+        var id = Guid.NewGuid();
+        vm.Play(Snap(), id);
+        Assert.Equal(new PlaybackCommand[] { new PlaybackCommand.Play(id) }, plays);
+        vm.Play(Snap(pen: PenumbraStatus.Missing), id);
+        Assert.Single(plays);
+    }
+
     private static QueueRow Row(bool current = false, EntryStatus status = EntryStatus.Ok, string? reason = null) =>
         new(Guid.NewGuid(), new SongKey("M", "G", "x"), "x", "", null, null, status, reason, current, false);
 

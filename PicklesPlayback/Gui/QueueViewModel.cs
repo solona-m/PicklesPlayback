@@ -28,6 +28,25 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void Stop() => postPlayback(new PlaybackCommand.Stop());
 
     public void Move(Guid id, int delta) => postEdit(new EditCommand.MoveEntry(id, delta));
+
+    /// <summary>The entry being dragged, and the row it would land on.</summary>
+    public Guid? Dragging { get; private set; }
+    public int? DropIndex { get; private set; }
+
+    public void BeginDrag(Guid id) { if (Dragging == null) { Dragging = id; DropIndex = null; } }
+    public void HoverDrop(int index) { if (Dragging != null) DropIndex = index; }
+
+    /// <summary>Mouse released: one move, straight to the target row.</summary>
+    public void EndDrag(ControllerSnapshot s)
+    {
+        if (Dragging is { } id && DropIndex is { } to)
+        {
+            int from = s.Queue.ToList().FindIndex(r => r.EntryId == id);
+            if (from >= 0 && from != to) postEdit(new EditCommand.MoveEntryTo(id, to));
+        }
+        Dragging = null;
+        DropIndex = null;
+    }
     public void Remove(QueueRow row) { if (CanRemove(row)) postEdit(new EditCommand.RemoveEntry(row.EntryId)); }
     public void Clear() => postEdit(new EditCommand.ClearQueue());
 

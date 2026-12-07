@@ -857,6 +857,23 @@ public class PlaybackControllerTests
         Assert.Equal(saves, r.Saves);
     }
 
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    public void MoveEntryTo_ReordersAndSaves_PlayingSongKeepsPlaying()
+    {
+        using var r = new ControllerRig();
+        r.Start();
+        r.Add("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        var a = r.Snap.Queue[0].EntryId;
+        r.Controller.Post(new Edit.MoveEntryTo(a, 2));
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 0.5);
+        Assert.Equal(new[] { "b (00:01:00)", "c (00:01:00)", "a (00:01:00)" }, r.Snap.Queue.Select(q => q.Key.OptionName));
+        Assert.Equal("a (00:01:00)", r.Config.CurrentQueue[2].OptionName);
+        Assert.True(r.Snap.Queue[2].IsCurrent);
+        Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
+    }
+
     // ---------------------------------------------------------------- main DJ mod (AC-17)
 
     private static void AddMuzik2(ControllerRig r, int songs = 1)

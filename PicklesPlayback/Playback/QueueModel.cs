@@ -59,6 +59,20 @@ internal sealed class QueueModel
         return true;
     }
 
+    /// <summary>Moves an entry so it ends up at <paramref name="index"/> (clamped). Drag and drop.</summary>
+    public bool MoveTo(Guid id, int index)
+    {
+        int i = IndexOf(id);
+        if (i < 0) return false;
+        index = Math.Clamp(index, 0, entries.Count - 1);
+        if (index == i) return false;
+        var e = entries[i];
+        entries.RemoveAt(i);
+        entries.Insert(index, e);
+        Version++;
+        return true;
+    }
+
     public bool Remove(Guid id, Guid? playing)
     {
         if (id == playing) return false;

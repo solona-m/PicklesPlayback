@@ -41,6 +41,26 @@ public class QueueModelTests
         Assert.False(q.Move(q.Entries[2].EntryId, +1));
     }
 
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    public void MoveTo_LandsAtIndex_Clamped_NoOpWhenSame()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("a"), K("b"), K("c"), K("d") });
+        var a = q.Entries[0].EntryId;
+        int v = q.Version;
+        Assert.True(q.MoveTo(a, 2));
+        Assert.Equal(new[] { "b", "c", "a", "d" }, q.Entries.Select(e => e.Key.OptionName));
+        Assert.True(q.MoveTo(q.Entries[3].EntryId, -5));
+        Assert.Equal(new[] { "d", "b", "c", "a" }, q.Entries.Select(e => e.Key.OptionName));
+        Assert.True(q.MoveTo(q.Entries[0].EntryId, 99));
+        Assert.Equal(new[] { "b", "c", "a", "d" }, q.Entries.Select(e => e.Key.OptionName));
+        int v2 = q.Version;
+        Assert.False(q.MoveTo(q.Entries[1].EntryId, 1));
+        Assert.Equal(v2, q.Version);
+        Assert.True(v2 > v);
+        Assert.False(q.MoveTo(Guid.NewGuid(), 0));
+    }
+
     [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-8]
     public void RemainingTime_SumsKnown_CountsUnknown()
     {
