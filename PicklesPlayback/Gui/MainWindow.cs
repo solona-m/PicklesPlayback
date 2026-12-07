@@ -60,6 +60,7 @@ internal sealed class MainWindow : Window
     {
         tour.WindowClosed();
         library.CancelDrag();
+        queue.CancelDrag();
     }
 
     public override void Draw()
@@ -77,7 +78,7 @@ internal sealed class MainWindow : Window
         ImGui.Spacing();
 
         // a drag left over from frames this window wasn't drawn (UI hidden mid-drag) mustn't drop on return
-        if (ImGui.GetFrameCount() != lastDrawFrame + 1) library.CancelDrag();
+        if (ImGui.GetFrameCount() != lastDrawFrame + 1) { library.CancelDrag(); queue.CancelDrag(); }
         lastDrawFrame = ImGui.GetFrameCount();
         library.ClearDropSlot();
         if (ImGui.BeginTable("##panes", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV))

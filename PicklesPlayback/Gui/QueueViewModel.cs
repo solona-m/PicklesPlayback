@@ -118,7 +118,7 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         return pointerY < bodyTop + edge ? -step : pointerY > bottom - edge ? step : 0f;
     }
 
-    public static string RowInfo(QueueRow row) => RowReason(row) ?? $"{row.Name}\n{row.Key.GroupName}";
+    public static string RowInfo(QueueRow row) => (RowReason(row) is { } why ? why + "\n" : "") + $"{row.Name}\n{row.Key.GroupName}";
 
     /// <summary>The entry being dragged, and the row it would land on.</summary>
     public Guid? Dragging { get; private set; }
@@ -142,9 +142,10 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
             int from = s.Queue.ToList().FindIndex(r => r.EntryId == id);
             if (from >= 0 && from != to) postEdit(new EditCommand.MoveEntryTo(id, to));
         }
-        Dragging = null;
-        DropIndex = null;
+        CancelDrag();
     }
+
+    public void CancelDrag() => (Dragging, DropIndex) = (null, null);
     public void Remove(QueueRow row) { if (CanRemove(row)) postEdit(new EditCommand.RemoveEntry(row.EntryId)); }
     public void Clear() => postEdit(new EditCommand.ClearQueue());
 

@@ -91,11 +91,12 @@ public class LibraryDragTests
     }
 
     [Fact] // [AC-columns-names-drag-3][EDGE-columns-names-drag-16]
-    public void QueueRowInfo_FullNameAndFolder_ReasonWins()
+    public void QueueRowInfo_FullNameAndFolder_ReasonFirst()
     {
         var row = Q("Artist - Title - Remix");
         Assert.Equal("Artist - Title - Remix\nGroup", QueueViewModel.RowInfo(row));
-        Assert.Equal(QueueViewModel.RowReason(Q(reason: "Gone")), QueueViewModel.RowInfo(Q(reason: "Gone", status: EntryStatus.Stale)));
+        var stale = Q("Long - Name", reason: "Gone", status: EntryStatus.Stale);
+        Assert.Equal(QueueViewModel.RowReason(stale) + "\nLong - Name\nGroup", QueueViewModel.RowInfo(stale));   // QA: warned rows show the full name too
     }
 
     [Fact] // [EDGE-columns-names-drag-17]
@@ -451,9 +452,25 @@ public class LibraryDragTests
     public void Draw_CancelsDragLeftFromUndrawnFrames()
     {
         var draw = Method(Src("MainWindow.cs"), "public override void Draw()");
-        int stale = draw.IndexOf("if (ImGui.GetFrameCount() != lastDrawFrame + 1) library.CancelDrag();", StringComparison.Ordinal);
+        int stale = draw.IndexOf("if (ImGui.GetFrameCount() != lastDrawFrame + 1) { library.CancelDrag(); queue.CancelDrag(); }", StringComparison.Ordinal);
         Assert.True(stale >= 0 && stale < draw.IndexOf("library.ClearDropSlot();", StringComparison.Ordinal));
         Assert.Contains("lastDrawFrame = ImGui.GetFrameCount();", draw);
+    }
+
+    [Fact] // [EDGE-columns-names-drag-18] QA: a queue reorder drag the window closed on mustn't move a row on reopen
+    public void QueueReorderDrag_CancelledOnClose_NoMove()
+    {
+        var edits = new List<EditCommand>();
+        var queue = new QueueViewModel(edits.Add, _ => { });
+        var rows = new[] { Q("a"), Q("b"), Q("c") };
+        var s = ControllerSnapshot.Initial with { Queue = rows };
+        queue.BeginDrag(rows[0].EntryId);
+        queue.HoverDrop(2);
+        queue.CancelDrag();
+        queue.EndDrag(s);
+        Assert.Empty(edits);
+        Assert.Null(queue.Dragging);
+        Assert.Contains("queue.CancelDrag();", Method(Src("MainWindow.cs"), "public override void OnClose()"));
     }
 
     [Fact] // [EDGE-columns-names-drag-12][EDGE-columns-names-drag-15]
