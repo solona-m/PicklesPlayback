@@ -478,6 +478,7 @@ public class LibraryDragTests
         var src = Src("MainWindow.cs");
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? \"Double-click", Method(src, "private void DrawSongRow"));
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(\"Click to open", Method(src, "private void DrawFolderRow"));
+        Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));", Method(src, "private void DrawSongRow"));
         var queueRow = Method(src, "private void DrawQueueRow");
         Assert.Contains("if (queue.Dragging == null && !library.Dragging && ImGui.IsItemHovered())", queueRow);
         Assert.DoesNotMatch(@"[^!.\w]\s*if \(ImGui\.IsItemHovered\(\)\) ImGui\.SetTooltip\(LibraryViewModel\.EnergyTooltip", queueRow);   // energy cells too
