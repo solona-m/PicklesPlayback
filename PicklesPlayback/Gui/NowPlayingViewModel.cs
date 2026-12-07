@@ -22,7 +22,7 @@ internal sealed class NowPlayingViewModel
     public NowPlayingViewModel(PlaybackSnapshot s)
     {
         var parsed = s.Song?.Parsed;
-        Title = parsed?.Primary ?? "Nothing playing";
+        Title = parsed?.Primary ?? "";   // idle: the panel stays quiet
         Rest = parsed?.Rest ?? "";
         KeyCode = parsed?.CamelotCode;
         Bpm = parsed?.Bpm;
@@ -54,7 +54,7 @@ internal sealed class NowPlayingViewModel
                 ShowBar = false;
                 ElapsedText = Format.Time(TimeSpan.Zero);
                 TotalText = "";
-                StateText = s.Message ?? "Stopped";
+                StateText = s.Message ?? "";
                 break;
         }
     }

@@ -65,7 +65,10 @@ public class NowPlayingViewModelTests
     [Fact]
     public void Idle_And_Interrupted()
     {
-        Assert.Equal("Nothing playing", new NowPlayingViewModel(PlaybackSnapshot.Initial).Title);
+        var idle = new NowPlayingViewModel(PlaybackSnapshot.Initial);
+        Assert.Equal("", idle.Title);       // no "Nothing playing"
+        Assert.Equal("", idle.StateText);   // no "Stopped"
+        Assert.Equal("Penumbra is gone", new NowPlayingViewModel(PlaybackSnapshot.Initial with { Message = "Penumbra is gone" }).StateText);
         var i = new NowPlayingViewModel(Snap(PlaybackState.Interrupted, Song("x"), TimeSpan.FromSeconds(3), null, msg: Messages.ZoneChange));
         Assert.Equal(Messages.ZoneChange, i.StateText);
         Assert.False(i.ShowBar);
