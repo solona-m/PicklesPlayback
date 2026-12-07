@@ -63,7 +63,7 @@ public class ConfigurationTests
         int copies = 0;
         Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => copies++, out var warning, out _);
         Assert.Equal(1, copies);
-        Assert.Contains("PicklesPlayback.json.bad", warning);
+        Assert.StartsWith("Settings couldn't be read", warning);
     }
 
     [Fact] // [EDGE-energy-score-27]
