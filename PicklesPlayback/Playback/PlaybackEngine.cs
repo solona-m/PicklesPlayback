@@ -29,7 +29,7 @@ internal sealed record PlaybackSnapshot(
 /// The queue's state machine. Pure: Penumbra, time and the character come in through interfaces, and it runs only on
 /// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
 /// <see cref="Tick"/> handles redraws, song ends and interruptions. At most one Select attempt happens per frame, and
-/// one redraw follows the last effective command after the switch delay.
+/// a manual command redraws on the next frame; only autoplay (song end, retry) waits the switch delay.
 /// </summary>
 internal sealed class PlaybackEngine
 {
@@ -179,7 +179,7 @@ internal sealed class PlaybackEngine
             case Target.Silence:
                 if (State == PlaybackState.Switching && stopping) return; // unchanged target
                 if (!RequireAvailable()) return;
-                StartSilence(null);
+                StartSilence(null, auto: false);
                 break;
             case Target.Entry e:
                 if (State == PlaybackState.Switching && !stopping && CurrentEntryId == e.Id) return; // unchanged target
@@ -230,7 +230,7 @@ internal sealed class PlaybackEngine
             CurrentEntryId = entryId;
             CurrentSong = song;
             State = PlaybackState.Switching;
-            redrawAt = clock.Now + delay();
+            redrawAt = clock.Now + (kind == AttemptKind.Auto ? delay() : TimeSpan.Zero); // only autoplay waits
             warnings = result.Warnings;
             Message = null;
             return;
@@ -261,11 +261,11 @@ internal sealed class PlaybackEngine
     {
         retryAfter = null;
         failureStreak = 0;
-        if (IsActive && CurrentSong != null) StartSilence(Messages.AllFailed);
+        if (IsActive && CurrentSong != null) StartSilence(Messages.AllFailed, auto: true);
         else GoIdle(Messages.AllFailed);
     }
 
-    private void StartSilence(string? message)
+    private void StartSilence(string? message, bool auto)
     {
         var song = CurrentSong;
         if (song == null) { GoIdle(message); return; }
@@ -278,7 +278,7 @@ internal sealed class PlaybackEngine
         }
         stopping = true;
         State = PlaybackState.Switching;
-        redrawAt = clock.Now + delay();
+        redrawAt = clock.Now + (auto ? delay() : TimeSpan.Zero);
         warnings = Array.Empty<string>();
         Message = message;
     }
@@ -340,7 +340,7 @@ internal sealed class PlaybackEngine
         {
             failureStreak = 0;
             if (queue.NextPlayable(CurrentEntryId) is { } next) Attempt(next.EntryId, AttemptKind.Auto);
-            else StartSilence(null);
+            else StartSilence(null, auto: true);
         }
     }
 

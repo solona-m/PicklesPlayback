@@ -41,7 +41,7 @@ internal sealed class SettingsWindow : Window
         ImGui.TextColored(p.AccentBright, "Song switch");
         float delay = vm.Delay;
         ImGui.SetNextItemWidth(220);
-        if (ImGui.SliderFloat("Redraw delay (seconds)", ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
+        if (ImGui.SliderFloat("Autoplay delay between songs (seconds)", ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
         if (ImGui.IsItemDeactivatedAfterEdit()) vm.DelayDeactivated(s);
         ImGui.TextColored(p.TextDim, "Time between picking the next song in Penumbra and redrawing your character.");
 

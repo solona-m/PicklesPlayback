@@ -724,10 +724,11 @@ public class PlaybackControllerTests
         var config = new Configuration { SwitchDelaySeconds = 5f };
         using var r = new ControllerRig(config);
         r.Start();
-        r.Add("a (00:01:00)");
+        r.Add("a (00:01:00)", "b (00:01:00)");
         r.Update();
         r.Controller.Post(new Cmd.Play());
-        r.Update();
+        r.Update(2);
+        r.Wait(60); // a ends: autoplay to b waits the 5 s delay
         int writes = r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable"));
         r.Wait(0.5);
         WithSongsAdded(r);
@@ -735,9 +736,9 @@ public class PlaybackControllerTests
         r.Wait(3); // the scan applies mid-switch
         Assert.Equal(5, r.Snap.Library.Songs.Count);
         Assert.Equal(PlaybackState.Switching, r.Snap.Playback.State);
-        Assert.Equal(0, r.Pen.Redraws);
-        r.Wait(1.75);
         Assert.Equal(1, r.Pen.Redraws);
+        r.Wait(1.75);
+        Assert.Equal(2, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
         Assert.Equal(writes, r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable")));
     }

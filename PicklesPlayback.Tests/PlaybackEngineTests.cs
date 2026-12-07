@@ -64,18 +64,15 @@ public class PlaybackEngineTests
     private static readonly Cmd StopCmd = new Cmd.Stop();
 
     [Fact] // [AC-playback-plugin-5]
-    public void Play_SelectsNow_RedrawsAfterDelay_ClockStartsAtRedraw()
+    public void Play_SelectsNow_RedrawsNextFrameWithoutDelay_ClockStartsAtRedraw()
     {
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)", "b (00:01:00)");
         r.Frame(PlayCmd);
         Assert.Equal("a (00:01:00)", r.Selected);
         Assert.Equal(PlaybackState.Switching, r.Engine.State);
-        r.Clock.Advance(1.99);
-        r.Frame();
         Assert.Equal(0, r.Pen.Redraws);
-        r.Clock.Advance(0.01);
-        r.Frame();
+        r.Frame(); // no clock advance: the switch delay is only for autoplay
         Assert.Equal(1, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Playing, r.Engine.State);
         Assert.Equal(TimeSpan.Zero, r.Engine.Snapshot().Elapsed);
@@ -99,9 +96,10 @@ public class PlaybackEngineTests
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)", "b (00:01:00)");
         r.Frame(PlayCmd);
-        r.Wait(2);
+        r.Frame();
         r.Delay = TimeSpan.FromSeconds(5);
-        r.Frame(NextCmd);
+        r.Wait(60); // a ends: autoplay switches to b with the new delay
+        Assert.Equal("b (00:01:00)", r.Selected);
         r.Wait(4.9);
         Assert.Equal(1, r.Pen.Redraws);
         r.Wait(0.2);
@@ -114,14 +112,16 @@ public class PlaybackEngineTests
         var r = EngineRig.Abc();
         var ids = r.AddAll("a (00:01:00)", "b (00:01:00)");
         r.Frame(PlayCmd);
-        r.Wait(2);
+        r.Frame();
         r.Wait(59.75);
         Assert.Equal("a (00:01:00)", r.Selected);
         r.Wait(0.25);
         Assert.Equal("b (00:01:00)", r.Selected);
         Assert.Equal(ids[1], r.Engine.CurrentEntryId);
         Assert.Equal(PlaybackState.Switching, r.Engine.State);
-        r.Wait(2);
+        r.Wait(1.75);
+        Assert.Equal(1, r.Pen.Redraws); // autoplay keeps the delay
+        r.Wait(0.25);
         Assert.Equal(2, r.Pen.Redraws);
     }
 
@@ -180,7 +180,7 @@ public class PlaybackEngineTests
     }
 
     [Fact] // [AC-playback-plugin-7]
-    public void Stop_SetsOffAndRedrawsAfterDelay()
+    public void Stop_SetsOffAndRedrawsNextFrame()
     {
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)");
@@ -188,9 +188,8 @@ public class PlaybackEngineTests
         r.Wait(5);
         r.Frame(StopCmd);
         Assert.Equal("Off", r.Selected);
-        r.Wait(1.9);
         Assert.Equal(1, r.Pen.Redraws);
-        r.Wait(0.2);
+        r.Frame();
         Assert.Equal(2, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
     }
@@ -207,20 +206,20 @@ public class PlaybackEngineTests
     }
 
     [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-24]
-    public void NextMashed_OneRedrawAfterLastPlusDelay()
+    public void NextMashed_EachRedrawsNextFrame()
     {
         var r = EngineRig.Abc();
         var ids = r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
         r.Frame(PlayCmd);
-        r.Wait(1);
+        r.Frame();
+        Assert.Equal(1, r.Pen.Redraws);
         r.Frame(NextCmd);
-        r.Wait(0.5);
+        r.Frame();
+        Assert.Equal(2, r.Pen.Redraws);
         r.Frame(NextCmd);
         Assert.Equal(ids[2], r.Engine.CurrentEntryId);
-        r.Wait(1.9);
-        Assert.Equal(0, r.Pen.Redraws);
-        r.Wait(0.25);
-        Assert.Equal(1, r.Pen.Redraws);
+        r.Frame();
+        Assert.Equal(3, r.Pen.Redraws);
         Assert.Equal("c (00:01:00)", r.Selected);
     }
 
@@ -238,31 +237,38 @@ public class PlaybackEngineTests
     }
 
     [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-24]
-    public void PlayDuringSwitching_Reschedules()
+    public void PlayDuringAutoplaySwitch_RedrawsNextFrame()
     {
         var r = EngineRig.Abc();
-        var ids = r.AddAll("a (00:01:00)", "b (00:01:00)");
+        var ids = r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
         r.Frame(PlayCmd);
-        r.Wait(1.5);
-        r.Frame(new Cmd.Play(ids[1]));
-        r.Wait(1.9);
-        Assert.Equal(0, r.Pen.Redraws);
-        r.Wait(0.25);
+        r.Frame();
+        r.Wait(60); // autoplay to b, redraw due in 2 s
+        Assert.Equal(ids[1], r.Engine.CurrentEntryId);
+        r.Wait(0.5);
         Assert.Equal(1, r.Pen.Redraws);
+        r.Frame(new Cmd.Play(ids[2]));
+        r.Frame();
+        Assert.Equal(2, r.Pen.Redraws);
+        Assert.Equal("c (00:01:00)", r.Selected);
     }
 
     [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56]
     public void SwitchingSameTarget_NoSelect_RedrawAtUnchanged()
     {
         var r = EngineRig.Abc();
-        var ids = r.AddAll("a (00:01:00)");
+        var ids = r.AddAll("a (00:01:00)", "b (00:01:00)");
         r.Frame(PlayCmd);
+        r.Frame();
+        r.Wait(60); // autoplay to b, redraw due in 2 s
         r.Wait(1);
         int sets = r.SetCalls;
-        r.Frame(new Cmd.Play(ids[0]));
+        r.Frame(new Cmd.Play(ids[1]));
         Assert.Equal(sets, r.SetCalls);
-        r.Wait(1);
+        r.Wait(0.75);
         Assert.Equal(1, r.Pen.Redraws);
+        r.Wait(0.25);
+        Assert.Equal(2, r.Pen.Redraws);
     }
 
     [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56]
@@ -580,6 +586,13 @@ public class PlaybackEngineTests
         var s = r.Engine.Snapshot();
         Assert.Equal(PlaybackState.Switching, s.State);
         Assert.Equal(TimeSpan.Zero, s.Elapsed);
+        Assert.Equal("b", s.Song!.Parsed.Base);
+        Assert.Equal(TimeSpan.Zero, s.RedrawIn); // manual: no delay
+        r.Frame(PrevCmd);
+        r.Frame();
+        r.Wait(60); // a ends: autoplay to b shows the delay
+        s = r.Engine.Snapshot();
+        Assert.Equal(PlaybackState.Switching, s.State);
         Assert.Equal("b", s.Song!.Parsed.Base);
         Assert.Equal(TimeSpan.FromSeconds(2), s.RedrawIn);
     }
