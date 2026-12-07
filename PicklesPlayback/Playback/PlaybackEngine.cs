@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PicklesPlayback.Library;
 using PicklesPlayback.Penumbra;
 
@@ -69,6 +70,9 @@ internal sealed class PlaybackEngine
 
     /// <summary>True while a song is selected or being selected (Load and Remove of the current entry are refused).</summary>
     public bool IsActive => State is PlaybackState.Switching or PlaybackState.Playing;
+
+    /// <summary>Switching towards silence (Stop, or the queue ran out).</summary>
+    public bool Stopping => stopping;
 
     private abstract record Target
     {
@@ -178,6 +182,7 @@ internal sealed class PlaybackEngine
             }
         }
 
+        if (commands.Any(c => c is PlaybackCommand.Stop)) retryAfter = null;   // Stop beats a retry still waiting for its frame
         if (target != null) Apply(target, explicitPick);
         if (playFromStopped && ArmableNow) playArmed = true;
     }
@@ -345,10 +350,13 @@ internal sealed class PlaybackEngine
         if (IsActive && penumbra.Status != PenumbraStatus.Available) { Interrupt(Messages.PenumbraStopped); return; }
         if (State == PlaybackState.Playing && !game.PlayerPresent) { Interrupt(Messages.ZoneChange); return; }
 
+        if (retryAfter != null && penumbra.Status != PenumbraStatus.Available) retryAfter = null;   // never resume on its own later
+
         if (retryAfter is { } after && !switchedThisFrame && penumbra.Status == PenumbraStatus.Available)
         {
             retryAfter = null;
-            if (queue.NextPlayable(after) is { } n) Attempt(n.EntryId, AttemptKind.Auto);
+            var from = queue.Find(after) != null ? after : CurrentEntryId;   // the failed entry was removed meanwhile
+            if (queue.NextPlayable(from) is { } n) Attempt(n.EntryId, AttemptKind.Auto);
             else EndAfterFailures();
             return;
         }

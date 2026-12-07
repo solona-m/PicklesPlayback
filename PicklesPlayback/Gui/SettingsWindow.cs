@@ -94,6 +94,7 @@ internal sealed class SettingsWindow : Window
             string label = m.Missing ? $"{m.Name} (not found)" : $"{m.Name} ({m.Songs} songs)";
             if (ImGui.Checkbox(label + "##" + m.Directory, ref on)) vm.ToggleSongMod(s, m.Directory);
         }
+        if (SettingsViewModel.SongModMessage(s) is { } refused) Wrapped(p.Warn, refused);
         if (ImGui.Button("Look for song mods again")) vm.Rescan(full: true);
         if (s.ScanProblems > 0)
         {

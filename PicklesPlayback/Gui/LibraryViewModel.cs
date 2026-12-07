@@ -211,14 +211,20 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     public void Add(SongKey key) => post(new EditCommand.AddToQueue(new[] { key }));
 
-    /// <summary>Adds the selected songs in the order they're shown.</summary>
+    /// <summary>Selected songs the filters show (the ones Add selected adds).</summary>
+    public int SelectedShown(SongLibrary library) => selected.Count == 0 ? 0 : Rows(library).Count(s => selected.Contains(s.Key));
+
+    /// <summary>Adds the selected songs in the order they're shown; ones hidden by the filters stay selected.</summary>
     public void AddSelected(SongLibrary library)
     {
         var keysInOrder = Rows(library).Where(s => selected.Contains(s.Key)).Select(s => s.Key).ToList();
         if (keysInOrder.Count == 0) return;
         post(new EditCommand.AddToQueue(keysInOrder));
-        selected.Clear();
+        foreach (var k in keysInOrder) selected.Remove(k);
     }
+
+    /// <summary>ImGui treats "##" in a label as the start of its ID; keep it visible.</summary>
+    public static string Label(string text) => text.Replace("##", "# #");
 
     public void AddAllShown(SongLibrary library)
     {

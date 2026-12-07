@@ -175,8 +175,9 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.TextDim, $"{rows.Count} of {s.Library.Songs.Count} songs");
         if (library.CachedNotLoadedHint(s.Library) is { } hint) ImGui.TextColored(p.Warn, hint);
         ImGui.SameLine();
-        ImGui.BeginDisabled(library.Selected.Count == 0);
-        if (ImGui.Button($"Add selected ({library.Selected.Count})")) library.AddSelected(s.Library);
+        int selectedShown = library.SelectedShown(s.Library);
+        ImGui.BeginDisabled(selectedShown == 0);
+        if (ImGui.Button($"Add selected ({selectedShown})###addsel")) library.AddSelected(s.Library);
         ImGui.EndDisabled();
         ImGui.SameLine();
         ImGui.BeginDisabled(rows.Count == 0);
@@ -273,7 +274,7 @@ internal sealed class MainWindow : Window
         string? reason = LibraryViewModel.Reason(song);
         if (reason != null) ImGui.PushStyleColor(ImGuiCol.Text, p.Warn);
         bool sel = library.Selected.Contains(song.Key);
-        if (ImGui.Selectable(song.Parsed.Base + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
+        if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick))
         {
             if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(song.Key);
             else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl || ImGui.GetIO().KeyShift);
@@ -368,7 +369,7 @@ internal sealed class MainWindow : Window
         bool dragged = queue.Dragging == row.EntryId;
         if (dragged) color = color with { W = 0.35f };   // its slot shows as a ghost while it floats
         ImGui.PushStyleColor(ImGuiCol.Text, color);
-        if (ImGui.Selectable((row.IsCurrent ? "> " : "") + row.Primary + "##q", dragged, ImGuiSelectableFlags.AllowDoubleClick)
+        if (ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Primary) + "##q", dragged, ImGuiSelectableFlags.AllowDoubleClick)
             && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && transport && row.Status == EntryStatus.Ok)
             queue.Play(s, row.EntryId);   // double-click skips to this song
         ImGui.PopStyleColor();
@@ -445,8 +446,11 @@ internal sealed class MainWindow : Window
         ImGui.SetNextItemWidth(150);
         if (ImGui.BeginCombo("##saved", queue.SelectedSaved ?? "Saved queues"))
         {
-            foreach (var n in s.SavedQueueNames)
-                if (ImGui.Selectable(n, n == queue.SelectedSaved)) { queue.SelectedSaved = n; confirmDelete = false; }
+            for (int i = 0; i < s.SavedQueueNames.Count; i++)
+            {
+                var n = s.SavedQueueNames[i];
+                if (ImGui.Selectable(LibraryViewModel.Label(n) + "##saved" + i, n == queue.SelectedSaved)) { queue.SelectedSaved = n; confirmDelete = false; }
+            }
             ImGui.EndCombo();
         }
         bool has = queue.SelectedSaved != null;
@@ -467,7 +471,7 @@ internal sealed class MainWindow : Window
         else
         {
             ImGui.PushStyleColor(ImGuiCol.Button, p.Danger with { W = 0.7f });
-            if (ImGui.Button($"Delete '{queue.SelectedSaved}'?")) { queue.Delete(); confirmDelete = false; }
+            if (ImGui.Button($"Delete '{LibraryViewModel.Label(queue.SelectedSaved!)}'?###delsaved")) { queue.Delete(); confirmDelete = false; }
             ImGui.PopStyleColor();
             ImGui.SameLine();
             if (ImGui.Button("Keep")) confirmDelete = false;

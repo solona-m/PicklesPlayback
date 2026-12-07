@@ -150,7 +150,7 @@ internal sealed class PlaybackController : IDisposable
         Engine.Tick();
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
-        if (Engine.State == PlaybackState.Idle) playEmote.ForgetPlayed();
+        if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
         if (Queue.Version != queueVersion)
         {
             config.CurrentQueue = Queue.ToData();
@@ -498,6 +498,7 @@ internal sealed class PlaybackController : IDisposable
             int dropped = list.RemoveAll(c => c is not PlaybackCommand.Stop);
             if (dropped > 0) log.Debug($"[Pickles] Ignored {dropped} transport command(s): Penumbra or the character isn't ready.");
         }
+        if (list.Count > 0) editMessage = null;   // a stale "Saved …" mustn't hide what playback says next
         if (list.Any(c => c is PlaybackCommand.Stop)) playEmote.OnStop();
         Engine.ApplyFrame(list);
     }
