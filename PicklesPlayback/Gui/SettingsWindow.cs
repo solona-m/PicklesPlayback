@@ -15,11 +15,13 @@ internal sealed class SettingsWindow : Window
     private readonly SettingsViewModel vm;
     private readonly ThemePalette p = PickleTheme.Palette;
     private ThemeScope? scope;
+    private readonly Action showTour;
 
-    public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post)
+    public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post, Action showTour)
         : base("Cue-cumber settings###PicklesPlaybackSettings")
     {
         this.snapshot = snapshot;
+        this.showTour = showTour;
         vm = new SettingsViewModel(post);
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(420, 300), MaximumSize = new Vector2(1600, 1600) };
         Size = new Vector2(520, 420);
@@ -101,5 +103,14 @@ internal sealed class SettingsWindow : Window
             ImGui.SameLine();
             ImGui.TextColored(p.Warn, $"{s.ScanProblems} file(s) couldn't be read (see /xllog).");
         }
+
+        ImGui.Spacing();
+        Shiny.SectionHeading(p, Messages.TourHelpHeading);
+        // Not before songs load: a tour of empty panes would use up the real first one.
+        bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;
+        ImGui.BeginDisabled(!ready);
+        if (ImGui.Button(Messages.TourReplay)) showTour();
+        ImGui.EndDisabled();
+        if (!ready && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Messages.TourNeedsSongs);
     }
 }

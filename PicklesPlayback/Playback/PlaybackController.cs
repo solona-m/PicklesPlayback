@@ -25,7 +25,7 @@ internal sealed record ControllerSnapshot(
     CollectionState Collection, string? EditMessage, bool Scanning, IReadOnlyList<SongModChoice> SongMods,
     IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
-    PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null)
+    PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true)
 {
     public EnergyOverrides Energies => Energy ?? EnergyOverrides.Empty;
 
@@ -393,6 +393,8 @@ internal sealed class PlaybackController : IDisposable
     {
         while (edits.TryDequeue(out var edit))
         {
+            // Not a DJ edit: keeps the status line and never lifts held saves.
+            if (edit is EditCommand.MarkTourSeen) { if (!config.TourSeen) { config.TourSeen = true; dirty = true; } continue; }
             int version = Queue.Version;
             bool wasDirty = dirty;
             dirty = false;
@@ -565,7 +567,7 @@ internal sealed class PlaybackController : IDisposable
 
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
-            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides);
+            known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

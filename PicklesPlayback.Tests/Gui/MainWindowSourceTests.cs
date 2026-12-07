@@ -180,4 +180,158 @@ public class MainWindowSourceTests
         Assert.Contains("EnergyShape.Layout(energies, current, System.Numerics.Vector2.Zero, width, height)", Src("QueueViewModel.cs"));
         Assert.Contains("if (layout.IsHidden) return;", shiny);
     }
+
+    // ------------------------------------------------------------------ feature tour
+
+    [Fact] // [AC-feature-tour-1][AC-feature-tour-2][EDGE-feature-tour-24]
+    public void MainWindow_MarksEveryTourTarget()
+    {
+        var src = Src("MainWindow.cs");
+        foreach (var t in new[] { "NowPlaying", "Filters", "Songs", "Queue", "SavedQueues", "Settings" })
+            Assert.Matches($@"(tour\.Mark|MarkItem)\(TourTarget\.{t}\b", src);
+        var now = Method(src, "private void DrawNowPlaying(");
+        Assert.Contains("{ ImGui.EndChild(); MarkItem(TourTarget.NowPlaying); return; }", now);
+        int lastEnd = now.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
+        Assert.True(now.IndexOf("MarkItem(TourTarget.NowPlaying);", lastEnd, StringComparison.Ordinal) > lastEnd);
+        int cog = now.IndexOf("IconButtonWithText(FontAwesomeIcon.Cog, \"Settings\")", StringComparison.Ordinal);
+        int mark = now.IndexOf("MarkItem(TourTarget.Settings);", StringComparison.Ordinal);
+        Assert.True(cog > 0 && mark > cog && mark < now.IndexOf("settingsWidth =", StringComparison.Ordinal));
+    }
+
+    [Fact] // [AC-feature-tour-2]
+    public void Marks_SongsAndQueue_SpanRowAndEnergyLine()
+    {
+        var src = Src("MainWindow.cs");
+        var lib = Method(src, "private void DrawLibrary(");
+        int songsTop = lib.IndexOf("var songsTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
+        Assert.True(songsTop > 0 && songsTop < lib.IndexOf(" songs\")", StringComparison.Ordinal));
+        int songsEnd = lib.LastIndexOf("ImGui.EndTable();", StringComparison.Ordinal);
+        int songsMark = lib.IndexOf("tour.Mark(TourTarget.Songs, songsTop, ImGui.GetItemRectMax());", StringComparison.Ordinal);
+        Assert.True(songsMark > songsEnd && songsMark < lib.IndexOf("DrawLibraryMenu(s);", StringComparison.Ordinal));
+        int filtersTop = lib.IndexOf("var filtersTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
+        Assert.True(filtersTop > 0 && filtersTop < lib.IndexOf("\"##name\"", StringComparison.Ordinal));
+        Assert.True(lib.IndexOf("tour.Mark(TourTarget.Filters, filtersTop", StringComparison.Ordinal) > lib.IndexOf("ImGui.Button(\"Clear\")", StringComparison.Ordinal));
+
+        var q = Method(src, "private void DrawQueue(");
+        int queueTop = q.IndexOf("var queueTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
+        Assert.True(queueTop > 0 && queueTop < q.IndexOf("Shiny.EnergyLine(", StringComparison.Ordinal));
+        int table = q.IndexOf("BeginTable(\"##queue\"", StringComparison.Ordinal);
+        var block = q[table..q.IndexOf("DrawQueueMenu(s);", StringComparison.Ordinal)];
+        int qMark = block.IndexOf("tour.Mark(TourTarget.Queue, queueTop, ImGui.GetItemRectMax());", StringComparison.Ordinal);
+        Assert.True(qMark > block.LastIndexOf("ImGui.EndTable();", StringComparison.Ordinal));
+        Assert.True(block.LastIndexOf('}') > qMark);
+        int savedTop = q.IndexOf("var savedTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
+        int saved = q.IndexOf("DrawSavedQueues(s);", StringComparison.Ordinal);
+        Assert.True(savedTop > 0 && savedTop < saved && q.IndexOf("tour.Mark(TourTarget.SavedQueues, savedTop", StringComparison.Ordinal) > saved);
+    }
+
+    [Fact] // [AC-feature-tour-1][EDGE-feature-tour-2][EDGE-feature-tour-3]
+    public void Draw_SyncsTourBeforeContent()
+    {
+        var draw = Method(Src("MainWindow.cs"), "public override void Draw()");
+        int sync = draw.IndexOf("tour.Sync(s.LibraryLoaded && s.Library.Songs.Count > 0, s.TourSeen);", StringComparison.Ordinal);
+        int frame = draw.IndexOf("tour.BeginFrame();", StringComparison.Ordinal);
+        int now = draw.IndexOf("DrawNowPlaying(s);", StringComparison.Ordinal);
+        Assert.True(sync > 0 && frame > 0 && sync < now && frame < now);
+    }
+
+    [Fact] // [EDGE-feature-tour-12][EDGE-feature-tour-18]
+    public void Draw_TourCardLast_NoEarlyReturnOnPanes()
+    {
+        var src = Src("MainWindow.cs");
+        var draw = Method(src, "public override void Draw()");
+        Assert.DoesNotMatch(@"BeginTable\(""##panes""[^;]*\)\)\s*return;", draw);
+        int panesEnd = draw.LastIndexOf("ImGui.EndTable();", StringComparison.Ordinal);
+        int card = draw.IndexOf("if (tour.Active) DrawTour();", StringComparison.Ordinal);
+        Assert.True(card > panesEnd);
+        Assert.Equal("}", draw[(card + "if (tour.Active) DrawTour();".Length)..].Trim());   // the last thing drawn
+        var tour = Method(src, "private void DrawTour()");
+        int fullMax = tour.IndexOf("var fullMax = fullMin + ImGui.GetWindowSize();", StringComparison.Ordinal);
+        int begin = tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal);
+        Assert.True(fullMax > 0 && fullMax < begin);
+        int push = tour.IndexOf("PushClipRect(fullMin, fullMax, false)", StringComparison.Ordinal);
+        int spot = tour.IndexOf("Shiny.Spotlight(", StringComparison.Ordinal);
+        int pop = tour.IndexOf("PopClipRect()", StringComparison.Ordinal);
+        Assert.True(begin < push && push < spot && spot < pop);
+        Assert.DoesNotContain("PushClipRect(winMin, winMax", src);
+    }
+
+    [Fact] // [AC-feature-tour-10]
+    public void DrawTour_OpaqueBackground()
+    {
+        var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
+        int push = tour.IndexOf("PushStyleColor(ImGuiCol.ChildBg, p.Background)", StringComparison.Ordinal);
+        int begin = tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal);
+        int end = tour.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
+        int pop = tour.LastIndexOf("ImGui.PopStyleColor();", StringComparison.Ordinal);
+        Assert.True(push >= 0 && push < begin && end > begin && pop > end);
+    }
+
+    [Fact] // [EDGE-feature-tour-23][AC-feature-tour-9]
+    public void DrawTour_UsesWindowContentRect_NoCursorRestore()
+    {
+        var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
+        Assert.Contains("var winMin = fullMin + ImGui.GetWindowContentRegionMin();", tour);
+        Assert.Contains("var winMax = fullMin + ImGui.GetWindowContentRegionMax();", tour);
+        Assert.Contains("var fullMin = ImGui.GetWindowPos();", tour);
+        Assert.DoesNotContain("GetContentRegionAvail", tour);
+        Assert.Contains("TourLayout.Clamp(", tour);
+        Assert.Contains("TourLayout.PlaceCard(", tour);
+        Assert.Contains("TourLayout.CardWidth(ImGui.GetFontSize() * 24, winMin, winMax)", tour);
+        Assert.Contains("TourLayout.CardHeight(tourCardHeight, winMin, winMax)", tour);
+        Assert.Contains("var cardFlags = tourCardHeight > size.Y ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;", tour);
+        Assert.Contains("BeginChild(\"##tour\", size, true, cardFlags)", tour);
+        int end = tour.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
+        Assert.DoesNotContain("SetCursorScreenPos", tour[end..]);
+    }
+
+    [Fact] // [EDGE-feature-tour-25]
+    public void DrawTour_SeedsCardHeight()
+    {
+        var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
+        int seed = tour.IndexOf("if (tourCardHeight <= 0 || tourCardStep != tour.Step)", StringComparison.Ordinal);
+        int calc = tour.IndexOf("ImGui.CalcTextSize(tour.Current.Body", StringComparison.Ordinal);
+        int begin = tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal);
+        Assert.True(seed >= 0 && calc > seed && calc < begin);
+        // A new step gets a fresh child (scroll at the top).
+        int id = tour.IndexOf("ImGui.PushID(tour.Step);", StringComparison.Ordinal);
+        Assert.True(id >= 0 && id < begin && tour.IndexOf("ImGui.PopID();", begin, StringComparison.Ordinal) > begin);
+    }
+
+    [Fact] // [AC-feature-tour-4][AC-feature-tour-3][AC-feature-tour-2]
+    public void DrawTour_ButtonsWiredToViewModel()
+    {
+        var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
+        Assert.Contains("if (ImGui.Button(Messages.TourSkip)) tour.Skip();", tour);
+        Assert.Contains("if (ImGui.Button(tour.NextLabel)) tour.Next();", tour);
+        int dis = tour.IndexOf("ImGui.BeginDisabled(!tour.CanGoBack);", StringComparison.Ordinal);
+        int back = tour.IndexOf("if (ImGui.Button(Messages.TourBack)) tour.Back();", StringComparison.Ordinal);
+        Assert.True(dis >= 0 && back > dis && tour.IndexOf("ImGui.EndDisabled();", back, StringComparison.Ordinal) > back);
+        Assert.Contains("tour.Counter", tour);
+    }
+
+    [Fact] // [AC-feature-tour-5][EDGE-feature-tour-17]
+    public void MainWindow_OnCloseIsSkip()
+    {
+        var src = Src("MainWindow.cs");
+        Assert.Contains("public override void OnClose() => tour.WindowClosed();", src);
+        var start = Method(src, "public void StartTour()");
+        Assert.Contains("Collapsed = false;", start);
+        Assert.Contains("CollapsedCondition = ImGuiCond.Always;", start);
+        Assert.Contains("tour.Start();", start);
+        Assert.Contains("Collapsed = null;", Method(src, "public override void Draw()"));   // [EDGE-feature-tour-17] replay expands a collapsed window once
+    }
+
+    [Fact] // [EDGE-feature-tour-19]
+    public void TourButtons_InsideTourChild()
+    {
+        var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
+        int begin = tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal);
+        int end = tour.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
+        foreach (var b in new[] { "Messages.TourBack", "tour.NextLabel", "Messages.TourSkip" })
+        {
+            int i = tour.IndexOf("ImGui.Button(" + b, StringComparison.Ordinal);
+            Assert.True(i > begin && i < end, b);
+        }
+    }
 }

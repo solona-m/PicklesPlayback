@@ -36,5 +36,25 @@ internal static class Messages
     public static string TooManyEnergyOverrides(int max, int clear) =>
         $"You can set your own energy on at most {max} songs. Clear at least {clear} first.";
 
+    public const string TourNowPlayingTitle = "Now playing";
+    public const string TourNowPlayingBody = "The song that's on, its key and BPM, and how far in it is. The round button plays, or stops while a song is on; the side buttons go to the previous or next song.";
+    public const string TourFiltersTitle = "Find songs";
+    public const string TourFiltersBody = "Filter by name, artist, BPM range and energy (0 means no limit). Keys opens the Camelot wheel: click keys, and tick Include compatible keys for the neighbours. Clear resets the filters.";
+    public const string TourSongsTitle = "Library";
+    public const string TourSongsBody = "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy.";
+    public const string TourQueueTitle = "Queue";
+    public const string TourQueueBody = "Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. Once queued songs have energy, a line above shows how the set rises and falls.";
+    public const string TourSavedTitle = "Saved queues";
+    public const string TourSavedBody = "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).";
+    public const string TourSettingsTitle = "Settings";
+    public const string TourSettingsBody = "Autoplay delay, the emote on Play, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
+    public const string TourBack = "Back";
+    public const string TourNext = "Next";
+    public const string TourDone = "Done";
+    public const string TourSkip = "Skip tour";
+    public const string TourHelpHeading = "Help";
+    public const string TourReplay = "Show the tour again";
+    public const string TourNeedsSongs = "The tour starts once your song mod's songs are loaded.";
+
     public static string GroupHasNoOff(string group) => $"Playlist '{group}' has no Off option and may override this song.";
 }

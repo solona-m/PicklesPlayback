@@ -26,7 +26,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ICondition Condition { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 2;
+    public const int BuildNumber = 3;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
@@ -61,7 +61,7 @@ public sealed class Plugin : IDalamudPlugin
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
                                             emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log));
 
-        settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post);
+        settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, ShowTour);
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);
         windows.AddWindow(mainWindow);
         windows.AddWindow(settingsWindow);
@@ -82,6 +82,13 @@ public sealed class Plugin : IDalamudPlugin
         {
             log.Warning($"[Pickles] Couldn't register {CommandParser.Name}: " + LogText.Describe(e));
         }
+    }
+
+    private void ShowTour()
+    {
+        mainWindow.IsOpen = true;
+        mainWindow.BringToFront();
+        mainWindow.StartTour();
     }
 
     private void OnUpdate(IFramework framework)
