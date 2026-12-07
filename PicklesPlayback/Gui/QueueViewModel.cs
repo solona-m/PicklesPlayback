@@ -1,3 +1,4 @@
+using PicklesPlayback.Library;
 using System;
 using System.Linq;
 using PicklesPlayback.Logging;
@@ -28,6 +29,8 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void Stop() => postPlayback(new PlaybackCommand.Stop());
 
     public void Move(Guid id, int delta) => postEdit(new EditCommand.MoveEntry(id, delta));
+
+    public void Sort(SongSort by, bool descending) => postEdit(new EditCommand.SortQueue(by, descending));
 
     /// <summary>The entry being dragged, and the row it would land on.</summary>
     public Guid? Dragging { get; private set; }

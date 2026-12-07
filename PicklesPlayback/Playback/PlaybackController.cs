@@ -383,6 +383,9 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.MoveEntryTo mt:
                 Queue.MoveTo(mt.EntryId, mt.Index);
                 return null;
+            case EditCommand.SortQueue sq:
+                Queue.SortBy(sq.By, sq.Descending);
+                return null;
             case EditCommand.RemoveEntry r:
                 return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? "The playing song can't be removed. Use Next or Stop." : null);
             case EditCommand.ClearQueue:

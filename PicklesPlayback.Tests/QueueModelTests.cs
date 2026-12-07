@@ -61,6 +61,23 @@ public class QueueModelTests
         Assert.False(q.MoveTo(Guid.NewGuid(), 0));
     }
 
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    public void SortBy_NameKeyLength_Stable_IdsKept_MissingLast()
+    {
+        var q = new QueueModel();
+        q.Add(new[] { K("Beta [8A Am] (00:04:00)"), K("alpha [1B B] (00:02:00)"), K("Gamma"), K("alpha [1B B] (00:02:00)") });
+        var ids = q.Entries.Select(e => e.EntryId).ToList();
+        Assert.True(q.SortBy(SongSort.Name, false));
+        Assert.Equal(new[] { ids[1], ids[3], ids[0], ids[2] }, q.Entries.Select(e => e.EntryId)); // stable for the duplicate
+        Assert.True(q.SortBy(SongSort.Length, true));
+        Assert.Equal(new[] { ids[0], ids[1], ids[3], ids[2] }, q.Entries.Select(e => e.EntryId)); // no length: last
+        Assert.True(q.SortBy(SongSort.Key, false));
+        Assert.Equal(ids[2], q.Entries[^1].EntryId);
+        int v = q.Version;
+        Assert.False(q.SortBy(SongSort.Key, false));   // already in that order
+        Assert.Equal(v, q.Version);
+    }
+
     [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-8]
     public void RemainingTime_SumsKnown_CountsUnknown()
     {

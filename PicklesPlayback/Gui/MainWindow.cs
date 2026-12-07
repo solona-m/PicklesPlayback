@@ -190,9 +190,9 @@ internal sealed class MainWindow : Window
         if (!ImGui.BeginTable("##songs", 4, flags, new Vector2(0, -1))) return;
         ImGui.TableSetupScrollFreeze(0, 1);
         ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
-        ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, 44, (uint)SongSort.Key);
-        ImGui.TableSetupColumn("BPM", ImGuiTableColumnFlags.WidthFixed, 40, (uint)SongSort.Bpm);
-        ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, 56, (uint)SongSort.Length);
+        ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
+        ImGui.TableSetupColumn("BPM", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
+        ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
         ImGui.TableHeadersRow();
         var sort = ImGui.TableGetSortSpecs();
         if (sort.SpecsDirty && sort.SpecsCount > 0)
@@ -217,6 +217,10 @@ internal sealed class MainWindow : Window
         clipper.Destroy();
         ImGui.EndTable();
     }
+
+    /// <summary>Wide enough for the header (with its sort arrow) and the widest expected value.</summary>
+    private static float ColumnWidth(string header, string sample) =>
+        Math.Max(ImGui.CalcTextSize(header).X + ImGui.GetFontSize() + 6, ImGui.CalcTextSize(sample).X + 8);
 
     private void DrawFolderRow(LibraryRow folder, SongLibrary lib, int index)
     {
@@ -279,15 +283,23 @@ internal sealed class MainWindow : Window
         if (QueueViewModel.MessageText(s) is { } msg) ImGui.TextColored(p.TextDim, msg);
 
         float footer = ImGui.GetFrameHeightWithSpacing() + 4;
-        var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp;
+        // Tristate: no sort until a header is clicked, so opening the window never reorders the queue.
+        var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingStretchProp
+                    | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate;
         if (ImGui.BeginTable("##queue", 4, flags, new Vector2(0, -footer)))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
-            ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f);
-            ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, 44);
-            ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, 56);
-            ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed, 110);
+            ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
+            ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
+            ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
+            ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, 110);
             ImGui.TableHeadersRow();
+            var qsort = ImGui.TableGetSortSpecs();
+            if (qsort.SpecsDirty)
+            {
+                if (qsort.SpecsCount > 0) queue.Sort((SongSort)qsort.Specs.ColumnUserID, qsort.Specs.SortDirection == ImGuiSortDirection.Descending);
+                qsort.SpecsDirty = false;
+            }
             bool transport = QueueViewModel.TransportEnabled(s);
             for (int i = 0; i < s.Queue.Count; i++) DrawQueueRow(s, s.Queue[i], i, transport);
             ImGui.EndTable();

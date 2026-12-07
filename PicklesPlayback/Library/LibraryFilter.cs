@@ -44,7 +44,7 @@ internal sealed record LibraryFilter(string Name, string Artist, int? BpmMin, in
     }
 }
 
-internal enum SongSort { Library, Name, Artist, Bpm, Key, Length, Playlist }
+public enum SongSort { Library, Name, Artist, Bpm, Key, Length, Playlist }
 
 internal static class SongSorter
 {

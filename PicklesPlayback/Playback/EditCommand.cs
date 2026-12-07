@@ -10,6 +10,7 @@ public abstract record EditCommand
     public sealed record AddToQueue(IReadOnlyList<SongKey> Keys) : EditCommand;
     public sealed record MoveEntry(Guid EntryId, int Delta) : EditCommand;
     public sealed record MoveEntryTo(Guid EntryId, int Index) : EditCommand;
+    public sealed record SortQueue(SongSort By, bool Descending) : EditCommand;
     public sealed record RemoveEntry(Guid EntryId) : EditCommand;
     public sealed record ClearQueue : EditCommand;
     public sealed record SaveQueueAs(string Name, bool Overwrite) : EditCommand;

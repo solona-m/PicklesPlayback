@@ -234,6 +234,14 @@ public class QueueViewModelTests
         Assert.Null(vm.DropIndex);
     }
 
+    [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19]
+    public void HeaderSort_PostsSortQueue()
+    {
+        var edits = new List<EditCommand>();
+        new QueueViewModel(edits.Add, _ => { }).Sort(SongSort.Length, true);
+        Assert.Equal(new EditCommand[] { new EditCommand.SortQueue(SongSort.Length, true) }, edits);
+    }
+
     [Fact] // [AC-playback-plugin-5][AC-playback-plugin-19]
     public void PlayEntry_PostsPlayWithId_OnlyWhenTransportEnabled()
     {

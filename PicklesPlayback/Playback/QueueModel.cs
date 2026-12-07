@@ -59,6 +59,20 @@ internal sealed class QueueModel
         return true;
     }
 
+    /// <summary>Sorts the queue by a column (stable; songs without the value go last). Entry ids, and so the playing song, are kept.</summary>
+    public bool SortBy(SongSort by, bool descending)
+    {
+        var bySong = new Dictionary<Song, QueueEntry>(ReferenceEqualityComparer.Instance);
+        foreach (var e in entries)
+            bySong[new Song(e.Key, "", SongNameParser.Parse(e.Key.OptionName), Array.Empty<string>(), SongFlag.None)] = e;
+        var sorted = SongSorter.Sort(bySong.Keys, by, descending).Select(s => bySong[s]).ToList();
+        if (sorted.SequenceEqual(entries)) return false;
+        entries.Clear();
+        entries.AddRange(sorted);
+        Version++;
+        return true;
+    }
+
     /// <summary>Moves an entry so it ends up at <paramref name="index"/> (clamped). Drag and drop.</summary>
     public bool MoveTo(Guid id, int index)
     {
