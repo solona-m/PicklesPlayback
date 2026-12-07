@@ -1180,6 +1180,7 @@ public class PlaybackControllerTests
     public void NotChosen_MainModDeletedThenReAdded_FollowedAgain()
     {
         using var r = new ControllerRig();
+        AddMuzik2(r);  // two song mods, both auto-picked
         r.Start();
         Assert.Equal("Muzik", r.Snap.Following!.Directory);
         string muzik = Path.Combine(r.Mods.Root, "Muzik"), aside = Path.Combine(r.Mods.Root, "aside");
@@ -1187,6 +1188,7 @@ public class PlaybackControllerTests
         r.Pen.List!.Remove("Muzik");
         r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Deleted, "Muzik", null));
         r.Wait(Gap);
+        Assert.Equal(new[] { "Muzik2" }, r.Config.SongModDirectories); // the default follows what's installed
         Directory.Move(aside, muzik);
         r.Pen.List["Muzik"] = "Muzik Mod";
         int scans = r.Scans;
@@ -1195,6 +1197,6 @@ public class PlaybackControllerTests
         Assert.Equal(scans + 1, r.Scans);
         Assert.Equal("Muzik", r.Snap.Following!.Directory);
         Assert.Equal(new[] { "Muzik" }, r.Watcher.Watched);
-        Assert.Equal(3, r.Snap.Library.Songs.Count);
+        Assert.Equal(4, r.Snap.Library.Songs.Count);
     }
 }
