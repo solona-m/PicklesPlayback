@@ -399,6 +399,10 @@
     "message": "Ferme tous les dossiers. Si tu modifies toi-même un filtre, les dossiers avec des résultats se rouvrent.",
     "description": ""
   },
+  "Main.PenumbraOrderTip": {
+    "message": "Trie à nouveau les morceaux dans l'ordre de Penumbra (comme le mod les liste).",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

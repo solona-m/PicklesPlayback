@@ -39,6 +39,7 @@ internal sealed class MainWindow : Window
     private float maximizeButtonWidth = 24;  // measured last frame
     private float closeButtonWidth = 24;     // measured last frame
     private float collapseButtonWidth = 24;  // measured last frame
+    private float sortButtonWidth = 24;      // measured last frame
     private Vector2 windowPos, workPos, workSize;   // the top-level window's, from the last Draw
     private bool ownViewports;               // multi-monitor windows: positions are OS screen coordinates
     private float miniWidthLimit;            // the settled mini window width, from the last mini frame
@@ -488,7 +489,16 @@ internal sealed class MainWindow : Window
         ImGui.BeginDisabled(rows.Count == 0);
         if (ImGui.Button(Strings.Main.AddAllShownButton)) library.AddAllShown(s.Library);
         ImGui.EndDisabled();
-        RightAlignOrWrap(collapseButtonWidth);
+        // the two icons right-aligned as a pair, wrapping together when the row is full
+        RightAlignOrWrap(sortButtonWidth + ImGui.GetStyle().ItemSpacing.X + collapseButtonWidth);
+        ImGui.BeginDisabled(library.InPenumbraOrder);
+        ImGui.PushID("penumbra-order");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.UndoAlt)) library.ResetSort();
+        ImGui.PopID();
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Strings.Main.PenumbraOrderTip);
+        sortButtonWidth = ImGui.GetItemRectSize().X;
+        ImGui.SameLine();
         ImGui.BeginDisabled(!library.AnyFolderOpen(s.Library));
         ImGui.PushID("collapse-folders");
         if (ImGuiComponents.IconButton(FontAwesomeIcon.AngleDoubleUp)) library.CollapseAll(s.Library);
@@ -497,7 +507,8 @@ internal sealed class MainWindow : Window
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Strings.Main.CollapseFoldersTip);
         collapseButtonWidth = ImGui.GetItemRectSize().X;
 
-        var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.Resizable
+        // SortTristate: unsorted is a state (Penumbra's order), so no first-frame sort and a third header click goes back
+        var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate | ImGuiTableFlags.Resizable
                     | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.NoBordersInBody
                     | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings;
         if (!ImGui.BeginTable("##songs", 5, flags, new Vector2(0, -1))) return;
@@ -511,11 +522,13 @@ internal sealed class MainWindow : Window
         ImGui.TableSetupColumn(m.ColEnergy, Fixed, ColumnWidth(m.ColEnergy, "10"), (uint)SongSort.Energy);
         ImGui.TableSetupColumn(m.ColLength, Fixed, ColumnWidth(m.ColLength, "00:00:00"), (uint)SongSort.Length);
         ImGui.TableHeadersRow();
+        // the Penumbra-order button: clear the header's sort too, or its arrow stays and a later spec brings it back
+        if (library.TakeSortReset()) ImGuiP.TableSetColumnSortDirection(0, ImGuiSortDirection.None, false);
         var sort = ImGui.TableGetSortSpecs();
-        if (sort.SpecsDirty && sort.SpecsCount > 0)
+        if (sort.SpecsDirty)
         {
-            var spec = sort.Specs;
-            library.SetSort((SongSort)spec.ColumnUserID, spec.SortDirection == ImGuiSortDirection.Descending);
+            if (sort.SpecsCount > 0) { var spec = sort.Specs; library.SetSort((SongSort)spec.ColumnUserID, spec.SortDirection == ImGuiSortDirection.Descending); }
+            else library.SetSort(SongSort.Library, false);   // no header sorted: Penumbra's order
             sort.SpecsDirty = false;
         }
 
