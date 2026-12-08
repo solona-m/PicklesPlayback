@@ -156,10 +156,12 @@ public class MainWindowSourceTests
         var src = Src("MainWindow.cs");
         var now = Method(src, "private void DrawNowPlaying");
         int warn = now.IndexOf("vm.Warnings.Take(2)", StringComparison.Ordinal);
-        int transport = now.IndexOf("Shiny.Transport(", StringComparison.Ordinal);
+        int transport = now.IndexOf("DrawTransport(s, orb);", StringComparison.Ordinal);   // [AC-shift-select-mini-mode-6]
         int settings = now.IndexOf("openSettings()", StringComparison.Ordinal);
         Assert.True(warn > 0 && warn < transport && transport < settings);
-        foreach (var call in new[] { "queue.Previous(s)", "queue.Next(s)", "queue.PressCenter(s)", "Math.Min(vm.Warnings.Count, 2)" }) Assert.Contains(call, now);
+        Assert.Contains("Math.Min(vm.Warnings.Count, 2)", now);
+        var shared = Method(src, "private void DrawTransport(");
+        foreach (var call in new[] { "Shiny.Transport(", "queue.Previous(s)", "queue.Next(s)", "queue.PressCenter(s)" }) Assert.Contains(call, shared);
         foreach (var icon in new[] { "StepBackward", "StepForward", "FontAwesomeIcon.Stop" }) Assert.DoesNotContain(icon, src);
         Assert.DoesNotContain("FontAwesomeIcon.Play", now);
     }

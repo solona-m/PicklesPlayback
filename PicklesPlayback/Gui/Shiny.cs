@@ -18,6 +18,14 @@ internal static class ShimmerMath
         return (float)(v - Math.Floor(v));
     }
 
+    /// <summary>1 on each beat while playing, fading before the next; 0 when not playing. Unknown BPM counts as 120.</summary>
+    public static float BeatPulse(double seconds, int? bpm, bool playing)
+    {
+        if (!playing) return 0;
+        double beat = seconds * Math.Clamp(bpm ?? 120, 40, 240) / 60.0;
+        return (float)Math.Exp(-(beat - Math.Floor(beat)) * 3.5);
+    }
+
     /// <summary>
     /// Height 0..1 of equalizer bar <paramref name="bar"/>: bounces with the beat while playing
     /// (a pulse on every beat), low and still otherwise.
@@ -264,6 +272,32 @@ internal static class Shiny
     /// <summary>A small rounded chip in the key's wheel colour. Advances the cursor like an item.</summary>
     /// <summary>A key chip's height: a line of text plus 2px.</summary>
     public static float KeyChipHeight() => ImGui.GetTextLineHeight() + 2;
+
+    /// <summary>
+    /// The borderless mini player's panel: a soft shadow, a rounded near-opaque fill, a top gloss, an accent rim whose
+    /// outer layer pulses with <paramref name="pulse"/>, and a grip bar hinting that it can be dragged.
+    /// </summary>
+    public static void MiniPanel(ThemePalette p, ImDrawListPtr dl, Vector2 min, Vector2 max, MiniLook look, float scale, float pulse)
+    {
+        var drop = new Vector2(0, 2 * scale);
+        dl.AddRectFilled(min + drop, max + drop, U32(new Vector4(0, 0, 0, 0.45f)), look.Rounding);
+        dl.AddRectFilled(min, max, U32(p.Background with { W = 0.96f }), look.Rounding);
+        dl.AddLine(min + new Vector2(look.Rounding, 1.5f * scale), new Vector2(max.X - look.Rounding, min.Y + 1.5f * scale), U32(p.Highlight with { W = 0.25f }));
+        bool outermost = true;
+        foreach (var (inset, alpha, thickness) in MiniMode.RimLayers)
+        {
+            var i = new Vector2(inset * scale);
+            float a = alpha * (outermost ? 0.7f + 0.3f * pulse : 1);
+            dl.AddRect(min + i, max - i, U32(p.AccentBright with { W = a }), MathF.Max(0, look.Rounding - inset * scale), ImDrawFlags.None, thickness * scale);
+            outermost = false;
+        }
+        float gripW = ImGui.GetFontSize() * 1.6f, gripH = 3 * scale;
+        var gripMin = new Vector2((min.X + max.X - gripW) / 2, min.Y + 2 * scale + 1.5f * scale);
+        dl.AddRectFilled(gripMin, gripMin + new Vector2(gripW, gripH), U32(p.TextDim with { W = 0.55f }), gripH / 2);
+    }
+
+    /// <summary>The width <see cref="KeyChip"/> takes for this code.</summary>
+    public static float KeyChipWidth(string? code) => ImGui.CalcTextSize(code ?? "–").X + 10;
 
     public static void KeyChip(ThemePalette p, string? code)
     {

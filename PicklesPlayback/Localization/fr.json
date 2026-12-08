@@ -196,7 +196,7 @@
     "description": ""
   },
   "Tour.SongsBody": {
-    "message": "Double-clique sur un morceau pour l'ajouter à la file, ou sur un dossier pour y ajouter tous ses morceaux affichés. Ctrl+clic ou Maj+clic pour en sélectionner plusieurs, puis appuie sur Ajouter la sélection. Clic droit pour Jouer ensuite ou pour définir ta propre énergie. Glisse des morceaux dans la file pour les placer où tu veux. Avec Filtrer les compatibles activé (dans les Paramètres), ajouter des morceaux affiche ceux qui s'enchaînent bien avec le dernier.",
+    "message": "Double-clique sur un morceau pour l'ajouter à la file, ou sur un dossier pour y ajouter tous ses morceaux affichés. Ctrl+clic pour en sélectionner plusieurs, ou Maj+clic pour sélectionner tous les morceaux depuis le dernier sélectionné, puis appuie sur Ajouter la sélection. Clic droit pour Jouer ensuite ou pour définir ta propre énergie. Glisse des morceaux dans la file pour les placer où tu veux. Avec Filtrer les compatibles activé (dans les Paramètres), ajouter des morceaux affiche ceux qui s'enchaînent bien avec le dernier.",
     "description": ""
   },
   "Tour.QueueTitle": {
@@ -376,7 +376,23 @@
     "description": ""
   },
   "Main.SongRowTip": {
-    "message": "Double-clique pour ajouter à la file. Glisse dans la file pour le placer où tu veux. Ctrl+clic ou Maj+clic pour en sélectionner plusieurs. Clic droit pour plus d'options.",
+    "message": "Double-clique pour ajouter à la file. Glisse dans la file pour le placer où tu veux. Ctrl+clic pour en sélectionner plusieurs, Maj+clic pour sélectionner tous les morceaux depuis le dernier sélectionné. Clic droit pour plus d'options.",
+    "description": ""
+  },
+  "Main.MiniTip": {
+    "message": "Mini-lecteur : le morceau, sa progression, les boutons de lecture et le morceau suivant.",
+    "description": ""
+  },
+  "Main.MaximizeTip": {
+    "message": "Revenir à la fenêtre complète.",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "À suivre : {0}",
+    "description": ""
+  },
+  "Main.CloseTip": {
+    "message": "Fermer. /pickles le rouvre.",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

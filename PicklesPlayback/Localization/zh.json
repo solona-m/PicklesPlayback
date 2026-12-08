@@ -196,7 +196,7 @@
     "description": ""
   },
   "Tour.SongsBody": {
-    "message": "双击歌曲将其加入队列，双击文件夹则加入其中显示的所有歌曲。按住 Ctrl 或 Shift 点击可多选，然后按添加所选。右键点击可选择下一首播放或设置自己的能量。将歌曲拖入队列可放到任意位置。在设置中开启筛选相配后，添加歌曲时会显示与最后一首混搭合适的歌曲。",
+    "message": "双击歌曲将其加入队列，双击文件夹则加入其中显示的所有歌曲。按住 Ctrl 点击可多选，按住 Shift 点击可选中从上次所选歌曲到这里的所有歌曲，然后按添加所选。右键点击可选择下一首播放或设置自己的能量。将歌曲拖入队列可放到任意位置。在设置中开启筛选相配后，添加歌曲时会显示与最后一首混搭合适的歌曲。",
     "description": ""
   },
   "Tour.QueueTitle": {
@@ -376,7 +376,23 @@
     "description": ""
   },
   "Main.SongRowTip": {
-    "message": "双击加入队列。拖入队列可放到任意位置。按住 Ctrl 或 Shift 点击可多选。右键点击查看更多。",
+    "message": "双击加入队列。拖入队列可放到任意位置。按住 Ctrl 点击可多选，按住 Shift 点击可选中从上次所选歌曲到这里的所有歌曲。右键点击查看更多。",
+    "description": ""
+  },
+  "Main.MiniTip": {
+    "message": "迷你播放器：显示歌曲、进度、播放按钮和下一首歌。",
+    "description": ""
+  },
+  "Main.MaximizeTip": {
+    "message": "返回完整窗口。",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "下一首：{0}",
+    "description": ""
+  },
+  "Main.CloseTip": {
+    "message": "关闭。/pickles 可再次打开。",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

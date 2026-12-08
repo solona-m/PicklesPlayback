@@ -196,7 +196,7 @@
     "description": "Tour step title."
   },
   "Tour.SongsBody": {
-    "message": "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.",
+    "message": "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl-click to select several, or Shift-click to select every song from the last one you selected, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.",
     "description": "Tour step text. 'Add selected' and 'Queue next' are button and menu labels: use their translations."
   },
   "Tour.QueueTitle": {
@@ -376,8 +376,24 @@
     "description": "Tooltip. On a folder row."
   },
   "Main.SongRowTip": {
-    "message": "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl- or Shift-click to select several. Right-click for more.",
+    "message": "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl-click to select several, Shift-click to select every song from the last one you selected. Right-click for more.",
     "description": "Tooltip. On a song row."
+  },
+  "Main.MiniTip": {
+    "message": "Mini player: the song, its progress, the play buttons and the next song.",
+    "description": "Tooltip on the button that shrinks the window to a mini player."
+  },
+  "Main.MaximizeTip": {
+    "message": "Back to the full window.",
+    "description": "Tooltip on the mini player's button that brings back the full window."
+  },
+  "Main.UpNext.Fmt": {
+    "message": "Up next: {0}",
+    "description": "Dim line in the mini player; {0} is the next song's name."
+  },
+  "Main.CloseTip": {
+    "message": "Close. /pickles opens it again.",
+    "description": "Tooltip on the mini player's close button. Keep /pickles unchanged."
   },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",

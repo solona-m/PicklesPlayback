@@ -26,11 +26,12 @@ Cue-cumber is a private plugin, served from Solona's unlisted plugin repository 
 Type `/pickles` to open the window.
 
 The first time you open it with songs loaded, a short tour points out the main parts. Skip tour, or closing the
-window, ends it, and it doesn't come back on its own; Settings > Show the tour again replays it.
+full window, ends it (a tour paused by the mini player waits for the full window), and it doesn't come back on its own; Settings > Show the tour again replays it.
 
 - **Library** (left): every song in your song mods, in a folder per playlist (click a folder to open it). Filter by
   name, artist, BPM range or Camelot key (click keys on the wheel; "Include compatible keys" adds the neighbours).
-  Double-click a song to queue it at the end, or select several (Ctrl-click) and press Add selected. Right-click a song
+  Double-click a song to queue it at the end, or select several (Ctrl-click, or Shift-click to select every song
+  from the last one you selected) and press Add selected. Right-click a song
   or folder for Queue at end or Queue next (right after the playing song). Drag a song, the selection, or a folder
   into the queue to place it anywhere.
 - **Queue** (right): each row shows the song's full name. Double-click a row to play it now. Drag rows to reorder
@@ -44,6 +45,10 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
 - **Now playing** (top): the song, its key and BPM, and a progress bar. The round button under the song plays, or
   stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
   once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
+  The button beside Settings switches to a mini player: the song with its key and BPM, its progress bar, the play
+  buttons, and an "Up next" line with the next song, on a borderless rounded panel. Drag any empty part of it to
+  move it. Its maximize button brings back the full window at its old size; its close button (or Esc) closes it, and
+  `/pickles` brings it back.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play and On Stop
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
