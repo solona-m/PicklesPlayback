@@ -18,3 +18,9 @@ Thumbs.db
 .playwright-mcp/
 .workflow-log/
 .pr-ready*
+
+## CI scratch (the workflows download Dalamud and copy the package to the root)
+/dalamud.zip
+/dalamud_dist/
+/latest.zip
+TestResults/

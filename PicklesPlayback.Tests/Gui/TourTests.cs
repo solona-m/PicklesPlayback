@@ -7,6 +7,14 @@ using Edit = PicklesPlayback.Playback.EditCommand;
 
 namespace PicklesPlayback.Tests.Gui;
 
+[CollectionDefinition("Tour, alone", DisableParallelization = true)]
+public class TourAloneCollection { }
+
+/// <summary>
+/// Run alone: FrameCalls_AllocateNothing reads this thread's allocated bytes, and under the parallel suite another
+/// thread's GC or JIT work once nudged that count (in a clean CI-style clone). The 45 tests take milliseconds.
+/// </summary>
+[Collection("Tour, alone")]
 public class TourTests
 {
     private static (TourViewModel Vm, List<EditCommand> Posts) Make()

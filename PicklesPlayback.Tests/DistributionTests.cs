@@ -18,31 +18,23 @@ internal static class Repo
     }
 
     public static string Read(string relative) => File.ReadAllText(Path.Combine(Root, relative));
-}
 
-// [AC-playback-plugin-16] Private plugin: shipped from the owner's machine via unlisted-plugins, never by CI.
-public class DistributionPolicyTests
-{
-    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-77]
-    public void NoWorkflowPublishes()
-    {
-        string dir = Path.Combine(Repo.Root, ".github", "workflows");
-        Assert.Empty(Directory.Exists(dir) ? Directory.GetFiles(dir, "*.y*ml") : Array.Empty<string>());
-    }
+    public static string Workflows() => Path.Combine(Root, ".github", "workflows");
 }
 
 public class PluginManifestTests
 {
-    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-68][AC-playback-plugin-11][EDGE-playback-plugin-116]
+    [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-68][AC-playback-plugin-11][EDGE-playback-plugin-116][AC-cue-cumber-main-channel-1][AC-cue-cumber-main-channel-3]
     public void Csproj_ManifestFields()
     {
         string c = Repo.Read("PicklesPlayback/PicklesPlayback.csproj");
         Assert.Contains("<DalamudApiLevel>15</DalamudApiLevel>", c);
         Assert.Contains("<AssemblyName>PicklesPlayback</AssemblyName>", c);
         Assert.Contains("Cue-cumber", c);
-        Assert.Contains("<RepoUrl>https://github.com/solona-m/unlisted-plugins</RepoUrl>", c);
-        Assert.DoesNotContain("raw.githubusercontent.com", c);   // a private repo's raw files aren't public
-        Assert.DoesNotContain("<IconUrl>", c);
+        Assert.Contains("<RepoUrl>https://github.com/solona-m/PicklesPlayback</RepoUrl>", c);   // [AC-cue-cumber-main-channel-3]
+        Assert.Contains("<IconUrl>https://dl.solona.info/cue-cumber/icon.png</IconUrl>", c);    // [AC-cue-cumber-main-channel-1]
+        Assert.DoesNotContain("unlisted-plugins", c);
+        Assert.DoesNotContain("raw.githubusercontent.com", c);   // the listing's icon goes through the mirror
         Assert.Contains("Penumbra", c);
         Assert.Contains("/pickles", c);
         Assert.True(File.Exists(Path.Combine(Repo.Root, "PicklesPlayback", "images", "icon.png")));
@@ -62,6 +54,9 @@ public class PluginManifestTests
         Assert.Contains("###PicklesPlaybackMain", Repo.Read("PicklesPlayback/Gui/MainWindow.cs"));
     }
 
+    [Fact] // [AC-cue-cumber-main-channel-8]
+    public void BuildNumber_Is7() => Assert.Equal(7, Plugin.BuildNumber);
+
     [Fact]
     public void Solution_ListsBothProjects()
     {
@@ -71,21 +66,86 @@ public class PluginManifestTests
     }
 }
 
+public class VersionTests
+{
+    [Fact] // [AC-cue-cumber-main-channel-8][EDGE-cue-cumber-main-channel-21]
+    public void Built_version_is_above_the_last_unlisted_build() =>
+        Assert.True(typeof(Plugin).Assembly.GetName().Version > new Version(2612, 118, 0, 0), typeof(Plugin).Assembly.GetName().Version?.ToString());
+}
+
+public class GitignoreTests
+{
+    [Fact] // [EDGE-cue-cumber-main-channel-6]
+    public void Ci_scratch_files_are_ignored()
+    {
+        foreach (var path in new[] { "dalamud.zip", "dalamud_dist/x", "latest.zip", "PicklesPlayback.Tests/TestResults/x" })
+            Assert.True(CheckIgnore(path), path + " should be ignored");
+        Assert.False(CheckIgnore("PicklesPlayback/images/icon.png"));
+    }
+
+    private static bool CheckIgnore(string path)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = Repo.Root, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in new[] { "check-ignore", "-q", "--no-index", path }) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        p.StandardOutput.ReadToEnd();
+        p.StandardError.ReadToEnd();
+        p.WaitForExit();
+        Assert.True(p.ExitCode is 0 or 1, $"git check-ignore failed ({p.ExitCode}) for {path}");
+        return p.ExitCode == 0;
+    }
+}
+
 public class ReadmeTests
 {
     [Fact] // [AC-playback-plugin-16][AC-playback-plugin-3][AC-playback-plugin-20][EDGE-playback-plugin-46][EDGE-playback-plugin-82][EDGE-playback-plugin-88]
     public void Readme_CoversUsageLimitsAndPublishing()
     {
         string r = Repo.Read("README.md");
-        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "publish-plugin.sh", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting",
+        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting",
                                   "git status --porcelain", "full test suite", "--filter",
                                   "Pickles Playlist Editor", "Look for song mods again", "re-read along with it",
                                   "folder", "Drag", "header", "Right-click", "Queue next", "Filter compatible", "emote", "Autoplay delay",
                                   "it replaces any emote you're doing", "cut short" })
             Assert.Contains(s, r);
         Assert.DoesNotContain("-AllowDirty", r); // the escape hatch is for the script's own tests
+        Assert.DoesNotContain("publish-plugin.sh", r);
         Assert.Contains("Filter by\n  name, artist, BPM range or Camelot key", r.Replace("\r\n", "\n"));   // no playlist filter
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
+    }
+
+    [Fact] // [AC-cue-cumber-main-channel-5]
+    public void Readme_TellsPlayersHowToInstallAndSwitch()
+    {
+        string r = Repo.Read("README.md").Replace("\r\n", "\n");
+        foreach (var s in new[] { "https://dl.solona.info/repo.json", "### Moving from Solona's private repository", "uninstall Cue-cumber",
+                                  "Don't pick Dalamud's option to delete its data", "settings and saved queues are kept", "no further updates",
+                                  "git tag -a v<AssemblyVersion>", "`main`", "PLUGINS_REPO_TOKEN", "testing-<n>" })
+            Assert.Contains(s, r);
+    }
+
+    [Fact] // [EDGE-cue-cumber-main-channel-31]
+    public void Readme_HasNoUnlistedPath()
+    {
+        string r = Repo.Read("README.md");
+        Assert.DoesNotContain("/u/", r);
+        Assert.DoesNotContain("unlisted-plugins", r);
+        Assert.DoesNotMatch("[0-9a-f]{32}", r);
+    }
+
+    [Fact] // [EDGE-cue-cumber-main-channel-12]
+    public void Readme_LinksAreAbsolute()
+    {
+        // The mirror renders the README at /cue-cumber, where a relative link would resolve against the wrong repo.
+        // Inline links (with or without a title or angle brackets), reference definitions, and HTML href/src.
+        string r = Repo.Read("README.md");
+        var targets = Regex.Matches(r, @"\]\(\s*<?([^)\s>]+)").Select(m => m.Groups[1].Value)
+            .Concat(Regex.Matches(r, @"(?m)^\s*\[[^\]]+\]:\s*<?([^\s>]+)").Select(m => m.Groups[1].Value))
+            .Concat(Regex.Matches(r, @"(?:href|src)\s*=\s*[""']([^""']+)").Select(m => m.Groups[1].Value))
+            .ToList();
+        Assert.NotEmpty(targets);
+        foreach (var t in targets)
+            Assert.True(t.StartsWith("http") || t.StartsWith('#'), t);
     }
 }
 
@@ -113,6 +173,19 @@ public class PackageCheckScriptTests : IDisposable
         }
         if (dll) using (var s = z.CreateEntry("PicklesPlayback.dll", CompressionLevel.NoCompression).Open()) s.Write(new byte[16 + padBytes]);
         return path;
+    }
+
+    /// <summary>Runs the script the way a person or Windows PowerShell 5.1 would, with <c>-File</c> and no <c>-RepoRoot</c>.</summary>
+    private static (int Code, string Err) RunFile(string script, string zip, string version)
+    {
+        var psi = new ProcessStartInfo("powershell.exe") { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (var a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Zip", zip, "-Version", version, "-MaxBytes", "4194304" })
+            psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        string err = p.StandardError.ReadToEnd();
+        p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return (p.ExitCode, err);
     }
 
     private static (int Code, string Err) Run(string zip, string version, string changelog = "", string max = "4MB",
@@ -176,6 +249,25 @@ public class PackageCheckScriptTests : IDisposable
         Git(repo, "add", "-A");
         Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "file");
         Assert.Equal(0, Run(Zip(), "2612.1.0.0", script: script, allowDirty: false).Code);
+    }
+
+    [Fact] // [EDGE-cue-cumber-main-channel-7]
+    public void CleanTree_Passes_WithoutRepoRoot_UnderWindowsPowerShell()
+    {
+        string repo = Path.Combine(dir, "clean");
+        Directory.CreateDirectory(Path.Combine(repo, "tools"));
+        string script = Path.Combine(repo, "tools", "check-package.ps1");
+        File.Copy(Path.Combine(Repo.Root, "tools", "check-package.ps1"), script);
+        Git(repo, "init", "-q");
+        Git(repo, "add", "-A");
+        Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init");
+        string zip = Zip();   // outside the repo, so the tree stays clean
+        var (code, err) = RunFile(script, zip, "2612.1.0.0");
+        Assert.True(code == 0, err);
+        File.WriteAllText(Path.Combine(repo, "new.txt"), "x");
+        var (dirtyCode, dirtyErr) = RunFile(script, zip, "2612.1.0.0");
+        Assert.Equal(1, dirtyCode);
+        Assert.Contains("clean", dirtyErr);
     }
 
     private static void Git(string cwd, params string[] args)

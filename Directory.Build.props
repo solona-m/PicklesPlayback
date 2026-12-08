@@ -5,8 +5,8 @@
   </PropertyGroup>
 
   <!-- Every build is stamped yyMM.<git commit count> (UTC), as Milieu does, so a tag name, the manifest's
-       AssemblyVersion and the listing all agree. publish-plugin.sh refuses an already published version, so commit
-       before publishing again. -->
+       AssemblyVersion and the listing all agree. A release needs a new commit: tags are never reused, and the release
+       workflow refuses a tag that differs from the built version. -->
   <Target Name="ComputePlaybackVersion" BeforeTargets="GetAssemblyVersion;GenerateNuspec;Build" Condition="'$(PlaybackVersion)' == ''">
     <!-- stderr goes to NUL: ConsoleToMsBuild captures both streams, so a git warning would land in the version. -->
     <Exec Command="git rev-list --count HEAD 2&gt;NUL" ConsoleToMsBuild="true" StandardOutputImportance="low">
