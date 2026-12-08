@@ -316,6 +316,17 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         foldersVersion++;
     }
 
+    /// <summary>Whether any folder was opened (and not closed again); folders a filter shows open don't count.</summary>
+    public bool AnyFolderOpen => openFolders.Count > 0;
+
+    /// <summary>Closes every folder. While a filter is on, folders with matches are shown open anyway.</summary>
+    public void CollapseAll()
+    {
+        if (openFolders.Count == 0) return;
+        openFolders.Clear();
+        foldersVersion++;
+    }
+
     /// <summary>The filtered songs grouped into folders, one per Penumbra group, in the mod's group order.</summary>
     public IReadOnlyList<LibraryRow> FolderRows(SongLibrary library)
     {

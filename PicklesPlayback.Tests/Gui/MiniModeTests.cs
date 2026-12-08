@@ -31,17 +31,18 @@ public class MiniModeTests
     public void Minimize_Maximize_RestoresSizeOnce()
     {
         var m = new MiniMode();
-        m.Maximize();
+        var mini = new WindowPlace(Vector2.Zero, Vector2.One, false);
+        m.Maximize(mini, 320);
         Assert.Null(m.TakeRestoreSize());        // not mini: nothing to restore
-        m.Minimize(new Vector2(1100, 680));
+        m.Minimize(new WindowPlace(Vector2.Zero, new Vector2(1100, 680), false));
         Assert.True(m.IsMini);
         Assert.Null(m.TakeRestoreSize());        // nothing until Maximize
-        m.Minimize(new Vector2(300, 120));       // already mini: keeps the first size
-        m.Maximize();
+        m.Minimize(new WindowPlace(Vector2.Zero, new Vector2(300, 120), false));   // already mini: keeps the first size
+        m.Maximize(mini, 320);
         Assert.False(m.IsMini);
         Assert.Equal(new Vector2(1100, 680), m.TakeRestoreSize());
         Assert.Null(m.TakeRestoreSize());        // once
-        m.Maximize();
+        m.Maximize(mini, 320);
         Assert.Null(m.TakeRestoreSize());
     }
 
@@ -59,14 +60,13 @@ public class MiniModeTests
     }
 
     [Fact] // [AC-shift-select-mini-mode-7][EDGE-shift-select-mini-mode-23]
-    public void Restore_SetsSizeThenClampsPosition()
+    public void Restore_SetsSizeOnly_PositionFromPreDraw()   // [EDGE-shift-select-mini-mode-56]
     {
-        var draw = Method(Window(), "public override void Draw()");
-        int take = Needle.At(draw, "mini.TakeRestoreSize() is { } size");
-        int set = Needle.At(draw, "ImGui.SetWindowSize(size);", take);
-        int vp = Needle.At(draw, "var vp = ImGui.GetWindowViewport();", set);
-        int pos = Needle.At(draw, "ImGui.SetWindowPos(MiniMode.FitInside(ImGui.GetWindowPos(), size, vp.WorkPos, vp.WorkSize));", vp);
-        Assert.True(pos < Needle.At(draw, "DrawNowPlaying(s);"));
+        var src = Window();
+        var draw = Method(src, "public override void Draw()");
+        Assert.True(Needle.At(draw, "if (mini.TakeRestoreSize() is { } size) ImGui.SetWindowSize(size);") < Needle.At(draw, "DrawNowPlaying(s);"));
+        Assert.DoesNotContain("SetWindowPos(", src);
+        Assert.DoesNotContain("SetNextWindowSize", Method(src, "public override void PreDraw()"));   // Dalamud's own would replace it
     }
 
     [Fact] // [EDGE-shift-select-mini-mode-17]
@@ -100,10 +100,11 @@ public class MiniModeTests
         var src = Window();
         var draw = Method(src, "public override void Draw()");
         int size = Needle.At(draw, "windowSize = ImGui.GetWindowSize();");
+        Assert.Contains("windowSize = ImGui.GetWindowSize();\n        windowPos = ImGui.GetWindowPos();", draw);
         Assert.True(size < Needle.At(draw, "if (mini.IsMini) { DrawMini(s); return; }"));
         Assert.True(size < Needle.At(draw, "DrawNowPlaying(s);"));
         var enter = Method(src, "private void EnterMini()");
-        Assert.Contains("mini.Minimize(windowSize);", enter);
+        Assert.Contains("mini.Minimize(new WindowPlace(windowPos, windowSize, ownViewports));", enter);
         Assert.DoesNotContain("GetWindowSize", enter);
     }
 
@@ -117,7 +118,7 @@ public class MiniModeTests
         int dummy = Needle.At(mini, "else ImGui.Dummy(new Vector2(0, 10));", bar);
         int transport = Needle.At(mini, "DrawTransport(s, orb);", dummy);
         int push = Needle.At(mini, "ImGui.PushID(\"maximize-button\");", transport);
-        int max = Needle.At(mini, "if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMaximize)) mini.Maximize();", push);
+        int max = Needle.At(mini, "if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMaximize)) mini.Maximize(new WindowPlace(windowPos, windowSize, ownViewports), miniWidthLimit);", push);
         int tip = Needle.At(mini, "ImGui.SetTooltip(Strings.Main.MaximizeTip);", max);
         int close = Needle.At(mini, "if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) IsOpen = false;", tip);
         int time = Needle.At(mini, "ImGui.TextColored(p.TextDim, timeText);", close);
@@ -262,6 +263,131 @@ public class MiniModeTests
         int draw = Needle.At(mini, "ImGui.TextColored(p.TextDim, shown);", cache);
         Needle.At(mini, "if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(next);", draw);
         Assert.True(draw < Needle.At(mini, "miniHeight ="));
+    }
+
+    // ---------------------------------------------------------------- remembered places (rev 6)
+
+    private static readonly Vector2 P = new(7, 7);
+    private static readonly WindowPlace F1 = new(new(100, 60), new(1100, 680), false);
+    private static readonly WindowPlace M1 = new(new(40, 700), new(300, 150), false);
+    private static WindowPlace Full(float x) => new(new(x, 10), new(1000, 600), false);
+    private static WindowPlace MiniAt(float x) => new(new(x, 900), new(300, 140), false);
+
+    [Fact] // [AC-shift-select-mini-mode-15][AC-shift-select-mini-mode-7][EDGE-shift-select-mini-mode-50][EDGE-shift-select-mini-mode-53][EDGE-shift-select-mini-mode-54][EDGE-shift-select-mini-mode-56]
+    public void Places_RememberedPerWindow_HandedOutOnce()
+    {
+        var m = new MiniMode();
+        m.Minimize(F1);
+        Assert.Null(m.TakePlace(false, P));                    // first minimize of the session: where the full window was
+        m.Maximize(M1, 320);
+        Assert.Equal(F1, m.TakePlace(false, P));               // the full window goes back to its own spot
+        Assert.Null(m.TakePlace(false, P));                    // once
+        m.Maximize(MiniAt(1), 320);                            // already full: ignored
+        m.Minimize(Full(2));
+        Assert.Equal(M1, m.TakePlace(false, P));
+        Assert.Null(m.TakePlace(false, P));
+        m.Minimize(Full(3));                                   // already mini: no re-arm, first size kept
+        Assert.Null(m.TakePlace(false, P));
+        m.Maximize(MiniAt(4), 320);
+        Assert.Equal(Full(2).Size, m.TakeRestoreSize());
+        Assert.Equal(Full(2), m.TakePlace(false, P));
+        m.Minimize(Full(5));
+        Assert.Equal(MiniAt(4), m.TakePlace(false, P));
+        m.Maximize(MiniAt(6), 320);
+        m.Minimize(Full(7));                                   // switched back before the full place was taken
+        Assert.Equal(MiniAt(6), m.TakePlace(false, P));
+    }
+
+    [Fact] // [EDGE-shift-select-mini-mode-67]
+    public void Maximize_IgnoresUnsettledMiniRect()
+    {
+        var m = new MiniMode();
+        m.Minimize(F1);
+        m.Maximize(new WindowPlace(new(5, 5), new(1100, 680), false), 394);   // still full-size: not settled
+        m.Minimize(F1);
+        Assert.Null(m.TakePlace(false, P));
+        m.Maximize(M1, 320);
+        m.Minimize(F1);
+        m.TakePlace(false, P);
+        m.Maximize(new WindowPlace(new(5, 5), new(1100, 680), false), 320);
+        m.Minimize(F1);
+        Assert.Equal(M1, m.TakePlace(false, P));               // the settled one is kept
+        foreach (var (width, stored) in new[] { (360f, true), (380f, false), (1100f, false) })
+        {
+            var at = new WindowPlace(new(width, 1), new(width, 150), false);
+            m.Maximize(at, 320);
+            m.Minimize(F1);
+            Assert.Equal(stored ? at : M1, m.TakePlace(false, P));
+            if (stored) { m.Maximize(M1, 320); m.Minimize(F1); m.TakePlace(false, P); }
+        }
+        var fresh = new MiniMode();
+        fresh.Minimize(F1);
+        fresh.Maximize(M1, 0);                                  // no mini frame drawn yet
+        fresh.Minimize(F1);
+        Assert.Null(fresh.TakePlace(false, P));
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-7][EDGE-shift-select-mini-mode-66]
+    public void TakePlace_OtherViewportMode_DropsMini_ClampsFull()
+    {
+        var m = new MiniMode();
+        m.Minimize(F1);
+        m.Maximize(M1, 320);
+        m.TakePlace(false, P);
+        m.Minimize(F1);
+        Assert.Null(m.TakePlace(true, P));                     // a mini place from the other mode: dropped
+        Assert.Null(m.TakePlace(false, P));                    // and cleared
+        var n = new MiniMode();
+        n.Minimize(new WindowPlace(new(100, 60), new(1100, 680), true));
+        n.Maximize(M1, 320);
+        Assert.Equal(new WindowPlace(P, new(1100, 680), false), n.TakePlace(false, P));   // still clamped, at the mini spot
+        Assert.Null(n.TakePlace(false, P));
+        Assert.Equal(new Vector2(820, 360), MiniMode.PlaceAt(new WindowPlace(new(1800, 1000), new(1100, 680), false), Vector2.Zero, new(1920, 1040)));
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-15][EDGE-shift-select-mini-mode-51][EDGE-shift-select-mini-mode-52][EDGE-shift-select-mini-mode-55]
+    public void PlaceAt_ClampsInGameWindow_LeavesOwnViewportsAlone()
+    {
+        Vector2 work = new(1920, 1040), small = new(300, 150);
+        Vector2 At(float x, float y, Vector2 size, bool own = false, Vector2? workPos = null) => MiniMode.PlaceAt(new WindowPlace(new(x, y), size, own), workPos ?? Vector2.Zero, work);
+        Assert.Equal(new Vector2(100, 100), At(100, 100, small));
+        Assert.Equal(new Vector2(1620, 890), At(1800, 1000, small));
+        Assert.Equal(Vector2.Zero, At(-50, -20, small));
+        Assert.Equal(Vector2.Zero, At(100, 100, new(2500, 1500)));
+        Assert.Equal(new Vector2(48, 30), At(0, 0, small, workPos: new(48, 30)));
+        Assert.Equal(new Vector2(820, 360), At(1500, 900, new(1100, 680)));
+        Assert.Equal(new Vector2(2500, -300), At(2500, -300, small, own: true));
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-15][AC-shift-select-mini-mode-7][EDGE-shift-select-mini-mode-57]
+    public void PreDraw_AppliesPlaceForOneFrame_BeforeBegin()
+    {
+        var src = Window();
+        var pre = Method(src, "public override void PreDraw()");
+        int own = Needle.At(pre, "ownViewports = (ImGui.GetIO().ConfigFlags & ImGuiConfigFlags.ViewportsEnable) != 0;");
+        Needle.At(pre, "if (mini.TakePlace(ownViewports, windowPos) is { } place) ImGui.SetNextWindowPos(MiniMode.PlaceAt(place, workPos, workSize), ImGuiCond.Always);", own);
+        Assert.Single(Regex.Matches(src, "TakePlace\\("));
+        Assert.Single(Regex.Matches(src, "SetNextWindowPos"));
+        Assert.DoesNotMatch(@"\bPosition\s*=", src);
+        Assert.DoesNotContain("PositionCondition", src);
+        Assert.DoesNotContain("SetWindowPos(", src);
+        var mini = Method(src, "private void DrawMini(");
+        Assert.DoesNotContain("TakePlace", mini);
+        Assert.DoesNotContain("SetNextWindowPos", mini);
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-15][EDGE-shift-select-mini-mode-53][EDGE-shift-select-mini-mode-67][EDGE-shift-select-mini-mode-68]
+    public void ModeSwitches_PassTopLevelRects()
+    {
+        var src = Window();
+        var draw = Method(src, "public override void Draw()");
+        int ret = Needle.At(draw, "if (mini.IsMini) { DrawMini(s); return; }");
+        foreach (var capture in new[] { "windowPos = ImGui.GetWindowPos();", "var vp = ImGui.GetWindowViewport();", "(workPos, workSize) = (vp.WorkPos, vp.WorkSize);" })
+            Assert.True(Needle.At(draw, capture) < ret, capture);
+        Assert.Contains("mini.Minimize(new WindowPlace(windowPos, windowSize, ownViewports));", Method(src, "private void EnterMini()"));
+        Assert.Equal(2, Regex.Matches(src, Regex.Escape("mini.Maximize(new WindowPlace(windowPos, windowSize, ownViewports), miniWidthLimit);")).Count);
+        Assert.Contains("miniWidthLimit = w + look.Padding.X * 2;", Method(src, "private void DrawMini("));
+        Assert.DoesNotContain("mini.Maximize()", src);
     }
 
     // ---------------------------------------------------------------- borderless panel (rev 5)
@@ -435,10 +561,10 @@ public class MiniModeTests
     public void StartTour_Maximizes()
     {
         var start = Method(Window(), "public void StartTour()");
-        Assert.True(Needle.At(start, "mini.Maximize();") < Needle.At(start, "tour.Start();"));
+        Assert.True(Needle.At(start, "mini.Maximize(new WindowPlace(windowPos, windowSize, ownViewports), miniWidthLimit);") < Needle.At(start, "tour.Start();"));
         var m = new MiniMode();
-        m.Minimize(new Vector2(800, 600));
-        m.Maximize();
+        m.Minimize(new WindowPlace(Vector2.Zero, new Vector2(800, 600), false));
+        m.Maximize(new WindowPlace(Vector2.Zero, Vector2.One, false), 320);
         Assert.False(m.IsMini);
     }
 

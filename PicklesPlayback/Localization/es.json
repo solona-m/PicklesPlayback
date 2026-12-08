@@ -395,6 +395,10 @@
     "message": "Cerrar. /pickles lo vuelve a abrir.",
     "description": ""
   },
+  "Main.CollapseFoldersTip": {
+    "message": "Cierra todas las carpetas. Mientras haya un filtro activo, las carpetas con coincidencias siguen abiertas.",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

@@ -38,6 +38,10 @@ internal sealed class MainWindow : Window
     private float miniButtonWidth = 24;      // measured last frame
     private float maximizeButtonWidth = 24;  // measured last frame
     private float closeButtonWidth = 24;     // measured last frame
+    private float collapseButtonWidth = 24;  // measured last frame
+    private Vector2 windowPos, workPos, workSize;   // the top-level window's, from the last Draw
+    private bool ownViewports;               // multi-monitor windows: positions are OS screen coordinates
+    private float miniWidthLimit;            // the settled mini window width, from the last mini frame
     private int miniStyleVars;               // what PreDraw pushed, so PostDraw pops exactly that even if the mode changed in Draw
 
     private static readonly WindowSizeConstraints FullConstraints = new() { MinimumSize = new Vector2(760, 480), MaximumSize = new Vector2(3000, 3000) };
@@ -67,6 +71,10 @@ internal sealed class MainWindow : Window
         Flags = mini.IsMini ? ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoBackground : ImGuiWindowFlags.None;
         AllowBackgroundBlur = !mini.IsMini;
         SizeConstraints = mini.IsMini ? null : FullConstraints;
+        ownViewports = (ImGui.GetIO().ConfigFlags & ImGuiConfigFlags.ViewportsEnable) != 0;
+        // Each window comes back where it was, on the first frame after a switch. Before Begin, so that frame is drawn
+        // there; Dalamud's Position is left unset (its scaling and offset are its own).
+        if (mini.TakePlace(ownViewports, windowPos) is { } place) ImGui.SetNextWindowPos(MiniMode.PlaceAt(place, workPos, workSize), ImGuiCond.Always);
         scope = new ThemeScope(p);
         if (mini.IsMini)
         {
@@ -90,7 +98,7 @@ internal sealed class MainWindow : Window
     {
         Collapsed = false;
         CollapsedCondition = ImGuiCond.Always;
-        mini.Maximize();
+        mini.Maximize(new WindowPlace(windowPos, windowSize, ownViewports), miniWidthLimit);
         tour.Start();
     }
 
@@ -106,15 +114,14 @@ internal sealed class MainWindow : Window
         var s = snapshot();
         Collapsed = null;   // expanded now: the DJ can collapse it again
         windowSize = ImGui.GetWindowSize();
+        windowPos = ImGui.GetWindowPos();
+        var vp = ImGui.GetWindowViewport();
+        (workPos, workSize) = (vp.WorkPos, vp.WorkSize);
         if (mini.IsMini) { DrawMini(s); return; }   // the tour waits, at its step, until the full window is back
         Shiny.PickleSkin(p);   // both fill the square window: full window only, or they'd show in the mini panel's corners
         Shiny.WindowGlow(p);
-        if (mini.TakeRestoreSize() is { } size)
-        {
-            ImGui.SetWindowSize(size);
-            var vp = ImGui.GetWindowViewport();
-            ImGui.SetWindowPos(MiniMode.FitInside(ImGui.GetWindowPos(), size, vp.WorkPos, vp.WorkSize));
-        }
+        // the size here, not in PreDraw: Dalamud's own SetNextWindowSize(Size, FirstUseEver) after PreDraw would win
+        if (mini.TakeRestoreSize() is { } size) ImGui.SetWindowSize(size);
         tour.Sync(s.LibraryLoaded && s.Library.Songs.Count > 0, s.TourSeen);
         tour.BeginFrame();
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
@@ -271,7 +278,7 @@ internal sealed class MainWindow : Window
 
     private void EnterMini()
     {
-        mini.Minimize(windowSize);
+        mini.Minimize(new WindowPlace(windowPos, windowSize, ownViewports));
         library.CancelDrag();
         queue.CancelDrag();
     }
@@ -294,6 +301,7 @@ internal sealed class MainWindow : Window
         float chipsWidth = chips ? Shiny.KeyChipWidth(vm.KeyCode) + (bpmText != null ? style.ItemSpacing.X + ImGui.CalcTextSize(bpmText).X : 0) : 0;
         float scale = ImGuiHelpers.GlobalScale;
         var look = MiniMode.Look(scale);
+        miniWidthLimit = w + look.Padding.X * 2;
         if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))
         {
             miniEstimate = EstimateMiniHeight(vm, status, tone != Tone.Ok, timeText, upNext != null, chips, chipsWidth, w, orb);
@@ -344,7 +352,7 @@ internal sealed class MainWindow : Window
         ImGui.PushStyleColor(ImGuiCol.Button, Vector4.Zero);   // icons on the panel; hover still lights them
         ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - closeButtonWidth - style.ItemSpacing.X - maximizeButtonWidth, buttonY));
         ImGui.PushID("maximize-button");
-        if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMaximize)) mini.Maximize();
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMaximize)) mini.Maximize(new WindowPlace(windowPos, windowSize, ownViewports), miniWidthLimit);
         ImGui.PopID();
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MaximizeTip);
         maximizeButtonWidth = ImGui.GetItemRectSize().X;
@@ -480,6 +488,14 @@ internal sealed class MainWindow : Window
         ImGui.BeginDisabled(rows.Count == 0);
         if (ImGui.Button(Strings.Main.AddAllShownButton)) library.AddAllShown(s.Library);
         ImGui.EndDisabled();
+        RightAlignOrWrap(collapseButtonWidth);
+        ImGui.BeginDisabled(!library.AnyFolderOpen);
+        ImGui.PushID("collapse-folders");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.AngleDoubleUp)) library.CollapseAll();
+        ImGui.PopID();
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Strings.Main.CollapseFoldersTip);
+        collapseButtonWidth = ImGui.GetItemRectSize().X;
 
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.Resizable
                     | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.NoBordersInBody
@@ -552,6 +568,15 @@ internal sealed class MainWindow : Window
     private static void RightAlign(float width)
     {
         ImGui.SameLine();
+        float x = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - width;
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), x));
+    }
+
+    /// <summary>Like <see cref="RightAlign"/>, but on a line of its own when the row has no room left.</summary>
+    private static void RightAlignOrWrap(float width)
+    {
+        ImGui.SameLine();
+        if (ImGui.GetContentRegionAvail().X < width) ImGui.NewLine();
         float x = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - width;
         ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), x));
     }

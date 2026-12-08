@@ -395,6 +395,10 @@
     "message": "Schließen. /pickles öffnet es wieder.",
     "description": ""
   },
+  "Main.CollapseFoldersTip": {
+    "message": "Alle Ordner zuklappen. Solange ein Filter aktiv ist, bleiben Ordner mit Treffern offen.",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""
