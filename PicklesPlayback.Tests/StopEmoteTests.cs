@@ -684,7 +684,7 @@ public class StopEmoteTests
                                   "cut short", "it replaces any emote you're doing" })
             Assert.Contains(s, readme);
         Assert.Contains("the emotes on Play and Stop", Messages.TourSettingsBody);
-        Assert.Equal("Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only.", Messages.StopEmoteHelp);
+        Assert.Equal("Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only. Expressions are picked under Expression.", Messages.StopEmoteHelp);
     }
 
     [Fact] // [EDGE-stop-emote-2]

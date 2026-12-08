@@ -92,7 +92,7 @@ internal sealed class SettingsWindow : Window
         ImGui.SetNextItemWidth(-1);
         if (ImGui.InputTextWithHint(searchId, "Search", ref filter, 64)) setFilter(filter);
         var shown = SettingsViewModel.FilterEmotes(e.Choices, filter);
-        if (shown.Count == 0) ImGui.TextColored(p.TextDim, "No emote matches.");
+        if (shown.Count == 0) ImGui.TextColored(p.TextDim, expressionList ? "No expression matches." : "No emote matches.");
         foreach (var c in shown)
             if (ImGui.Selectable(LibraryViewModel.Safe(c.Label) + "##" + c.Id, e.Effective?.Id == c.Id)) pick(c.Id);
         ImGui.EndCombo();

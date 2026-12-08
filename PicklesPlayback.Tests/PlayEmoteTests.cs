@@ -941,6 +941,7 @@ public class PlayEmoteTests
     {
         Assert.Equal("Only between songs during autoplay; Play, Next, Prev and Stop switch at once.", Messages.DelayHelp);
         Assert.Contains("it replaces any emote you're doing", Messages.EmoteHelp);
+        Assert.EndsWith("Expressions are picked under Expression.", Messages.EmoteHelp);   // QA: On Play points to the Expression picker
         var src = File.ReadAllText(Path.Combine(SourceRoot(), "Gui", "SettingsWindow.cs"));
         Assert.Contains("Messages.DelayHelp", src);
         Assert.Contains("Messages.EmoteHelp", src);
