@@ -391,6 +391,10 @@
     "message": "次の曲：{0}",
     "description": ""
   },
+  "Main.CloseTip": {
+    "message": "閉じる。/pickles で再び開きます。",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

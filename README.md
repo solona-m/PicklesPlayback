@@ -46,7 +46,9 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
   stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
   once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
   The button beside Settings switches to a mini player: the song with its key and BPM, its progress bar, the play
-  buttons, and an "Up next" line with the next song. Its maximize button brings back the full window at its old size.
+  buttons, and an "Up next" line with the next song, on a borderless rounded panel. Drag any empty part of it to
+  move it. Its maximize button brings back the full window at its old size; its close button (or Esc) closes it, and
+  `/pickles` brings it back.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play and On Stop
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy

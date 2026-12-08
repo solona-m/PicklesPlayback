@@ -391,6 +391,10 @@
     "message": "À suivre : {0}",
     "description": ""
   },
+  "Main.CloseTip": {
+    "message": "Fermer. /pickles le rouvre.",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

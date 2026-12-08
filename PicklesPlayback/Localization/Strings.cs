@@ -181,6 +181,7 @@ internal sealed class MainStrings
     public readonly string MiniTip = PicklesLoc.Localize("Main.MiniTip", "Mini player: the song, its progress, the play buttons and the next song.");
     public readonly string MaximizeTip = PicklesLoc.Localize("Main.MaximizeTip", "Back to the full window.");
     public readonly string UpNextFmt = PicklesLoc.Localize("Main.UpNext.Fmt", "Up next: {0}");
+    public readonly string CloseTip = PicklesLoc.Localize("Main.CloseTip", "Close. /pickles opens it again.");
     public readonly string BpmValueFmt = PicklesLoc.Localize("Main.BpmValue.Fmt", "{0} BPM");
     public readonly string QueueTitleFmt = PicklesLoc.Localize("Main.QueueTitle.Fmt", "Queue ({0})");
     public readonly string ReallyClear = PicklesLoc.Localize("Main.ReallyClear", "Really clear?");

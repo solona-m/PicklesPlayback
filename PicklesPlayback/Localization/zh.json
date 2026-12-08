@@ -391,6 +391,10 @@
     "message": "下一首：{0}",
     "description": ""
   },
+  "Main.CloseTip": {
+    "message": "关闭。/pickles 可再次打开。",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

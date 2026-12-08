@@ -391,6 +391,10 @@
     "message": "Up next: {0}",
     "description": "Dim line in the mini player; {0} is the next song's name."
   },
+  "Main.CloseTip": {
+    "message": "Close. /pickles opens it again.",
+    "description": "Tooltip on the mini player's close button. Keep /pickles unchanged."
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": "{0} = a tempo number."

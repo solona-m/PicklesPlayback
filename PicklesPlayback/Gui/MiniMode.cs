@@ -4,9 +4,36 @@ using System.Numerics;
 
 namespace PicklesPlayback.Gui;
 
+/// <summary>The mini player's metrics at one UI scale.</summary>
+internal readonly record struct MiniLook(float Margin, float Rounding, Vector2 Padding, Vector2 ItemSpacing);
+
 /// <summary>Whether the main window shows the mini player, and the full size to bring back. Lasts for the session only.</summary>
 internal sealed class MiniMode
 {
+    // The borderless panel, at UI scale 1 (see Look).
+    public const float Margin = 3;        // window edge to panel edge; the shadow sits in it
+    public const float Rounding = 12;
+    public static readonly Vector2 Padding = new(10, 10);
+    public static readonly Vector2 ItemSpacing = new(6, 4);
+
+    /// <summary>The accent rim, outermost first: inset from the panel edge, alpha, thickness.</summary>
+    public static readonly (float Inset, float Alpha, float Thickness)[] RimLayers = { (0, 0.9f, 1.5f), (2, 0.30f, 2f), (4, 0.12f, 2f) };
+
+    /// <summary>The metrics scaled for Dalamud's global UI scale; a scale of 0 or less counts as 1.</summary>
+    public static MiniLook Look(float scale)
+    {
+        if (scale <= 0) scale = 1;
+        return new(Margin * scale, Rounding * scale, Padding * scale, ItemSpacing * scale);
+    }
+
+    /// <summary>The window rect deflated by <paramref name="margin"/> on every side.</summary>
+    public static (Vector2 Min, Vector2 Max) PanelRect(Vector2 windowPos, Vector2 windowSize, float margin) =>
+        (windowPos + new Vector2(margin), windowPos + windowSize - new Vector2(margin));
+
+    /// <summary>Whether the content's corner, <c>padding - margin</c> in from the panel's, lies inside its rounded corner.</summary>
+    public static bool ChildInsidePanel(float margin, float padding, float rounding) =>
+        padding - margin >= rounding * (1 - 1 / MathF.Sqrt(2));
+
     private Vector2 fullSize;
     private Vector2? restore;
 

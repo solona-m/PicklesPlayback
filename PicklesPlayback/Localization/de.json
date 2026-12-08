@@ -391,6 +391,10 @@
     "message": "Als Nächstes: {0}",
     "description": ""
   },
+  "Main.CloseTip": {
+    "message": "Schließen. /pickles öffnet es wieder.",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

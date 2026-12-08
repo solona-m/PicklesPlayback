@@ -391,6 +391,10 @@
     "message": "Далее: {0}",
     "description": ""
   },
+  "Main.CloseTip": {
+    "message": "Закрыть. /pickles откроет снова.",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

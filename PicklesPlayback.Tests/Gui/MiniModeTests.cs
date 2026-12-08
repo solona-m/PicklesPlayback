@@ -117,7 +117,8 @@ public class MiniModeTests
         int push = Needle.At(mini, "ImGui.PushID(\"maximize-button\");", transport);
         int max = Needle.At(mini, "if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMaximize)) mini.Maximize();", push);
         int tip = Needle.At(mini, "ImGui.SetTooltip(Strings.Main.MaximizeTip);", max);
-        int time = Needle.At(mini, "ImGui.TextColored(p.TextDim, timeText);", tip);
+        int close = Needle.At(mini, "if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) IsOpen = false;", tip);
+        int time = Needle.At(mini, "ImGui.TextColored(p.TextDim, timeText);", close);
         Assert.True(Needle.At(mini, "ImGui.TextColored(p.TextDim, shown);", time) < Needle.At(mini, "miniHeight ="));   // up next, last
         int chip = Needle.At(mini, "DrawMiniChips(vm, bpmText);", title);
         Assert.True(chip < bar);
@@ -146,7 +147,14 @@ public class MiniModeTests
     {
         var src = Window();
         var pre = Method(src, "public override void PreDraw()");
-        Assert.Contains("Flags = mini.IsMini ? ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings : ImGuiWindowFlags.None;", pre);
+        Assert.Contains("Flags = mini.IsMini ? ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoBackground : ImGuiWindowFlags.None;", pre);   // [AC-shift-select-mini-mode-12][EDGE-shift-select-mini-mode-37]
+        Assert.Contains("AllowBackgroundBlur = !mini.IsMini;", pre);   // [EDGE-shift-select-mini-mode-48]
+        int scope = Needle.At(pre, "scope = new ThemeScope(p);");
+        int look = Needle.At(pre, "var look = MiniMode.Look(ImGuiHelpers.GlobalScale);", scope);
+        foreach (var push in new[] { "ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);", "ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, look.Padding);", "ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, look.ItemSpacing);", "miniStyleVars = 3;" })
+            Needle.At(pre, push, look);
+        var post = Method(src, "public override void PostDraw()");
+        Assert.True(Needle.At(post, "if (miniStyleVars > 0) { ImGui.PopStyleVar(miniStyleVars); miniStyleVars = 0; }") < Needle.At(post, "scope?.Dispose();"));
         Assert.Contains("SizeConstraints = mini.IsMini ? null : FullConstraints;", pre);
         Assert.Contains("FullConstraints = new() { MinimumSize = new Vector2(760, 480), MaximumSize = new Vector2(3000, 3000) };", src);
         Assert.Contains("SizeConstraints = FullConstraints;", Method(src, "public MainWindow("));
@@ -158,7 +166,7 @@ public class MiniModeTests
         var src = Window();
         var mini = Method(src, "private void DrawMini(");
         Assert.Contains("float w = ImGui.GetFontSize() * 22;", mini);
-        Assert.Contains("ImGui.BeginChild(\"##mini\", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }", mini);
+        Assert.Contains("ImGui.BeginChild(\"##mini\", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); ImGui.PopStyleVar(); ImGui.PopStyleColor(); return; }", mini);
         Assert.DoesNotContain("GetContentRegionAvail().X * ", mini);
         int key = Needle.At(mini, "if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))");
         Needle.At(mini, "miniEstimate = EstimateMiniHeight(vm, status, tone != Tone.Ok, timeText, upNext != null, chips, chipsWidth, w, orb);", key);
@@ -250,6 +258,152 @@ public class MiniModeTests
         Assert.True(draw < Needle.At(mini, "miniHeight ="));
     }
 
+    // ---------------------------------------------------------------- borderless panel (rev 5)
+
+    [Theory] // [AC-shift-select-mini-mode-12][EDGE-shift-select-mini-mode-42][EDGE-shift-select-mini-mode-49]
+    [InlineData(1f)]
+    [InlineData(1.5f)]
+    [InlineData(2f)]
+    public void PanelGeometry_ChildInsideRoundedCorners(float scale)
+    {
+        Assert.Equal((new Vector2(103, 53), new Vector2(397, 247)), MiniMode.PanelRect(new Vector2(100, 50), new Vector2(300, 200), 3));
+        var look = MiniMode.Look(scale);
+        Assert.True(MiniMode.ChildInsidePanel(look.Margin, look.Padding.X, look.Rounding));
+        Assert.True(MiniMode.ChildInsidePanel(look.Margin, look.Padding.Y, look.Rounding));
+        Assert.Equal(MiniMode.Margin * scale, look.Margin);
+        Assert.Equal(MiniMode.Rounding * scale, look.Rounding);
+        Assert.Equal(MiniMode.Padding * scale, look.Padding);
+        Assert.Equal(MiniMode.ItemSpacing * scale, look.ItemSpacing);
+        Assert.Equal(MiniMode.Look(1), MiniMode.Look(0));
+        Assert.False(MiniMode.ChildInsidePanel(3, 3, 12));   // flush with the panel edge: pokes into the corner
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-12][EDGE-shift-select-mini-mode-44]
+    public void BeatPulse_OnTheBeatWhilePlaying_SteadyOtherwise()
+    {
+        foreach (var t in new[] { 0.0, 0.3, 1.7 }) Assert.Equal(0f, ShimmerMath.BeatPulse(t, 120, false));
+        Assert.Equal(1f, ShimmerMath.BeatPulse(0, 120, true), 3);
+        Assert.Equal(1f, ShimmerMath.BeatPulse(0.5, 120, true), 3);
+        Assert.True(ShimmerMath.BeatPulse(0.45, 120, true) < 0.2f);
+        Assert.True(ShimmerMath.BeatPulse(0.1, 120, true) > ShimmerMath.BeatPulse(0.3, 120, true));
+        Assert.Equal(ShimmerMath.BeatPulse(0.37, 120, true), ShimmerMath.BeatPulse(0.37, null, true));
+        Assert.Equal(ShimmerMath.BeatPulse(0.37, 40, true), ShimmerMath.BeatPulse(0.37, 10, true));
+        Assert.Equal(ShimmerMath.BeatPulse(0.37, 240, true), ShimmerMath.BeatPulse(0.37, 999, true));
+        for (double t = 0; t < 3; t += 0.013) Assert.InRange(ShimmerMath.BeatPulse(t, 128, true), 0f, 1f);
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-12]
+    public void RimLayers_GlowInward()
+    {
+        var rim = MiniMode.RimLayers;
+        Assert.Equal(3, rim.Length);
+        Assert.Equal(0, rim[0].Inset);
+        for (int i = 1; i < rim.Length; i++)
+        {
+            Assert.True(rim[i].Inset > rim[i - 1].Inset);
+            Assert.True(rim[i].Alpha < rim[i - 1].Alpha);
+        }
+        Assert.All(rim, r => Assert.True(r.Inset < MiniMode.Rounding && r.Inset < MiniMode.Padding.X - MiniMode.Margin));
+        Assert.True(rim[0].Thickness >= 1.5f);
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-12][EDGE-shift-select-mini-mode-47]
+    public void Shiny_MiniPanel_ShadowFillGlossRimGrip_DrawOnly()
+    {
+        var shiny = Src(Path.Combine("Gui", "Shiny.cs"));
+        var panel = Method(shiny, "public static void MiniPanel(ThemePalette p, ImDrawListPtr dl, Vector2 min, Vector2 max, MiniLook look, float scale, float pulse)");
+        int shadow = Needle.At(panel, "dl.AddRectFilled(min + drop, max + drop,");
+        int fill = Needle.At(panel, "dl.AddRectFilled(min, max, U32(p.Background with { W = 0.96f }), look.Rounding);", shadow);
+        int gloss = Needle.At(panel, "dl.AddLine(", fill);
+        int rim = Needle.At(panel, "foreach (var (inset, alpha, thickness) in MiniMode.RimLayers)", gloss);
+        int rect = Needle.At(panel, "dl.AddRect(", rim);
+        Assert.Contains("p.AccentBright", panel[rim..]);
+        Assert.Contains("pulse", panel[rim..rect]);
+        Needle.At(panel, "dl.AddRectFilled(gripMin,", rect);
+        foreach (var no in new[] { "InvisibleButton", "Button(", "IsItem", "PushClipRect", "MiniMode.Rounding" }) Assert.DoesNotContain(no, panel);
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-12][EDGE-shift-select-mini-mode-42][EDGE-shift-select-mini-mode-43][EDGE-shift-select-mini-mode-45]
+    public void DrawMini_PanelFirst_TransparentChild()
+    {
+        var src = Window();
+        var mini = Method(src, "private void DrawMini(");
+        int scale = Needle.At(mini, "float scale = ImGuiHelpers.GlobalScale;");
+        int look = Needle.At(mini, "var look = MiniMode.Look(scale);", scale);
+        int rect = Needle.At(mini, "MiniMode.PanelRect(ImGui.GetWindowPos(), ImGui.GetWindowSize(), look.Margin);", look);
+        int panel = Needle.At(mini, "Shiny.MiniPanel(p, ImGui.GetWindowDrawList(), panelMin, panelMax, look, scale, ShimmerMath.BeatPulse(ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing));", rect);
+        int child = Needle.At(mini, "ImGui.BeginChild(\"##mini\"");
+        Assert.True(panel < child);
+        Assert.Contains("ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);\n        ImGui.PushStyleVar(ImGuiStyleVar.ChildBorderSize, 0f);\n        if (!ImGui.BeginChild(\"##mini\"", mini);
+        Assert.Equal(2, Regex.Matches(mini, @"ImGui\.EndChild\(\); ?\n? *ImGui\.PopStyleVar\(\); ?\n? *ImGui\.PopStyleColor\(\);").Count);
+        int eq = Needle.At(mini, "Shiny.Equalizer(");
+        int glow = Needle.At(mini, "Shiny.PanelGlow(");
+        int end = Needle.Last(mini, "ImGui.EndChild();");
+        Assert.True(child < eq && eq < end && child < glow && glow < end);
+        foreach (var raw in new[] { "MiniMode.Margin", "MiniMode.Padding", "MiniMode.Rounding" }) Assert.DoesNotContain(raw, src);
+    }
+
+    [Fact] // [EDGE-shift-select-mini-mode-42]
+    public void Draw_SkinAndGlowOnlyInFullWindow()
+    {
+        var src = Window();
+        var draw = Method(src, "public override void Draw()");
+        int ret = Needle.At(draw, "if (mini.IsMini) { DrawMini(s); return; }");
+        int skin = Needle.At(draw, "Shiny.PickleSkin(p);");
+        Assert.True(ret < skin && skin < Needle.At(draw, "Shiny.WindowGlow(p);"));
+        var mini = Method(src, "private void DrawMini(");
+        Assert.DoesNotContain("PickleSkin", mini);
+        Assert.DoesNotContain("WindowGlow", mini);
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-13][EDGE-shift-select-mini-mode-38]
+    public void DrawMini_BodyDragMoves_CursorHint()
+    {
+        var mini = Method(Window(), "private void DrawMini(");
+        Assert.True(Needle.Last(mini, "ImGui.EndChild();") < Needle.At(mini, "if (ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows) && !ImGui.IsAnyItemHovered()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);"));
+        foreach (var f in Directory.EnumerateFiles(PlayEmoteTests.SourceRoot(), "*.cs", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(f);
+            Assert.DoesNotContain("ConfigWindowsMoveFromTitleBarOnly", text);
+            Assert.DoesNotContain("ImGuiWindowFlags.NoMove", text);
+        }
+        var shiny = Src(Path.Combine("Gui", "Shiny.cs"));
+        foreach (var widget in new[] { "public static void ProgressBar(", "public static void KeyChip(" })
+        {
+            var body = Method(shiny, widget);
+            Assert.DoesNotContain("InvisibleButton", body);
+            Assert.Contains("ImGui.Dummy(", body);
+        }
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-14][EDGE-shift-select-mini-mode-41][EDGE-shift-select-mini-mode-45]
+    public void DrawMini_CloseButton_RightOfMaximize()
+    {
+        var src = Window();
+        var mini = Method(src, "private void DrawMini(");
+        int push = Needle.At(mini, "ImGui.PushID(\"close-button\");");
+        int button = Needle.At(mini, "if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) IsOpen = false;", push);
+        int pop = Needle.At(mini, "ImGui.PopID();", button);
+        int tip = Needle.At(mini, "ImGui.SetTooltip(Strings.Main.CloseTip);", pop);
+        int width = Needle.At(mini, "closeButtonWidth = ImGui.GetItemRectSize().X;", tip);
+        Assert.Contains("rowStart.X + rowWidth - closeButtonWidth, buttonY", mini);
+        Assert.Contains("rowStart.X + rowWidth - closeButtonWidth - style.ItemSpacing.X - maximizeButtonWidth, buttonY", mini);
+        Assert.Contains("private float closeButtonWidth = 24;", src);
+        int clear = Needle.At(mini, "ImGui.PushStyleColor(ImGuiCol.Button, Vector4.Zero);");
+        Assert.True(clear < Needle.At(mini, "ImGui.PushID(\"maximize-button\");"));
+        Assert.True(width < Needle.At(mini, "ImGui.PopStyleColor();", width));
+        var close = Method(src, "public override void OnClose()");
+        foreach (var call in new[] { "tour.WindowClosed();", "library.CancelDrag();", "queue.CancelDrag();" }) Assert.Contains(call, close);
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-14][EDGE-shift-select-mini-mode-39][EDGE-shift-select-mini-mode-40]
+    public void MainWindow_LeavesDalamudTitleBarSettingsAlone()
+    {
+        var src = Window();
+        foreach (var member in new[] { "IsPinned", "IsClickthrough", "AllowPinning", "AllowClickthrough", "ShowCloseButton", "TitleBarButtons", "RespectCloseHotkey" })
+            Assert.DoesNotContain(member, src);
+    }
+
     [Fact] // [AC-shift-select-mini-mode-9][EDGE-shift-select-mini-mode-15]
     public void Draw_MiniReturnsBeforeTourAndPanes()
     {
@@ -289,6 +443,7 @@ public class MiniModeTests
         var src = Window();
         Assert.Contains("ImGui.SetTooltip(Strings.Main.MiniTip);", src);
         Assert.Contains("ImGui.SetTooltip(Strings.Main.MaximizeTip);", src);
+        Assert.Contains("ImGui.SetTooltip(Strings.Main.CloseTip);", src);   // [AC-shift-select-mini-mode-14][EDGE-shift-select-mini-mode-46]
         Assert.DoesNotContain("MainStrings", src);
     }
 }
@@ -305,6 +460,7 @@ public class MiniModeLanguageTests
             PicklesLanguage.Use("de");
             Assert.Equal(LocalizationTests.Load("de")["Main.MiniTip"].Message, Strings.Main.MiniTip);
             Assert.Equal(LocalizationTests.Load("de")["Main.MaximizeTip"].Message, Strings.Main.MaximizeTip);
+            Assert.Equal(LocalizationTests.Load("de")["Main.CloseTip"].Message, Strings.Main.CloseTip);
         }
         finally { PicklesLanguage.Use("en"); }
         Assert.Equal("Mini player: the song, its progress, the play buttons and the next song.", Strings.Main.MiniTip);
