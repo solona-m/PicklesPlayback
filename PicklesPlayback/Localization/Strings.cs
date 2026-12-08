@@ -178,8 +178,9 @@ internal sealed class MainStrings
     public readonly string ClearMyEnergy = PicklesLoc.Localize("Main.ClearMyEnergy", "Clear my energy");
     public readonly string FolderRowTip = PicklesLoc.Localize("Main.FolderRowTip", "Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.");
     public readonly string SongRowTip = PicklesLoc.Localize("Main.SongRowTip", "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl-click to select several, Shift-click to select every song from the last one you selected. Right-click for more.");
-    public readonly string MiniTip = PicklesLoc.Localize("Main.MiniTip", "Mini player: only the song, its progress and the play buttons.");
+    public readonly string MiniTip = PicklesLoc.Localize("Main.MiniTip", "Mini player: the song, its progress, the play buttons and the next song.");
     public readonly string MaximizeTip = PicklesLoc.Localize("Main.MaximizeTip", "Back to the full window.");
+    public readonly string UpNextFmt = PicklesLoc.Localize("Main.UpNext.Fmt", "Up next: {0}");
     public readonly string BpmValueFmt = PicklesLoc.Localize("Main.BpmValue.Fmt", "{0} BPM");
     public readonly string QueueTitleFmt = PicklesLoc.Localize("Main.QueueTitle.Fmt", "Queue ({0})");
     public readonly string ReallyClear = PicklesLoc.Localize("Main.ReallyClear", "Really clear?");

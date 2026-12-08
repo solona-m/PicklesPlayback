@@ -380,11 +380,15 @@
     "description": ""
   },
   "Main.MiniTip": {
-    "message": "Мини-плеер: только песня, её прогресс и кнопки воспроизведения.",
+    "message": "Мини-плеер: песня, её прогресс, кнопки воспроизведения и следующая песня.",
     "description": ""
   },
   "Main.MaximizeTip": {
     "message": "Вернуться к полному окну.",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "Далее: {0}",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

@@ -380,11 +380,15 @@
     "description": ""
   },
   "Main.MiniTip": {
-    "message": "Minirreproductor: solo la canción, su progreso y los botones de reproducción.",
+    "message": "Minirreproductor: la canción, su progreso, los botones de reproducción y la siguiente canción.",
     "description": ""
   },
   "Main.MaximizeTip": {
     "message": "Volver a la ventana completa.",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "A continuación: {0}",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

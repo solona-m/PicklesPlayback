@@ -32,7 +32,8 @@ internal sealed class MainWindow : Window
     private Vector2 windowSize;          // the whole window's, captured at the top of Draw (inside a child it'd be the child's)
     private float miniHeight;            // measured after drawing; 0 until the mini player first draws
     private float miniEstimate;
-    private (string Title, string Status, int Generation)? miniEstimateKey;
+    private (string Title, string Status, string? KeyCode, int? Bpm, string? UpNext, int Generation)? miniEstimateKey;
+    private ((string Text, float Width) For, (string Text, bool Cut) Result) upNextCut;
     private float miniButtonWidth = 24;      // measured last frame
     private float maximizeButtonWidth = 24;  // measured last frame
 
@@ -273,22 +274,48 @@ internal sealed class MainWindow : Window
         float w = ImGui.GetFontSize() * 22;
         float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
         string timeText = vm.TotalText.Length > 0 ? $"{vm.ElapsedText} / {vm.TotalText}   {vm.StateText}" : vm.StateText;
-        if (miniEstimateKey != (vm.Title, status, Strings.Generation))
+        string? upNext = queue.UpNextText(s);
+        bool chips = vm.KeyCode != null || vm.Bpm != null;
+        string? bpmText = vm.Bpm != null ? string.Format(Strings.Main.BpmValueFmt, vm.Bpm) : null;
+        float chipsWidth = chips ? Shiny.KeyChipWidth(vm.KeyCode) + (bpmText != null ? style.ItemSpacing.X + ImGui.CalcTextSize(bpmText).X : 0) : 0;
+        if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))
         {
-            float wrap = w - style.WindowPadding.X * 2;
-            float text = ImGui.CalcTextSize(vm.Title, false, wrap).Y + ImGui.CalcTextSize(timeText, false, wrap).Y
-                         + (tone != Tone.Ok ? ImGui.CalcTextSize(status, false, wrap).Y + style.ItemSpacing.Y : 0);
+            float wrap = w - style.WindowPadding.X * 2;   // the child's content width: it isn't open yet
+            float line = ImGui.GetTextLineHeight();
+            float titleBlock = !chips ? ImGui.CalcTextSize(vm.Title, false, wrap).Y
+                : MiniMode.ChipsBesideTitle(ImGui.CalcTextSize(vm.Title).X, chipsWidth, style.ItemSpacing.X, wrap) ? MathF.Max(line, Shiny.KeyChipHeight())
+                : ImGui.CalcTextSize(vm.Title, false, wrap).Y + style.ItemSpacing.Y + Shiny.KeyChipHeight();
+            float text = titleBlock + ImGui.CalcTextSize(timeText, false, wrap).Y
+                         + (tone != Tone.Ok ? ImGui.CalcTextSize(status, false, wrap).Y + style.ItemSpacing.Y : 0)
+                         + (upNext != null ? line + style.ItemSpacing.Y : 0);
             miniEstimate = text + 10 + 2 * orb + 8 + style.ItemSpacing.Y * 4 + style.WindowPadding.Y * 2;
-            miniEstimateKey = (vm.Title, status, Strings.Generation);
+            miniEstimateKey = (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation);
         }
         if (!ImGui.BeginChild("##mini", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
+        float contentWidth = ImGui.GetContentRegionAvail().X;
         Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
         Shiny.PanelGlow(p);
 
-        ImGui.PushTextWrapPos(0);
-        if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
-        ImGui.TextColored(p.Highlight, vm.Title);
-        ImGui.PopTextWrapPos();
+        if (tone != Tone.Ok)
+        {
+            ImGui.PushTextWrapPos(0);
+            ImGui.TextColored(ToneColor(tone), status);
+            ImGui.PopTextWrapPos();
+        }
+        // the key chip and BPM beside the title when they fit, else on the line below: the window never widens
+        if (chips && MiniMode.ChipsBesideTitle(ImGui.CalcTextSize(vm.Title).X, chipsWidth, style.ItemSpacing.X, contentWidth))
+        {
+            ImGui.TextColored(p.Highlight, vm.Title);
+            ImGui.SameLine();
+            DrawMiniChips(vm, bpmText);
+        }
+        else
+        {
+            ImGui.PushTextWrapPos(0);
+            ImGui.TextColored(p.Highlight, vm.Title);
+            ImGui.PopTextWrapPos();
+            if (chips) DrawMiniChips(vm, bpmText);
+        }
         if (vm.ShowBar) Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, ImGui.GetTime(), 10);
         else ImGui.Dummy(new Vector2(0, 10));
 
@@ -308,8 +335,24 @@ internal sealed class MainWindow : Window
         ImGui.PushTextWrapPos(0);
         ImGui.TextColored(p.TextDim, timeText);
         ImGui.PopTextWrapPos();
+        // one line, cut to fit; the full name on hover
+        if (upNext is { } next)
+        {
+            if (upNextCut.For != (next, contentWidth))
+                upNextCut = ((next, contentWidth), MiniMode.Ellipsize(next, contentWidth, t => ImGui.CalcTextSize(t).X));
+            var (shown, cut) = upNextCut.Result;
+            ImGui.TextColored(p.TextDim, shown);
+            if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(next);
+        }
         miniHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;
         ImGui.EndChild();
+    }
+
+    // the same chip and BPM text as the full panel
+    private void DrawMiniChips(NowPlayingViewModel vm, string? bpmText)
+    {
+        Shiny.KeyChip(p, vm.KeyCode);
+        if (bpmText != null) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, bpmText); }
     }
 
     // ------------------------------------------------------------------ library

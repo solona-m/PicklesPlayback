@@ -232,4 +232,41 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         totalFor = (s.Queue, s.LibraryLoaded, Strings.Generation, known, unknown, Format.Total(known, unknown), Format.TotalTooltip(unknown));
         return (known, unknown);
     }
+
+    /// <summary>
+    /// The song the transport starts next, as the engine picks it: while a song is on (or interrupted), the first playable
+    /// row after it; while stopped, the first playable row after the last one played, or the first in the queue when
+    /// nothing has played or that row is gone. Null at the end of the set (nothing playable after the last one), even
+    /// though Play would wrap to the top: the queue header shows nothing left there too.
+    /// </summary>
+    public static QueueRow? UpNext(ControllerSnapshot s)
+    {
+        var pb = s.Playback;
+        bool idle = pb.State == PlaybackState.Idle || (pb.State == PlaybackState.Switching && pb.Stopping);
+        Guid? after = idle ? (pb.Stopping ? pb.CurrentEntryId ?? pb.LastPlayedEntryId : pb.LastPlayedEntryId) : pb.CurrentEntryId;
+        int at = after is { } id ? IndexOf(s.Queue, id) : -1;
+        if (!idle && at < 0) return null;   // the playing entry was removed: Next has no position to move from
+        for (int i = at + 1; i < s.Queue.Count; i++)
+            if (s.Queue[i].Status == EntryStatus.Ok) return s.Queue[i];
+        return null;
+    }
+
+    private static int IndexOf(IReadOnlyList<QueueRow> rows, Guid id)
+    {
+        for (int i = 0; i < rows.Count; i++) if (rows[i].EntryId == id) return i;
+        return -1;
+    }
+
+    private (IReadOnlyList<QueueRow>? Rows, (PlaybackState, bool, Guid?, Guid?, int) At, string? Text) upNextFor;
+
+    /// <summary>"Up next: song" for the mini player, or null; formatted once per row list, playback position and language.</summary>
+    public string? UpNextText(ControllerSnapshot s)
+    {
+        var pb = s.Playback;
+        var at = (pb.State, pb.Stopping, pb.CurrentEntryId, pb.LastPlayedEntryId, Strings.Generation);
+        if (ReferenceEquals(upNextFor.Rows, s.Queue) && upNextFor.At == at) return upNextFor.Text;
+        string? text = UpNext(s) is { } row ? string.Format(Strings.Main.UpNextFmt, row.Primary.Length > 0 ? row.Primary : row.Name) : null;
+        upNextFor = (s.Queue, at, text);
+        return text;
+    }
 }

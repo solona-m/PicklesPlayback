@@ -380,11 +380,15 @@
     "description": ""
   },
   "Main.MiniTip": {
-    "message": "迷你播放器：只显示歌曲、进度和播放按钮。",
+    "message": "迷你播放器：显示歌曲、进度、播放按钮和下一首歌。",
     "description": ""
   },
   "Main.MaximizeTip": {
     "message": "返回完整窗口。",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "下一首：{0}",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

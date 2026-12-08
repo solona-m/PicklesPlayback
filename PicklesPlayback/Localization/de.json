@@ -380,11 +380,15 @@
     "description": ""
   },
   "Main.MiniTip": {
-    "message": "Mini-Player: nur der Song, sein Fortschritt und die Wiedergabetasten.",
+    "message": "Mini-Player: der Song, sein Fortschritt, die Wiedergabetasten und der nächste Song.",
     "description": ""
   },
   "Main.MaximizeTip": {
     "message": "Zurück zum vollen Fenster.",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "Als Nächstes: {0}",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

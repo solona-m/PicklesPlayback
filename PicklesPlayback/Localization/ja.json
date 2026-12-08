@@ -380,11 +380,15 @@
     "description": ""
   },
   "Main.MiniTip": {
-    "message": "ミニプレーヤー：曲、進行状況、再生ボタンだけを表示します。",
+    "message": "ミニプレーヤー：曲、進行状況、再生ボタン、次の曲を表示します。",
     "description": ""
   },
   "Main.MaximizeTip": {
     "message": "通常のウィンドウに戻ります。",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "次の曲：{0}",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

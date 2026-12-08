@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Numerics;
 
 namespace PicklesPlayback.Gui;
@@ -42,6 +43,31 @@ internal sealed class MiniMode
     /// </summary>
     public static Vector2 FitInside(Vector2 pos, Vector2 size, Vector2 workPos, Vector2 workSize) =>
         new(Fit(pos.X, size.X, workPos.X, workSize.X), Fit(pos.Y, size.Y, workPos.Y, workSize.Y));
+
+    /// <summary>
+    /// Cuts <paramref name="text"/> to one line of <paramref name="maxWidth"/>, ending in "…", never splitting a
+    /// character (surrogate pair or combining sequence). Just "…" when nothing else fits.
+    /// </summary>
+    public static (string Text, bool Cut) Ellipsize(string text, float maxWidth, Func<string, float> measure)
+    {
+        if (measure(text) <= maxWidth) return (text, false);
+        var starts = StringInfo.ParseCombiningCharacters(text);
+        int lo = 0, hi = starts.Length;   // the most whole elements that fit, with the ellipsis
+        while (lo < hi)
+        {
+            int mid = (lo + hi + 1) / 2;
+            if (measure(Prefix(text, starts, mid) + Ellipsis) <= maxWidth) lo = mid;
+            else hi = mid - 1;
+        }
+        return (Prefix(text, starts, lo) + Ellipsis, true);
+    }
+
+    private const string Ellipsis = "…";
+
+    private static string Prefix(string text, int[] starts, int elements) => elements >= starts.Length ? text : text[..starts[elements]];
+
+    /// <summary>Whether the key chip and BPM fit on the title's line.</summary>
+    public static bool ChipsBesideTitle(float titleWidth, float chipsWidth, float spacing, float avail) => titleWidth + spacing + chipsWidth <= avail;
 
     private static float Fit(float pos, float size, float workPos, float workSize) =>
         MathF.Max(workPos, MathF.Min(pos, workPos + workSize - size));

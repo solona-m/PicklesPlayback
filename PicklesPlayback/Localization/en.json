@@ -380,12 +380,16 @@
     "description": "Tooltip. On a song row."
   },
   "Main.MiniTip": {
-    "message": "Mini player: only the song, its progress and the play buttons.",
+    "message": "Mini player: the song, its progress, the play buttons and the next song.",
     "description": "Tooltip on the button that shrinks the window to a mini player."
   },
   "Main.MaximizeTip": {
     "message": "Back to the full window.",
     "description": "Tooltip on the mini player's button that brings back the full window."
+  },
+  "Main.UpNext.Fmt": {
+    "message": "Up next: {0}",
+    "description": "Dim line in the mini player; {0} is the next song's name."
   },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",

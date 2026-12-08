@@ -380,11 +380,15 @@
     "description": ""
   },
   "Main.MiniTip": {
-    "message": "미니 플레이어: 곡, 진행 상황, 재생 버튼만 표시합니다.",
+    "message": "미니 플레이어: 곡, 진행 상황, 재생 버튼, 다음 곡을 표시합니다.",
     "description": ""
   },
   "Main.MaximizeTip": {
     "message": "전체 창으로 돌아갑니다.",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "다음 곡: {0}",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

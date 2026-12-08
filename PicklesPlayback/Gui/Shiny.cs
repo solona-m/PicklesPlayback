@@ -265,6 +265,9 @@ internal static class Shiny
     /// <summary>A key chip's height: a line of text plus 2px.</summary>
     public static float KeyChipHeight() => ImGui.GetTextLineHeight() + 2;
 
+    /// <summary>The width <see cref="KeyChip"/> takes for this code.</summary>
+    public static float KeyChipWidth(string? code) => ImGui.CalcTextSize(code ?? "–").X + 10;
+
     public static void KeyChip(ThemePalette p, string? code)
     {
         string text = code ?? "–";

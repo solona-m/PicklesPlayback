@@ -603,7 +603,8 @@ public class LocalizationTests
         // Row tooltips (RowTooltips_SayRightClickForMore, LibraryDragTests).
         Assert.Equal("Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl-click to select several, Shift-click to select every song from the last one you selected. Right-click for more.", m.SongRowTip);   // [AC-shift-select-mini-mode-4]
         // Mini player buttons (MiniModeTests).   [AC-shift-select-mini-mode-8]
-        Assert.Equal("Mini player: only the song, its progress and the play buttons.", m.MiniTip);
+        Assert.Equal("Mini player: the song, its progress, the play buttons and the next song.", m.MiniTip);
+        Assert.Equal("Up next: {0}", m.UpNextFmt);   // [AC-shift-select-mini-mode-10]
         Assert.Equal("Back to the full window.", m.MaximizeTip);
         Assert.Equal("Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.", m.FolderRowTip);
         // Transport (ShinyTransport_InvisibleButtonsWithTooltips_DrawListOnly).

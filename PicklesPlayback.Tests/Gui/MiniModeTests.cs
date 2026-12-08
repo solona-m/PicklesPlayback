@@ -117,7 +117,10 @@ public class MiniModeTests
         int push = Needle.At(mini, "ImGui.PushID(\"maximize-button\");", transport);
         int max = Needle.At(mini, "if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMaximize)) mini.Maximize();", push);
         int tip = Needle.At(mini, "ImGui.SetTooltip(Strings.Main.MaximizeTip);", max);
-        Needle.At(mini, "ImGui.TextColored(p.TextDim, timeText);", tip);
+        int time = Needle.At(mini, "ImGui.TextColored(p.TextDim, timeText);", tip);
+        Assert.True(Needle.At(mini, "ImGui.TextColored(p.TextDim, shown);", time) < Needle.At(mini, "miniHeight ="));   // up next, last
+        int chip = Needle.At(mini, "DrawMiniChips(vm, bpmText);", title);
+        Assert.True(chip < bar);
         foreach (var part in new[] { "vm.ElapsedText", "vm.TotalText", "vm.StateText" }) Assert.Contains(part, mini);
         foreach (var none in new[] { "DrawLibrary", "DrawQueue", "openSettings", "BeginTable" }) Assert.DoesNotContain(none, mini);
     }
@@ -134,7 +137,8 @@ public class MiniModeTests
         Assert.Contains("DrawTransport(s, orb);", mini);
         Assert.Single(Regex.Matches(src, @"Shiny\.Transport\("));
         Assert.Contains("var (status, tone) = StatusLine.For(s.Status, s.Collection);", mini);
-        Assert.Contains("if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);", mini);
+        int guard = Needle.At(mini, "if (tone != Tone.Ok)");
+        Assert.True(Needle.At(mini, "ImGui.TextColored(ToneColor(tone), status);", guard) < Needle.At(mini, "ImGui.TextColored(p.Highlight, vm.Title);"));
     }
 
     [Fact] // [AC-shift-select-mini-mode-8]
@@ -156,14 +160,90 @@ public class MiniModeTests
         Assert.Contains("float w = ImGui.GetFontSize() * 22;", mini);
         Assert.Contains("ImGui.BeginChild(\"##mini\", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }", mini);
         Assert.DoesNotContain("GetContentRegionAvail().X * ", mini);
-        int key = Needle.At(mini, "if (miniEstimateKey != (vm.Title, status, Strings.Generation))");
-        Needle.At(mini, "ImGui.CalcTextSize(vm.Title, false, wrap)", key);
+        int key = Needle.At(mini, "if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))");
+        Needle.At(mini, ": ImGui.CalcTextSize(vm.Title, false, wrap).Y + style.ItemSpacing.Y + Shiny.KeyChipHeight();", key);   // not beside
         int time = Needle.At(mini, "ImGui.TextColored(p.TextDim, timeText);");
         int measure = Needle.At(mini, "miniHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;", time);
         Assert.True(measure < Needle.Last(mini, "ImGui.EndChild();"));
-        Assert.Equal(2, Regex.Matches(mini, @"PushTextWrapPos\(0\)").Count);
-        Assert.Equal(2, Regex.Matches(mini, @"PopTextWrapPos\(\)").Count);
+        // every Push has its Pop before the next Push
+        var wraps = Regex.Matches(mini, @"PushTextWrapPos\(0\)|PopTextWrapPos\(\)");
+        Assert.True(wraps.Count >= 4 && wraps.Count % 2 == 0);
+        for (int i = 0; i < wraps.Count; i++) Assert.Equal(i % 2 == 0 ? "PushTextWrapPos(0)" : "PopTextWrapPos()", wraps[i].Value);
+        int content = Needle.At(mini, "float contentWidth = ImGui.GetContentRegionAvail().X;");
+        Assert.True(Needle.At(mini, "BeginChild(\"##mini\"") < content && content < Needle.At(mini, "ImGui.TextColored(p.Highlight, vm.Title);"));
+        Assert.Contains("MiniMode.ChipsBesideTitle(ImGui.CalcTextSize(vm.Title).X, chipsWidth, style.ItemSpacing.X, contentWidth)", mini);
+        Assert.Contains("MiniMode.Ellipsize(next, contentWidth, t => ImGui.CalcTextSize(t).X)", mini);
         Assert.Contains("private float maximizeButtonWidth = 24;", src);
+    }
+
+    [Fact] // [EDGE-shift-select-mini-mode-31]
+    public void Ellipsize_OneLine_TextElementSafe()
+    {
+        static float Len(string t) => t.Length;
+        Assert.Equal(("Up next: abc", false), MiniMode.Ellipsize("Up next: abc", 12, Len));
+        var (text, cut) = MiniMode.Ellipsize("Up next: abcdef", 10, Len);
+        Assert.True(cut);
+        Assert.Equal("Up next: …", text);
+        Assert.True(text.Length <= 10);
+        // an emoji (surrogate pair) at the cut is kept whole or dropped whole
+        (text, _) = MiniMode.Ellipsize("ab\U0001F3B5cd", 4, Len);
+        Assert.Equal("ab…", text);
+        (text, _) = MiniMode.Ellipsize("ab\U0001F3B5cd", 5, Len);
+        Assert.Equal("ab\U0001F3B5…", text);
+        // e + combining acute stays together
+        (text, _) = MiniMode.Ellipsize("ae\u0301bcd", 3, Len);
+        Assert.Equal("a…", text);
+        (text, _) = MiniMode.Ellipsize("ae\u0301bcd", 4, Len);
+        Assert.Equal("ae\u0301…", text);
+        Assert.Equal(("…", true), MiniMode.Ellipsize("abcdef", 0.5f, Len));
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-11][EDGE-shift-select-mini-mode-34]
+    public void ChipsBesideTitle_FitsOnlyWhenRoom()
+    {
+        Assert.True(MiniMode.ChipsBesideTitle(100, 40, 8, 200));
+        Assert.True(MiniMode.ChipsBesideTitle(100, 40, 8, 148));
+        Assert.False(MiniMode.ChipsBesideTitle(100, 40, 8, 147));
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-11][EDGE-shift-select-mini-mode-33][EDGE-shift-select-mini-mode-34]
+    public void DrawMini_KeyChipAndBpm_BesideOrBelowTitle()
+    {
+        var src = Window();
+        var mini = Method(src, "private void DrawMini(");
+        int bar = Needle.At(mini, "Shiny.ProgressBar(");
+        foreach (var part in new[] { "bool chips = vm.KeyCode != null || vm.Bpm != null;", "Shiny.KeyChipWidth(vm.KeyCode)",
+                                     "string? bpmText = vm.Bpm != null ? string.Format(Strings.Main.BpmValueFmt, vm.Bpm) : null;" })
+            Assert.True(Needle.At(mini, part) < bar, part);
+        int beside = Needle.At(mini, "if (chips && MiniMode.ChipsBesideTitle(");
+        int title = Needle.At(mini, "ImGui.TextColored(p.Highlight, vm.Title);", beside);
+        int same = Needle.At(mini, "ImGui.SameLine();", title);
+        int chip1 = Needle.At(mini, "DrawMiniChips(vm, bpmText);", same);
+        int below = Needle.At(mini, "else", chip1);
+        int chip2 = Needle.At(mini, "if (chips) DrawMiniChips(vm, bpmText);", below);
+        Assert.DoesNotContain("SameLine", mini[below..chip2]);
+        Assert.True(chip2 < bar);
+        var chips = Method(src, "private void DrawMiniChips(");
+        Assert.Contains("Shiny.KeyChip(p, vm.KeyCode);", chips);
+        Assert.Contains("if (bpmText != null) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, bpmText); }", chips);
+        Assert.Contains("public static float KeyChipWidth(string? code) => ImGui.CalcTextSize(code ?? \"–\").X + 10;", Src(Path.Combine("Gui", "Shiny.cs")));
+        Assert.Contains("var size = new Vector2(ImGui.CalcTextSize(text).X + 10, KeyChipHeight());", Src(Path.Combine("Gui", "Shiny.cs")));   // the same width
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-10][EDGE-shift-select-mini-mode-31][EDGE-shift-select-mini-mode-35]
+    public void DrawMini_UpNextLine_DimEllipsizedWithTooltip_InEstimate()
+    {
+        var mini = Method(Window(), "private void DrawMini(");
+        int text = Needle.At(mini, "string? upNext = queue.UpNextText(s);");
+        Assert.True(text < Needle.At(mini, "if (miniEstimateKey !="));
+        Assert.Contains("+ (upNext != null ? line + style.ItemSpacing.Y : 0)", mini);
+        Assert.Contains("Shiny.KeyChipHeight()", mini);
+        int line = Needle.At(mini, "if (upNext is { } next)");
+        Assert.True(Needle.Last(mini, "ImGui.PopTextWrapPos();") < line);
+        int cache = Needle.At(mini, "if (upNextCut.For != (next, contentWidth))", line);
+        int draw = Needle.At(mini, "ImGui.TextColored(p.TextDim, shown);", cache);
+        Needle.At(mini, "if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(next);", draw);
+        Assert.True(draw < Needle.At(mini, "miniHeight ="));
     }
 
     [Fact] // [AC-shift-select-mini-mode-9][EDGE-shift-select-mini-mode-15]
@@ -223,6 +303,6 @@ public class MiniModeLanguageTests
             Assert.Equal(LocalizationTests.Load("de")["Main.MaximizeTip"].Message, Strings.Main.MaximizeTip);
         }
         finally { PicklesLanguage.Use("en"); }
-        Assert.Equal("Mini player: only the song, its progress and the play buttons.", Strings.Main.MiniTip);
+        Assert.Equal("Mini player: the song, its progress, the play buttons and the next song.", Strings.Main.MiniTip);
     }
 }

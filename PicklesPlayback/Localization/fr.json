@@ -380,11 +380,15 @@
     "description": ""
   },
   "Main.MiniTip": {
-    "message": "Mini-lecteur : seulement le morceau, sa progression et les boutons de lecture.",
+    "message": "Mini-lecteur : le morceau, sa progression, les boutons de lecture et le morceau suivant.",
     "description": ""
   },
   "Main.MaximizeTip": {
     "message": "Revenir à la fenêtre complète.",
+    "description": ""
+  },
+  "Main.UpNext.Fmt": {
+    "message": "À suivre : {0}",
     "description": ""
   },
   "Main.BpmValue.Fmt": {
