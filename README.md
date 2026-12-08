@@ -26,7 +26,7 @@ Cue-cumber is a private plugin, served from Solona's unlisted plugin repository 
 Type `/pickles` to open the window.
 
 The first time you open it with songs loaded, a short tour points out the main parts. Skip tour, or closing the
-window, ends it, and it doesn't come back on its own; Settings > Show the tour again replays it.
+full window, ends it (a tour paused by the mini player waits for the full window), and it doesn't come back on its own; Settings > Show the tour again replays it.
 
 - **Library** (left): every song in your song mods, in a folder per playlist (click a folder to open it). Filter by
   name, artist, BPM range or Camelot key (click keys on the wheel; "Include compatible keys" adds the neighbours).
