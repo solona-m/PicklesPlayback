@@ -521,7 +521,7 @@ public class LocalizationTests
         foreach (var (file, src, _, _) in ScanTargets().Where(t => t.File.StartsWith("Gui/", StringComparison.Ordinal)))
         {
             // Translated text + "##id" or "###id": the id would carry the text (or the label is concatenated per frame).
-        // Window titles (###PicklesPlayback...) are set once per language change in PreDraw (Decision 11), not per frame.
+            // Window titles (###PicklesPlayback...) are set once per language change in PreDraw (Decision 11), not per frame.
             foreach (Match m in Regex.Matches(src, @"(?:Strings\.\w+\.(\w+)|Messages\.(\w+))\s*\+\s*""##(?!#PicklesPlayback)"))
             {
                 string member = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
