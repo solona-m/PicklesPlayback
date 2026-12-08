@@ -228,7 +228,7 @@ public class LocalizationSwitchTests
 
     public static TheoryData<string> BrokenCases => new()
     {
-        "null-reader", "", "null", "{ broken", "{\"Messages.Ready\":null}", "{\"Messages.Ready\":{\"message\":\"\"}}", "bad-format",
+        "null-reader", "", "null", "{ broken", "{\"Messages.Ready\":null}", "{\"Messages.Ready\":{\"message\":\"\"}}", "bad-format", "bad-draw-format",
     };
 
     [Theory] // [AC-localization-4][EDGE-localization-3]
@@ -239,9 +239,11 @@ public class LocalizationSwitchTests
         string? Reader(string lang)
         {
             if (kase == "null-reader") return null;
-            if (kase != "bad-format") return kase;
+            if (kase is not ("bad-format" or "bad-draw-format")) return kase;
             var ja = JObject.Parse(LocalizationTests.Raw("ja"));
-            ja["Tour.Counter.Fmt"]!["message"] = "Step {0 of";
+            // Tour.Counter is formatted in a holder constructor; Main.SongCount only while drawing (QA finding).
+            if (kase == "bad-format") ja["Tour.Counter.Fmt"]!["message"] = "Step {0 of";
+            else ja["Main.SongCount.Fmt"]!["message"] = "{0} / {1 songs";
             return ja.ToString();
         }
         try

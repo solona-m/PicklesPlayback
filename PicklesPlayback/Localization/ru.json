@@ -156,7 +156,7 @@
     "description": ""
   },
   "Messages.EmoteIsExpression.Fmt": {
-    "message": "Эмоция #{0} это мимика. Выбери её в разделе «Мимика».",
+    "message": "Эмоция #{0} — это мимика. Выбери её в разделе «Мимика».",
     "description": ""
   },
   "Messages.StopEmoteNotUnlocked": {

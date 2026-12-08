@@ -66,6 +66,9 @@ internal static class PicklesLanguage
         Strings.Reload();
     }
 
+    // More arguments than any template takes; string.Format ignores the extras.
+    private static readonly object[] FormatProbe = ["a", "b", "c", "d", "e", "f"];
+
     private sealed class Entry
     {
         [JsonProperty("message")] public string? Message { get; set; }
@@ -77,7 +80,11 @@ internal static class PicklesLanguage
         try
         {
             var map = JsonConvert.DeserializeObject<Dictionary<string, Entry?>>(json);
-            return map != null && map.Count > 0 && map.Values.All(e => e != null && !string.IsNullOrWhiteSpace(e.Message));
+            if (map == null || map.Count == 0 || !map.Values.All(e => e != null && !string.IsNullOrWhiteSpace(e.Message))) return false;
+            // Many templates are formatted only while drawing, so a malformed one must be caught here, not every frame.
+            foreach (var (key, entry) in map)
+                if (key.EndsWith(".Fmt", StringComparison.Ordinal)) _ = string.Format(entry!.Message!, FormatProbe);
+            return true;
         }
         catch (Exception)
         {
