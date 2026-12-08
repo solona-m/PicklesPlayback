@@ -1,4 +1,4 @@
-# Pre-publish check, run by the owner before unlisted-plugins publish-plugin.sh (README.md). Runs under Windows
+# Pre-publish check, run by the release workflows (and optionally by hand). Runs under Windows
 # PowerShell 5.1 and pwsh. Every failure writes one line naming the check, then exits 1; nothing is ever
 # swallowed. PackageCheckScriptTests runs this against synthetic zips.
 #
@@ -10,9 +10,12 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Changelog = '',
     [Parameter(Mandatory = $true)][long]$MaxBytes,
-    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$RepoRoot = '',
     [switch]$AllowDirty
 )
+
+# Resolved here, not in the param default: Windows PowerShell 5.1 leaves $PSScriptRoot empty there.
+if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
 
 function Fail([string]$check, [string]$message) {
     [Console]::Error.WriteLine("check-package: $check - $message")

@@ -14,12 +14,32 @@ by default), and redraws your character so the new song starts.
 
 ## Install
 
-Cue-cumber is a private plugin, served from Solona's unlisted plugin repository rather than the main listing.
+Cue-cumber is in Solona's plugin repository, alongside Proteus, Camera Tools and Milieu.
+
+### Add the plugin repository
+
+**Already have Proteus, Camera Tools or Milieu installed? Skip this:** Cue-cumber comes from the same repository.
 
 1. In game, type `/xlsettings` and open **Experimental**.
-2. Under **Custom Plugin Repositories**, add the repo URL Solona gave you (`https://dl.solona.info/u/<key>/repo.json`),
-   tick **Enabled**, and save.
-3. Open `/xlplugins` and install Cue-cumber.
+2. Under **Custom Plugin Repositories** (the first time, read the warning and click **Ok, I have read and
+   understood this warning** once it unlocks), paste `https://dl.solona.info/repo.json` into the empty row and
+   click **+**. Check that **Enabled** is ticked, then click **Save**.
+
+### Install Cue-cumber
+
+Type `/xlplugins`, search for **Cue-cumber**, and install it.
+
+### Moving from Solona's private repository
+
+If you installed Cue-cumber from the private repository Solona shared before, that copy gets no further updates.
+To switch:
+
+1. Add the plugin repository above.
+2. In `/xlplugins` > **Installed plugins**, uninstall Cue-cumber. Don't pick Dalamud's option to delete its data or
+   reset its settings.
+3. Install Cue-cumber again from the list. Your settings and saved queues are kept.
+
+Keep the private repository only if you use another plugin from it.
 
 ## Using it
 
@@ -121,21 +141,26 @@ language, which is when Dalamud loads those glyphs.
   `PicklesPlayback.slnx` holds both projects.
 - Version is `yyMM.<commit count>`, so builds in the same month only go up. Bump `Plugin.BuildNumber` for every build
   meant for the game.
-- This repo is private. Builds ship from the owner's machine through `solona-m/unlisted-plugins`
-  (`E:\repos\unlisted-plugins`), never from CI. Nothing runs the tests for you, so:
-  0. Start from a clean tree (`git status --porcelain` prints nothing) and run the full test suite.
-  1. `dotnet build PicklesPlayback/PicklesPlayback.csproj -c Release`
-  2. `./tools/check-package.ps1 -Zip PicklesPlayback/bin/Release/win-x64/PicklesPlayback/latest.zip -Version <AssemblyVersion> -MaxBytes 4MB`
-     checks a clean tree, size, manifest name and version, and the changelog.
-  3. In unlisted-plugins: `scripts/publish-plugin.sh <this repo>/PicklesPlayback/bin/Release/win-x64/PicklesPlayback "<changelog>"`,
-     then commit its `repo.json`. It refuses to overwrite a published version, so commit here first to bump it.
+- Releases are built and published by GitHub Actions and listed by
+  [solona-m/plugins](https://github.com/solona-m/plugins) (see
+  [ADR 0001](https://github.com/solona-m/PicklesPlayback/blob/main/docs/adr/0001-public-releases-and-main-listing.md)):
+  0. Work on a topic branch and merge it into `test`; the Test workflow runs the quick suite on every push. Before a
+     release, start from a clean tree (`git status --porcelain` prints nothing) and run the full test suite.
+  1. Merge the release commit into `main`, then tag it there with the version the build will have:
+     `git tag -a v<AssemblyVersion> -F notes.md`. The tag message is the changelog players see.
+  2. Push the tag. The Release workflow runs the quick suite, builds, runs `tools/check-package.ps1` (clean tree, size,
+     manifest name and version, changelog) and publishes `latest.zip` as the latest GitHub release. It then asks the
+     plugins repository to sync, which needs the `PLUGINS_REPO_TOKEN` secret; without it the nightly sync lists the
+     release.
+  3. A `testing-<n>` tag (any branch) publishes a prerelease for players with testing builds on. Never reuse a tag:
+     fix, commit and tag the next version.
 - Text: every user-facing string goes through a holder in `PicklesPlayback/Localization/Strings.cs`
   (`PicklesLoc.Localize("Area.Key", "English")`, both arguments literals). Add the key there, run
   `--filter "FullyQualifiedName~LocalizationTests"`, paste the JSON block `CodeKeysMatchEnglishJson` prints into
   `Localization/en.json` with a translator note, and add the translation to the seven other `Localization/*.json` files.
   When the English meaning changes, change the key too, so stale translations show up as missing instead of wrong.
-- No `IconUrl`: a private repo's files aren't public, so installed copies show the default icon (dev builds use
-  `images/icon.png`).
+- The listing's icon is `PicklesPlayback/images/icon.png` on `main`, served at `https://dl.solona.info/cue-cumber/icon.png`
+  (dev builds use `images/icon.png` next to the DLL).
 
 ## License
 
