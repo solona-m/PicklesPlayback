@@ -453,7 +453,7 @@ public class LocalizationTests
         // Width samples: ColumnWidth's second argument.
         if (Regex.IsMatch(before, @"ColumnWidth\([^,()]+,\s*$")) return true;
         // ImGui printf formats.
-        if (lit.Text.StartsWith('%') && Regex.IsMatch(before, @"ImGui\.Slider(Float|Int)\(")) return true;
+        if (Regex.IsMatch(lit.Text, @"^%[-+ #0-9.]*[dfi]$") && Regex.IsMatch(before, @"ImGui\.Slider(Float|Int)\(")) return true;
         // The folder arrow glyph.
         if (file == "Gui/MainWindow.cs" && lit.Text == "v" && before.EndsWith("folder.Open ? ", StringComparison.Ordinal)) return true;
         // Ids.
@@ -520,8 +520,9 @@ public class LocalizationTests
         bool tourNext = false;
         foreach (var (file, src, _, _) in ScanTargets().Where(t => t.File.StartsWith("Gui/", StringComparison.Ordinal)))
         {
-            // Window titles (###PicklesPlayback...) are set once per language change in PreDraw (Decision 11), not per frame.
-            foreach (Match m in Regex.Matches(src, @"(?:Strings\.\w+\.(\w+)|Messages\.(\w+))\s*\+\s*""###(?!PicklesPlayback)"))
+            // Translated text + "##id" or "###id": the id would carry the text (or the label is concatenated per frame).
+        // Window titles (###PicklesPlayback...) are set once per language change in PreDraw (Decision 11), not per frame.
+            foreach (Match m in Regex.Matches(src, @"(?:Strings\.\w+\.(\w+)|Messages\.(\w+))\s*\+\s*""##(?!#PicklesPlayback)"))
             {
                 string member = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
                 if (!member.EndsWith("Fmt", StringComparison.Ordinal)) problems.Add($"  {file}: {m.Value} (use a derived holder field)");

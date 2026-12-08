@@ -23,8 +23,17 @@ internal static class PicklesLanguage
 
     public static void Use(string? langCode) => Use(langCode, ReadEmbedded);
 
+    private static bool started;
+
     internal static void Use(string? langCode, Func<string, string?> readResource)
     {
+        // Strings' holders are static initializers: the first touch must happen under English, or a broken translated
+        // template would fail the type initializer for good and the English fallback below could never run.
+        if (!started)
+        {
+            started = true;
+            English();
+        }
         var lang = string.IsNullOrWhiteSpace(langCode) ? "en" : langCode.Trim().ToLowerInvariant();
         if (lang == "en" || Array.IndexOf(Shipped, lang) < 0)
         {

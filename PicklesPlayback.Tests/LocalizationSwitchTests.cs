@@ -180,6 +180,32 @@ public class LocalizationSwitchTests
             });
     }
 
+    [Theory] // [AC-localization-1]
+    [InlineData("JA")]
+    [InlineData(" ja ")]
+    public void LanguageCode_IsNormalized(string lang)
+    {
+        In(lang, () =>
+        {
+            Assert.Equal("ja", PicklesLanguage.Current);
+            Assert.Equal(Msg("ja", "Messages.Ready"), Messages.Ready);
+        });
+    }
+
+    [Fact] // [AC-localization-4][EDGE-localization-3][EDGE-localization-11]
+    public void FirstUse_InitializesHoldersUnderEnglish_BeforeAnyTranslatedTable()
+    {
+        // In game the first Use("ja") is the first touch of Strings; a translated template that throws in a holder
+        // constructor must not fail the type initializer, so English goes in first.
+        var src = Repo.Read("PicklesPlayback/Localization/PicklesLanguage.cs").Replace("\r\n", "\n");
+        int use = src.IndexOf("internal static void Use(string? langCode, Func<string, string?> readResource)", StringComparison.Ordinal);
+        Assert.True(use >= 0);
+        int first = src.IndexOf("English();", use, StringComparison.Ordinal);
+        int setup = src.IndexOf("CheapLoc.Loc.Setup(json, Self);", use, StringComparison.Ordinal);
+        Assert.True(first > use && setup > first, "English() runs before the first Loc.Setup");
+        Assert.Contains("if (!started)", src[use..first]);
+    }
+
     [Theory] // [AC-localization-3][EDGE-localization-4]
     [InlineData("it")]
     [InlineData("tw")]
