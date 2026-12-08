@@ -104,6 +104,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Emote sheet row id for the Stop emote; 0 = the default (/bow).</summary>
     public int StopEmoteId { get; set; }
 
+    /// <summary>Do an expression after each song start's redraw (the redraw clears the face).</summary>
+    public bool ExpressionEmoteEnabled { get; set; } = true;
+
+    /// <summary>Emote sheet row id for the expression (Expressions category); 0 = the default (/smile).</summary>
+    public int ExpressionEmoteId { get; set; }
+
     /// <summary>False until the DJ has confirmed or changed the song mod selection (first-run auto-pick runs only then).</summary>
     public bool SongModsChosen { get; set; }
 
@@ -198,6 +204,7 @@ public sealed class Configuration : IPluginConfiguration
         SwitchDelaySeconds = ClampDelay(SwitchDelaySeconds);
         PlayEmoteId = ClampEmoteId(PlayEmoteId);
         StopEmoteId = ClampEmoteId(StopEmoteId);
+        ExpressionEmoteId = ClampEmoteId(ExpressionEmoteId);
         CompatibleEnergyRange = ClampEnergyRange(CompatibleEnergyRange);
         SongModDirectories = (SongModDirectories ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();

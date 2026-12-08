@@ -6,7 +6,7 @@ using PicklesPlayback.Playback;
 namespace PicklesPlayback.Emotes;
 
 internal sealed record PlayEmoteView(bool Enabled, int ConfiguredId, EmoteChoice? Effective, IReadOnlyList<EmoteChoice> Choices,
-                                     bool ListLoaded, bool DefaultMissing, bool? Unlocked, bool EmotesOff = false)
+                                     bool ListLoaded, bool DefaultMissing, bool? Unlocked, bool EmotesOff = false, bool WrongList = false)
 {
     public static readonly PlayEmoteView Initial = new(true, 0, null, Array.Empty<EmoteChoice>(), false, false, null);
 }
@@ -108,7 +108,8 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         var effective = catalog.Effective(config.PlayEmoteId);
         bool? shownUnlock = Off || effective == null || unlockFor != effective.Id ? null : unlocked;
         return new PlayEmoteView(config.PlayEmoteEnabled, config.PlayEmoteId, effective, catalog.Choices, catalog.Loaded,
-                                 catalog.Loaded && config.PlayEmoteId == 0 && catalog.DefaultId == null, shownUnlock, Off);
+                                 catalog.Loaded && config.PlayEmoteId == 0 && catalog.DefaultId == null, shownUnlock, Off,
+                                 WrongList: config.PlayEmoteId != 0 && catalog.IsExpression(config.PlayEmoteId));
     }
 
     private void Drop(ushort id, string why)

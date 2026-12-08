@@ -716,7 +716,7 @@ public class CompatEnergyPlaytimeTests
     public void TourText_NamesFilterCompatible()
     {
         Assert.Equal("Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. With Filter compatible on in Settings, one right-click shows the songs that mix well with it. Once queued songs have energy, a line above shows how the set rises and falls.", Messages.TourQueueBody);
-        Assert.Equal("Autoplay delay, the emotes on Play and Stop, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.", Messages.TourSettingsBody);
+        Assert.Equal("Autoplay delay, the emotes on Play and Stop, the expression after each song starts, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.", Messages.TourSettingsBody);
         Assert.Contains("With Filter compatible on (in Settings)", Messages.TourSongsBody);
     }
 }

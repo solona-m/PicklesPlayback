@@ -4,8 +4,8 @@ using PicklesPlayback.Logging;
 namespace PicklesPlayback.Emotes;
 
 /// <summary>
-/// The session-wide "emotes are off" state shared by the On Play and On Stop emotes: one game call that throws turns
-/// emotes off for both, with a single warning. Never throws.
+/// The session-wide "emotes are off" state shared by the On Play, On Stop and Expression emotes: one game call that throws turns
+/// emotes off for all three, with a single warning. Never throws.
 /// </summary>
 internal sealed class EmoteGuard(IEmotePlayer player, ILogSink log)
 {

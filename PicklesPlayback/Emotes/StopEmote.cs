@@ -120,7 +120,8 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         bool off = guard.Off;
         bool? shownUnlock = off || effective == null || unlockFor != effective.Id ? null : unlocked;
         return new PlayEmoteView(config.StopEmoteEnabled, config.StopEmoteId, effective, catalog.Choices, catalog.Loaded,
-                                 catalog.Loaded && config.StopEmoteId == 0 && catalog.StopDefaultId == null, shownUnlock, off);
+                                 catalog.Loaded && config.StopEmoteId == 0 && catalog.StopDefaultId == null, shownUnlock, off,
+                                 WrongList: config.StopEmoteId != 0 && catalog.IsExpression(config.StopEmoteId));
     }
 
     // A failed call drops the wait, whether it threw or the player turned itself off and answered false.

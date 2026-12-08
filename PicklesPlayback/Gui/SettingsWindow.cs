@@ -70,15 +70,29 @@ internal sealed class SettingsWindow : Window
         foreach (var hint in SettingsViewModel.StopEmoteHints(e, s.PlayEmote)) Wrapped(p.Warn, hint);
     }
 
-    // Each picker passes its own ImGui ids, so the two never share open or search state.
-    private void DrawEmoteCombo(string comboLabel, string searchId, PlayEmoteView e, string filter, Action<string> setFilter, Action<ushort> pick)
+    private void DrawExpression(ControllerSnapshot s)
+    {
+        var e = s.ExpressionEmote ?? PlayEmoteView.Initial;
+        Shiny.SectionHeading(p, "Expression");
+        bool on = e.Enabled;
+        if (ImGui.Checkbox(Messages.ExpressionEmoteLabel, ref on)) vm.ToggleExpression(s);
+        using (ImRaii.Disabled(!e.Enabled))
+            DrawEmoteCombo("Expression##expressionemote", "##expressionsearch", e, vm.ExpressionFilter, f => vm.ExpressionFilter = f, vm.PickExpression,
+                           expressionList: true);
+        Wrapped(p.TextDim, Messages.ExpressionEmoteHelp);
+        foreach (var hint in SettingsViewModel.ExpressionHints(e)) Wrapped(p.Warn, hint);
+    }
+
+    // Each picker passes its own ImGui ids, so the pickers never share open or search state.
+    private void DrawEmoteCombo(string comboLabel, string searchId, PlayEmoteView e, string filter, Action<string> setFilter, Action<ushort> pick,
+                                bool expressionList = false)
     {
         ImGui.SetNextItemWidth(ImGui.CalcTextSize("Step Dance (/stepdance)").X + ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X * 2 + 8);
-        if (!ImGui.BeginCombo(comboLabel, SettingsViewModel.EmotePreview(e))) return;
+        if (!ImGui.BeginCombo(comboLabel, SettingsViewModel.EmotePreview(e, expressionList))) return;
         ImGui.SetNextItemWidth(-1);
         if (ImGui.InputTextWithHint(searchId, "Search", ref filter, 64)) setFilter(filter);
         var shown = SettingsViewModel.FilterEmotes(e.Choices, filter);
-        if (shown.Count == 0) ImGui.TextColored(p.TextDim, "No emote matches.");
+        if (shown.Count == 0) ImGui.TextColored(p.TextDim, expressionList ? "No expression matches." : "No emote matches.");
         foreach (var c in shown)
             if (ImGui.Selectable(LibraryViewModel.Safe(c.Label) + "##" + c.Id, e.Effective?.Id == c.Id)) pick(c.Id);
         ImGui.EndCombo();
@@ -102,6 +116,9 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         DrawOnStop(s);
+
+        ImGui.Spacing();
+        DrawExpression(s);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, "Filter compatible");

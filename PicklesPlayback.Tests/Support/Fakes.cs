@@ -174,7 +174,8 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     }
 
     public bool IsUnlocked(ushort id) { UnlockCalls++; UnlockIds.Add(id); MaybeThrow(nameof(IsUnlocked)); return UnlockedFor?.Invoke(id) ?? Unlocked; }
-    public bool CanPlay(ushort id) { CanPlayCalls++; MaybeThrow(nameof(CanPlay)); return CanRun; }
+    public List<ushort> CanPlayIds { get; } = new();
+    public bool CanPlay(ushort id) { CanPlayCalls++; CanPlayIds.Add(id); MaybeThrow(nameof(CanPlay)); return CanRun; }
     public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); return PlayResult; }
     public List<ushort> Stopped { get; } = new();
     public bool StillDoing { get; set; } = true;
