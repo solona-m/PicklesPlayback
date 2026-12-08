@@ -161,7 +161,10 @@ public class MiniModeTests
         Assert.Contains("ImGui.BeginChild(\"##mini\", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }", mini);
         Assert.DoesNotContain("GetContentRegionAvail().X * ", mini);
         int key = Needle.At(mini, "if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))");
-        Needle.At(mini, ": ImGui.CalcTextSize(vm.Title, false, wrap).Y + style.ItemSpacing.Y + Shiny.KeyChipHeight();", key);   // not beside
+        Needle.At(mini, "miniEstimate = EstimateMiniHeight(vm, status, tone != Tone.Ok, timeText, upNext != null, chips, chipsWidth, w, orb);", key);
+        var estimate = Method(src, "private static float EstimateMiniHeight(");
+        Assert.Contains("float wrap = w - style.WindowPadding.X * 2;", estimate);
+        Assert.Contains(": ImGui.CalcTextSize(vm.Title, false, wrap).Y + style.ItemSpacing.Y + Shiny.KeyChipHeight();", estimate);   // not beside
         int time = Needle.At(mini, "ImGui.TextColored(p.TextDim, timeText);");
         int measure = Needle.At(mini, "miniHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;", time);
         Assert.True(measure < Needle.Last(mini, "ImGui.EndChild();"));
@@ -236,8 +239,9 @@ public class MiniModeTests
         var mini = Method(Window(), "private void DrawMini(");
         int text = Needle.At(mini, "string? upNext = queue.UpNextText(s);");
         Assert.True(text < Needle.At(mini, "if (miniEstimateKey !="));
-        Assert.Contains("+ (upNext != null ? line + style.ItemSpacing.Y : 0)", mini);
-        Assert.Contains("Shiny.KeyChipHeight()", mini);
+        var estimate = Method(Window(), "private static float EstimateMiniHeight(");
+        Assert.Contains("+ (upNext ? line + style.ItemSpacing.Y : 0)", estimate);
+        Assert.Contains("Shiny.KeyChipHeight()", estimate);
         int line = Needle.At(mini, "if (upNext is { } next)");
         Assert.True(Needle.Last(mini, "ImGui.PopTextWrapPos();") < line);
         int cache = Needle.At(mini, "if (upNextCut.For != (next, contentWidth))", line);

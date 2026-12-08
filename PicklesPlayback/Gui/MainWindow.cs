@@ -280,15 +280,7 @@ internal sealed class MainWindow : Window
         float chipsWidth = chips ? Shiny.KeyChipWidth(vm.KeyCode) + (bpmText != null ? style.ItemSpacing.X + ImGui.CalcTextSize(bpmText).X : 0) : 0;
         if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))
         {
-            float wrap = w - style.WindowPadding.X * 2;   // the child's content width: it isn't open yet
-            float line = ImGui.GetTextLineHeight();
-            float titleBlock = !chips ? ImGui.CalcTextSize(vm.Title, false, wrap).Y
-                : MiniMode.ChipsBesideTitle(ImGui.CalcTextSize(vm.Title).X, chipsWidth, style.ItemSpacing.X, wrap) ? MathF.Max(line, Shiny.KeyChipHeight())
-                : ImGui.CalcTextSize(vm.Title, false, wrap).Y + style.ItemSpacing.Y + Shiny.KeyChipHeight();
-            float text = titleBlock + ImGui.CalcTextSize(timeText, false, wrap).Y
-                         + (tone != Tone.Ok ? ImGui.CalcTextSize(status, false, wrap).Y + style.ItemSpacing.Y : 0)
-                         + (upNext != null ? line + style.ItemSpacing.Y : 0);
-            miniEstimate = text + 10 + 2 * orb + 8 + style.ItemSpacing.Y * 4 + style.WindowPadding.Y * 2;
+            miniEstimate = EstimateMiniHeight(vm, status, tone != Tone.Ok, timeText, upNext != null, chips, chipsWidth, w, orb);
             miniEstimateKey = (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation);
         }
         if (!ImGui.BeginChild("##mini", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
@@ -346,6 +338,21 @@ internal sealed class MainWindow : Window
         }
         miniHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;
         ImGui.EndChild();
+    }
+
+    /// <summary>The mini player's height from its text before it draws; DrawMini's rows, in the same order. The measured height corrects it.</summary>
+    private static float EstimateMiniHeight(NowPlayingViewModel vm, string status, bool showStatus, string timeText, bool upNext, bool chips, float chipsWidth, float w, float orb)
+    {
+        var style = ImGui.GetStyle();
+        float wrap = w - style.WindowPadding.X * 2;   // the child's content width: it isn't open yet
+        float line = ImGui.GetTextLineHeight();
+        float titleBlock = !chips ? ImGui.CalcTextSize(vm.Title, false, wrap).Y
+            : MiniMode.ChipsBesideTitle(ImGui.CalcTextSize(vm.Title).X, chipsWidth, style.ItemSpacing.X, wrap) ? MathF.Max(line, Shiny.KeyChipHeight())
+            : ImGui.CalcTextSize(vm.Title, false, wrap).Y + style.ItemSpacing.Y + Shiny.KeyChipHeight();
+        float text = titleBlock + ImGui.CalcTextSize(timeText, false, wrap).Y
+                     + (showStatus ? ImGui.CalcTextSize(status, false, wrap).Y + style.ItemSpacing.Y : 0)
+                     + (upNext ? line + style.ItemSpacing.Y : 0);
+        return text + 10 + 2 * orb + 8 + style.ItemSpacing.Y * 4 + style.WindowPadding.Y * 2;
     }
 
     // the same chip and BPM text as the full panel
