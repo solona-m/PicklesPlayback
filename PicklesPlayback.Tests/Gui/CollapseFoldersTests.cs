@@ -223,7 +223,8 @@ public class CollapseFoldersTests
         int at = Needle.At(lib, "library.AddAllShown(s.Library)");
         foreach (var line in new[]
                  {
-                     "RightAlignOrWrap(collapseButtonWidth);",
+                     "sortButtonWidth = ImGui.GetItemRectSize().X;",   // [rev 7] the pair: Penumbra order, then collapse all
+                     "ImGui.SameLine();",
                      "ImGui.BeginDisabled(!library.AnyFolderOpen(s.Library));",
                      "ImGui.PushID(\"collapse-folders\");",
                      "if (ImGuiComponents.IconButton(FontAwesomeIcon.AngleDoubleUp)) library.CollapseAll(s.Library);",

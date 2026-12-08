@@ -89,6 +89,26 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     public void SetGroup(string? g) { if (g != Group) { Group = g; FilterChanged(); } }
     public void SetCompatible(bool c) { if (c != Compatible) { Compatible = c; FilterChanged(); } }
+    /// <summary>Whether the songs are in Penumbra's order (no column sort).</summary>
+    public bool InPenumbraOrder => Sort == SongSort.Library && !Descending;
+
+    private bool sortResetPending;
+
+    /// <summary>Back to Penumbra's order; the table clears its own sort when it next takes <see cref="TakeSortReset"/>.</summary>
+    public void ResetSort()
+    {
+        SetSort(SongSort.Library, false);
+        sortResetPending = true;
+    }
+
+    /// <summary>Whether a reset waits for the table to clear its sort; true once per <see cref="ResetSort"/>.</summary>
+    public bool TakeSortReset()
+    {
+        bool r = sortResetPending;
+        sortResetPending = false;
+        return r;
+    }
+
     public void SetSort(SongSort by, bool descending)
     {
         if (by == Sort && descending == Descending) return;

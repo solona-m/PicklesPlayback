@@ -399,6 +399,10 @@
     "message": "すべてのフォルダーを閉じます。自分でフィルターを変更すると、一致する曲のあるフォルダーが再び開きます。",
     "description": ""
   },
+  "Main.PenumbraOrderTip": {
+    "message": "曲を再び Penumbra の順番に並べ替えます（Mod に並んでいる順）。",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

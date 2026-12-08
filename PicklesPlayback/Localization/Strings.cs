@@ -183,6 +183,7 @@ internal sealed class MainStrings
     public readonly string UpNextFmt = PicklesLoc.Localize("Main.UpNext.Fmt", "Up next: {0}");
     public readonly string CloseTip = PicklesLoc.Localize("Main.CloseTip", "Close. /pickles opens it again.");
     public readonly string CollapseFoldersTip = PicklesLoc.Localize("Main.CollapseFoldersTip", "Close every folder. Changing a filter yourself opens the ones with matches again.");
+    public readonly string PenumbraOrderTip = PicklesLoc.Localize("Main.PenumbraOrderTip", "Sort the songs in Penumbra's order again (as the mod lists them).");
     public readonly string BpmValueFmt = PicklesLoc.Localize("Main.BpmValue.Fmt", "{0} BPM");
     public readonly string QueueTitleFmt = PicklesLoc.Localize("Main.QueueTitle.Fmt", "Queue ({0})");
     public readonly string ReallyClear = PicklesLoc.Localize("Main.ReallyClear", "Really clear?");

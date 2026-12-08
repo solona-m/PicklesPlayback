@@ -36,6 +36,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   into the queue to place it anywhere. The double-arrow button on the song-count row closes every folder. With a
   filter on you can close folders too; they stay closed when Filter compatible follows an add or a right-click on a
   queued song, and changing a filter yourself opens the ones with matches again. Folders you close still count for Add all shown.
+  Click a Song, Key, BPM, Energy or Length header to sort the songs inside each folder (a third click goes back). The
+  circular-arrow button on the song-count row puts them back in Penumbra's order (the order each mod lists its options),
+  which is also how the library starts. Folders keep their order: each mod's groups in order, mods by folder name.
 - **Queue** (right): each row shows the song's full name. Double-click a row to play it now. Drag rows to reorder
   them, or click a Song, Key, BPM or Length header to sort. Drag a header border to resize a column, in the queue or
   the library (widths reset on restart). Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and the

@@ -399,6 +399,10 @@
     "message": "Close every folder. Changing a filter yourself opens the ones with matches again.",
     "description": "Tooltip on the library's collapse-all button (an icon with no label)."
   },
+  "Main.PenumbraOrderTip": {
+    "message": "Sort the songs in Penumbra's order again (as the mod lists them).",
+    "description": "Tooltip on the library's button (an icon with no label) that undoes a column sort. Keep Penumbra unchanged."
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": "{0} = a tempo number."

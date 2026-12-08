@@ -399,6 +399,10 @@
     "message": "Свернуть все папки. Если вы сами измените фильтр, папки с совпадениями снова откроются.",
     "description": ""
   },
+  "Main.PenumbraOrderTip": {
+    "message": "Снова отсортировать песни в порядке Penumbra (как они перечислены в моде).",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

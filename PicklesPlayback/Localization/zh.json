@@ -399,6 +399,10 @@
     "message": "收起所有文件夹。你自己更改筛选后，包含匹配歌曲的文件夹会重新展开。",
     "description": ""
   },
+  "Main.PenumbraOrderTip": {
+    "message": "按 Penumbra 的顺序重新排列歌曲（即模组中列出的顺序）。",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

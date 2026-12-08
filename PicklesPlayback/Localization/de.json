@@ -399,6 +399,10 @@
     "message": "Alle Ordner zuklappen. Wenn du selbst einen Filter änderst, gehen die Ordner mit Treffern wieder auf.",
     "description": ""
   },
+  "Main.PenumbraOrderTip": {
+    "message": "Die Songs wieder in der Reihenfolge von Penumbra sortieren (wie die Mod sie auflistet).",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""
