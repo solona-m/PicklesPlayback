@@ -259,7 +259,7 @@ public class WorkflowTests
         Assert.Contains(Quick, CodeText("test.yml"));
     }
 
-    [Fact] // [AC-cue-cumber-main-channel-2]
+    [Fact] // [AC-cue-cumber-main-channel-2] [EDGE-cue-cumber-main-channel-3]
     public void Release_rejects_a_tag_that_is_not_on_main()
     {
         var code = Code("release.yml");

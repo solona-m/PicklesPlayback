@@ -137,8 +137,15 @@ public class ReadmeTests
     public void Readme_LinksAreAbsolute()
     {
         // The mirror renders the README at /cue-cumber, where a relative link would resolve against the wrong repo.
-        foreach (Match m in Regex.Matches(Repo.Read("README.md"), @"\]\(([^)\s]+)\)"))
-            Assert.True(m.Groups[1].Value.StartsWith("http") || m.Groups[1].Value.StartsWith('#'), m.Groups[1].Value);
+        // Inline links (with or without a title or angle brackets), reference definitions, and HTML href/src.
+        string r = Repo.Read("README.md");
+        var targets = Regex.Matches(r, @"\]\(\s*<?([^)\s>]+)").Select(m => m.Groups[1].Value)
+            .Concat(Regex.Matches(r, @"(?m)^\s*\[[^\]]+\]:\s*<?([^\s>]+)").Select(m => m.Groups[1].Value))
+            .Concat(Regex.Matches(r, @"(?:href|src)\s*=\s*[""']([^""']+)").Select(m => m.Groups[1].Value))
+            .ToList();
+        Assert.NotEmpty(targets);
+        foreach (var t in targets)
+            Assert.True(t.StartsWith("http") || t.StartsWith('#'), t);
     }
 }
 
