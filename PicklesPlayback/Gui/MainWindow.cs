@@ -28,6 +28,15 @@ internal sealed class MainWindow : Window
     private float tourCardHeight;   // measured last frame; 0 until the card first draws
     private int tourCardStep = -1;
     private int titleGeneration = -1;
+    private readonly MiniMode mini = new();
+    private Vector2 windowSize;          // the whole window's, captured at the top of Draw (inside a child it'd be the child's)
+    private float miniHeight;            // measured after drawing; 0 until the mini player first draws
+    private float miniEstimate;
+    private (string Title, string Status, int Generation)? miniEstimateKey;
+    private float miniButtonWidth = 24;      // measured last frame
+    private float maximizeButtonWidth = 24;  // measured last frame
+
+    private static readonly WindowSizeConstraints FullConstraints = new() { MinimumSize = new Vector2(760, 480), MaximumSize = new Vector2(3000, 3000) };
 
     public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings)
         : base(Strings.Main.TitleText + "###PicklesPlaybackMain")
@@ -37,7 +46,7 @@ internal sealed class MainWindow : Window
         library = new LibraryViewModel(postEdit);
         queue = new QueueViewModel(postEdit, postPlayback);
         tour = new TourViewModel(postEdit);
-        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(760, 480), MaximumSize = new Vector2(3000, 3000) };
+        SizeConstraints = FullConstraints;
         Size = new Vector2(1100, 680);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -49,6 +58,9 @@ internal sealed class MainWindow : Window
             WindowName = Strings.Main.TitleText + "###PicklesPlaybackMain";
             titleGeneration = Strings.Generation;
         }
+        // The mini player sizes itself to its content; NoSavedSettings keeps the full size in imgui.ini.
+        Flags = mini.IsMini ? ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings : ImGuiWindowFlags.None;
+        SizeConstraints = mini.IsMini ? null : FullConstraints;
         scope = new ThemeScope(p);
     }
 
@@ -63,6 +75,7 @@ internal sealed class MainWindow : Window
     {
         Collapsed = false;
         CollapsedCondition = ImGuiCond.Always;
+        mini.Maximize();
         tour.Start();
     }
 
@@ -77,10 +90,18 @@ internal sealed class MainWindow : Window
     {
         var s = snapshot();
         Collapsed = null;   // expanded now: the DJ can collapse it again
-        tour.Sync(s.LibraryLoaded && s.Library.Songs.Count > 0, s.TourSeen);
-        tour.BeginFrame();
+        windowSize = ImGui.GetWindowSize();
         Shiny.PickleSkin(p);
         Shiny.WindowGlow(p);
+        if (mini.IsMini) { DrawMini(s); return; }   // the tour waits, at its step, until the full window is back
+        if (mini.TakeRestoreSize() is { } size)
+        {
+            ImGui.SetWindowSize(size);
+            var vp = ImGui.GetWindowViewport();
+            ImGui.SetWindowPos(MiniMode.FitInside(ImGui.GetWindowPos(), size, vp.WorkPos, vp.WorkSize));
+        }
+        tour.Sync(s.LibraryLoaded && s.Library.Songs.Count > 0, s.TourSeen);
+        tour.BeginFrame();
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
 
@@ -200,13 +221,7 @@ internal sealed class MainWindow : Window
         // transport under the song info
         var rowStart = ImGui.GetCursorScreenPos();
         float rowWidth = ImGui.GetContentRegionAvail().X;
-        var (center, centerEnabled) = QueueViewModel.Center(s);
-        switch (Shiny.Transport(p, orb, QueueViewModel.TransportEnabled(s), center, centerEnabled))
-        {
-            case Shiny.TransportHit.Prev: queue.Previous(s); break;
-            case Shiny.TransportHit.Next: queue.Next(s); break;
-            case Shiny.TransportHit.Center: queue.PressCenter(s); break;
-        }
+        DrawTransport(s, orb);
         var afterRow = ImGui.GetCursorScreenPos();
         ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
         ImGui.PushID("settings-button");   // IconButtonWithText draws its whole label, so the id comes from a scope
@@ -214,10 +229,87 @@ internal sealed class MainWindow : Window
         ImGui.PopID();
         MarkItem(TourTarget.Settings);
         settingsWidth = ImGui.GetItemRectSize().X;
+        // after the cog's MarkItem and width, which read the last item
+        ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth - ImGui.GetStyle().ItemSpacing.X - miniButtonWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
+        ImGui.PushID("mini-button");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMinimize)) EnterMini();
+        ImGui.PopID();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MiniTip);
+        miniButtonWidth = ImGui.GetItemRectSize().X;
         ImGui.SetCursorScreenPos(afterRow);
         ImGui.Dummy(Vector2.Zero);   // an item after moving the cursor, so the child's bounds come from items
         ImGui.EndChild();
         MarkItem(TourTarget.NowPlaying);
+    }
+
+    /// <summary>Prev, Play/Stop and Next: the same controls, rules and tooltips in the full window and the mini player.</summary>
+    private void DrawTransport(ControllerSnapshot s, float orb)
+    {
+        var (center, centerEnabled) = QueueViewModel.Center(s);
+        switch (Shiny.Transport(p, orb, QueueViewModel.TransportEnabled(s), center, centerEnabled))
+        {
+            case Shiny.TransportHit.Prev: queue.Previous(s); break;
+            case Shiny.TransportHit.Next: queue.Next(s); break;
+            case Shiny.TransportHit.Center: queue.PressCenter(s); break;
+        }
+    }
+
+    private void EnterMini()
+    {
+        mini.Minimize(windowSize);
+        library.CancelDrag();
+        queue.CancelDrag();
+    }
+
+    // ------------------------------------------------------------------ mini player
+
+    // A fixed-width child: Shiny's bar and transport size from the space available, which would feed back into
+    // AlwaysAutoResize. Text wraps instead, so the window grows taller, never wider.
+    private void DrawMini(ControllerSnapshot s)
+    {
+        var vm = new NowPlayingViewModel(s.Playback);
+        var (status, tone) = StatusLine.For(s.Status, s.Collection);
+        var style = ImGui.GetStyle();
+        float w = ImGui.GetFontSize() * 22;
+        float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
+        string timeText = vm.TotalText.Length > 0 ? $"{vm.ElapsedText} / {vm.TotalText}   {vm.StateText}" : vm.StateText;
+        if (miniEstimateKey != (vm.Title, status, Strings.Generation))
+        {
+            float wrap = w - style.WindowPadding.X * 2;
+            float text = ImGui.CalcTextSize(vm.Title, false, wrap).Y + ImGui.CalcTextSize(timeText, false, wrap).Y
+                         + (tone != Tone.Ok ? ImGui.CalcTextSize(status, false, wrap).Y + style.ItemSpacing.Y : 0);
+            miniEstimate = text + 10 + 2 * orb + 8 + style.ItemSpacing.Y * 4 + style.WindowPadding.Y * 2;
+            miniEstimateKey = (vm.Title, status, Strings.Generation);
+        }
+        if (!ImGui.BeginChild("##mini", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); return; }
+        Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
+        Shiny.PanelGlow(p);
+
+        ImGui.PushTextWrapPos(0);
+        if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
+        ImGui.TextColored(p.Highlight, vm.Title);
+        ImGui.PopTextWrapPos();
+        if (vm.ShowBar) Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, ImGui.GetTime(), 10);
+        else ImGui.Dummy(new Vector2(0, 10));
+
+        // the controls before the wrapped text, so a short frame clips text, never the buttons
+        var rowStart = ImGui.GetCursorScreenPos();
+        float rowWidth = ImGui.GetContentRegionAvail().X;
+        DrawTransport(s, orb);
+        var afterRow = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - maximizeButtonWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
+        ImGui.PushID("maximize-button");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMaximize)) mini.Maximize();
+        ImGui.PopID();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MaximizeTip);
+        maximizeButtonWidth = ImGui.GetItemRectSize().X;
+        ImGui.SetCursorScreenPos(afterRow);
+
+        ImGui.PushTextWrapPos(0);
+        ImGui.TextColored(p.TextDim, timeText);
+        ImGui.PopTextWrapPos();
+        miniHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;
+        ImGui.EndChild();
     }
 
     // ------------------------------------------------------------------ library
@@ -417,7 +509,8 @@ internal sealed class MainWindow : Window
         if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)
         {
             if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);
-            else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl || ImGui.GetIO().KeyShift);
+            else if (ImGui.GetIO().KeyShift) library.SelectRange(lib, song.Key);
+            else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl);
         }
         if (reason != null) ImGui.PopStyleColor();
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))

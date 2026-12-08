@@ -19,6 +19,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 {
     private readonly HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<SongKey> selected = new();
+    private SongKey? anchor;   // the last song clicked into the selection: where a Shift-click range starts
     private int version;
     private (SongLibrary? Library, int Version) cachedFor;
     private IReadOnlyList<Song> rows = Array.Empty<Song>();
@@ -352,10 +353,25 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         {
             bool only = selected.Count == 1 && selected.Contains(key);
             selected.Clear();
-            if (!only) selected.Add(key);
+            if (!only) { selected.Add(key); anchor = key; }
             return;
         }
         if (!selected.Remove(key)) selected.Add(key);
+        if (selected.Contains(key)) anchor = key;
+    }
+
+    /// <summary>
+    /// Shift-click: adds every shown song from the last one selected (the anchor) to this one, keeping the rest of the
+    /// selection. The anchor counts only while it's still selected and shown; otherwise just this song is added.
+    /// </summary>
+    public void SelectRange(SongLibrary library, SongKey key)
+    {
+        var shown = FolderRows(library).Where(r => r.Song != null).Select(r => r.Song!.Key).ToList();
+        int to = shown.IndexOf(key);
+        if (to < 0) { selected.Add(key); anchor = key; return; }
+        int from = anchor is { } a && selected.Contains(a) && shown.IndexOf(a) is >= 0 and var i ? i : to;
+        for (int j = Math.Min(from, to); j <= Math.Max(from, to); j++) selected.Add(shown[j]);
+        anchor = key;
     }
 
     public void ClearSelection() => selected.Clear();

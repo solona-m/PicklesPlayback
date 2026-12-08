@@ -196,7 +196,7 @@
     "description": ""
   },
   "Tour.SongsBody": {
-    "message": "Doppelklicke einen Song, um ihn einzureihen, oder einen Ordner für alle darin angezeigten Songs. Mit Strg- oder Umschalt-Klick wählst du mehrere aus, dann drück Auswahl hinzufügen. Rechtsklick für Als Nächstes oder um eigene Energie festzulegen. Zieh Songs in die Warteschlange, um sie beliebig zu platzieren. Ist Passende filtern an (in den Einstellungen), zeigt das Hinzufügen die Songs, die gut zum letzten passen.",
+    "message": "Doppelklicke einen Song, um ihn einzureihen, oder einen Ordner für alle darin angezeigten Songs. Mit Strg-Klick wählst du mehrere aus, mit Umschalt-Klick alle Songs ab dem zuletzt ausgewählten, dann drück Auswahl hinzufügen. Rechtsklick für Als Nächstes oder um eigene Energie festzulegen. Zieh Songs in die Warteschlange, um sie beliebig zu platzieren. Ist Passende filtern an (in den Einstellungen), zeigt das Hinzufügen die Songs, die gut zum letzten passen.",
     "description": ""
   },
   "Tour.QueueTitle": {
@@ -376,7 +376,15 @@
     "description": ""
   },
   "Main.SongRowTip": {
-    "message": "Doppelklick fügt zur Warteschlange hinzu. In die Warteschlange ziehen, um ihn beliebig zu platzieren. Strg- oder Umschalt-Klick wählt mehrere aus. Rechtsklick für mehr.",
+    "message": "Doppelklick fügt zur Warteschlange hinzu. In die Warteschlange ziehen, um ihn beliebig zu platzieren. Strg-Klick wählt mehrere aus, Umschalt-Klick wählt alle Songs ab dem zuletzt ausgewählten. Rechtsklick für mehr.",
+    "description": ""
+  },
+  "Main.MiniTip": {
+    "message": "Mini-Player: nur der Song, sein Fortschritt und die Wiedergabetasten.",
+    "description": ""
+  },
+  "Main.MaximizeTip": {
+    "message": "Zurück zum vollen Fenster.",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

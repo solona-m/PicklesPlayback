@@ -196,7 +196,7 @@
     "description": ""
   },
   "Tour.SongsBody": {
-    "message": "Haz doble clic en una canción para añadirla a la cola, o en una carpeta para añadir todas las canciones que muestra. Usa Ctrl o Mayús al hacer clic para seleccionar varias y pulsa Añadir seleccionadas. Haz clic derecho para Poner a continuación o para poner tu propia energía. Arrastra canciones a la cola para colocarlas donde quieras. Con Filtrar compatibles activado (en Ajustes), al añadir canciones se muestran las que mezclan bien con la última.",
+    "message": "Haz doble clic en una canción para añadirla a la cola, o en una carpeta para añadir todas las canciones que muestra. Usa Ctrl+clic para seleccionar varias, o Mayús+clic para seleccionar todas las canciones desde la última que seleccionaste, y pulsa Añadir seleccionadas. Haz clic derecho para Poner a continuación o para poner tu propia energía. Arrastra canciones a la cola para colocarlas donde quieras. Con Filtrar compatibles activado (en Ajustes), al añadir canciones se muestran las que mezclan bien con la última.",
     "description": ""
   },
   "Tour.QueueTitle": {
@@ -376,7 +376,15 @@
     "description": ""
   },
   "Main.SongRowTip": {
-    "message": "Doble clic para añadirla a la cola. Arrástrala a la cola para colocarla donde quieras. Usa Ctrl o Mayús al hacer clic para seleccionar varias. Clic derecho para más opciones.",
+    "message": "Doble clic para añadirla a la cola. Arrástrala a la cola para colocarla donde quieras. Ctrl+clic para seleccionar varias, Mayús+clic para seleccionar todas las canciones desde la última que seleccionaste. Clic derecho para más opciones.",
+    "description": ""
+  },
+  "Main.MiniTip": {
+    "message": "Minirreproductor: solo la canción, su progreso y los botones de reproducción.",
+    "description": ""
+  },
+  "Main.MaximizeTip": {
+    "message": "Volver a la ventana completa.",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

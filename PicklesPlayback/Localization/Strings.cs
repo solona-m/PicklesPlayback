@@ -104,7 +104,7 @@ internal sealed class TourStrings
     public readonly string FiltersTitle = PicklesLoc.Localize("Tour.FiltersTitle", "Find songs");
     public readonly string FiltersBody = PicklesLoc.Localize("Tour.FiltersBody", "Filter by name, artist, BPM range and energy (0 means no limit). Keys opens the Camelot wheel: click keys, and tick Include compatible keys for the neighbours. Clear resets the filters.");
     public readonly string SongsTitle = PicklesLoc.Localize("Tour.SongsTitle", "Library");
-    public readonly string SongsBody = PicklesLoc.Localize("Tour.SongsBody", "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.");
+    public readonly string SongsBody = PicklesLoc.Localize("Tour.SongsBody", "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl-click to select several, or Shift-click to select every song from the last one you selected, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.");
     public readonly string QueueTitle = PicklesLoc.Localize("Tour.QueueTitle", "Queue");
     public readonly string QueueBody = PicklesLoc.Localize("Tour.QueueBody", "Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. With Filter compatible on in Settings, one right-click shows the songs that mix well with it. Once queued songs have energy, a line above shows how the set rises and falls.");
     public readonly string SavedTitle = PicklesLoc.Localize("Tour.SavedTitle", "Saved queues");
@@ -177,7 +177,9 @@ internal sealed class MainStrings
     public readonly string ColLength = PicklesLoc.Localize("Main.ColLength", "Length");
     public readonly string ClearMyEnergy = PicklesLoc.Localize("Main.ClearMyEnergy", "Clear my energy");
     public readonly string FolderRowTip = PicklesLoc.Localize("Main.FolderRowTip", "Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.");
-    public readonly string SongRowTip = PicklesLoc.Localize("Main.SongRowTip", "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl- or Shift-click to select several. Right-click for more.");
+    public readonly string SongRowTip = PicklesLoc.Localize("Main.SongRowTip", "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl-click to select several, Shift-click to select every song from the last one you selected. Right-click for more.");
+    public readonly string MiniTip = PicklesLoc.Localize("Main.MiniTip", "Mini player: only the song, its progress and the play buttons.");
+    public readonly string MaximizeTip = PicklesLoc.Localize("Main.MaximizeTip", "Back to the full window.");
     public readonly string BpmValueFmt = PicklesLoc.Localize("Main.BpmValue.Fmt", "{0} BPM");
     public readonly string QueueTitleFmt = PicklesLoc.Localize("Main.QueueTitle.Fmt", "Queue ({0})");
     public readonly string ReallyClear = PicklesLoc.Localize("Main.ReallyClear", "Really clear?");
