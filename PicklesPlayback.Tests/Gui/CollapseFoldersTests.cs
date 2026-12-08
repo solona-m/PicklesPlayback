@@ -202,6 +202,19 @@ public class CollapseFoldersTests
         throw new InvalidOperationException(signature);
     }
 
+    [Fact] // [EDGE-shift-select-mini-mode-70]
+    public void AutoFilterCompatible_KeepsClosed_ManualReopens()
+    {
+        var lib = Compat();
+        var vm = new LibraryViewModel(_ => { });
+        vm.FilterCompatible(lib, 120, "8B", null, Configuration.DefaultCompatibleEnergyRange);
+        vm.CollapseAll(lib);
+        vm.FilterCompatible(lib, 120, "8B", null, Configuration.DefaultCompatibleEnergyRange, reopen: false);   // a queue right-click
+        Assert.Equal("P- Q- R-", Folders(vm, lib));
+        vm.FilterCompatible(lib, 120, "8B", null, Configuration.DefaultCompatibleEnergyRange);                  // the menu item
+        Assert.Equal("P+ Q+ R+", Folders(vm, lib));
+    }
+
     [Fact] // [AC-shift-select-mini-mode-16][EDGE-shift-select-mini-mode-58][EDGE-shift-select-mini-mode-62][EDGE-shift-select-mini-mode-63][EDGE-shift-select-mini-mode-64]
     public void DrawLibrary_CollapseAllButton_RightOfAddAllShown()
     {
@@ -244,7 +257,9 @@ public class CollapseFoldersTests
         Assert.Contains("reopen: false", Method(vmSrc, "private void AfterAdd("));
         int uses = Directory.EnumerateFiles(PlayEmoteTests.SourceRoot(), "*.cs", SearchOption.AllDirectories)
             .Sum(file => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "reopen: false").Count);
-        Assert.Equal(1, uses);
+        Assert.Equal(2, uses);   // the two automatic Filter compatibles: after an add, and on a queue right-click
+        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange, reopen: false);", src);
+        Assert.Contains("library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange); queue.CloseMenu();", src);   // the menu item is the DJ's own: reopens
         Assert.Contains("private bool Filtering => Filter.IsActive;", vmSrc);
         foreach (var m in new[] { "public void ToggleFolder(", "public void CollapseAll(SongLibrary library)", "public IReadOnlyList<LibraryRow> FolderRows(" })
         {

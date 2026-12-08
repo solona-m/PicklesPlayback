@@ -750,7 +750,7 @@ internal sealed class MainWindow : Window
     private void QueueRightClick(ControllerSnapshot s, QueueRow row)
     {
         if (library.Dragging) return;
-        if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange);
+        if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange, reopen: false);   // automatic: closed folders stay closed
     }
 
     private void DrawQueueRow(ControllerSnapshot s, QueueRow row, int index, bool transport)
