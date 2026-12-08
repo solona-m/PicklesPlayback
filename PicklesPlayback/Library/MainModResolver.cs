@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Library;
 
@@ -21,8 +22,8 @@ internal static class MainModResolver
         if (!string.IsNullOrWhiteSpace(registryName))
         {
             string? dir = Installed(registryName, modList);
-            if (dir == null) note = $"Pickles Playlist Editor's DJ mod '{registryName}' isn't installed in Penumbra.";
-            else if (!songMods.Contains(dir, StringComparer.Ordinal)) note = $"Pickles Playlist Editor's DJ mod '{registryName}' isn't one of your song mods.";
+            if (dir == null) note = string.Format(Strings.Penumbra.EditorNotInstalledFmt, registryName);
+            else if (!songMods.Contains(dir, StringComparer.Ordinal)) note = string.Format(Strings.Penumbra.EditorNotSongModFmt, registryName);
             else return new(new FollowedMod(dir, NameOf(dir, modList), MainModOrigin.Registry), null);
         }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PicklesPlayback.Library;
 using PicklesPlayback.Penumbra;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Playback;
 
@@ -45,7 +46,7 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
             var off = penumbra.SetOption(coll.Id, c.Group.ModDirectory, ModNameOf(library, c.Group.ModDirectory), c.Group.Name, c.OffOption);
             if (off.Ok) continue;
             if (c.Group.ModDirectory == key.ModDirectory) return SwitchResult.Fail(off.Message, off.IsEntryProblem);
-            warnings.Add($"Couldn't turn off playlist '{c.Group.Name}': {off.Message}");
+            warnings.Add(string.Format(Strings.Queue.TurnOffFailedFmt, c.Group.Name, off.Message));
         }
 
         var set = penumbra.SetOption(coll.Id, key.ModDirectory, song.ModName, key.GroupName, key.OptionName); // 7

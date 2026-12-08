@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Queues;
 
@@ -14,8 +15,8 @@ internal sealed class SavedQueueStore(Configuration config, Func<DateTime> utcNo
     public static string? ValidateName(string? name)
     {
         string n = (name ?? "").Trim();
-        if (n.Length == 0) return "Give the queue a name.";
-        if (n.Length > MaxNameLength) return $"Names can be at most {MaxNameLength} characters.";
+        if (n.Length == 0) return Strings.Queue.NameEmpty;
+        if (n.Length > MaxNameLength) return string.Format(Strings.Queue.NameTooLongFmt, MaxNameLength);
         return null;
     }
 
@@ -33,12 +34,12 @@ internal sealed class SavedQueueStore(Configuration config, Func<DateTime> utcNo
         if (ValidateName(name) is { } bad) return bad;
         string n = name.Trim();
         var existing = Find(n);
-        if (existing != null && !overwrite) return $"A queue named '{existing.Name}' already exists.";
+        if (existing != null && !overwrite) return string.Format(Strings.Queue.ExistsFmt, existing.Name);
         if (existing == null && config.SavedQueues.Count >= Configuration.MaxSavedQueues)
-            return $"You can keep at most {Configuration.MaxSavedQueues} saved queues. Delete one first.";
+            return string.Format(Strings.Queue.TooManyFmt, Configuration.MaxSavedQueues);
         int total = config.SavedEntryCount - (existing?.Items.Count ?? 0) + items.Count;
         if (total > Configuration.MaxSavedEntries)
-            return $"Saved queues can hold at most {Configuration.MaxSavedEntries} songs in total. Delete one first.";
+            return string.Format(Strings.Queue.TooManySongsFmt, Configuration.MaxSavedEntries);
 
         var copy = items.Select(i => new QueueItemData { ModDirectory = i.ModDirectory, GroupName = i.GroupName, OptionName = i.OptionName }).ToList();
         if (existing != null)

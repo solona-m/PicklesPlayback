@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -110,10 +111,10 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     /// <param name="expressionList">The Expression picker, where a wrong-list id is a non-expression.</param>
     public static string EmotePreview(PlayEmoteView e, bool expressionList = false) =>
         e.Effective != null ? LibraryViewModel.Safe(e.Effective.Label)
-        : e.WrongList ? $"Emote #{e.ConfiguredId} ({(expressionList ? "not an expression" : "an expression")})"
-        : e.ConfiguredId != 0 ? $"Unknown emote #{e.ConfiguredId}"
-        : expressionList ? "Choose an expression"
-        : "Choose an emote";
+        : e.WrongList ? string.Format(expressionList ? Strings.Settings.PreviewNotExpressionFmt : Strings.Settings.PreviewIsExpressionFmt, e.ConfiguredId)
+        : e.ConfiguredId != 0 ? string.Format(Strings.Settings.PreviewUnknownFmt, e.ConfiguredId)
+        : expressionList ? Strings.Settings.ChooseExpression
+        : Strings.Settings.ChooseEmote;
 
     /// <summary>Warnings under the emote picker, most important first.</summary>
     public static IEnumerable<string> EmoteHints(PlayEmoteView e)
@@ -160,14 +161,14 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         {
             s.Following switch
             {
-                { Origin: MainModOrigin.Registry } f => ($"Following changes to: {f.Name} (from Pickles Playlist Editor)", false),
-                { } f => ($"Following changes to: {f.Name} (your song mod with the most songs)", false),
-                null when s.SongMods.Any(m => m.Selected) => ("Not following changes: none of your song mods has songs right now.", false),
-                null => ("Not following changes: no song mod chosen yet.", false),
+                { Origin: MainModOrigin.Registry } f => (string.Format(Strings.Settings.FollowingEditorFmt, f.Name), false),
+                { } f => (string.Format(Strings.Settings.FollowingMostFmt, f.Name), false),
+                null when s.SongMods.Any(m => m.Selected) => (Strings.Settings.NotFollowingNone, false),
+                null => (Strings.Settings.NotFollowingNoMod, false),
             },
         };
         if (s.Following != null && s.SongMods.Count(m => m.Selected) > 1)
-            lines.Add(("Other song mods are re-read along with it, or when you press Look for song mods again.", false));
+            lines.Add((Strings.Settings.OtherReRead, false));
         if (s.EditorNote != null) lines.Add((s.EditorNote, true));
         return lines;
     }

@@ -44,5 +44,13 @@
     <InternalsVisibleTo Include="PicklesPlayback.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- CheapLoc ships inside Dalamud (next to Dalamud.dll) and the SDK puts DalamudLibPath on AssemblySearchPaths, so
+         this resolves with no NuGet package. Private="false": Dalamud's own copy is the one loaded at run time. -->
+    <Reference Include="CheapLoc" Private="false" />
+    <!-- The string tables ride inside the DLL as PicklesPlayback.Localization.{lang}.json: no loose files to lose. -->
+    <EmbeddedResource Include="Localization\*.json" />
+  </ItemGroup>
+
   <Import Project="Sdk.targets" Sdk="Dalamud.NET.Sdk" />
 </Project>

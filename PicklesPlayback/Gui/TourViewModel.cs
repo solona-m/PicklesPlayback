@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -14,25 +15,8 @@ internal readonly record struct TourRect(Vector2 Min, Vector2 Max);
 /// <summary>The first-run feature tour: which step shows, where its area is this frame, and when it ends.</summary>
 internal sealed class TourViewModel(Action<EditCommand> post)
 {
-    public static readonly IReadOnlyList<TourStep> Steps = new TourStep[]
-    {
-        new(TourTarget.NowPlaying, Messages.TourNowPlayingTitle, Messages.TourNowPlayingBody),
-        new(TourTarget.Filters, Messages.TourFiltersTitle, Messages.TourFiltersBody),
-        new(TourTarget.Songs, Messages.TourSongsTitle, Messages.TourSongsBody),
-        new(TourTarget.Queue, Messages.TourQueueTitle, Messages.TourQueueBody),
-        new(TourTarget.SavedQueues, Messages.TourSavedTitle, Messages.TourSavedBody),
-        new(TourTarget.Settings, Messages.TourSettingsTitle, Messages.TourSettingsBody),
-    };
-
-    // Built once, so drawing the counter allocates nothing.
-    private static readonly string[] Counters = BuildCounters();
-
-    private static string[] BuildCounters()
-    {
-        var c = new string[Steps.Count];
-        for (int i = 0; i < c.Length; i++) c[i] = $"Step {i + 1} of {Steps.Count}";
-        return c;
-    }
+    /// <summary>The steps in the current language (built once per language, in <see cref="TourStrings"/>).</summary>
+    public static IReadOnlyList<TourStep> Steps => Strings.Tour.Steps;
 
     private readonly TourRect?[] marks = new TourRect?[Steps.Count];
     private bool ended;   // finished, skipped or closed this session: never auto-starts again
@@ -40,7 +24,7 @@ internal sealed class TourViewModel(Action<EditCommand> post)
     public bool Active { get; private set; }
     public int Step { get; private set; }
     public TourStep Current => Steps[Step];
-    public string Counter => Counters[Step];
+    public string Counter => Strings.Tour.Counters[Step];   // built once per language: drawing allocates nothing
     public bool CanGoBack => Step > 0;
     public bool IsLast => Step == Steps.Count - 1;
     public string NextLabel => IsLast ? Messages.TourDone : Messages.TourNext;

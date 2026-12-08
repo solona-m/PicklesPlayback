@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using PicklesPlayback.Gui;
 using PicklesPlayback.Library;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Tests.Support;
 using Xunit;
 using static PicklesPlayback.Tests.SongLibraryTests;
 using Edit = PicklesPlayback.Playback.EditCommand;
@@ -297,9 +298,9 @@ public class CompatEnergyPlaytimeTests
     public void QueueHeader_AlwaysDrawsTotal_ThenShortLeft()
     {
         var body = Method(Src("MainWindow.cs"), "private void DrawQueue(ControllerSnapshot s)");
-        int title = body.IndexOf("$\"Queue ({s.Queue.Count})\"", StringComparison.Ordinal);
-        int total = body.IndexOf("ImGui.TextColored(p.TextDim, totalText);", StringComparison.Ordinal);
-        int left = body.IndexOf("ImGui.TextColored(p.TextDim, \"·  \" + QueueViewModel.Remaining(s));", StringComparison.Ordinal);
+        int title = Needle.At(body, "string.Format(Strings.Main.QueueTitleFmt, s.Queue.Count)");
+        int total = Needle.At(body, "ImGui.TextColored(p.TextDim, totalText);");
+        int left = Needle.At(body, "ImGui.TextColored(p.TextDim, \"·  \" + QueueViewModel.Remaining(s));");
         Assert.True(title >= 0 && title < total && total < left, "Queue (N), then Total, then left");
         Assert.Contains("if (totalTip != null && ImGui.IsItemHovered()) ImGui.SetTooltip(totalTip);", body);
         Assert.Contains("var (totalText, totalTip) = queue.TotalLabel(s);", body);
@@ -356,11 +357,11 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal("Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.",
             Messages.AutoFilterCompatibleHelp);
         var src = Src("SettingsWindow.cs");
-        int onPlay = src.IndexOf("DrawOnPlay(s);", StringComparison.Ordinal);
-        int heading = src.IndexOf("Shiny.SectionHeading(p, \"Filter compatible\");", StringComparison.Ordinal);
-        int box = src.IndexOf("ImGui.Checkbox(Messages.AutoFilterCompatibleLabel, ref auto)) vm.ToggleAutoFilterCompatible(s);", StringComparison.Ordinal);
-        int help = src.IndexOf("Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);", StringComparison.Ordinal);
-        int mods = src.IndexOf("Shiny.SectionHeading(p, \"Song mods\");", StringComparison.Ordinal);
+        int onPlay = Needle.At(src, "DrawOnPlay(s);");
+        int heading = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);");
+        int box = Needle.At(src, "ImGui.Checkbox(Strings.Settings.AutoFilterCompatibleCheck, ref auto)) vm.ToggleAutoFilterCompatible(s);");
+        int help = Needle.At(src, "Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);");
+        int mods = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadSongMods);");
         Assert.True(onPlay >= 0 && onPlay < heading && heading < box && box < help && help < mods, "On Play, Filter compatible, Song mods");
     }
 

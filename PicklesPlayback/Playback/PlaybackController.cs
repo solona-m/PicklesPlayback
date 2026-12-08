@@ -9,6 +9,7 @@ using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Queues;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Playback;
 
@@ -452,25 +453,25 @@ internal sealed class PlaybackController : IDisposable
                 return null;
             case EditCommand.SaveQueueAs s:
                 var saveErr = store.Save(s.Name, Queue.ToData(), s.Overwrite);
-                if (saveErr == null) { dirty = true; return $"Saved '{s.Name.Trim()}'."; }
+                if (saveErr == null) { dirty = true; return string.Format(Strings.Queue.SavedFmt, s.Name.Trim()); }
                 return saveErr;
             case EditCommand.LoadQueue l:
-                if (Engine.IsActive) return "Stop first, or use Append.";
-                if (store.Find(l.Name) is not { } toLoad) return $"No saved queue named '{l.Name}'.";
+                if (Engine.IsActive) return Strings.Queue.StopFirst;
+                if (store.Find(l.Name) is not { } toLoad) return string.Format(Strings.Queue.NoSavedFmt, l.Name);
                 var loadErr = Queue.Replace(QueueModel.KeysOf(toLoad.Items));
                 if (loadErr != null) return loadErr;
                 Engine.ForgetCurrent();
                 Revalidate();
-                return $"Loaded '{toLoad.Name}'.";
+                return string.Format(Strings.Queue.LoadedFmt, toLoad.Name);
             case EditCommand.AppendQueue ap:
-                if (store.Find(ap.Name) is not { } toAppend) return $"No saved queue named '{ap.Name}'.";
+                if (store.Find(ap.Name) is not { } toAppend) return string.Format(Strings.Queue.NoSavedFmt, ap.Name);
                 var appendErr = Queue.Append(QueueModel.KeysOf(toAppend.Items));
                 if (appendErr == null) Revalidate();
                 return appendErr;
             case EditCommand.DeleteSavedQueue d:
                 if (!store.Delete(d.Name)) return null;
                 dirty = true;
-                return $"Deleted '{d.Name}'.";
+                return string.Format(Strings.Queue.DeletedFmt, d.Name);
             case EditCommand.SetDelay sd:
                 float value = Configuration.ClampDelay(sd.Seconds);
                 if (value == config.SwitchDelaySeconds) return null;

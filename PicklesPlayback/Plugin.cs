@@ -10,6 +10,7 @@ using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback;
 
@@ -36,6 +37,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly MainWindow mainWindow;
     private readonly SettingsWindow settingsWindow;
     private readonly bool commandAdded;
+    private readonly LocSetup locSetup;
+    private readonly CommandInfo commandInfo;
     private readonly RepeatLimiter updateFailures;
 
     private static void KeepBadConfigCopy()
@@ -46,6 +49,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public Plugin()
     {
+        locSetup = new LocSetup(PluginInterface);
         log = new DalamudLog(Log);
         config = Configuration.Load(() => PluginInterface.GetPluginConfig(), KeepBadConfigCopy, out var loadWarning, out bool holdSaves);
         if (loadWarning != null) log.Warning("[Pickles] " + loadWarning);
@@ -70,12 +74,11 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.Draw += windows.Draw;
         PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
         PluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
+        commandInfo = new CommandInfo(OnCommand) { HelpMessage = Strings.Command.XlHelp };
+        Strings.Changed += OnLanguageChanged;
         try
         {
-            commandAdded = CommandManager.AddHandler(CommandParser.Name, new CommandInfo(OnCommand)
-            {
-                HelpMessage = "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
-            });
+            commandAdded = CommandManager.AddHandler(CommandParser.Name, commandInfo);
             if (!commandAdded) log.Warning($"[Pickles] {CommandParser.Name} is taken by another plugin; open the window from the plugin installer.");
         }
         catch (Exception e)
@@ -83,6 +86,9 @@ public sealed class Plugin : IDalamudPlugin
             log.Warning($"[Pickles] Couldn't register {CommandParser.Name}: " + LogText.Describe(e));
         }
     }
+
+    // /xlhelp follows the language; the command itself is never re-registered.
+    private void OnLanguageChanged() => commandInfo.HelpMessage = Strings.Command.XlHelp;
 
     private void ShowTour()
     {
@@ -126,6 +132,8 @@ public sealed class Plugin : IDalamudPlugin
                 PluginInterface.UiBuilder.Draw -= windows.Draw;
                 PluginInterface.UiBuilder.OpenMainUi -= mainWindow.Toggle;
                 PluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
+                Strings.Changed -= OnLanguageChanged;
+                locSetup.Dispose();
             },
             () => { if (commandAdded) CommandManager.RemoveHandler(CommandParser.Name); },
             windows.RemoveAllWindows,

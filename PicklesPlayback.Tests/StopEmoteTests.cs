@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui;
+using PicklesPlayback.Localization;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Tests.Support;
 using Xunit;
@@ -414,12 +415,12 @@ public class StopEmoteTests
     public void SettingsWindow_OnStopSection_Wired()
     {
         var src = WindowSource();
-        foreach (var s in new[] { "Shiny.SectionHeading(p, \"On Stop\")", "Messages.StopEmoteLabel", "Messages.StopEmoteHelp",
+        foreach (var s in new[] { "Shiny.SectionHeading(p, Strings.Settings.HeadOnStop)", "Strings.Settings.StopEmoteCheck", "Messages.StopEmoteHelp",
                                   "SettingsViewModel.StopEmoteHints(", "vm.PickStopEmote", "vm.ToggleStopEmote(s)", "DrawOnStop(s);" })
             Assert.Contains(s, src);
-        int play = src.IndexOf("DrawOnPlay(s);", StringComparison.Ordinal);
-        int stop = src.IndexOf("DrawOnStop(s);", StringComparison.Ordinal);
-        int compat = src.IndexOf("Shiny.SectionHeading(p, \"Filter compatible\")", StringComparison.Ordinal);
+        int play = Needle.At(src, "DrawOnPlay(s);");
+        int stop = Needle.At(src, "DrawOnStop(s);");
+        int compat = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible)");
         Assert.True(play > 0 && play < stop && stop < compat);
     }
 
@@ -427,11 +428,12 @@ public class StopEmoteTests
     public void SettingsWindow_EmotePickerIds_Unique()
     {
         var src = WindowSource();
-        var ids = new[] { "\"Emote##emote\"", "\"##emotesearch\"", "\"Emote##stopemote\"", "\"##stopemotesearch\"" };
-        foreach (var id in ids) Assert.Single(Regex.Matches(src, Regex.Escape(id)));
-        Assert.Equal(4, ids.Distinct().Count());
-        Assert.Contains("DrawEmoteCombo(\"Emote##emote\", \"##emotesearch\"", src);
-        Assert.Contains("DrawEmoteCombo(\"Emote##stopemote\", \"##stopemotesearch\"", src);
+        var refs = new[] { "Strings.Settings.EmoteCombo", "\"##emotesearch\"", "Strings.Settings.StopEmoteCombo", "\"##stopemotesearch\"" };
+        foreach (var r in refs) Assert.Single(Regex.Matches(src, Regex.Escape(r) + @"(?![A-Za-z])"));
+        Assert.EndsWith("###emote", Strings.Settings.EmoteCombo);
+        Assert.EndsWith("###stopemote", Strings.Settings.StopEmoteCombo);
+        Assert.Contains("DrawEmoteCombo(Strings.Settings.EmoteCombo, \"##emotesearch\"", src);
+        Assert.Contains("DrawEmoteCombo(Strings.Settings.StopEmoteCombo, \"##stopemotesearch\"", src);
     }
 
     [Fact] // [AC-stop-emote-3]

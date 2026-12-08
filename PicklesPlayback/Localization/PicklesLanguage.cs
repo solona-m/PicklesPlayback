@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Newtonsoft.Json;
+
+namespace PicklesPlayback.Localization;
+
+/// <summary>
+/// Loads one language's string table and rebuilds the holders. Anything wrong with a table (missing, malformed, a null
+/// entry, an empty message, a template that can't be formatted) ends in English, never in blanks or "#Key".
+/// </summary>
+internal static class PicklesLanguage
+{
+    /// <summary>English plus the seven translations (Proteus's set). Anything else Dalamud reports gets English.</summary>
+    public static readonly string[] Shipped = ["en", "ja", "de", "fr", "zh", "ko", "es", "ru"];
+
+    private static readonly Assembly Self = typeof(PicklesLanguage).Assembly;
+
+    /// <summary>The language in effect, as a two-letter code.</summary>
+    public static string Current { get; private set; } = "en";
+
+    public static void Use(string? langCode) => Use(langCode, ReadEmbedded);
+
+    internal static void Use(string? langCode, Func<string, string?> readResource)
+    {
+        var lang = string.IsNullOrWhiteSpace(langCode) ? "en" : langCode.Trim().ToLowerInvariant();
+        if (lang == "en" || Array.IndexOf(Shipped, lang) < 0)
+        {
+            English();
+            return;
+        }
+        try
+        {
+            var json = readResource(lang);
+            if (json == null || !Valid(json))
+            {
+                English();
+                return;
+            }
+            CheapLoc.Loc.Setup(json, Self);
+            Current = lang;
+            Strings.Reload();
+        }
+        catch (Exception)
+        {
+            English();
+        }
+    }
+
+    // The English templates are compile-time and tested, so this rebuild can't throw.
+    private static void English()
+    {
+        CheapLoc.Loc.SetupWithFallbacks(Self);
+        Current = "en";
+        Strings.Reload();
+    }
+
+    private sealed class Entry
+    {
+        [JsonProperty("message")] public string? Message { get; set; }
+    }
+
+    // CheapLoc shows "#Key" for an empty message and throws on a null table, so both count as a broken file.
+    private static bool Valid(string json)
+    {
+        try
+        {
+            var map = JsonConvert.DeserializeObject<Dictionary<string, Entry?>>(json);
+            return map != null && map.Count > 0 && map.Values.All(e => e != null && !string.IsNullOrWhiteSpace(e.Message));
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static string? ReadEmbedded(string lang)
+    {
+        using var stream = Self.GetManifestResourceStream($"PicklesPlayback.Localization.{lang}.json");
+        if (stream == null) return null;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+}

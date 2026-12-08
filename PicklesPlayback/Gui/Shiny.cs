@@ -4,6 +4,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using PicklesPlayback.Gui.Theme;
 using PicklesPlayback.Library;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -257,7 +258,7 @@ internal static class Shiny
             for (int i = 1; i < run.Count; i++) dl.AddLine(min + run[i - 1], min + run[i], line, 1.5f);
         foreach (var d in layout.Dots) dl.AddCircleFilled(min + d, 2f, line);
         ImGui.Dummy(new Vector2(width, height));
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Energy across the queue, in play order. Gaps are songs with no energy yet.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Queue.EnergyLineTip);
     }
 
     /// <summary>A small rounded chip in the key's wheel colour. Advances the cursor like an item.</summary>
@@ -298,10 +299,10 @@ internal static class Shiny
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
             return clicked && enabled;
         }
-        if (Hit("##prev", pillMin, new Vector2(side, pillH), sidesEnabled, "Previous song", out var prevHover, out var prevHeld)) hit = TransportHit.Prev;
-        if (Hit("##next", new Vector2(c.X + r, pillMin.Y), new Vector2(side, pillH), sidesEnabled, "Next song", out var nextHover, out var nextHeld)) hit = TransportHit.Next;
+        if (Hit("##prev", pillMin, new Vector2(side, pillH), sidesEnabled, Strings.NowPlaying.PrevTip, out var prevHover, out var prevHeld)) hit = TransportHit.Prev;
+        if (Hit("##next", new Vector2(c.X + r, pillMin.Y), new Vector2(side, pillH), sidesEnabled, Strings.NowPlaying.NextTip, out var nextHover, out var nextHeld)) hit = TransportHit.Next;
         if (Hit("##center", c - new Vector2(r, r), new Vector2(2 * r, 2 * r), centerEnabled,
-                center == CenterAction.Stop ? "Stop" : "Play", out var midHover, out var midHeld)) hit = TransportHit.Center;
+                center == CenterAction.Stop ? Strings.NowPlaying.StopTip : Strings.NowPlaying.PlayTip, out var midHover, out var midHeld)) hit = TransportHit.Center;
 
         // pill: dark glass with a top gloss and a green rim
         float round = pillH / 2;

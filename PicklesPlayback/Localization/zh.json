@@ -1,0 +1,874 @@
+{
+  "Messages.PlayingCantBeRemoved": {
+    "message": "正在播放的歌曲无法移除。请使用下一首或停止。",
+    "description": ""
+  },
+  "Messages.NoBpmKeyOrEnergy": {
+    "message": "这首歌没有 BPM、调性或能量。",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleLabel": {
+    "message": "右键点击和添加歌曲时自动筛选相配",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleHelp": {
+    "message": "右键点击队列中的歌曲，或将歌曲添加到队列末尾时，曲库会显示与之混搭合适的歌曲（一次添加多首时以最后一首为准）：BPM 相差 10 以内、能量在下方设置的范围内、调性兼容。名称和艺人筛选保留。缺少其中任一项的歌曲会被隐藏。右键点击仍会打开菜单。",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeLabel": {
+    "message": "能量上下范围",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeHelp": {
+    "message": "能量与筛选所依据的歌曲最多可相差多少（上下各算）：设为 3 时，能量 5 的歌曲会显示 2-8。设为 0 只显示相同能量。若显示的歌曲少于 20 首，范围会再放宽一级。所有筛选相配都会使用此设置，包括队列菜单项，即使上方的勾选框已关闭。更改会在下次筛选相配时生效。",
+    "description": ""
+  },
+  "Messages.PenumbraMissing": {
+    "message": "Penumbra 未运行。Cue-cumber 需要它来切换歌曲。",
+    "description": ""
+  },
+  "Messages.PenumbraIncompatible": {
+    "message": "不支持此 Penumbra 版本（需要 API 5）。",
+    "description": ""
+  },
+  "Messages.PenumbraModsDisabled": {
+    "message": "Penumbra 模组已关闭。",
+    "description": ""
+  },
+  "Messages.NoCharacter": {
+    "message": "你的角色尚未加载。",
+    "description": ""
+  },
+  "Messages.NoCollection": {
+    "message": "你的角色没有 Penumbra 合集。",
+    "description": ""
+  },
+  "Messages.Ready": {
+    "message": "就绪。",
+    "description": ""
+  },
+  "Messages.EntryStale": {
+    "message": "这首歌已不在模组中。",
+    "description": ""
+  },
+  "Messages.DuplicateName": {
+    "message": "播放列表中有重名，只有第一首能播放（请在编辑器中重命名）。",
+    "description": ""
+  },
+  "Messages.NotLoaded": {
+    "message": "未在 Penumbra 中加载，请重新加载模组。",
+    "description": ""
+  },
+  "Messages.NoOffOption": {
+    "message": "此播放列表没有 Off 选项，因此无法在这里让歌曲静音。",
+    "description": ""
+  },
+  "Messages.NothingPlayable": {
+    "message": "队列中没有可播放的歌曲。",
+    "description": ""
+  },
+  "Messages.AllFailed": {
+    "message": "队列中没有歌曲能在 Penumbra 中选中。",
+    "description": ""
+  },
+  "Messages.PenumbraStopped": {
+    "message": "Penumbra 已停止。按播放重新开始这首歌。",
+    "description": ""
+  },
+  "Messages.ZoneChange": {
+    "message": "切换区域或已登出。按播放重新开始这首歌。",
+    "description": ""
+  },
+  "Messages.PenumbraNotAvailable": {
+    "message": "Penumbra 不可用。",
+    "description": ""
+  },
+  "Messages.WaitingForCharacter": {
+    "message": "正在等待角色重绘。",
+    "description": ""
+  },
+  "Messages.DelayHelp": {
+    "message": "仅在自动播放的歌曲之间生效；播放、下一首、上一首和停止会立即切换。",
+    "description": ""
+  },
+  "Messages.EmoteHelp": {
+    "message": "在停止状态下按播放时，于歌曲开始约一秒后执行；会取代你正在做的情感动作。无法执行时跳过（未解锁、骑乘中、战斗中、过场动画中）。表情在“表情”中选择。",
+    "description": ""
+  },
+  "Messages.EmoteNotUnlocked": {
+    "message": "此角色尚未解锁，因此会跳过。",
+    "description": ""
+  },
+  "Messages.EmoteDefaultMissing": {
+    "message": "在游戏数据中找不到 Step Dance。请选择一个情感动作。",
+    "description": ""
+  },
+  "Messages.EmoteListUnreadable": {
+    "message": "无法读取情感动作列表。",
+    "description": ""
+  },
+  "Messages.EmotesOff": {
+    "message": "情感动作已停用，直到插件重新加载（游戏错误）。",
+    "description": ""
+  },
+  "Messages.EmoteNotInGame.Fmt": {
+    "message": "此游戏版本中没有情感动作 #{0}。请另选一个。",
+    "description": ""
+  },
+  "Messages.StopEmoteLabel": {
+    "message": "按停止时做一个情感动作",
+    "description": ""
+  },
+  "Messages.StopEmoteHelp": {
+    "message": "在按停止约一秒后执行，且仅当你仍在做播放时的情感动作时，这样与你同步的人也会看到舞蹈结束。请选择简短的情感动作：循环动作会让你一直跳下去。若无法执行（未解锁、骑乘中、战斗中、过场动画中），停止只会在你自己的画面上结束舞蹈。表情在“表情”中选择。",
+    "description": ""
+  },
+  "Messages.StopEmoteDefaultMissing": {
+    "message": "在游戏数据中找不到鞠躬。请选择一个情感动作。",
+    "description": ""
+  },
+  "Messages.StopEmoteSameAsPlay": {
+    "message": "这也是你的播放时情感动作，因此停止只会在你自己的画面上结束舞蹈。请另选一个。",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteLabel": {
+    "message": "每首歌开始时做一个表情",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteHelp": {
+    "message": "在每首歌开始约一秒后执行（播放、下一首、上一首、自动播放或歌曲的播放），因为重绘会清除你的表情；在停止状态下按播放时，会在播放时情感动作之后执行，且不会中断舞蹈。这是普通的情感动作，附近的人会看到它及其聊天文字。无法执行时跳过（未解锁、骑乘中、战斗中、过场动画中）。更改无需重绘：下一首歌就会使用。表情只在这里选择。",
+    "description": ""
+  },
+  "Messages.ExpressionDefaultMissing": {
+    "message": "在游戏数据中找不到微笑。请选择一个表情。",
+    "description": ""
+  },
+  "Messages.ExpressionNoneFound": {
+    "message": "在游戏数据中找不到任何表情。",
+    "description": ""
+  },
+  "Messages.ExpressionNotExpression.Fmt": {
+    "message": "情感动作 #{0} 不是表情。请从列表中选择。",
+    "description": ""
+  },
+  "Messages.ExpressionNotUnlocked": {
+    "message": "此角色尚未解锁，因此会跳过。",
+    "description": ""
+  },
+  "Messages.EmoteIsExpression.Fmt": {
+    "message": "情感动作 #{0} 是表情。请在“表情”中选择。",
+    "description": ""
+  },
+  "Messages.StopEmoteNotUnlocked": {
+    "message": "此角色尚未解锁，因此停止只会在你自己的画面上结束舞蹈。",
+    "description": ""
+  },
+  "Messages.TooManySongMods.Fmt": {
+    "message": "最多选择 {0} 个歌曲模组。",
+    "description": ""
+  },
+  "Messages.TooManyEnergyOverrides.Fmt": {
+    "message": "最多只能为 {0} 首歌设置自己的能量。请先清除至少 {1} 首。",
+    "description": ""
+  },
+  "Messages.GroupHasNoOff.Fmt": {
+    "message": "播放列表“{0}”没有 Off 选项，可能会覆盖这首歌。",
+    "description": ""
+  },
+  "Tour.NowPlayingTitle": {
+    "message": "正在播放",
+    "description": ""
+  },
+  "Tour.NowPlayingBody": {
+    "message": "当前播放的歌曲、它的调性和 BPM，以及播放进度。圆形按钮用于播放，播放时则用于停止；两侧按钮切换到上一首或下一首。",
+    "description": ""
+  },
+  "Tour.FiltersTitle": {
+    "message": "查找歌曲",
+    "description": ""
+  },
+  "Tour.FiltersBody": {
+    "message": "按名称、艺人、BPM 范围和能量筛选（0 表示不限）。调性会打开 Camelot 调性轮：点击选择调性，勾选包含兼容调性可加入相邻调性。清除会重置筛选。",
+    "description": ""
+  },
+  "Tour.SongsTitle": {
+    "message": "曲库",
+    "description": ""
+  },
+  "Tour.SongsBody": {
+    "message": "双击歌曲将其加入队列，双击文件夹则加入其中显示的所有歌曲。按住 Ctrl 或 Shift 点击可多选，然后按添加所选。右键点击可选择下一首播放或设置自己的能量。将歌曲拖入队列可放到任意位置。在设置中开启筛选相配后，添加歌曲时会显示与最后一首混搭合适的歌曲。",
+    "description": ""
+  },
+  "Tour.QueueTitle": {
+    "message": "队列",
+    "description": ""
+  },
+  "Tour.QueueBody": {
+    "message": "从上到下播放。拖动可调整顺序，双击歌曲立即播放，右键点击可选择筛选相配。在设置中开启筛选相配后，右键点击一次就会显示与之混搭合适的歌曲。队列中的歌曲有能量后，上方会有一条线显示整套歌单能量的起伏。",
+    "description": ""
+  },
+  "Tour.SavedTitle": {
+    "message": "已保存的队列",
+    "description": ""
+  },
+  "Tour.SavedBody": {
+    "message": "为队列命名并按保存。已保存的队列会出现在这里，可以载入（停止时）或追加（随时）。",
+    "description": ""
+  },
+  "Tour.SettingsTitle": {
+    "message": "设置",
+    "description": ""
+  },
+  "Tour.SettingsBody": {
+    "message": "自动播放延迟、播放和停止时的情感动作、每首歌开始后的表情、右键点击和添加歌曲时的筛选相配，以及要使用哪些歌曲模组。可在聊天中使用 /pickles play、next、prev 和 stop。“再看一遍导览”在设置底部。",
+    "description": ""
+  },
+  "Tour.Back": {
+    "message": "上一步",
+    "description": ""
+  },
+  "Tour.Next": {
+    "message": "下一步",
+    "description": ""
+  },
+  "Tour.Done": {
+    "message": "完成",
+    "description": ""
+  },
+  "Tour.Skip": {
+    "message": "跳过导览",
+    "description": ""
+  },
+  "Tour.HelpHeading": {
+    "message": "帮助",
+    "description": ""
+  },
+  "Tour.Replay": {
+    "message": "再看一遍导览",
+    "description": ""
+  },
+  "Tour.NeedsSongs": {
+    "message": "歌曲模组的歌曲加载完成后，导览就会开始。",
+    "description": ""
+  },
+  "Tour.Counter.Fmt": {
+    "message": "第 {0} 步，共 {1} 步",
+    "description": ""
+  },
+  "Main.Title.Fmt": {
+    "message": "Cue-cumber（版本 {0}）",
+    "description": ""
+  },
+  "Main.Settings": {
+    "message": "设置",
+    "description": ""
+  },
+  "Main.Library": {
+    "message": "曲库",
+    "description": ""
+  },
+  "Main.ReadingSongMods": {
+    "message": "正在读取歌曲模组…",
+    "description": ""
+  },
+  "Main.WaitingForPenumbra": {
+    "message": "正在等待 Penumbra。",
+    "description": ""
+  },
+  "Main.NoSongs": {
+    "message": "未找到歌曲。请在设置中选择你的歌曲模组。",
+    "description": ""
+  },
+  "Main.NoSongMod": {
+    "message": "未找到歌曲模组。请在 Penumbra 中安装你的 DJ 模组，然后在设置中选择它。",
+    "description": ""
+  },
+  "Main.OpenSettings": {
+    "message": "打开设置",
+    "description": ""
+  },
+  "Main.SongNameHint": {
+    "message": "歌曲名称",
+    "description": ""
+  },
+  "Main.ArtistHint": {
+    "message": "艺人",
+    "description": ""
+  },
+  "Main.RangeTo": {
+    "message": "至",
+    "description": ""
+  },
+  "Main.FilterBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.FilterEnergy": {
+    "message": "能量",
+    "description": ""
+  },
+  "Main.EnergyMinTip": {
+    "message": "最低能量（1-10）。0 表示不限。",
+    "description": ""
+  },
+  "Main.EnergyMaxTip": {
+    "message": "最高能量（1-10）。0 表示不限。",
+    "description": ""
+  },
+  "Main.Keys": {
+    "message": "调性",
+    "description": ""
+  },
+  "Main.Keys.Fmt": {
+    "message": "调性 ({0})",
+    "description": ""
+  },
+  "Main.IncludeCompatibleKeys": {
+    "message": "包含兼容调性",
+    "description": ""
+  },
+  "Main.ClearKeys": {
+    "message": "清除调性",
+    "description": ""
+  },
+  "Main.ClearFilters": {
+    "message": "清除",
+    "description": ""
+  },
+  "Main.SongCount.Fmt": {
+    "message": "{0} / {1} 首歌",
+    "description": ""
+  },
+  "Main.AddSelected.Fmt": {
+    "message": "添加所选 ({0})",
+    "description": ""
+  },
+  "Main.AddAllShown": {
+    "message": "添加全部显示",
+    "description": ""
+  },
+  "Main.ColSong": {
+    "message": "歌曲",
+    "description": ""
+  },
+  "Main.ColKey": {
+    "message": "调",
+    "description": ""
+  },
+  "Main.ColBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.ColEnergy": {
+    "message": "能量",
+    "description": ""
+  },
+  "Main.ColLength": {
+    "message": "时长",
+    "description": ""
+  },
+  "Main.ClearMyEnergy": {
+    "message": "清除我的能量",
+    "description": ""
+  },
+  "Main.FolderRowTip": {
+    "message": "点击展开或收起。双击添加其中显示的所有歌曲。拖入队列以放置它们。右键点击查看更多。",
+    "description": ""
+  },
+  "Main.SongRowTip": {
+    "message": "双击加入队列。拖入队列可放到任意位置。按住 Ctrl 或 Shift 点击可多选。右键点击查看更多。",
+    "description": ""
+  },
+  "Main.BpmValue.Fmt": {
+    "message": "{0} BPM",
+    "description": ""
+  },
+  "Main.QueueTitle.Fmt": {
+    "message": "队列 ({0})",
+    "description": ""
+  },
+  "Main.ReallyClear": {
+    "message": "确定清除？",
+    "description": ""
+  },
+  "Main.ClearQueue": {
+    "message": "清空",
+    "description": ""
+  },
+  "Main.ClearTipActive": {
+    "message": "点击两次清除正在播放的歌曲以外的所有歌曲。",
+    "description": ""
+  },
+  "Main.ClearTip": {
+    "message": "点击两次清空队列。",
+    "description": ""
+  },
+  "Main.Delete": {
+    "message": "删除",
+    "description": ""
+  },
+  "Main.FilterCompatible": {
+    "message": "筛选相配",
+    "description": ""
+  },
+  "Main.QueueEnergy": {
+    "message": "能量",
+    "description": ""
+  },
+  "Main.PlayNowTip": {
+    "message": "立即播放",
+    "description": ""
+  },
+  "Main.QueueNameHint": {
+    "message": "队列名称",
+    "description": ""
+  },
+  "Main.Save": {
+    "message": "保存",
+    "description": ""
+  },
+  "Main.Replace.Fmt": {
+    "message": "替换“{0}”？",
+    "description": ""
+  },
+  "Main.Replace": {
+    "message": "替换",
+    "description": ""
+  },
+  "Main.Cancel": {
+    "message": "取消",
+    "description": ""
+  },
+  "Main.SavedQueues": {
+    "message": "已保存的队列",
+    "description": ""
+  },
+  "Main.Load": {
+    "message": "载入",
+    "description": ""
+  },
+  "Main.Append": {
+    "message": "追加",
+    "description": ""
+  },
+  "Main.DeleteSaved.Fmt": {
+    "message": "删除“{0}”？",
+    "description": ""
+  },
+  "Main.Keep": {
+    "message": "保留",
+    "description": ""
+  },
+  "Library.QueueAtEnd": {
+    "message": "加到队尾",
+    "description": ""
+  },
+  "Library.QueueNext": {
+    "message": "下一首播放",
+    "description": ""
+  },
+  "Library.EnergyVerb": {
+    "message": "能量",
+    "description": ""
+  },
+  "Library.MenuLabel.Fmt": {
+    "message": "{0}（{1} 首）",
+    "description": ""
+  },
+  "Library.DragLabel.Fmt": {
+    "message": "{0} 首歌",
+    "description": ""
+  },
+  "Library.EnergyTipNone": {
+    "message": "尚无能量。右键点击可自行设置。",
+    "description": ""
+  },
+  "Library.EnergyTipOwn.Fmt": {
+    "message": "你的能量：{0}。右键点击可更改或清除。",
+    "description": ""
+  },
+  "Library.EnergyTipName.Fmt": {
+    "message": "能量 {0}，取自歌曲名称。右键点击可自行设置。",
+    "description": ""
+  },
+  "Library.NotLoadedOne": {
+    "message": "有 1 首歌尚未在 Penumbra 中加载。请在 Penumbra 中重新加载模组（或开启编辑器的自动重新加载）。",
+    "description": ""
+  },
+  "Library.NotLoadedMany.Fmt": {
+    "message": "有 {0} 首歌尚未在 Penumbra 中加载。请在 Penumbra 中重新加载模组（或开启编辑器的自动重新加载）。",
+    "description": ""
+  },
+  "Library.HintSetsBpm.Fmt": {
+    "message": "BPM 设为 {0}-{1}",
+    "description": ""
+  },
+  "Library.HintSetsEnergy.Fmt": {
+    "message": "能量设为 {0}",
+    "description": ""
+  },
+  "Library.HintSetsEnergyWide.Fmt": {
+    "message": "能量设为 {0}（若显示少于 {3} 首则为 {1}-{2}）",
+    "description": ""
+  },
+  "Library.HintSetsKeys.Fmt": {
+    "message": "调性设为 {0} 及其兼容调性",
+    "description": ""
+  },
+  "Library.HintHiddenBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Library.HintHiddenKey": {
+    "message": "调性",
+    "description": ""
+  },
+  "Library.HintHiddenEnergy": {
+    "message": "能量",
+    "description": ""
+  },
+  "Library.HintJoinAnd.Fmt": {
+    "message": "{0}，并将{1}",
+    "description": ""
+  },
+  "Library.HintJoinOr.Fmt": {
+    "message": "{0}或{1}",
+    "description": ""
+  },
+  "Library.HintListSeparator": {
+    "message": "、",
+    "description": ""
+  },
+  "Library.HintSets.Fmt": {
+    "message": "将{0}。",
+    "description": ""
+  },
+  "Library.HintNoEnergy": {
+    "message": "这首歌没有能量，因此能量范围已清除。",
+    "description": ""
+  },
+  "Library.HintHidden.Fmt": {
+    "message": "没有{0}的歌曲会被隐藏。",
+    "description": ""
+  },
+  "Library.HintStay": {
+    "message": "名称和艺人筛选保留。",
+    "description": ""
+  },
+  "Library.HintStayBpm": {
+    "message": "BPM、名称和艺人筛选保留。",
+    "description": ""
+  },
+  "Library.HintStayKeys": {
+    "message": "调性、名称和艺人筛选保留。",
+    "description": ""
+  },
+  "Library.HintStayBpmKeys": {
+    "message": "BPM、调性、名称和艺人筛选保留。",
+    "description": ""
+  },
+  "Queue.StopFirst": {
+    "message": "请先停止，或使用追加。",
+    "description": ""
+  },
+  "Queue.HintOn": {
+    "message": "双击立即播放。拖动调整顺序。右键点击可查看与之混搭合适的歌曲并打开菜单。",
+    "description": ""
+  },
+  "Queue.HintOff": {
+    "message": "双击立即播放。拖动调整顺序。右键点击查看更多。",
+    "description": ""
+  },
+  "Queue.Cap.Fmt": {
+    "message": "队列最多容纳 {0} 首歌。",
+    "description": ""
+  },
+  "Queue.Saved.Fmt": {
+    "message": "已保存“{0}”。",
+    "description": ""
+  },
+  "Queue.Loaded.Fmt": {
+    "message": "已载入“{0}”。",
+    "description": ""
+  },
+  "Queue.Deleted.Fmt": {
+    "message": "已删除“{0}”。",
+    "description": ""
+  },
+  "Queue.NoSaved.Fmt": {
+    "message": "没有名为“{0}”的已保存队列。",
+    "description": ""
+  },
+  "Queue.NameEmpty": {
+    "message": "请为队列命名。",
+    "description": ""
+  },
+  "Queue.NameTooLong.Fmt": {
+    "message": "名称最多 {0} 个字符。",
+    "description": ""
+  },
+  "Queue.Exists.Fmt": {
+    "message": "名为“{0}”的队列已存在。",
+    "description": ""
+  },
+  "Queue.TooMany.Fmt": {
+    "message": "最多只能保存 {0} 个队列。请先删除一个。",
+    "description": ""
+  },
+  "Queue.TooManySongs.Fmt": {
+    "message": "已保存的队列总共最多容纳 {0} 首歌。请先删除一个。",
+    "description": ""
+  },
+  "Queue.TurnOffFailed.Fmt": {
+    "message": "无法关闭播放列表“{0}”：{1}",
+    "description": ""
+  },
+  "Queue.Total.Fmt": {
+    "message": "总计 {0}",
+    "description": ""
+  },
+  "Queue.TotalUnknown.Fmt": {
+    "message": "总计 {0} + {1} 首未知",
+    "description": ""
+  },
+  "Queue.TotalTipOne": {
+    "message": "有 1 首歌的名称中没有时长，因此未计入。",
+    "description": ""
+  },
+  "Queue.TotalTipMany.Fmt": {
+    "message": "有 {0} 首歌的名称中没有时长，因此未计入。",
+    "description": ""
+  },
+  "Queue.Left.Fmt": {
+    "message": "剩余 {0}",
+    "description": ""
+  },
+  "Queue.LeftMore.Fmt": {
+    "message": "剩余 {0}+",
+    "description": ""
+  },
+  "Queue.EnergyLineTip": {
+    "message": "整个队列按播放顺序的能量。空缺处是尚无能量的歌曲。",
+    "description": ""
+  },
+  "NowPlaying.Stopping": {
+    "message": "正在停止",
+    "description": ""
+  },
+  "NowPlaying.StoppingRedraw.Fmt": {
+    "message": "正在停止，{0} 秒后重绘",
+    "description": ""
+  },
+  "NowPlaying.SwitchingRedraw.Fmt": {
+    "message": "正在切换，{0} 秒后重绘",
+    "description": ""
+  },
+  "NowPlaying.PlayingUnknown": {
+    "message": "正在播放（时长未知，请用下一首）",
+    "description": ""
+  },
+  "NowPlaying.Playing": {
+    "message": "正在播放",
+    "description": ""
+  },
+  "NowPlaying.Interrupted": {
+    "message": "已中断",
+    "description": ""
+  },
+  "NowPlaying.CheckingPenumbra": {
+    "message": "正在检查 Penumbra…",
+    "description": ""
+  },
+  "NowPlaying.PrevTip": {
+    "message": "上一首",
+    "description": ""
+  },
+  "NowPlaying.NextTip": {
+    "message": "下一首",
+    "description": ""
+  },
+  "NowPlaying.StopTip": {
+    "message": "停止",
+    "description": ""
+  },
+  "NowPlaying.PlayTip": {
+    "message": "播放",
+    "description": ""
+  },
+  "Settings.Title": {
+    "message": "Cue-cumber 设置",
+    "description": ""
+  },
+  "Settings.Header": {
+    "message": "设置",
+    "description": ""
+  },
+  "Settings.HeadSongSwitch": {
+    "message": "切换歌曲",
+    "description": ""
+  },
+  "Settings.HeadOnPlay": {
+    "message": "播放时",
+    "description": ""
+  },
+  "Settings.HeadOnStop": {
+    "message": "停止时",
+    "description": ""
+  },
+  "Settings.HeadExpression": {
+    "message": "表情",
+    "description": ""
+  },
+  "Settings.HeadFilterCompatible": {
+    "message": "筛选相配",
+    "description": ""
+  },
+  "Settings.HeadSongMods": {
+    "message": "歌曲模组",
+    "description": ""
+  },
+  "Settings.EmoteOnPlay": {
+    "message": "按播放时做一个情感动作",
+    "description": ""
+  },
+  "Settings.Emote": {
+    "message": "情感动作",
+    "description": ""
+  },
+  "Settings.Expression": {
+    "message": "表情",
+    "description": ""
+  },
+  "Settings.Search": {
+    "message": "搜索",
+    "description": ""
+  },
+  "Settings.NoExpressionMatches": {
+    "message": "没有匹配的表情。",
+    "description": ""
+  },
+  "Settings.NoEmoteMatches": {
+    "message": "没有匹配的情感动作。",
+    "description": ""
+  },
+  "Settings.Delay": {
+    "message": "自动播放的歌曲间隔（秒）",
+    "description": ""
+  },
+  "Settings.YourChoice": {
+    "message": "由你选择。",
+    "description": ""
+  },
+  "Settings.PickedAuto": {
+    "message": "已自动选择。勾选即可自行选择。",
+    "description": ""
+  },
+  "Settings.LookingForSongMods": {
+    "message": "正在查找歌曲模组…",
+    "description": ""
+  },
+  "Settings.NoSongModFound": {
+    "message": "未找到含有歌曲的模组。",
+    "description": ""
+  },
+  "Settings.NotFound.Fmt": {
+    "message": "{0}（未找到）",
+    "description": ""
+  },
+  "Settings.Songs.Fmt": {
+    "message": "{0}（{1} 首歌）",
+    "description": ""
+  },
+  "Settings.Rescan": {
+    "message": "重新查找歌曲模组",
+    "description": ""
+  },
+  "Settings.ScanProblems.Fmt": {
+    "message": "有 {0} 个文件无法读取（见 /xllog）。",
+    "description": ""
+  },
+  "Settings.PreviewIsExpression.Fmt": {
+    "message": "情感动作 #{0}（表情）",
+    "description": ""
+  },
+  "Settings.PreviewNotExpression.Fmt": {
+    "message": "情感动作 #{0}（不是表情）",
+    "description": ""
+  },
+  "Settings.PreviewUnknown.Fmt": {
+    "message": "未知情感动作 #{0}",
+    "description": ""
+  },
+  "Settings.ChooseExpression": {
+    "message": "选择表情",
+    "description": ""
+  },
+  "Settings.ChooseEmote": {
+    "message": "选择情感动作",
+    "description": ""
+  },
+  "Settings.FollowingEditor.Fmt": {
+    "message": "正在跟随以下模组的更改：{0}（来自 Pickles Playlist Editor）",
+    "description": ""
+  },
+  "Settings.FollowingMost.Fmt": {
+    "message": "正在跟随以下模组的更改：{0}（你歌曲最多的歌曲模组）",
+    "description": ""
+  },
+  "Settings.NotFollowingNone": {
+    "message": "未跟随更改：你的歌曲模组目前都没有歌曲。",
+    "description": ""
+  },
+  "Settings.NotFollowingNoMod": {
+    "message": "未跟随更改：尚未选择歌曲模组。",
+    "description": ""
+  },
+  "Settings.OtherReRead": {
+    "message": "其他歌曲模组会随之重新读取，或在你按重新查找歌曲模组时重新读取。",
+    "description": ""
+  },
+  "Penumbra.NoAnswer": {
+    "message": "Penumbra 没有响应",
+    "description": ""
+  },
+  "Penumbra.NoCollection": {
+    "message": "Penumbra 找不到该合集",
+    "description": ""
+  },
+  "Penumbra.NoMod": {
+    "message": "Penumbra 找不到该模组（请在 Penumbra 中重新加载）",
+    "description": ""
+  },
+  "Penumbra.NoPlaylist": {
+    "message": "Penumbra 找不到该播放列表（请在 Penumbra 中重新加载模组）",
+    "description": ""
+  },
+  "Penumbra.NoOption": {
+    "message": "Penumbra 找不到该歌曲选项（请在 Penumbra 中重新加载模组）",
+    "description": ""
+  },
+  "Penumbra.ShuttingDown": {
+    "message": "Penumbra 正在关闭",
+    "description": ""
+  },
+  "Penumbra.Error.Fmt": {
+    "message": "Penumbra 错误 {0}",
+    "description": ""
+  },
+  "Penumbra.EditorNotInstalled.Fmt": {
+    "message": "Pickles Playlist Editor 的 DJ 模组“{0}”未安装在 Penumbra 中。",
+    "description": ""
+  },
+  "Penumbra.EditorNotSongMod.Fmt": {
+    "message": "Pickles Playlist Editor 的 DJ 模组“{0}”不在你的歌曲模组中。",
+    "description": ""
+  },
+  "Command.Help": {
+    "message": "/pickles：打开或关闭窗口 · /pickles play | next | prev | stop：控制队列 · /pickles config：设置",
+    "description": ""
+  },
+  "Command.XlHelp": {
+    "message": "打开 Cue-cumber。“/pickles play|next|prev|stop”控制队列，“/pickles config”打开设置。",
+    "description": ""
+  }
+}

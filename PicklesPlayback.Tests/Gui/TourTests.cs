@@ -1,6 +1,7 @@
 using System.Numerics;
 using PicklesPlayback.Gui;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Tests.Support;
 using Xunit;
 using Edit = PicklesPlayback.Playback.EditCommand;
 
@@ -498,20 +499,20 @@ public class TourTests
     {
         var settings = Src("Gui", "SettingsWindow.cs");
         Assert.Contains("Shiny.SectionHeading(p, Messages.TourHelpHeading)", settings);
-        Assert.Contains("if (ImGui.Button(Messages.TourReplay)) showTour();", settings);
+        Assert.Contains("if (ImGui.Button(Strings.Tour.ReplayButton)) showTour();", settings);
         // Disabled until songs load, so replay can't use up the first-run tour.
-        int ready = settings.IndexOf("bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;", StringComparison.Ordinal);
-        int disabled = settings.IndexOf("ImGui.BeginDisabled(!ready);", StringComparison.Ordinal);
-        int button = settings.IndexOf("ImGui.Button(Messages.TourReplay)", StringComparison.Ordinal);
-        Assert.True(ready > 0 && disabled > ready && button > disabled && settings.IndexOf("ImGui.EndDisabled();", button, StringComparison.Ordinal) > button);
+        int ready = Needle.At(settings, "bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;");
+        int disabled = Needle.At(settings, "ImGui.BeginDisabled(!ready);");
+        int button = Needle.At(settings, "ImGui.Button(Strings.Tour.ReplayButton)");
+        Assert.True(ready > 0 && disabled > ready && button > disabled && Needle.At(settings, "ImGui.EndDisabled();", button) > button);
         Assert.Contains("ImGui.SetTooltip(Messages.TourNeedsSongs)", settings);
         var plugin = Src("Plugin.cs");
-        int show = plugin.IndexOf("private void ShowTour()", StringComparison.Ordinal);
+        int show = Needle.At(plugin, "private void ShowTour()");
         Assert.True(show > 0);
         var body = plugin[show..plugin.IndexOf('}', show)];
-        int open = body.IndexOf("mainWindow.IsOpen = true;", StringComparison.Ordinal);
-        int front = body.IndexOf("mainWindow.BringToFront();", StringComparison.Ordinal);
-        int start = body.IndexOf("mainWindow.StartTour();", StringComparison.Ordinal);
+        int open = Needle.At(body, "mainWindow.IsOpen = true;");
+        int front = Needle.At(body, "mainWindow.BringToFront();");
+        int start = Needle.At(body, "mainWindow.StartTour();");
         Assert.True(open >= 0 && front > open && start > front, body);
         Assert.Matches(@"new SettingsWindow\([^;]*ShowTour\)", plugin);
     }

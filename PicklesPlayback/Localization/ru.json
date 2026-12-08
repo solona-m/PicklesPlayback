@@ -1,0 +1,874 @@
+{
+  "Messages.PlayingCantBeRemoved": {
+    "message": "Играющую песню нельзя удалить. Нажми «Следующая» или «Стоп».",
+    "description": ""
+  },
+  "Messages.NoBpmKeyOrEnergy": {
+    "message": "У этой песни нет BPM, тональности и энергии.",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleLabel": {
+    "message": "Фильтр совместимых по правому клику и при добавлении песен",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleHelp": {
+    "message": "Щёлкни правой кнопкой по песне в очереди или добавь песни в конец очереди, и библиотека покажет песни, которые хорошо с ней сводятся (с последней добавленной, если добавляешь несколько): в пределах 10 BPM и заданной ниже энергии, в совместимой тональности. Название и исполнитель остаются. Песни, у которых чего-то из этого нет, скрываются. Правый клик по-прежнему открывает меню.",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeLabel": {
+    "message": "Энергия в обе стороны",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeHelp": {
+    "message": "Насколько энергия может отличаться от песни, по которой фильтруешь, в обе стороны: 3 показывает 2-8 для песни с энергией 5. 0 показывает только ту же энергию. Если видно меньше 20 песен, диапазон расширяется на один. Используется каждым фильтром совместимых, включая пункт меню очереди, даже если флажок выше выключен. Изменение действует со следующего запуска фильтра.",
+    "description": ""
+  },
+  "Messages.PenumbraMissing": {
+    "message": "Penumbra не запущена. Cue-cumber нужна она, чтобы переключать песни.",
+    "description": ""
+  },
+  "Messages.PenumbraIncompatible": {
+    "message": "Эта версия Penumbra не поддерживается (нужен API 5).",
+    "description": ""
+  },
+  "Messages.PenumbraModsDisabled": {
+    "message": "Моды в Penumbra выключены.",
+    "description": ""
+  },
+  "Messages.NoCharacter": {
+    "message": "Персонаж не загружен.",
+    "description": ""
+  },
+  "Messages.NoCollection": {
+    "message": "У твоего персонажа нет коллекции Penumbra.",
+    "description": ""
+  },
+  "Messages.Ready": {
+    "message": "Готово.",
+    "description": ""
+  },
+  "Messages.EntryStale": {
+    "message": "Этой песни больше нет в моде.",
+    "description": ""
+  },
+  "Messages.DuplicateName": {
+    "message": "Повтор имени в плейлисте, играть может только первая (переименуй в редакторе).",
+    "description": ""
+  },
+  "Messages.NotLoaded": {
+    "message": "Не загружено в Penumbra, перезагрузи мод.",
+    "description": ""
+  },
+  "Messages.NoOffOption": {
+    "message": "В этом плейлисте нет варианта Off, поэтому отсюда песню не заглушить.",
+    "description": ""
+  },
+  "Messages.NothingPlayable": {
+    "message": "В очереди нечего играть.",
+    "description": ""
+  },
+  "Messages.AllFailed": {
+    "message": "Ни одну песню из очереди не удалось выбрать в Penumbra.",
+    "description": ""
+  },
+  "Messages.PenumbraStopped": {
+    "message": "Penumbra остановилась. Нажми «Играть», чтобы перезапустить песню.",
+    "description": ""
+  },
+  "Messages.ZoneChange": {
+    "message": "Смена зоны или выход. Нажми «Играть», чтобы перезапустить песню.",
+    "description": ""
+  },
+  "Messages.PenumbraNotAvailable": {
+    "message": "Penumbra недоступна.",
+    "description": ""
+  },
+  "Messages.WaitingForCharacter": {
+    "message": "Ждём перерисовки персонажа.",
+    "description": ""
+  },
+  "Messages.DelayHelp": {
+    "message": "Только между песнями при автовоспроизведении; «Играть», «Следующая», «Предыдущая» и «Стоп» переключают сразу.",
+    "description": ""
+  },
+  "Messages.EmoteHelp": {
+    "message": "Выполняется примерно через секунду после начала песни, если нажать «Играть», когда ничего не играет; заменяет текущую эмоцию. Пропускается, если не может выполниться (не открыта, верхом, в бою, в катсцене). Мимика выбирается в разделе «Мимика».",
+    "description": ""
+  },
+  "Messages.EmoteNotUnlocked": {
+    "message": "Не открыта у этого персонажа, поэтому пропускается.",
+    "description": ""
+  },
+  "Messages.EmoteDefaultMissing": {
+    "message": "Step Dance не найдена в данных игры. Выбери эмоцию.",
+    "description": ""
+  },
+  "Messages.EmoteListUnreadable": {
+    "message": "Не удалось прочитать список эмоций.",
+    "description": ""
+  },
+  "Messages.EmotesOff": {
+    "message": "Эмоции выключены до перезагрузки плагина (ошибка игры).",
+    "description": ""
+  },
+  "Messages.EmoteNotInGame.Fmt": {
+    "message": "Эмоции #{0} нет в этой версии игры. Выбери другую.",
+    "description": ""
+  },
+  "Messages.StopEmoteLabel": {
+    "message": "Выполнять эмоцию при нажатии «Стоп»",
+    "description": ""
+  },
+  "Messages.StopEmoteHelp": {
+    "message": "Выполняется примерно через секунду после «Стоп», только пока ты ещё выполняешь эмоцию из раздела «При запуске», чтобы синхронизированные с тобой тоже видели конец танца. Выбери короткую эмоцию: зацикленная оставит тебя танцевать. Если она не может выполниться (не открыта, верхом, в бою, в катсцене), «Стоп» завершает танец только на твоём экране. Мимика выбирается в разделе «Мимика».",
+    "description": ""
+  },
+  "Messages.StopEmoteDefaultMissing": {
+    "message": "Bow не найдена в данных игры. Выбери эмоцию.",
+    "description": ""
+  },
+  "Messages.StopEmoteSameAsPlay": {
+    "message": "Это и твоя эмоция из раздела «При запуске», поэтому «Стоп» завершает танец только на твоём экране. Выбери другую.",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteLabel": {
+    "message": "Делать мимику в начале каждой песни",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteHelp": {
+    "message": "Выполняется примерно через секунду после начала каждой песни («Играть», «Следующая», «Предыдущая», автовоспроизведение или «Играть» у песни), потому что перерисовка сбрасывает мимику; после эмоции из раздела «При запуске», если нажать «Играть» в остановленном состоянии, и танец она не прерывает. Это обычная эмоция, поэтому окружающие видят её и её текст в чате. Пропускается, если не может выполниться (не открыта, верхом, в бою, в катсцене). Изменение не требует перерисовки: его использует следующая песня. Мимика выбирается только здесь.",
+    "description": ""
+  },
+  "Messages.ExpressionDefaultMissing": {
+    "message": "Smile не найдена в данных игры. Выбери мимику.",
+    "description": ""
+  },
+  "Messages.ExpressionNoneFound": {
+    "message": "В данных игры не найдено мимики.",
+    "description": ""
+  },
+  "Messages.ExpressionNotExpression.Fmt": {
+    "message": "Эмоция #{0} не мимика. Выбери из списка.",
+    "description": ""
+  },
+  "Messages.ExpressionNotUnlocked": {
+    "message": "Не открыта у этого персонажа, поэтому пропускается.",
+    "description": ""
+  },
+  "Messages.EmoteIsExpression.Fmt": {
+    "message": "Эмоция #{0} это мимика. Выбери её в разделе «Мимика».",
+    "description": ""
+  },
+  "Messages.StopEmoteNotUnlocked": {
+    "message": "Не открыта у этого персонажа, поэтому «Стоп» завершает танец только на твоём экране.",
+    "description": ""
+  },
+  "Messages.TooManySongMods.Fmt": {
+    "message": "Выбери не больше {0} модов с песнями.",
+    "description": ""
+  },
+  "Messages.TooManyEnergyOverrides.Fmt": {
+    "message": "Свою энергию можно задать максимум для {0} песен. Сначала очисти хотя бы {1}.",
+    "description": ""
+  },
+  "Messages.GroupHasNoOff.Fmt": {
+    "message": "В плейлисте «{0}» нет варианта Off, и он может перекрыть эту песню.",
+    "description": ""
+  },
+  "Tour.NowPlayingTitle": {
+    "message": "Сейчас играет",
+    "description": ""
+  },
+  "Tour.NowPlayingBody": {
+    "message": "Текущая песня, её тональность и BPM, и сколько уже сыграно. Круглая кнопка запускает, а во время песни останавливает; боковые кнопки переходят к предыдущей или следующей песне.",
+    "description": ""
+  },
+  "Tour.FiltersTitle": {
+    "message": "Поиск песен",
+    "description": ""
+  },
+  "Tour.FiltersBody": {
+    "message": "Фильтр по названию, исполнителю, диапазону BPM и энергии (0 значит без ограничения). «Тональности» открывает круг Camelot: щёлкай по тональностям и отметь «Включить совместимые тональности», чтобы добавить соседние. «Сбросить» очищает фильтры.",
+    "description": ""
+  },
+  "Tour.SongsTitle": {
+    "message": "Библиотека",
+    "description": ""
+  },
+  "Tour.SongsBody": {
+    "message": "Дважды щёлкни по песне, чтобы поставить её в очередь, или по папке, чтобы добавить все видимые в ней песни. Щёлкай с Ctrl или Shift, чтобы выбрать несколько, затем нажми «Добавить выбранные». Правый клик: «Играть следующей» или своя энергия. Перетаскивай песни в очередь, чтобы поставить их куда угодно. Когда «Фильтр совместимых» включён (в настройках), при добавлении песен видны те, что хорошо сводятся с последней.",
+    "description": ""
+  },
+  "Tour.QueueTitle": {
+    "message": "Очередь",
+    "description": ""
+  },
+  "Tour.QueueBody": {
+    "message": "Играет сверху вниз. Перетаскивай, чтобы менять порядок, дважды щёлкни по песне, чтобы сыграть её сейчас, правый клик для «Фильтр совместимых». Когда «Фильтр совместимых» включён в настройках, один правый клик показывает песни, которые хорошо с ней сводятся. Когда у песен в очереди есть энергия, линия сверху показывает, как сет растёт и спадает.",
+    "description": ""
+  },
+  "Tour.SavedTitle": {
+    "message": "Сохранённые очереди",
+    "description": ""
+  },
+  "Tour.SavedBody": {
+    "message": "Назови очередь и нажми «Сохранить». Сохранённые очереди появятся здесь: «Загрузить» (когда остановлено) или «Дописать» (в любое время).",
+    "description": ""
+  },
+  "Tour.SettingsTitle": {
+    "message": "Настройки",
+    "description": ""
+  },
+  "Tour.SettingsBody": {
+    "message": "Задержка автовоспроизведения, эмоции при запуске и остановке, мимика в начале каждой песни, фильтр совместимых по правому клику и при добавлении песен, и какие моды с песнями использовать. /pickles play, next, prev и stop работают из чата. «Показать тур снова» внизу настроек.",
+    "description": ""
+  },
+  "Tour.Back": {
+    "message": "Назад",
+    "description": ""
+  },
+  "Tour.Next": {
+    "message": "Далее",
+    "description": ""
+  },
+  "Tour.Done": {
+    "message": "Готово",
+    "description": ""
+  },
+  "Tour.Skip": {
+    "message": "Пропустить тур",
+    "description": ""
+  },
+  "Tour.HelpHeading": {
+    "message": "Справка",
+    "description": ""
+  },
+  "Tour.Replay": {
+    "message": "Показать тур снова",
+    "description": ""
+  },
+  "Tour.NeedsSongs": {
+    "message": "Тур начнётся, когда загрузятся песни из твоего мода.",
+    "description": ""
+  },
+  "Tour.Counter.Fmt": {
+    "message": "Шаг {0} из {1}",
+    "description": ""
+  },
+  "Main.Title.Fmt": {
+    "message": "Cue-cumber (сборка {0})",
+    "description": ""
+  },
+  "Main.Settings": {
+    "message": "Настройки",
+    "description": ""
+  },
+  "Main.Library": {
+    "message": "Библиотека",
+    "description": ""
+  },
+  "Main.ReadingSongMods": {
+    "message": "Читаем моды с песнями…",
+    "description": ""
+  },
+  "Main.WaitingForPenumbra": {
+    "message": "Ждём Penumbra.",
+    "description": ""
+  },
+  "Main.NoSongs": {
+    "message": "Песни не найдены. Выбери мод с песнями в настройках.",
+    "description": ""
+  },
+  "Main.NoSongMod": {
+    "message": "Мод с песнями не найден. Установи DJ-мод в Penumbra, затем выбери его в настройках.",
+    "description": ""
+  },
+  "Main.OpenSettings": {
+    "message": "Открыть настройки",
+    "description": ""
+  },
+  "Main.SongNameHint": {
+    "message": "Название песни",
+    "description": ""
+  },
+  "Main.ArtistHint": {
+    "message": "Исполнитель",
+    "description": ""
+  },
+  "Main.RangeTo": {
+    "message": "до",
+    "description": ""
+  },
+  "Main.FilterBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.FilterEnergy": {
+    "message": "Энергия",
+    "description": ""
+  },
+  "Main.EnergyMinTip": {
+    "message": "Минимальная энергия (1-10). 0 значит без ограничения.",
+    "description": ""
+  },
+  "Main.EnergyMaxTip": {
+    "message": "Максимальная энергия (1-10). 0 значит без ограничения.",
+    "description": ""
+  },
+  "Main.Keys": {
+    "message": "Тональности",
+    "description": ""
+  },
+  "Main.Keys.Fmt": {
+    "message": "Тональности ({0})",
+    "description": ""
+  },
+  "Main.IncludeCompatibleKeys": {
+    "message": "Включить совместимые тональности",
+    "description": ""
+  },
+  "Main.ClearKeys": {
+    "message": "Сбросить тональности",
+    "description": ""
+  },
+  "Main.ClearFilters": {
+    "message": "Сбросить",
+    "description": ""
+  },
+  "Main.SongCount.Fmt": {
+    "message": "Песен: {0} из {1}",
+    "description": ""
+  },
+  "Main.AddSelected.Fmt": {
+    "message": "Добавить выбранные ({0})",
+    "description": ""
+  },
+  "Main.AddAllShown": {
+    "message": "Добавить все видимые",
+    "description": ""
+  },
+  "Main.ColSong": {
+    "message": "Песня",
+    "description": ""
+  },
+  "Main.ColKey": {
+    "message": "Тон.",
+    "description": ""
+  },
+  "Main.ColBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.ColEnergy": {
+    "message": "Энергия",
+    "description": ""
+  },
+  "Main.ColLength": {
+    "message": "Длина",
+    "description": ""
+  },
+  "Main.ClearMyEnergy": {
+    "message": "Очистить мою энергию",
+    "description": ""
+  },
+  "Main.FolderRowTip": {
+    "message": "Щёлкни, чтобы открыть или закрыть. Двойной щелчок добавляет все видимые в ней песни. Перетащи в очередь, чтобы поставить их. Правый клик: другие действия.",
+    "description": ""
+  },
+  "Main.SongRowTip": {
+    "message": "Двойной щелчок добавляет в очередь. Перетащи в очередь, чтобы поставить куда угодно. Щёлкай с Ctrl или Shift, чтобы выбрать несколько. Правый клик: другие действия.",
+    "description": ""
+  },
+  "Main.BpmValue.Fmt": {
+    "message": "{0} BPM",
+    "description": ""
+  },
+  "Main.QueueTitle.Fmt": {
+    "message": "Очередь ({0})",
+    "description": ""
+  },
+  "Main.ReallyClear": {
+    "message": "Точно очистить?",
+    "description": ""
+  },
+  "Main.ClearQueue": {
+    "message": "Очистить",
+    "description": ""
+  },
+  "Main.ClearTipActive": {
+    "message": "Щёлкни дважды, чтобы очистить всё, кроме играющей песни.",
+    "description": ""
+  },
+  "Main.ClearTip": {
+    "message": "Щёлкни дважды, чтобы очистить очередь.",
+    "description": ""
+  },
+  "Main.Delete": {
+    "message": "Удалить",
+    "description": ""
+  },
+  "Main.FilterCompatible": {
+    "message": "Фильтр совместимых",
+    "description": ""
+  },
+  "Main.QueueEnergy": {
+    "message": "Энергия",
+    "description": ""
+  },
+  "Main.PlayNowTip": {
+    "message": "Сыграть сейчас",
+    "description": ""
+  },
+  "Main.QueueNameHint": {
+    "message": "Название очереди",
+    "description": ""
+  },
+  "Main.Save": {
+    "message": "Сохранить",
+    "description": ""
+  },
+  "Main.Replace.Fmt": {
+    "message": "Заменить «{0}»?",
+    "description": ""
+  },
+  "Main.Replace": {
+    "message": "Заменить",
+    "description": ""
+  },
+  "Main.Cancel": {
+    "message": "Отмена",
+    "description": ""
+  },
+  "Main.SavedQueues": {
+    "message": "Сохранённые очереди",
+    "description": ""
+  },
+  "Main.Load": {
+    "message": "Загрузить",
+    "description": ""
+  },
+  "Main.Append": {
+    "message": "Дописать",
+    "description": ""
+  },
+  "Main.DeleteSaved.Fmt": {
+    "message": "Удалить «{0}»?",
+    "description": ""
+  },
+  "Main.Keep": {
+    "message": "Оставить",
+    "description": ""
+  },
+  "Library.QueueAtEnd": {
+    "message": "В конец очереди",
+    "description": ""
+  },
+  "Library.QueueNext": {
+    "message": "Играть следующей",
+    "description": ""
+  },
+  "Library.EnergyVerb": {
+    "message": "Энергия",
+    "description": ""
+  },
+  "Library.MenuLabel.Fmt": {
+    "message": "{0} (песен: {1})",
+    "description": ""
+  },
+  "Library.DragLabel.Fmt": {
+    "message": "Песен: {0}",
+    "description": ""
+  },
+  "Library.EnergyTipNone": {
+    "message": "Энергии пока нет. Правый клик, чтобы задать свою.",
+    "description": ""
+  },
+  "Library.EnergyTipOwn.Fmt": {
+    "message": "Твоя энергия: {0}. Правый клик, чтобы изменить или очистить.",
+    "description": ""
+  },
+  "Library.EnergyTipName.Fmt": {
+    "message": "Энергия {0}, из названия песни. Правый клик, чтобы задать свою.",
+    "description": ""
+  },
+  "Library.NotLoadedOne": {
+    "message": "1 песня ещё не загружена в Penumbra. Перезагрузи мод в Penumbra (или включи автоперезагрузку в редакторе).",
+    "description": ""
+  },
+  "Library.NotLoadedMany.Fmt": {
+    "message": "Ещё не загружено в Penumbra песен: {0}. Перезагрузи мод в Penumbra (или включи автоперезагрузку в редакторе).",
+    "description": ""
+  },
+  "Library.HintSetsBpm.Fmt": {
+    "message": "BPM {0}-{1}",
+    "description": ""
+  },
+  "Library.HintSetsEnergy.Fmt": {
+    "message": "энергию {0}",
+    "description": ""
+  },
+  "Library.HintSetsEnergyWide.Fmt": {
+    "message": "энергию {0} ({1}-{2}, если так видно меньше {3} песен)",
+    "description": ""
+  },
+  "Library.HintSetsKeys.Fmt": {
+    "message": "тональность {0} и совместимые",
+    "description": ""
+  },
+  "Library.HintHiddenBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Library.HintHiddenKey": {
+    "message": "тональности",
+    "description": ""
+  },
+  "Library.HintHiddenEnergy": {
+    "message": "энергии",
+    "description": ""
+  },
+  "Library.HintJoinAnd.Fmt": {
+    "message": "{0} и {1}",
+    "description": ""
+  },
+  "Library.HintJoinOr.Fmt": {
+    "message": "{0} или {1}",
+    "description": ""
+  },
+  "Library.HintListSeparator": {
+    "message": ", ",
+    "description": ""
+  },
+  "Library.HintSets.Fmt": {
+    "message": "Задаёт {0}.",
+    "description": ""
+  },
+  "Library.HintNoEnergy": {
+    "message": " У этой песни нет энергии, поэтому диапазон энергии сбрасывается.",
+    "description": ""
+  },
+  "Library.HintHidden.Fmt": {
+    "message": " Песни без {0} скрыты.",
+    "description": ""
+  },
+  "Library.HintStay": {
+    "message": " Название и исполнитель остаются.",
+    "description": ""
+  },
+  "Library.HintStayBpm": {
+    "message": " BPM, название и исполнитель остаются.",
+    "description": ""
+  },
+  "Library.HintStayKeys": {
+    "message": " Тональности, название и исполнитель остаются.",
+    "description": ""
+  },
+  "Library.HintStayBpmKeys": {
+    "message": " BPM, тональности, название и исполнитель остаются.",
+    "description": ""
+  },
+  "Queue.StopFirst": {
+    "message": "Сначала останови или нажми «Дописать».",
+    "description": ""
+  },
+  "Queue.HintOn": {
+    "message": "Двойной щелчок играет сейчас. Перетаскивай, чтобы менять порядок. Правый клик показывает песни, которые хорошо с ней сводятся, и открывает меню.",
+    "description": ""
+  },
+  "Queue.HintOff": {
+    "message": "Двойной щелчок играет сейчас. Перетаскивай, чтобы менять порядок. Правый клик: другие действия.",
+    "description": ""
+  },
+  "Queue.Cap.Fmt": {
+    "message": "В очереди может быть не больше {0} песен.",
+    "description": ""
+  },
+  "Queue.Saved.Fmt": {
+    "message": "Сохранено: «{0}».",
+    "description": ""
+  },
+  "Queue.Loaded.Fmt": {
+    "message": "Загружено: «{0}».",
+    "description": ""
+  },
+  "Queue.Deleted.Fmt": {
+    "message": "Удалено: «{0}».",
+    "description": ""
+  },
+  "Queue.NoSaved.Fmt": {
+    "message": "Нет сохранённой очереди «{0}».",
+    "description": ""
+  },
+  "Queue.NameEmpty": {
+    "message": "Дай очереди название.",
+    "description": ""
+  },
+  "Queue.NameTooLong.Fmt": {
+    "message": "Название может быть не длиннее {0} символов.",
+    "description": ""
+  },
+  "Queue.Exists.Fmt": {
+    "message": "Очередь «{0}» уже существует.",
+    "description": ""
+  },
+  "Queue.TooMany.Fmt": {
+    "message": "Можно хранить не больше {0} сохранённых очередей. Сначала удали одну.",
+    "description": ""
+  },
+  "Queue.TooManySongs.Fmt": {
+    "message": "В сохранённых очередях может быть не больше {0} песен всего. Сначала удали одну.",
+    "description": ""
+  },
+  "Queue.TurnOffFailed.Fmt": {
+    "message": "Не удалось выключить плейлист «{0}»: {1}",
+    "description": ""
+  },
+  "Queue.Total.Fmt": {
+    "message": "Всего {0}",
+    "description": ""
+  },
+  "Queue.TotalUnknown.Fmt": {
+    "message": "Всего {0} + неизвестно: {1}",
+    "description": ""
+  },
+  "Queue.TotalTipOne": {
+    "message": "У 1 песни нет длины в названии, поэтому она не учтена.",
+    "description": ""
+  },
+  "Queue.TotalTipMany.Fmt": {
+    "message": "Песен без длины в названии: {0}. Они не учтены.",
+    "description": ""
+  },
+  "Queue.Left.Fmt": {
+    "message": "Осталось {0}",
+    "description": ""
+  },
+  "Queue.LeftMore.Fmt": {
+    "message": "Осталось {0}+",
+    "description": ""
+  },
+  "Queue.EnergyLineTip": {
+    "message": "Энергия по очереди, в порядке игры. Пропуски: песни, у которых ещё нет энергии.",
+    "description": ""
+  },
+  "NowPlaying.Stopping": {
+    "message": "Остановка",
+    "description": ""
+  },
+  "NowPlaying.StoppingRedraw.Fmt": {
+    "message": "Остановка, перерисовка через {0} с",
+    "description": ""
+  },
+  "NowPlaying.SwitchingRedraw.Fmt": {
+    "message": "Переключение, перерисовка через {0} с",
+    "description": ""
+  },
+  "NowPlaying.PlayingUnknown": {
+    "message": "Играет (длина неизвестна, нажми «Следующая»)",
+    "description": ""
+  },
+  "NowPlaying.Playing": {
+    "message": "Играет",
+    "description": ""
+  },
+  "NowPlaying.Interrupted": {
+    "message": "Прервано",
+    "description": ""
+  },
+  "NowPlaying.CheckingPenumbra": {
+    "message": "Проверяем Penumbra…",
+    "description": ""
+  },
+  "NowPlaying.PrevTip": {
+    "message": "Предыдущая песня",
+    "description": ""
+  },
+  "NowPlaying.NextTip": {
+    "message": "Следующая песня",
+    "description": ""
+  },
+  "NowPlaying.StopTip": {
+    "message": "Стоп",
+    "description": ""
+  },
+  "NowPlaying.PlayTip": {
+    "message": "Играть",
+    "description": ""
+  },
+  "Settings.Title": {
+    "message": "Настройки Cue-cumber",
+    "description": ""
+  },
+  "Settings.Header": {
+    "message": "Настройки",
+    "description": ""
+  },
+  "Settings.HeadSongSwitch": {
+    "message": "Смена песни",
+    "description": ""
+  },
+  "Settings.HeadOnPlay": {
+    "message": "При запуске",
+    "description": ""
+  },
+  "Settings.HeadOnStop": {
+    "message": "При остановке",
+    "description": ""
+  },
+  "Settings.HeadExpression": {
+    "message": "Мимика",
+    "description": ""
+  },
+  "Settings.HeadFilterCompatible": {
+    "message": "Фильтр совместимых",
+    "description": ""
+  },
+  "Settings.HeadSongMods": {
+    "message": "Моды с песнями",
+    "description": ""
+  },
+  "Settings.EmoteOnPlay": {
+    "message": "Выполнять эмоцию при нажатии «Играть»",
+    "description": ""
+  },
+  "Settings.Emote": {
+    "message": "Эмоция",
+    "description": ""
+  },
+  "Settings.Expression": {
+    "message": "Мимика",
+    "description": ""
+  },
+  "Settings.Search": {
+    "message": "Поиск",
+    "description": ""
+  },
+  "Settings.NoExpressionMatches": {
+    "message": "Мимика не найдена.",
+    "description": ""
+  },
+  "Settings.NoEmoteMatches": {
+    "message": "Эмоция не найдена.",
+    "description": ""
+  },
+  "Settings.Delay": {
+    "message": "Задержка автовоспроизведения между песнями (секунды)",
+    "description": ""
+  },
+  "Settings.YourChoice": {
+    "message": "Твой выбор.",
+    "description": ""
+  },
+  "Settings.PickedAuto": {
+    "message": "Выбрано автоматически. Отметь, чтобы выбрать самому.",
+    "description": ""
+  },
+  "Settings.LookingForSongMods": {
+    "message": "Ищем моды с песнями…",
+    "description": ""
+  },
+  "Settings.NoSongModFound": {
+    "message": "Мод с песнями не найден.",
+    "description": ""
+  },
+  "Settings.NotFound.Fmt": {
+    "message": "{0} (не найден)",
+    "description": ""
+  },
+  "Settings.Songs.Fmt": {
+    "message": "{0} (песен: {1})",
+    "description": ""
+  },
+  "Settings.Rescan": {
+    "message": "Искать моды с песнями снова",
+    "description": ""
+  },
+  "Settings.ScanProblems.Fmt": {
+    "message": "Не удалось прочитать файлов: {0} (см. /xllog).",
+    "description": ""
+  },
+  "Settings.PreviewIsExpression.Fmt": {
+    "message": "Эмоция #{0} (мимика)",
+    "description": ""
+  },
+  "Settings.PreviewNotExpression.Fmt": {
+    "message": "Эмоция #{0} (не мимика)",
+    "description": ""
+  },
+  "Settings.PreviewUnknown.Fmt": {
+    "message": "Неизвестная эмоция #{0}",
+    "description": ""
+  },
+  "Settings.ChooseExpression": {
+    "message": "Выбери мимику",
+    "description": ""
+  },
+  "Settings.ChooseEmote": {
+    "message": "Выбери эмоцию",
+    "description": ""
+  },
+  "Settings.FollowingEditor.Fmt": {
+    "message": "Следим за изменениями: {0} (из Pickles Playlist Editor)",
+    "description": ""
+  },
+  "Settings.FollowingMost.Fmt": {
+    "message": "Следим за изменениями: {0} (твой мод, в котором больше всего песен)",
+    "description": ""
+  },
+  "Settings.NotFollowingNone": {
+    "message": "Не следим за изменениями: сейчас ни в одном из твоих модов нет песен.",
+    "description": ""
+  },
+  "Settings.NotFollowingNoMod": {
+    "message": "Не следим за изменениями: мод с песнями ещё не выбран.",
+    "description": ""
+  },
+  "Settings.OtherReRead": {
+    "message": "Остальные моды с песнями перечитываются вместе с ним или по кнопке «Искать моды с песнями снова».",
+    "description": ""
+  },
+  "Penumbra.NoAnswer": {
+    "message": "Penumbra не ответила",
+    "description": ""
+  },
+  "Penumbra.NoCollection": {
+    "message": "Penumbra не нашла коллекцию",
+    "description": ""
+  },
+  "Penumbra.NoMod": {
+    "message": "Penumbra не нашла мод (перезагрузи его в Penumbra)",
+    "description": ""
+  },
+  "Penumbra.NoPlaylist": {
+    "message": "Penumbra не нашла плейлист (перезагрузи мод в Penumbra)",
+    "description": ""
+  },
+  "Penumbra.NoOption": {
+    "message": "Penumbra не нашла вариант песни (перезагрузи мод в Penumbra)",
+    "description": ""
+  },
+  "Penumbra.ShuttingDown": {
+    "message": "Penumbra завершает работу",
+    "description": ""
+  },
+  "Penumbra.Error.Fmt": {
+    "message": "Ошибка Penumbra {0}",
+    "description": ""
+  },
+  "Penumbra.EditorNotInstalled.Fmt": {
+    "message": "DJ-мод «{0}» из Pickles Playlist Editor не установлен в Penumbra.",
+    "description": ""
+  },
+  "Penumbra.EditorNotSongMod.Fmt": {
+    "message": "DJ-мод «{0}» из Pickles Playlist Editor не входит в твои моды с песнями.",
+    "description": ""
+  },
+  "Command.Help": {
+    "message": "/pickles: открыть или закрыть окно · /pickles play | next | prev | stop: управление очередью · /pickles config: настройки",
+    "description": ""
+  },
+  "Command.XlHelp": {
+    "message": "Открыть Cue-cumber. '/pickles play|next|prev|stop' управляют очередью, '/pickles config' открывает настройки.",
+    "description": ""
+  }
+}

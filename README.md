@@ -75,6 +75,15 @@ Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop
 The plugin follows changes to your song mods: songs or playlists added in the editor show up a couple of seconds after
 the files are saved. Songs Penumbra hasn't loaded yet are marked until you reload the mod in Penumbra.
 
+### Languages
+
+The plugin's text follows Dalamud's UI language (Dalamud settings) and switches as soon as you change it. Besides
+English it ships Japanese, German, French, Chinese (Simplified), Korean, Spanish and Russian. Those seven are
+machine-translated and have not been reviewed by native speakers yet, so some wording may be off. Any other language
+shows English. Song, mod and emote names come from your files and the game, and the chat commands stay
+`/pickles play|next|prev|stop|config` in every language. Chinese and Korean text needs Dalamud itself set to that
+language, which is when Dalamud loads those glyphs.
+
 ## Limits
 
 - No pause or seek. The progress bar shows where the song is; it can't be dragged.
@@ -110,6 +119,11 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
      checks a clean tree, size, manifest name and version, and the changelog.
   3. In unlisted-plugins: `scripts/publish-plugin.sh <this repo>/PicklesPlayback/bin/Release/win-x64/PicklesPlayback "<changelog>"`,
      then commit its `repo.json`. It refuses to overwrite a published version, so commit here first to bump it.
+- Text: every user-facing string goes through a holder in `PicklesPlayback/Localization/Strings.cs`
+  (`PicklesLoc.Localize("Area.Key", "English")`, both arguments literals). Add the key there, run
+  `--filter "FullyQualifiedName~LocalizationTests"`, paste the JSON block `CodeKeysMatchEnglishJson` prints into
+  `Localization/en.json` with a translator note, and add the translation to the seven other `Localization/*.json` files.
+  When the English meaning changes, change the key too, so stale translations show up as missing instead of wrong.
 - No `IconUrl`: a private repo's files aren't public, so installed copies show the default icon (dev builds use
   `images/icon.png`).
 

@@ -1,4 +1,5 @@
 using System;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -16,15 +17,16 @@ internal static class Format
 
     /// <summary>The queue's whole length; null (library not read yet) shows "?:??".</summary>
     public static string Total(TimeSpan? known, int unknown) =>
-        unknown == 0 ? $"Total {Time(known)}" : $"Total {Time(known)} + {unknown} unknown";
+        unknown == 0 ? string.Format(Strings.Queue.TotalFmt, Time(known)) : string.Format(Strings.Queue.TotalUnknownFmt, Time(known), unknown);
 
     public static string? TotalTooltip(int unknown) =>
         unknown == 0 ? null
-        : unknown == 1 ? "1 song has no length in its name, so it isn't counted."
-        : $"{unknown} songs have no length in their names, so they aren't counted.";
+        : unknown == 1 ? Strings.Queue.TotalTipOne
+        : string.Format(Strings.Queue.TotalTipManyFmt, unknown);
 
     /// <summary>"+" when songs still to play have no length: at least that much is left.</summary>
-    public static string Left(TimeSpan? known, bool more = false) => known != null && more ? $"{Time(known)}+ left" : $"{Time(known)} left";
+    public static string Left(TimeSpan? known, bool more = false) =>
+        string.Format(known != null && more ? Strings.Queue.LeftMoreFmt : Strings.Queue.LeftFmt, Time(known));
 
     public static string Bpm(int? bpm) => bpm is { } b ? $"{b}" : "";
 

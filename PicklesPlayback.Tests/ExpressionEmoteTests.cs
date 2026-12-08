@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui;
+using PicklesPlayback.Localization;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Tests.Support;
@@ -435,27 +436,34 @@ public class ExpressionEmoteTests
     public void SettingsWindow_ExpressionSection_Wired()
     {
         var src = WindowSource();
-        foreach (var s in new[] { "Shiny.SectionHeading(p, \"Expression\")", "Messages.ExpressionEmoteLabel", "Messages.ExpressionEmoteHelp",
+        foreach (var s in new[] { "Shiny.SectionHeading(p, Strings.Settings.HeadExpression)", "Strings.Settings.ExpressionEmoteCheck", "Messages.ExpressionEmoteHelp",
                                   "SettingsViewModel.ExpressionHints(", "vm.PickExpression", "vm.ToggleExpression(s)", "DrawExpression(s);" })
             Assert.Contains(s, src);
-        int stop = src.IndexOf("DrawOnStop(s);", StringComparison.Ordinal);
-        int expr = src.IndexOf("DrawExpression(s);", StringComparison.Ordinal);
-        int compat = src.IndexOf("Shiny.SectionHeading(p, \"Filter compatible\")", StringComparison.Ordinal);
-        int mods = src.IndexOf("Shiny.SectionHeading(p, \"Song mods\")", StringComparison.Ordinal);
+        int stop = Needle.At(src, "DrawOnStop(s);");
+        int expr = Needle.At(src, "DrawExpression(s);");
+        int compat = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible)");
+        int mods = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadSongMods)");
         Assert.True(stop > 0 && stop < expr && expr < compat);
-        Assert.True(src.IndexOf("private void DrawExpression(", StringComparison.Ordinal) < src.IndexOf("public override void Draw()", StringComparison.Ordinal));
+        Assert.True(Needle.At(src, "private void DrawExpression(") < Needle.At(src, "public override void Draw()"));
         Assert.DoesNotContain("DrawExpression", src[compat..mods]);
     }
 
     [Fact] // [EDGE-expression-emote-21]
     public void SettingsWindow_ThreePickers_SixUniqueIds()
     {
+        // The combo ids live in the derived holder fields (###emote, ###stopemote, ###expressionemote); the search boxes keep theirs.
         var src = WindowSource();
-        var ids = new[] { "\"Emote##emote\"", "\"##emotesearch\"", "\"Emote##stopemote\"", "\"##stopemotesearch\"", "\"Expression##expressionemote\"", "\"##expressionsearch\"" };
-        foreach (var id in ids) Assert.Single(Regex.Matches(src, Regex.Escape(id)));
+        var refs = new[] { "Strings.Settings.EmoteCombo", "\"##emotesearch\"", "Strings.Settings.StopEmoteCombo", "\"##stopemotesearch\"",
+                           "Strings.Settings.ExpressionCombo", "\"##expressionsearch\"" };
+        foreach (var r in refs) Assert.Single(Regex.Matches(src, Regex.Escape(r) + @"(?![A-Za-z])"));
+        var ids = new[] { IdOf(Strings.Settings.EmoteCombo), "##emotesearch", IdOf(Strings.Settings.StopEmoteCombo), "##stopemotesearch",
+                          IdOf(Strings.Settings.ExpressionCombo), "##expressionsearch" };
+        Assert.Equal(new[] { "###emote", "###stopemote", "###expressionemote" }, new[] { ids[0], ids[2], ids[4] });
         Assert.Equal(6, ids.Distinct().Count());
-        Assert.Contains("DrawEmoteCombo(\"Expression##expressionemote\", \"##expressionsearch\"", src);
+        Assert.Contains("DrawEmoteCombo(Strings.Settings.ExpressionCombo, \"##expressionsearch\"", src);
     }
+
+    private static string IdOf(string label) => label[label.IndexOf("###", StringComparison.Ordinal)..];
 
     [Fact] // [AC-expression-emote-3]
     public void Controller_Expression_NeverRedraws()

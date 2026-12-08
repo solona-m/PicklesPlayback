@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using PicklesPlayback.Gui;
+using PicklesPlayback.Tests.Support;
 using Xunit;
 
 namespace PicklesPlayback.Tests.Gui;
@@ -21,18 +22,17 @@ public class MainWindowSourceTests
     public void QueueTable_TristateSort_NoSavedSettings_ActionsNoSort()
     {
         var src = Src("MainWindow.cs");
-        int table = src.IndexOf("BeginTable(\"##queue\", 6", StringComparison.Ordinal);
-        Assert.True(table > 0);
+        int table = Needle.At(src, "BeginTable(\"##queue\", 6");
         var flags = src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table];
         foreach (var f in new[] { "Sortable", "SortTristate", "NoSavedSettings", "Resizable", "BordersInnerV", "NoBordersInBody" })
             Assert.Contains("ImGuiTableFlags." + f, flags);   // [AC-columns-names-drag-1][EDGE-columns-names-drag-23]
         Assert.Contains("TableSetupColumn(\"##actions\", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, 110);", src);
-        Assert.DoesNotContain("NoResize", src[table..src.IndexOf("TableHeadersRow", table, StringComparison.Ordinal)]);   // no runaway Length| grip
-        int song = src.IndexOf("TableSetupColumn(\"Song\"", table, StringComparison.Ordinal);
-        int key = src.IndexOf("TableSetupColumn(\"Key\"", table, StringComparison.Ordinal);
-        int bpm = src.IndexOf("TableSetupColumn(\"BPM\", ImGuiTableColumnFlags.WidthFixed, ColumnWidth(\"BPM\", \"000\"), (uint)SongSort.Bpm)", table, StringComparison.Ordinal);
-        int len = src.IndexOf("TableSetupColumn(\"Length\"", table, StringComparison.Ordinal);
-        int act = src.IndexOf("TableSetupColumn(\"##actions\", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort", table, StringComparison.Ordinal);
+        Assert.DoesNotContain("NoResize", src[table..Needle.At(src, "TableHeadersRow", table)]);   // no runaway Length| grip
+        int song = Needle.At(src, "TableSetupColumn(m.ColSong", table);
+        int key = Needle.At(src, "TableSetupColumn(m.ColKey", table);
+        int bpm = Needle.At(src, "TableSetupColumn(m.ColBpm, ImGuiTableColumnFlags.WidthFixed, ColumnWidth(m.ColBpm, \"000\"), (uint)SongSort.Bpm)", table);
+        int len = Needle.At(src, "TableSetupColumn(m.ColLength", table);
+        int act = Needle.At(src, "TableSetupColumn(\"##actions\", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort", table);
         Assert.True(song < key && key < bpm && bpm < len && len < act, "column order");
         var row = Method(src, "private void DrawQueueRow");
         Assert.Contains("if (row.Bpm is { } bpm) ImGui.TextColored(p.TextDim, bpm.ToString());", row);
@@ -45,29 +45,29 @@ public class MainWindowSourceTests
     public void QueueMenu_OpenedAndDrawnAfterEndTable()
     {
         var src = Src("MainWindow.cs");
-        int table = src.IndexOf("BeginTable(\"##queue\"", StringComparison.Ordinal);
-        int end = src.IndexOf("ImGui.EndTable();", table, StringComparison.Ordinal);
-        Assert.True(src.IndexOf("DrawQueueMenu(s);", table, StringComparison.Ordinal) > end);
+        int table = Needle.At(src, "BeginTable(\"##queue\"");
+        int end = Needle.At(src, "ImGui.EndTable();", table);
+        Assert.True(Needle.At(src, "DrawQueueMenu(s);", table) > end);
         var menu = Method(src, "private void DrawQueueMenu");
-        Assert.True(menu.IndexOf("TakeMenuRequest()", StringComparison.Ordinal) < menu.IndexOf("OpenPopup(\"##qmenu\")", StringComparison.Ordinal));
+        Assert.True(Needle.At(menu, "TakeMenuRequest()") < Needle.At(menu, "OpenPopup(\"##qmenu\")"));
         Assert.Contains("BeginPopup(\"##qmenu\")", menu);
-        Assert.Contains("\"Delete\"", menu);
-        Assert.Contains("\"Filter compatible\"", menu);
+        Assert.Contains("ImGui.MenuItem(Strings.Main.DeleteItem,", menu);              // English: EnglishPins
+        Assert.Contains("ImGui.MenuItem(Strings.Main.FilterCompatibleItem,", menu);    // English: EnglishPins
     }
 
     [Fact] // [AC-playback-plugin-26]
     public void LibraryMenu_DrawnAfterClipperAndTable()
     {
         var src = Src("MainWindow.cs");
-        int clip = src.IndexOf("clipper.Destroy();", StringComparison.Ordinal);
-        int end = src.IndexOf("ImGui.EndTable();", clip, StringComparison.Ordinal);
-        int menu = src.IndexOf("DrawLibraryMenu(s);", clip, StringComparison.Ordinal);
+        int clip = Needle.At(src, "clipper.Destroy();");
+        int end = Needle.At(src, "ImGui.EndTable();", clip);
+        int menu = Needle.At(src, "DrawLibraryMenu(s);", clip);
         Assert.True(clip > 0 && clip < end && end < menu);
         var body = Method(src, "private void DrawLibraryMenu");
         Assert.Contains("OpenPopup(\"##libmenu\")", body);
         Assert.Contains("BeginPopup(\"##libmenu\")", body);
-        Assert.Contains("\"Queue at end\"", body);
-        Assert.Contains("\"Queue next\"", body);
+        Assert.Contains("LibraryViewModel.MenuLabel(Strings.Library.QueueAtEnd, n) + \"###queueatend\"", body);   // English: EnglishPins
+        Assert.Contains("LibraryViewModel.MenuLabel(Strings.Library.QueueNext, n) + \"###queuenext\"", body);
     }
 
     [Fact] // [AC-playback-plugin-26][AC-playback-plugin-27]
@@ -82,7 +82,10 @@ public class MainWindowSourceTests
     [Fact] // [AC-playback-plugin-24][AC-playback-plugin-26]
     public void RowTooltips_SayRightClickForMore()
     {
-        Assert.Equal(2, Regex.Matches(Src("MainWindow.cs"), "Right-click for more\\.").Count);   // library folder and song rows
+        // Library folder and song rows; that both end "Right-click for more." is pinned in EnglishPins.
+        var src = Src("MainWindow.cs");
+        Assert.Contains("ImGui.SetTooltip(Strings.Main.FolderRowTip);", Method(src, "private void DrawFolderRow"));
+        Assert.Contains("ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);", Method(src, "private void DrawSongRow"));
         Assert.EndsWith("Right-click for more.", QueueViewModel.RowHint(false));   // queue rows, setting off
     }
 
@@ -96,15 +99,15 @@ public class MainWindowSourceTests
     public void LibraryTable_ResizableHeaderOnly_FixedColumnsResizable()
     {
         var src = Src("MainWindow.cs");
-        int table = src.IndexOf("BeginTable(\"##songs\", 5", StringComparison.Ordinal);
+        int table = Needle.At(src, "BeginTable(\"##songs\", 5");
         var flags = src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table];
         foreach (var f in new[] { "NoSavedSettings", "Resizable", "BordersInnerV", "NoBordersInBody", "SizingStretchProp", "Sortable" })
             Assert.Contains("ImGuiTableFlags." + f, flags);
-        int headers = src.IndexOf("TableHeadersRow", table, StringComparison.Ordinal);
+        int headers = Needle.At(src, "TableHeadersRow", table);
         var setup = src[table..headers];
-        Assert.Contains("TableSetupColumn(\"Song\", ImGuiTableColumnFlags.WidthStretch", setup);
+        Assert.Contains("TableSetupColumn(m.ColSong, ImGuiTableColumnFlags.WidthStretch", setup);
         Assert.Contains("const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed;", setup);
-        foreach (var c in new[] { "Key", "BPM", "Energy", "Length" }) Assert.Contains($"TableSetupColumn(\"{c}\", Fixed, ColumnWidth(", setup);
+        foreach (var c in new[] { "ColKey", "ColBpm", "ColEnergy", "ColLength" }) Assert.Contains($"TableSetupColumn(m.{c}, Fixed, ColumnWidth(m.{c}, ", setup);
         Assert.DoesNotContain("NoResize", setup);
     }
 
@@ -121,17 +124,17 @@ public class MainWindowSourceTests
     public void LibraryFilters_DividersBetweenBpmEnergyKeys()
     {
         var src = Src("MainWindow.cs");
-        int bpm = src.IndexOf("ImGui.TextColored(p.TextDim, \"BPM\");", StringComparison.Ordinal);
-        int first = src.IndexOf("Shiny.FilterDivider(p);", bpm, StringComparison.Ordinal);
-        int emin = src.IndexOf("\"##emin\"", StringComparison.Ordinal);
-        int energy = src.IndexOf("ImGui.TextColored(p.TextDim, \"Energy\");", StringComparison.Ordinal);
-        int second = src.IndexOf("Shiny.FilterDivider(p);", energy, StringComparison.Ordinal);
-        int keys = src.IndexOf("\"###keys\"", StringComparison.Ordinal);
+        int bpm = Needle.At(src, "ImGui.TextColored(p.TextDim, Strings.Main.FilterBpm);");
+        int first = Needle.At(src, "Shiny.FilterDivider(p);", bpm);
+        int emin = Needle.At(src, "\"##emin\"");
+        int energy = Needle.At(src, "ImGui.TextColored(p.TextDim, Strings.Main.FilterEnergy);");
+        int second = Needle.At(src, "Shiny.FilterDivider(p);", energy);
+        int keys = Needle.At(src, "\"###keys\"");
         Assert.True(bpm > 0 && bpm < first && first < emin, "divider between BPM and energy");
         Assert.True(energy > emin && energy < second && second < keys, "divider between energy and keys");
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(src, @"Shiny\.FilterDivider\(p\); ImGui\.SameLine\(\);").Count);
         var shiny = Src("Shiny.cs");
-        var fn = shiny[shiny.IndexOf("public static void FilterDivider", StringComparison.Ordinal)..];
+        var fn = shiny[Needle.At(shiny, "public static void FilterDivider")..];
         fn = fn[..fn.IndexOf("\n    }", StringComparison.Ordinal)];
         Assert.Contains("ImGui.Dummy(", fn);   // reserves its width, so SameLine items don't overlap it
     }
@@ -154,9 +157,9 @@ public class MainWindowSourceTests
     public void ShinyTransport_InvisibleButtonsWithTooltips_DrawListOnly()
     {
         var shiny = Src("Shiny.cs");
-        var t = shiny[shiny.IndexOf("public static TransportHit Transport(", StringComparison.Ordinal)..];
-        t = t[..t.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        foreach (var s in new[] { "Hit(\"##prev\"", "Hit(\"##next\"", "Hit(\"##center\"", "\"Previous song\"", "\"Next song\"", "\"Stop\" : \"Play\"",
+        var t = shiny[Needle.At(shiny, "public static TransportHit Transport(")..];
+        t = t[..Needle.At(t, "\n    }\n")];
+        foreach (var s in new[] { "Hit(\"##prev\"", "Hit(\"##next\"", "Hit(\"##center\"", "Strings.NowPlaying.PrevTip", "Strings.NowPlaying.NextTip", "Strings.NowPlaying.StopTip : Strings.NowPlaying.PlayTip",
                                   "AllowWhenDisabled", "BeginDisabled(!enabled)", "return clicked && enabled" })
             Assert.Contains(s, t);
         Assert.DoesNotContain("ImGui.Button(", t);
@@ -169,16 +172,16 @@ public class MainWindowSourceTests
         var src = Src("MainWindow.cs");
         foreach (var t in new[] { "##songs", "##queue" })
         {
-            int table = src.IndexOf($"BeginTable(\"{t}\"", StringComparison.Ordinal);
-            int bpm = src.IndexOf("TableSetupColumn(\"BPM\"", table, StringComparison.Ordinal);
-            int energy = src.IndexOf("TableSetupColumn(\"Energy\"", table, StringComparison.Ordinal);
-            int len = src.IndexOf("TableSetupColumn(\"Length\"", table, StringComparison.Ordinal);
+            int table = Needle.At(src, $"BeginTable(\"{t}\"");
+            int bpm = Needle.At(src, "TableSetupColumn(m.ColBpm", table);
+            int energy = Needle.At(src, "TableSetupColumn(m.ColEnergy", table);
+            int len = Needle.At(src, "TableSetupColumn(m.ColLength", table);
             Assert.True(bpm < energy && energy < len, t);
-            Assert.Contains("ColumnWidth(\"Energy\", \"10\"), (uint)SongSort.Energy)", src[energy..len]);
+            Assert.Contains("ColumnWidth(m.ColEnergy, \"10\"), (uint)SongSort.Energy)", src[energy..len]);
         }
         var lib = Method(src, "private void DrawLibrary(");
-        Assert.True(lib.IndexOf("library.UseOverrides(s.Energies);") < lib.IndexOf("library.Rows(s.Library)"));
-        int bpmmax = lib.IndexOf("\"##bpmmax\""), emin = lib.IndexOf("\"##emin\""), emax = lib.IndexOf("\"##emax\"");
+        Assert.True(Needle.At(lib, "library.UseOverrides(s.Energies);") < Needle.At(lib, "library.Rows(s.Library)"));
+        int bpmmax = Needle.At(lib, "\"##bpmmax\""), emin = Needle.At(lib, "\"##emin\""), emax = Needle.At(lib, "\"##emax\"");
         Assert.True(bpmmax < emin && emin < emax);
         Assert.Contains("library.SetEnergy(emin, emax);", lib);
         // Folder rows step over every column: Song, Key, BPM, Energy, Length.
@@ -192,11 +195,11 @@ public class MainWindowSourceTests
         var menu = Method(src, "private static (int? Energy, bool Picked)? EnergyMenu(");
         Assert.Contains("ImGui.BeginMenu(label + \"###energy\")", menu);
         // A folder's menu says how many songs it changes, like "Queue at end (N songs)".
-        Assert.Contains("EnergyMenu(LibraryViewModel.MenuLabel(\"Energy\", n), library.MenuHasOverride(s.Library))", Method(src, "private void DrawLibraryMenu("));
+        Assert.Contains("EnergyMenu(LibraryViewModel.MenuLabel(Strings.Library.EnergyVerb, n), library.MenuHasOverride(s.Library))", Method(src, "private void DrawLibraryMenu("));
         Assert.Contains("for (int e = 1; e <= 10; e++)", menu);
-        Assert.Contains("ImGui.MenuItem(\"Clear my energy\", \"\", false, hasOverride)", menu);
+        Assert.Contains("ImGui.MenuItem(Strings.Main.ClearMyEnergyItem, \"\", false, hasOverride)", menu);
         Assert.Contains("library.SetMenuEnergy(s.Library, pick.Energy)", Method(src, "private void DrawLibraryMenu("));
-        Assert.Contains("EnergyMenu(\"Energy\", row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy);", Method(src, "private void DrawQueueMenu("));
+        Assert.Contains("EnergyMenu(Strings.Main.QueueEnergy, row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy);", Method(src, "private void DrawQueueMenu("));
     }
 
     [Fact] // [AC-energy-score-9]
@@ -222,11 +225,11 @@ public class MainWindowSourceTests
             Assert.Matches($@"(tour\.Mark|MarkItem)\(TourTarget\.{t}\b", src);
         var now = Method(src, "private void DrawNowPlaying(");
         Assert.Contains("{ ImGui.EndChild(); MarkItem(TourTarget.NowPlaying); return; }", now);
-        int lastEnd = now.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
-        Assert.True(now.IndexOf("MarkItem(TourTarget.NowPlaying);", lastEnd, StringComparison.Ordinal) > lastEnd);
-        int cog = now.IndexOf("IconButtonWithText(FontAwesomeIcon.Cog, \"Settings\")", StringComparison.Ordinal);
-        int mark = now.IndexOf("MarkItem(TourTarget.Settings);", StringComparison.Ordinal);
-        Assert.True(cog > 0 && mark > cog && mark < now.IndexOf("settingsWidth =", StringComparison.Ordinal));
+        int lastEnd = Needle.Last(now, "ImGui.EndChild();");
+        Assert.True(Needle.At(now, "MarkItem(TourTarget.NowPlaying);", lastEnd) > lastEnd);
+        int cog = Needle.At(now, "IconButtonWithText(FontAwesomeIcon.Cog, Strings.Main.Settings)");
+        int mark = Needle.At(now, "MarkItem(TourTarget.Settings);");
+        Assert.True(cog > 0 && mark > cog && mark < Needle.At(now, "settingsWidth ="));
     }
 
     [Fact] // [AC-feature-tour-2]
@@ -234,26 +237,26 @@ public class MainWindowSourceTests
     {
         var src = Src("MainWindow.cs");
         var lib = Method(src, "private void DrawLibrary(");
-        int songsTop = lib.IndexOf("var songsTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
-        Assert.True(songsTop > 0 && songsTop < lib.IndexOf(" songs\")", StringComparison.Ordinal));
-        int songsEnd = lib.LastIndexOf("ImGui.EndTable();", StringComparison.Ordinal);
-        int songsMark = lib.IndexOf("tour.Mark(TourTarget.Songs, songsTop, ImGui.GetItemRectMax());", StringComparison.Ordinal);
-        Assert.True(songsMark > songsEnd && songsMark < lib.IndexOf("DrawLibraryMenu(s);", StringComparison.Ordinal));
-        int filtersTop = lib.IndexOf("var filtersTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
-        Assert.True(filtersTop > 0 && filtersTop < lib.IndexOf("\"##name\"", StringComparison.Ordinal));
-        Assert.True(lib.IndexOf("tour.Mark(TourTarget.Filters, filtersTop", StringComparison.Ordinal) > lib.IndexOf("ImGui.Button(\"Clear\")", StringComparison.Ordinal));
+        int songsTop = Needle.At(lib, "var songsTop = ImGui.GetCursorScreenPos();");
+        Assert.True(songsTop > 0 && songsTop < Needle.At(lib, "Strings.Main.SongCountFmt"));
+        int songsEnd = Needle.Last(lib, "ImGui.EndTable();");
+        int songsMark = Needle.At(lib, "tour.Mark(TourTarget.Songs, songsTop, ImGui.GetItemRectMax());");
+        Assert.True(songsMark > songsEnd && songsMark < Needle.At(lib, "DrawLibraryMenu(s);"));
+        int filtersTop = Needle.At(lib, "var filtersTop = ImGui.GetCursorScreenPos();");
+        Assert.True(filtersTop > 0 && filtersTop < Needle.At(lib, "\"##name\""));
+        Assert.True(Needle.At(lib, "tour.Mark(TourTarget.Filters, filtersTop") > Needle.At(lib, "ImGui.Button(Strings.Main.ClearFiltersButton)"));
 
         var q = Method(src, "private void DrawQueue(");
-        int queueTop = q.IndexOf("var queueTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
-        Assert.True(queueTop > 0 && queueTop < q.IndexOf("Shiny.EnergyLine(", StringComparison.Ordinal));
-        int table = q.IndexOf("BeginTable(\"##queue\"", StringComparison.Ordinal);
-        var block = q[table..q.IndexOf("DrawQueueMenu(s);", StringComparison.Ordinal)];
-        int qMark = block.IndexOf("tour.Mark(TourTarget.Queue, queueTop, ImGui.GetItemRectMax());", StringComparison.Ordinal);
-        Assert.True(qMark > block.LastIndexOf("ImGui.EndTable();", StringComparison.Ordinal));
+        int queueTop = Needle.At(q, "var queueTop = ImGui.GetCursorScreenPos();");
+        Assert.True(queueTop > 0 && queueTop < Needle.At(q, "Shiny.EnergyLine("));
+        int table = Needle.At(q, "BeginTable(\"##queue\"");
+        var block = q[table..Needle.At(q, "DrawQueueMenu(s);")];
+        int qMark = Needle.At(block, "tour.Mark(TourTarget.Queue, queueTop, ImGui.GetItemRectMax());");
+        Assert.True(qMark > Needle.Last(block, "ImGui.EndTable();"));
         Assert.True(block.LastIndexOf('}') > qMark);
-        int savedTop = q.IndexOf("var savedTop = ImGui.GetCursorScreenPos();", StringComparison.Ordinal);
-        int saved = q.IndexOf("DrawSavedQueues(s);", StringComparison.Ordinal);
-        Assert.True(savedTop > 0 && savedTop < saved && q.IndexOf("tour.Mark(TourTarget.SavedQueues, savedTop", StringComparison.Ordinal) > saved);
+        int savedTop = Needle.At(q, "var savedTop = ImGui.GetCursorScreenPos();");
+        int saved = Needle.At(q, "DrawSavedQueues(s);");
+        Assert.True(savedTop > 0 && savedTop < saved && Needle.At(q, "tour.Mark(TourTarget.SavedQueues, savedTop") > saved);
     }
 
     [Fact] // [AC-feature-tour-1][EDGE-feature-tour-2][EDGE-feature-tour-3]
@@ -341,11 +344,11 @@ public class MainWindowSourceTests
     public void DrawTour_ButtonsWiredToViewModel()
     {
         var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
-        Assert.Contains("if (ImGui.Button(Messages.TourSkip)) tour.Skip();", tour);
-        Assert.Contains("if (ImGui.Button(tour.NextLabel)) tour.Next();", tour);
-        int dis = tour.IndexOf("ImGui.BeginDisabled(!tour.CanGoBack);", StringComparison.Ordinal);
-        int back = tour.IndexOf("if (ImGui.Button(Messages.TourBack)) tour.Back();", StringComparison.Ordinal);
-        Assert.True(dis >= 0 && back > dis && tour.IndexOf("ImGui.EndDisabled();", back, StringComparison.Ordinal) > back);
+        Assert.Contains("if (ImGui.Button(Strings.Tour.SkipButton)) tour.Skip();", tour);
+        Assert.Contains("if (ImGui.Button(tour.NextLabel + \"###tournext\")) tour.Next();", tour);
+        int dis = Needle.At(tour, "ImGui.BeginDisabled(!tour.CanGoBack);");
+        int back = Needle.At(tour, "if (ImGui.Button(Strings.Tour.BackButton)) tour.Back();");
+        Assert.True(back > dis && Needle.At(tour, "ImGui.EndDisabled();", back) > back);
         Assert.Contains("tour.Counter", tour);
     }
 
@@ -367,11 +370,11 @@ public class MainWindowSourceTests
     public void TourButtons_InsideTourChild()
     {
         var tour = Method(Src("MainWindow.cs"), "private void DrawTour()");
-        int begin = tour.IndexOf("BeginChild(\"##tour\"", StringComparison.Ordinal);
-        int end = tour.LastIndexOf("ImGui.EndChild();", StringComparison.Ordinal);
-        foreach (var b in new[] { "Messages.TourBack", "tour.NextLabel", "Messages.TourSkip" })
+        int begin = Needle.At(tour, "BeginChild(\"##tour\"");
+        int end = Needle.Last(tour, "ImGui.EndChild();");
+        foreach (var b in new[] { "Strings.Tour.BackButton", "tour.NextLabel + \"###tournext\"", "Strings.Tour.SkipButton" })
         {
-            int i = tour.IndexOf("ImGui.Button(" + b, StringComparison.Ordinal);
+            int i = Needle.At(tour, "ImGui.Button(" + b);
             Assert.True(i > begin && i < end, b);
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PicklesPlayback.Library;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Playback;
 
@@ -43,7 +44,7 @@ internal sealed class QueueModel
     public string? Add(IEnumerable<SongKey> keys)
     {
         var list = keys.ToList();
-        if (entries.Count + list.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (entries.Count + list.Count > MaxEntries) return string.Format(Strings.Queue.CapFmt, MaxEntries);
         if (list.Count == 0) return null;
         foreach (var k in list) entries.Add(new QueueEntry(Guid.NewGuid(), k));
         Version++;
@@ -54,7 +55,7 @@ internal sealed class QueueModel
     public string? InsertAfter(Guid? anchor, IEnumerable<SongKey> keys)
     {
         var list = keys.ToList();
-        if (entries.Count + list.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (entries.Count + list.Count > MaxEntries) return string.Format(Strings.Queue.CapFmt, MaxEntries);
         if (list.Count == 0) return null;
         int at = anchor is { } a && IndexOf(a) is var i and >= 0 ? i + 1 : 0;
         entries.InsertRange(at, list.Select(k => new QueueEntry(Guid.NewGuid(), k)));
@@ -66,7 +67,7 @@ internal sealed class QueueModel
     public string? InsertBefore(Guid? before, IEnumerable<SongKey> keys)
     {
         var list = keys.ToList();
-        if (entries.Count + list.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (entries.Count + list.Count > MaxEntries) return string.Format(Strings.Queue.CapFmt, MaxEntries);
         if (list.Count == 0) return null;
         int at = before is { } b && IndexOf(b) is var i and >= 0 ? i : entries.Count;
         entries.InsertRange(at, list.Select(k => new QueueEntry(Guid.NewGuid(), k)));
@@ -131,7 +132,7 @@ internal sealed class QueueModel
 
     public string? Replace(IReadOnlyList<SongKey> keys)
     {
-        if (keys.Count > MaxEntries) return $"The queue holds at most {MaxEntries} songs.";
+        if (keys.Count > MaxEntries) return string.Format(Strings.Queue.CapFmt, MaxEntries);
         entries.Clear();
         foreach (var k in keys) entries.Add(new QueueEntry(Guid.NewGuid(), k));
         Version++;

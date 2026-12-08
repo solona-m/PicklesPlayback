@@ -1,0 +1,874 @@
+{
+  "Messages.PlayingCantBeRemoved": {
+    "message": "Der laufende Song kann nicht entfernt werden. Nutze Weiter oder Stopp.",
+    "description": ""
+  },
+  "Messages.NoBpmKeyOrEnergy": {
+    "message": "Dieser Song hat keine BPM, Tonart oder Energie.",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleLabel": {
+    "message": "Passende filtern per Rechtsklick und beim Hinzufügen von Songs",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleHelp": {
+    "message": "Rechtsklicke einen Song in der Warteschlange oder füge Songs am Ende hinzu, und die Bibliothek zeigt Songs, die gut dazu passen (beim Hinzufügen mehrerer zum zuletzt hinzugefügten): höchstens 10 BPM Abstand, Energie im unten eingestellten Bereich, passende Tonart. Name und Interpret bleiben. Songs, denen eines davon fehlt, werden ausgeblendet. Der Rechtsklick öffnet trotzdem das Menü.",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeLabel": {
+    "message": "Energie nach oben/unten",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeHelp": {
+    "message": "Wie weit die Energie vom Ausgangssong abweichen darf, nach oben und unten: 3 zeigt 2-8 bei einem Song mit 5. 0 zeigt nur die gleiche Energie. Werden weniger als 20 Songs angezeigt, wird der Bereich um eins erweitert. Gilt für jedes Passende filtern, auch den Menüpunkt in der Warteschlange und auch wenn das Kästchen oben aus ist. Eine Änderung wirkt beim nächsten Passende filtern.",
+    "description": ""
+  },
+  "Messages.PenumbraMissing": {
+    "message": "Penumbra läuft nicht. Cue-cumber braucht es zum Wechseln der Songs.",
+    "description": ""
+  },
+  "Messages.PenumbraIncompatible": {
+    "message": "Diese Penumbra-Version wird nicht unterstützt (benötigt API 5).",
+    "description": ""
+  },
+  "Messages.PenumbraModsDisabled": {
+    "message": "Penumbra-Mods sind ausgeschaltet.",
+    "description": ""
+  },
+  "Messages.NoCharacter": {
+    "message": "Dein Charakter ist nicht geladen.",
+    "description": ""
+  },
+  "Messages.NoCollection": {
+    "message": "Dein Charakter hat keine Penumbra-Collection.",
+    "description": ""
+  },
+  "Messages.Ready": {
+    "message": "Bereit.",
+    "description": ""
+  },
+  "Messages.EntryStale": {
+    "message": "Dieser Song ist nicht mehr in der Mod.",
+    "description": ""
+  },
+  "Messages.DuplicateName": {
+    "message": "Doppelter Name in der Playlist, nur der erste kann spielen (im Editor umbenennen).",
+    "description": ""
+  },
+  "Messages.NotLoaded": {
+    "message": "Nicht in Penumbra geladen, lade die Mod neu.",
+    "description": ""
+  },
+  "Messages.NoOffOption": {
+    "message": "Diese Playlist hat keine Option Off, daher kann der Song von hier nicht stummgeschaltet werden.",
+    "description": ""
+  },
+  "Messages.NothingPlayable": {
+    "message": "Nichts in der Warteschlange kann abgespielt werden.",
+    "description": ""
+  },
+  "Messages.AllFailed": {
+    "message": "Kein Song der Warteschlange konnte in Penumbra ausgewählt werden.",
+    "description": ""
+  },
+  "Messages.PenumbraStopped": {
+    "message": "Penumbra wurde beendet. Drück Abspielen, um den Song neu zu starten.",
+    "description": ""
+  },
+  "Messages.ZoneChange": {
+    "message": "Gebietswechsel oder Logout. Drück Abspielen, um den Song neu zu starten.",
+    "description": ""
+  },
+  "Messages.PenumbraNotAvailable": {
+    "message": "Penumbra ist nicht verfügbar.",
+    "description": ""
+  },
+  "Messages.WaitingForCharacter": {
+    "message": "Warte, bis dein Charakter neu gezeichnet ist.",
+    "description": ""
+  },
+  "Messages.DelayHelp": {
+    "message": "Nur zwischen Songs bei Autoplay; Abspielen, Weiter, Zurück und Stopp wechseln sofort.",
+    "description": ""
+  },
+  "Messages.EmoteHelp": {
+    "message": "Etwa eine Sekunde nach Songstart, wenn du Abspielen drückst, während nichts läuft; ersetzt jedes laufende Emote. Entfällt, wenn es nicht geht (nicht freigeschaltet, beritten, im Kampf, in einer Zwischensequenz). Gesichtsausdrücke wählst du unter Mimik.",
+    "description": ""
+  },
+  "Messages.EmoteNotUnlocked": {
+    "message": "Auf diesem Charakter nicht freigeschaltet, daher entfällt es.",
+    "description": ""
+  },
+  "Messages.EmoteDefaultMissing": {
+    "message": "Step Dance wurde in den Spieldaten nicht gefunden. Wähle ein Emote.",
+    "description": ""
+  },
+  "Messages.EmoteListUnreadable": {
+    "message": "Die Emote-Liste konnte nicht gelesen werden.",
+    "description": ""
+  },
+  "Messages.EmotesOff": {
+    "message": "Emotes sind aus, bis das Plugin neu lädt (ein Spielfehler).",
+    "description": ""
+  },
+  "Messages.EmoteNotInGame.Fmt": {
+    "message": "Emote #{0} gibt es in dieser Spielversion nicht. Wähle ein anderes.",
+    "description": ""
+  },
+  "Messages.StopEmoteLabel": {
+    "message": "Emote ausführen, wenn ich Stopp drücke",
+    "description": ""
+  },
+  "Messages.StopEmoteHelp": {
+    "message": "Etwa eine Sekunde nach Stopp, nur solange du noch das Emote von Bei Abspielen ausführst, damit mit dir synchronisierte Leute das Tanzende auch sehen. Wähle ein kurzes Emote: ein endloses lässt dich weitertanzen. Geht es nicht (nicht freigeschaltet, beritten, im Kampf, in einer Zwischensequenz), beendet Stopp den Tanz nur auf deinem Bildschirm. Gesichtsausdrücke wählst du unter Mimik.",
+    "description": ""
+  },
+  "Messages.StopEmoteDefaultMissing": {
+    "message": "Bow wurde in den Spieldaten nicht gefunden. Wähle ein Emote.",
+    "description": ""
+  },
+  "Messages.StopEmoteSameAsPlay": {
+    "message": "Das ist auch dein Emote bei Abspielen, daher beendet Stopp den Tanz nur auf deinem Bildschirm. Wähle ein anderes.",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteLabel": {
+    "message": "Gesichtsausdruck bei jedem Songstart ausführen",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteHelp": {
+    "message": "Etwa eine Sekunde nach jedem Songstart (Abspielen, Weiter, Zurück, Autoplay oder das Abspielen eines Songs), da das Neuzeichnen deinen Gesichtsausdruck löscht; nach dem Emote von Bei Abspielen, wenn du im gestoppten Zustand Abspielen drückst, und es beendet den Tanz nicht. Es ist ein normales Emote, also sehen Leute in der Nähe es samt Chattext. Entfällt, wenn es nicht geht (nicht freigeschaltet, beritten, im Kampf, in einer Zwischensequenz). Eine Änderung braucht kein Neuzeichnen: der nächste Song nutzt sie. Gesichtsausdrücke wählst du nur hier.",
+    "description": ""
+  },
+  "Messages.ExpressionDefaultMissing": {
+    "message": "Lächeln wurde in den Spieldaten nicht gefunden. Wähle einen Gesichtsausdruck.",
+    "description": ""
+  },
+  "Messages.ExpressionNoneFound": {
+    "message": "In den Spieldaten wurden keine Gesichtsausdrücke gefunden.",
+    "description": ""
+  },
+  "Messages.ExpressionNotExpression.Fmt": {
+    "message": "Emote #{0} ist kein Gesichtsausdruck. Wähle einen aus der Liste.",
+    "description": ""
+  },
+  "Messages.ExpressionNotUnlocked": {
+    "message": "Auf diesem Charakter nicht freigeschaltet, daher entfällt er.",
+    "description": ""
+  },
+  "Messages.EmoteIsExpression.Fmt": {
+    "message": "Emote #{0} ist ein Gesichtsausdruck. Wähle ihn unter Mimik.",
+    "description": ""
+  },
+  "Messages.StopEmoteNotUnlocked": {
+    "message": "Auf diesem Charakter nicht freigeschaltet, daher beendet Stopp den Tanz nur auf deinem Bildschirm.",
+    "description": ""
+  },
+  "Messages.TooManySongMods.Fmt": {
+    "message": "Wähle höchstens {0} Song-Mods.",
+    "description": ""
+  },
+  "Messages.TooManyEnergyOverrides.Fmt": {
+    "message": "Du kannst bei höchstens {0} Songs eigene Energie festlegen. Entferne zuerst mindestens {1}.",
+    "description": ""
+  },
+  "Messages.GroupHasNoOff.Fmt": {
+    "message": "Playlist '{0}' hat keine Option Off und kann diesen Song überschreiben.",
+    "description": ""
+  },
+  "Tour.NowPlayingTitle": {
+    "message": "Läuft gerade",
+    "description": ""
+  },
+  "Tour.NowPlayingBody": {
+    "message": "Der laufende Song, seine Tonart und BPM und wie weit er ist. Der runde Knopf spielt ab oder stoppt, während ein Song läuft; die seitlichen Knöpfe gehen zum vorherigen oder nächsten Song.",
+    "description": ""
+  },
+  "Tour.FiltersTitle": {
+    "message": "Songs finden",
+    "description": ""
+  },
+  "Tour.FiltersBody": {
+    "message": "Filtere nach Name, Interpret, BPM-Bereich und Energie (0 heißt keine Grenze). Tonarten öffnet das Camelot-Rad: klicke Tonarten an und hake Passende Tonarten einbeziehen für die Nachbarn an. Zurücksetzen setzt die Filter zurück.",
+    "description": ""
+  },
+  "Tour.SongsTitle": {
+    "message": "Bibliothek",
+    "description": ""
+  },
+  "Tour.SongsBody": {
+    "message": "Doppelklicke einen Song, um ihn einzureihen, oder einen Ordner für alle darin angezeigten Songs. Mit Strg- oder Umschalt-Klick wählst du mehrere aus, dann drück Auswahl hinzufügen. Rechtsklick für Als Nächstes oder um eigene Energie festzulegen. Zieh Songs in die Warteschlange, um sie beliebig zu platzieren. Ist Passende filtern an (in den Einstellungen), zeigt das Hinzufügen die Songs, die gut zum letzten passen.",
+    "description": ""
+  },
+  "Tour.QueueTitle": {
+    "message": "Warteschlange",
+    "description": ""
+  },
+  "Tour.QueueBody": {
+    "message": "Spielt von oben nach unten. Ziehen zum Umsortieren, Doppelklick spielt einen Song sofort, Rechtsklick für Passende filtern. Ist Passende filtern in den Einstellungen an, zeigt ein Rechtsklick die Songs, die gut dazu passen. Sobald Songs in der Warteschlange Energie haben, zeigt eine Linie darüber, wie das Set steigt und fällt.",
+    "description": ""
+  },
+  "Tour.SavedTitle": {
+    "message": "Gespeicherte Warteschlangen",
+    "description": ""
+  },
+  "Tour.SavedBody": {
+    "message": "Gib der Warteschlange einen Namen und drück Speichern. Gespeicherte Warteschlangen erscheinen dann hier zum Laden (im gestoppten Zustand) oder Anhängen (jederzeit).",
+    "description": ""
+  },
+  "Tour.SettingsTitle": {
+    "message": "Einstellungen",
+    "description": ""
+  },
+  "Tour.SettingsBody": {
+    "message": "Autoplay-Verzögerung, die Emotes bei Abspielen und Stopp, der Gesichtsausdruck nach jedem Songstart, Passende filtern per Rechtsklick und beim Hinzufügen von Songs und welche Song-Mods genutzt werden. /pickles play, next, prev und stop funktionieren im Chat. „Tour erneut zeigen“ findest du unten in den Einstellungen.",
+    "description": ""
+  },
+  "Tour.Back": {
+    "message": "Zurück",
+    "description": ""
+  },
+  "Tour.Next": {
+    "message": "Weiter",
+    "description": ""
+  },
+  "Tour.Done": {
+    "message": "Fertig",
+    "description": ""
+  },
+  "Tour.Skip": {
+    "message": "Tour überspringen",
+    "description": ""
+  },
+  "Tour.HelpHeading": {
+    "message": "Hilfe",
+    "description": ""
+  },
+  "Tour.Replay": {
+    "message": "Tour erneut zeigen",
+    "description": ""
+  },
+  "Tour.NeedsSongs": {
+    "message": "Die Tour startet, sobald die Songs deiner Song-Mod geladen sind.",
+    "description": ""
+  },
+  "Tour.Counter.Fmt": {
+    "message": "Schritt {0} von {1}",
+    "description": ""
+  },
+  "Main.Title.Fmt": {
+    "message": "Cue-cumber (Build {0})",
+    "description": ""
+  },
+  "Main.Settings": {
+    "message": "Einstellungen",
+    "description": ""
+  },
+  "Main.Library": {
+    "message": "Bibliothek",
+    "description": ""
+  },
+  "Main.ReadingSongMods": {
+    "message": "Lese Song-Mods…",
+    "description": ""
+  },
+  "Main.WaitingForPenumbra": {
+    "message": "Warte auf Penumbra.",
+    "description": ""
+  },
+  "Main.NoSongs": {
+    "message": "Keine Songs gefunden. Wähle deine Song-Mod in den Einstellungen.",
+    "description": ""
+  },
+  "Main.NoSongMod": {
+    "message": "Keine Song-Mod gefunden. Installiere deine DJ-Mod in Penumbra und wähle sie dann in den Einstellungen.",
+    "description": ""
+  },
+  "Main.OpenSettings": {
+    "message": "Einstellungen öffnen",
+    "description": ""
+  },
+  "Main.SongNameHint": {
+    "message": "Songname",
+    "description": ""
+  },
+  "Main.ArtistHint": {
+    "message": "Interpret",
+    "description": ""
+  },
+  "Main.RangeTo": {
+    "message": "bis",
+    "description": ""
+  },
+  "Main.FilterBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.FilterEnergy": {
+    "message": "Energie",
+    "description": ""
+  },
+  "Main.EnergyMinTip": {
+    "message": "Niedrigste Energie (1-10). 0 heißt keine Grenze.",
+    "description": ""
+  },
+  "Main.EnergyMaxTip": {
+    "message": "Höchste Energie (1-10). 0 heißt keine Grenze.",
+    "description": ""
+  },
+  "Main.Keys": {
+    "message": "Tonarten",
+    "description": ""
+  },
+  "Main.Keys.Fmt": {
+    "message": "Tonarten ({0})",
+    "description": ""
+  },
+  "Main.IncludeCompatibleKeys": {
+    "message": "Passende Tonarten einbeziehen",
+    "description": ""
+  },
+  "Main.ClearKeys": {
+    "message": "Tonarten leeren",
+    "description": ""
+  },
+  "Main.ClearFilters": {
+    "message": "Zurücksetzen",
+    "description": ""
+  },
+  "Main.SongCount.Fmt": {
+    "message": "{0} von {1} Songs",
+    "description": ""
+  },
+  "Main.AddSelected.Fmt": {
+    "message": "Auswahl hinzufügen ({0})",
+    "description": ""
+  },
+  "Main.AddAllShown": {
+    "message": "Alle angezeigten hinzufügen",
+    "description": ""
+  },
+  "Main.ColSong": {
+    "message": "Titel",
+    "description": ""
+  },
+  "Main.ColKey": {
+    "message": "Tonart",
+    "description": ""
+  },
+  "Main.ColBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.ColEnergy": {
+    "message": "Energie",
+    "description": ""
+  },
+  "Main.ColLength": {
+    "message": "Länge",
+    "description": ""
+  },
+  "Main.ClearMyEnergy": {
+    "message": "Meine Energie entfernen",
+    "description": ""
+  },
+  "Main.FolderRowTip": {
+    "message": "Klicken zum Auf- oder Zuklappen. Doppelklick fügt alle darin angezeigten Songs hinzu. In die Warteschlange ziehen, um sie zu platzieren. Rechtsklick für mehr.",
+    "description": ""
+  },
+  "Main.SongRowTip": {
+    "message": "Doppelklick fügt zur Warteschlange hinzu. In die Warteschlange ziehen, um ihn beliebig zu platzieren. Strg- oder Umschalt-Klick wählt mehrere aus. Rechtsklick für mehr.",
+    "description": ""
+  },
+  "Main.BpmValue.Fmt": {
+    "message": "{0} BPM",
+    "description": ""
+  },
+  "Main.QueueTitle.Fmt": {
+    "message": "Warteschlange ({0})",
+    "description": ""
+  },
+  "Main.ReallyClear": {
+    "message": "Wirklich leeren?",
+    "description": ""
+  },
+  "Main.ClearQueue": {
+    "message": "Leeren",
+    "description": ""
+  },
+  "Main.ClearTipActive": {
+    "message": "Zweimal klicken, um alles außer dem laufenden Song zu entfernen.",
+    "description": ""
+  },
+  "Main.ClearTip": {
+    "message": "Zweimal klicken, um die Warteschlange zu leeren.",
+    "description": ""
+  },
+  "Main.Delete": {
+    "message": "Löschen",
+    "description": ""
+  },
+  "Main.FilterCompatible": {
+    "message": "Passende filtern",
+    "description": ""
+  },
+  "Main.QueueEnergy": {
+    "message": "Energie",
+    "description": ""
+  },
+  "Main.PlayNowTip": {
+    "message": "Jetzt abspielen",
+    "description": ""
+  },
+  "Main.QueueNameHint": {
+    "message": "Name der Warteschlange",
+    "description": ""
+  },
+  "Main.Save": {
+    "message": "Speichern",
+    "description": ""
+  },
+  "Main.Replace.Fmt": {
+    "message": "'{0}' ersetzen?",
+    "description": ""
+  },
+  "Main.Replace": {
+    "message": "Ersetzen",
+    "description": ""
+  },
+  "Main.Cancel": {
+    "message": "Abbrechen",
+    "description": ""
+  },
+  "Main.SavedQueues": {
+    "message": "Gespeicherte Warteschlangen",
+    "description": ""
+  },
+  "Main.Load": {
+    "message": "Laden",
+    "description": ""
+  },
+  "Main.Append": {
+    "message": "Anhängen",
+    "description": ""
+  },
+  "Main.DeleteSaved.Fmt": {
+    "message": "'{0}' löschen?",
+    "description": ""
+  },
+  "Main.Keep": {
+    "message": "Behalten",
+    "description": ""
+  },
+  "Library.QueueAtEnd": {
+    "message": "Ans Ende einreihen",
+    "description": ""
+  },
+  "Library.QueueNext": {
+    "message": "Als Nächstes",
+    "description": ""
+  },
+  "Library.EnergyVerb": {
+    "message": "Energie",
+    "description": ""
+  },
+  "Library.MenuLabel.Fmt": {
+    "message": "{0} ({1} Songs)",
+    "description": ""
+  },
+  "Library.DragLabel.Fmt": {
+    "message": "{0} Songs",
+    "description": ""
+  },
+  "Library.EnergyTipNone": {
+    "message": "Noch keine Energie. Rechtsklick, um eigene festzulegen.",
+    "description": ""
+  },
+  "Library.EnergyTipOwn.Fmt": {
+    "message": "Deine Energie: {0}. Rechtsklick zum Ändern oder Entfernen.",
+    "description": ""
+  },
+  "Library.EnergyTipName.Fmt": {
+    "message": "Energie {0}, aus dem Songnamen. Rechtsklick, um eigene festzulegen.",
+    "description": ""
+  },
+  "Library.NotLoadedOne": {
+    "message": "1 Song ist noch nicht in Penumbra geladen. Lade die Mod in Penumbra neu (oder schalte das automatische Neuladen des Editors ein).",
+    "description": ""
+  },
+  "Library.NotLoadedMany.Fmt": {
+    "message": "{0} Songs sind noch nicht in Penumbra geladen. Lade die Mod in Penumbra neu (oder schalte das automatische Neuladen des Editors ein).",
+    "description": ""
+  },
+  "Library.HintSetsBpm.Fmt": {
+    "message": "BPM auf {0}-{1}",
+    "description": ""
+  },
+  "Library.HintSetsEnergy.Fmt": {
+    "message": "Energie auf {0}",
+    "description": ""
+  },
+  "Library.HintSetsEnergyWide.Fmt": {
+    "message": "Energie auf {0} ({1}-{2}, falls dann weniger als {3} Songs angezeigt werden)",
+    "description": ""
+  },
+  "Library.HintSetsKeys.Fmt": {
+    "message": "Tonarten auf {0} plus passende Tonarten",
+    "description": ""
+  },
+  "Library.HintHiddenBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Library.HintHiddenKey": {
+    "message": "Tonart",
+    "description": ""
+  },
+  "Library.HintHiddenEnergy": {
+    "message": "Energie",
+    "description": ""
+  },
+  "Library.HintJoinAnd.Fmt": {
+    "message": "{0} und {1}",
+    "description": ""
+  },
+  "Library.HintJoinOr.Fmt": {
+    "message": "{0} oder {1}",
+    "description": ""
+  },
+  "Library.HintListSeparator": {
+    "message": ", ",
+    "description": ""
+  },
+  "Library.HintSets.Fmt": {
+    "message": "Setzt {0}.",
+    "description": ""
+  },
+  "Library.HintNoEnergy": {
+    "message": " Dieser Song hat keine Energie, daher wird der Energiebereich entfernt.",
+    "description": ""
+  },
+  "Library.HintHidden.Fmt": {
+    "message": " Songs ohne {0} werden ausgeblendet.",
+    "description": ""
+  },
+  "Library.HintStay": {
+    "message": " Name und Interpret bleiben.",
+    "description": ""
+  },
+  "Library.HintStayBpm": {
+    "message": " BPM, Name und Interpret bleiben.",
+    "description": ""
+  },
+  "Library.HintStayKeys": {
+    "message": " Tonarten, Name und Interpret bleiben.",
+    "description": ""
+  },
+  "Library.HintStayBpmKeys": {
+    "message": " BPM, Tonarten, Name und Interpret bleiben.",
+    "description": ""
+  },
+  "Queue.StopFirst": {
+    "message": "Erst stoppen oder Anhängen nutzen.",
+    "description": ""
+  },
+  "Queue.HintOn": {
+    "message": "Doppelklick spielt ihn sofort. Ziehen zum Umsortieren. Rechtsklick zeigt Songs, die gut dazu passen, und öffnet das Menü.",
+    "description": ""
+  },
+  "Queue.HintOff": {
+    "message": "Doppelklick spielt ihn sofort. Ziehen zum Umsortieren. Rechtsklick für mehr.",
+    "description": ""
+  },
+  "Queue.Cap.Fmt": {
+    "message": "Die Warteschlange fasst höchstens {0} Songs.",
+    "description": ""
+  },
+  "Queue.Saved.Fmt": {
+    "message": "'{0}' gespeichert.",
+    "description": ""
+  },
+  "Queue.Loaded.Fmt": {
+    "message": "'{0}' geladen.",
+    "description": ""
+  },
+  "Queue.Deleted.Fmt": {
+    "message": "'{0}' gelöscht.",
+    "description": ""
+  },
+  "Queue.NoSaved.Fmt": {
+    "message": "Keine gespeicherte Warteschlange namens '{0}'.",
+    "description": ""
+  },
+  "Queue.NameEmpty": {
+    "message": "Gib der Warteschlange einen Namen.",
+    "description": ""
+  },
+  "Queue.NameTooLong.Fmt": {
+    "message": "Namen dürfen höchstens {0} Zeichen lang sein.",
+    "description": ""
+  },
+  "Queue.Exists.Fmt": {
+    "message": "Eine Warteschlange namens '{0}' gibt es schon.",
+    "description": ""
+  },
+  "Queue.TooMany.Fmt": {
+    "message": "Du kannst höchstens {0} gespeicherte Warteschlangen haben. Lösche zuerst eine.",
+    "description": ""
+  },
+  "Queue.TooManySongs.Fmt": {
+    "message": "Gespeicherte Warteschlangen fassen insgesamt höchstens {0} Songs. Lösche zuerst eine.",
+    "description": ""
+  },
+  "Queue.TurnOffFailed.Fmt": {
+    "message": "Playlist '{0}' konnte nicht ausgeschaltet werden: {1}",
+    "description": ""
+  },
+  "Queue.Total.Fmt": {
+    "message": "Gesamt {0}",
+    "description": ""
+  },
+  "Queue.TotalUnknown.Fmt": {
+    "message": "Gesamt {0} + {1} unbekannt",
+    "description": ""
+  },
+  "Queue.TotalTipOne": {
+    "message": "1 Song hat keine Länge im Namen und wird daher nicht mitgezählt.",
+    "description": ""
+  },
+  "Queue.TotalTipMany.Fmt": {
+    "message": "{0} Songs haben keine Länge im Namen und werden daher nicht mitgezählt.",
+    "description": ""
+  },
+  "Queue.Left.Fmt": {
+    "message": "noch {0}",
+    "description": ""
+  },
+  "Queue.LeftMore.Fmt": {
+    "message": "noch {0}+",
+    "description": ""
+  },
+  "Queue.EnergyLineTip": {
+    "message": "Energie über die Warteschlange, in Spielreihenfolge. Lücken sind Songs ohne Energie.",
+    "description": ""
+  },
+  "NowPlaying.Stopping": {
+    "message": "Stoppe",
+    "description": ""
+  },
+  "NowPlaying.StoppingRedraw.Fmt": {
+    "message": "Stoppe, Neuzeichnen in {0} s",
+    "description": ""
+  },
+  "NowPlaying.SwitchingRedraw.Fmt": {
+    "message": "Wechsle, Neuzeichnen in {0} s",
+    "description": ""
+  },
+  "NowPlaying.PlayingUnknown": {
+    "message": "Läuft (Länge unbekannt, nutze Weiter)",
+    "description": ""
+  },
+  "NowPlaying.Playing": {
+    "message": "Läuft",
+    "description": ""
+  },
+  "NowPlaying.Interrupted": {
+    "message": "Unterbrochen",
+    "description": ""
+  },
+  "NowPlaying.CheckingPenumbra": {
+    "message": "Prüfe Penumbra…",
+    "description": ""
+  },
+  "NowPlaying.PrevTip": {
+    "message": "Vorheriger Song",
+    "description": ""
+  },
+  "NowPlaying.NextTip": {
+    "message": "Nächster Song",
+    "description": ""
+  },
+  "NowPlaying.StopTip": {
+    "message": "Stopp",
+    "description": ""
+  },
+  "NowPlaying.PlayTip": {
+    "message": "Abspielen",
+    "description": ""
+  },
+  "Settings.Title": {
+    "message": "Cue-cumber-Einstellungen",
+    "description": ""
+  },
+  "Settings.Header": {
+    "message": "Einstellungen",
+    "description": ""
+  },
+  "Settings.HeadSongSwitch": {
+    "message": "Songwechsel",
+    "description": ""
+  },
+  "Settings.HeadOnPlay": {
+    "message": "Bei Abspielen",
+    "description": ""
+  },
+  "Settings.HeadOnStop": {
+    "message": "Bei Stopp",
+    "description": ""
+  },
+  "Settings.HeadExpression": {
+    "message": "Mimik",
+    "description": ""
+  },
+  "Settings.HeadFilterCompatible": {
+    "message": "Passende filtern",
+    "description": ""
+  },
+  "Settings.HeadSongMods": {
+    "message": "Song-Mods",
+    "description": ""
+  },
+  "Settings.EmoteOnPlay": {
+    "message": "Emote ausführen, wenn ich Abspielen drücke",
+    "description": ""
+  },
+  "Settings.Emote": {
+    "message": "Emote",
+    "description": ""
+  },
+  "Settings.Expression": {
+    "message": "Mimik",
+    "description": ""
+  },
+  "Settings.Search": {
+    "message": "Suchen",
+    "description": ""
+  },
+  "Settings.NoExpressionMatches": {
+    "message": "Kein Gesichtsausdruck passt.",
+    "description": ""
+  },
+  "Settings.NoEmoteMatches": {
+    "message": "Kein Emote passt.",
+    "description": ""
+  },
+  "Settings.Delay": {
+    "message": "Autoplay-Pause zwischen Songs (Sekunden)",
+    "description": ""
+  },
+  "Settings.YourChoice": {
+    "message": "Deine Wahl.",
+    "description": ""
+  },
+  "Settings.PickedAuto": {
+    "message": "Automatisch gewählt. Hake an, um selbst zu wählen.",
+    "description": ""
+  },
+  "Settings.LookingForSongMods": {
+    "message": "Suche Song-Mods…",
+    "description": ""
+  },
+  "Settings.NoSongModFound": {
+    "message": "Keine Mod mit Songs gefunden.",
+    "description": ""
+  },
+  "Settings.NotFound.Fmt": {
+    "message": "{0} (nicht gefunden)",
+    "description": ""
+  },
+  "Settings.Songs.Fmt": {
+    "message": "{0} ({1} Songs)",
+    "description": ""
+  },
+  "Settings.Rescan": {
+    "message": "Song-Mods neu suchen",
+    "description": ""
+  },
+  "Settings.ScanProblems.Fmt": {
+    "message": "{0} Datei(en) konnten nicht gelesen werden (siehe /xllog).",
+    "description": ""
+  },
+  "Settings.PreviewIsExpression.Fmt": {
+    "message": "Emote #{0} (ein Gesichtsausdruck)",
+    "description": ""
+  },
+  "Settings.PreviewNotExpression.Fmt": {
+    "message": "Emote #{0} (kein Gesichtsausdruck)",
+    "description": ""
+  },
+  "Settings.PreviewUnknown.Fmt": {
+    "message": "Unbekanntes Emote #{0}",
+    "description": ""
+  },
+  "Settings.ChooseExpression": {
+    "message": "Gesichtsausdruck wählen",
+    "description": ""
+  },
+  "Settings.ChooseEmote": {
+    "message": "Emote wählen",
+    "description": ""
+  },
+  "Settings.FollowingEditor.Fmt": {
+    "message": "Verfolgt Änderungen an: {0} (aus Pickles Playlist Editor)",
+    "description": ""
+  },
+  "Settings.FollowingMost.Fmt": {
+    "message": "Verfolgt Änderungen an: {0} (deine Song-Mod mit den meisten Songs)",
+    "description": ""
+  },
+  "Settings.NotFollowingNone": {
+    "message": "Verfolgt keine Änderungen: keine deiner Song-Mods hat gerade Songs.",
+    "description": ""
+  },
+  "Settings.NotFollowingNoMod": {
+    "message": "Verfolgt keine Änderungen: noch keine Song-Mod gewählt.",
+    "description": ""
+  },
+  "Settings.OtherReRead": {
+    "message": "Andere Song-Mods werden dabei mit eingelesen oder wenn du Song-Mods neu suchen drückst.",
+    "description": ""
+  },
+  "Penumbra.NoAnswer": {
+    "message": "Penumbra hat nicht geantwortet",
+    "description": ""
+  },
+  "Penumbra.NoCollection": {
+    "message": "Penumbra hat die Collection nicht gefunden",
+    "description": ""
+  },
+  "Penumbra.NoMod": {
+    "message": "Penumbra hat die Mod nicht gefunden (lade sie in Penumbra neu)",
+    "description": ""
+  },
+  "Penumbra.NoPlaylist": {
+    "message": "Penumbra hat die Playlist nicht gefunden (lade die Mod in Penumbra neu)",
+    "description": ""
+  },
+  "Penumbra.NoOption": {
+    "message": "Penumbra hat die Song-Option nicht gefunden (lade die Mod in Penumbra neu)",
+    "description": ""
+  },
+  "Penumbra.ShuttingDown": {
+    "message": "Penumbra wird beendet",
+    "description": ""
+  },
+  "Penumbra.Error.Fmt": {
+    "message": "Penumbra-Fehler {0}",
+    "description": ""
+  },
+  "Penumbra.EditorNotInstalled.Fmt": {
+    "message": "Die DJ-Mod '{0}' aus Pickles Playlist Editor ist nicht in Penumbra installiert.",
+    "description": ""
+  },
+  "Penumbra.EditorNotSongMod.Fmt": {
+    "message": "Die DJ-Mod '{0}' aus Pickles Playlist Editor ist keine deiner Song-Mods.",
+    "description": ""
+  },
+  "Command.Help": {
+    "message": "/pickles: Fenster öffnen oder schließen · /pickles play | next | prev | stop: Warteschlange steuern · /pickles config: Einstellungen",
+    "description": ""
+  },
+  "Command.XlHelp": {
+    "message": "Öffnet Cue-cumber. '/pickles play|next|prev|stop' steuern die Warteschlange, '/pickles config' öffnet die Einstellungen.",
+    "description": ""
+  }
+}

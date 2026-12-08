@@ -1,4 +1,5 @@
 using PicklesPlayback.Penumbra;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -16,7 +17,7 @@ internal static class StatusLine
             CollectionState.Ok => (Messages.Ready, Tone.Ok),
             CollectionState.NoCharacter => (Messages.NoCharacter, Tone.Warn),
             CollectionState.NoCollection => (Messages.NoCollection, Tone.Warn),
-            _ => ("Checking Penumbra…", Tone.Info),
+            _ => (Strings.NowPlaying.CheckingPenumbra, Tone.Info),
         },
     };
 }

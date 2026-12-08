@@ -1,0 +1,390 @@
+using System;
+using System.Collections.Generic;
+using PicklesPlayback.Gui;
+
+namespace PicklesPlayback.Localization;
+
+// Change the English here and in en.json together: LocalizationTests.CodeKeysMatchEnglishJson checks they agree.
+
+/// <summary>
+/// Every user-facing string, read once per language into readonly fields instead of once per frame (CheapLoc builds an
+/// AssemblyName on every lookup). <see cref="Reload"/> replaces the holders when the language changes, so nothing may
+/// keep a holder instance across frames: read <c>Strings.Main.X</c> at the point of use. Both arguments to
+/// <see cref="PicklesLoc.Localize"/> must be literals. Widget labels are derived fields ending in a stable <c>###id</c>
+/// (named ...Button, ...Check, ...Slider, ...Combo, ...Menu, ...Item), and every format with fixed arguments runs in a
+/// holder constructor, so a bad translated template fails inside Reload (which falls back to English), never in a draw.
+/// </summary>
+internal static class Strings
+{
+    public static MessageStrings Msg { get; private set; } = new();
+    public static TourStrings Tour { get; private set; } = new();
+    public static MainStrings Main { get; private set; } = new();
+    public static LibraryStrings Library { get; private set; } = new();
+    public static QueueStrings Queue { get; private set; } = new();
+    public static NowPlayingStrings NowPlaying { get; private set; } = new();
+    public static SettingsStrings Settings { get; private set; } = new();
+    public static PenumbraStrings Penumbra { get; private set; } = new();
+    public static CommandStrings Command { get; private set; } = new();
+
+    /// <summary>Goes up on every <see cref="Reload"/>: caches that hold text key on it.</summary>
+    public static int Generation { get; private set; }
+
+    /// <summary>Raised after the new holders are in place.</summary>
+    public static event Action? Changed;
+
+    /// <summary>Rebuilds every holder from the current table. Messages first: Settings derives labels from it.</summary>
+    public static void Reload()
+    {
+        Msg = new();
+        Tour = new();
+        Main = new();
+        Library = new();
+        Queue = new();
+        NowPlaying = new();
+        Settings = new();
+        Penumbra = new();
+        Command = new();
+        Generation++;
+        Changed?.Invoke();
+    }
+}
+
+internal sealed class MessageStrings
+{
+    public readonly string PlayingCantBeRemoved = PicklesLoc.Localize("Messages.PlayingCantBeRemoved", "The playing song can't be removed. Use Next or Stop.");
+    public readonly string NoBpmKeyOrEnergy = PicklesLoc.Localize("Messages.NoBpmKeyOrEnergy", "This song has no BPM, key or energy.");
+    public readonly string AutoFilterCompatibleLabel = PicklesLoc.Localize("Messages.AutoFilterCompatibleLabel", "Filter compatible on right-click and when adding songs");
+    public readonly string AutoFilterCompatibleHelp = PicklesLoc.Localize("Messages.AutoFilterCompatibleHelp", "Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.");
+    public readonly string CompatibleEnergyRangeLabel = PicklesLoc.Localize("Messages.CompatibleEnergyRangeLabel", "Energy either side");
+    public readonly string CompatibleEnergyRangeHelp = PicklesLoc.Localize("Messages.CompatibleEnergyRangeHelp", "How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off. A change applies the next time Filter compatible runs.");
+    public readonly string PenumbraMissing = PicklesLoc.Localize("Messages.PenumbraMissing", "Penumbra isn't running. Cue-cumber needs it to switch songs.");
+    public readonly string PenumbraIncompatible = PicklesLoc.Localize("Messages.PenumbraIncompatible", "This Penumbra version isn't supported (needs API 5).");
+    public readonly string PenumbraModsDisabled = PicklesLoc.Localize("Messages.PenumbraModsDisabled", "Penumbra mods are turned off.");
+    public readonly string NoCharacter = PicklesLoc.Localize("Messages.NoCharacter", "Your character isn't loaded.");
+    public readonly string NoCollection = PicklesLoc.Localize("Messages.NoCollection", "Your character has no Penumbra collection.");
+    public readonly string Ready = PicklesLoc.Localize("Messages.Ready", "Ready.");
+    public readonly string EntryStale = PicklesLoc.Localize("Messages.EntryStale", "This song is no longer in the mod.");
+    public readonly string DuplicateName = PicklesLoc.Localize("Messages.DuplicateName", "Duplicate name in playlist, only the first can play (rename in the editor).");
+    public readonly string NotLoaded = PicklesLoc.Localize("Messages.NotLoaded", "Not loaded in Penumbra, reload the mod.");
+    public readonly string NoOffOption = PicklesLoc.Localize("Messages.NoOffOption", "This playlist has no Off option, so the song can't be silenced from here.");
+    public readonly string NothingPlayable = PicklesLoc.Localize("Messages.NothingPlayable", "Nothing in the queue can be played.");
+    public readonly string AllFailed = PicklesLoc.Localize("Messages.AllFailed", "No song in the queue could be selected in Penumbra.");
+    public readonly string PenumbraStopped = PicklesLoc.Localize("Messages.PenumbraStopped", "Penumbra stopped. Press Play to restart the song.");
+    public readonly string ZoneChange = PicklesLoc.Localize("Messages.ZoneChange", "Zone change or logout. Press Play to restart the song.");
+    public readonly string PenumbraNotAvailable = PicklesLoc.Localize("Messages.PenumbraNotAvailable", "Penumbra isn't available.");
+    public readonly string WaitingForCharacter = PicklesLoc.Localize("Messages.WaitingForCharacter", "Waiting for your character to redraw.");
+    public readonly string DelayHelp = PicklesLoc.Localize("Messages.DelayHelp", "Only between songs during autoplay; Play, Next, Prev and Stop switch at once.");
+    public readonly string EmoteHelp = PicklesLoc.Localize("Messages.EmoteHelp", "Done about a second after the song starts, when you press Play while nothing is playing; it replaces any emote you're doing. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). Expressions are picked under Expression.");
+    public readonly string EmoteNotUnlocked = PicklesLoc.Localize("Messages.EmoteNotUnlocked", "Not unlocked on this character, so it's skipped.");
+    public readonly string EmoteDefaultMissing = PicklesLoc.Localize("Messages.EmoteDefaultMissing", "Step Dance wasn't found in the game data. Pick an emote.");
+    public readonly string EmoteListUnreadable = PicklesLoc.Localize("Messages.EmoteListUnreadable", "The emote list couldn't be read.");
+    public readonly string EmotesOff = PicklesLoc.Localize("Messages.EmotesOff", "Emotes are off until the plugin reloads (a game error).");
+    public readonly string EmoteNotInGameFmt = PicklesLoc.Localize("Messages.EmoteNotInGame.Fmt", "Emote #{0} isn't in this game version. Pick another.");
+    public readonly string StopEmoteLabel = PicklesLoc.Localize("Messages.StopEmoteLabel", "Do an emote when I press Stop");
+    public readonly string StopEmoteHelp = PicklesLoc.Localize("Messages.StopEmoteHelp", "Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only. Expressions are picked under Expression.");
+    public readonly string StopEmoteDefaultMissing = PicklesLoc.Localize("Messages.StopEmoteDefaultMissing", "Bow wasn't found in the game data. Pick an emote.");
+    public readonly string StopEmoteSameAsPlay = PicklesLoc.Localize("Messages.StopEmoteSameAsPlay", "This is also your On Play emote, so Stop ends the dance on your screen only. Pick another.");
+    public readonly string ExpressionEmoteLabel = PicklesLoc.Localize("Messages.ExpressionEmoteLabel", "Do an expression when each song starts");
+    public readonly string ExpressionEmoteHelp = PicklesLoc.Localize("Messages.ExpressionEmoteHelp", "Done about a second after each song starts (Play, Next, Prev, autoplay or a song's Play), since the redraw clears your expression; after the On Play emote when you press Play while stopped, and it doesn't stop the dance. It's a normal emote, so people near you see it and its chat text. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). A change needs no redraw: the next song uses it. Expressions are picked here only.");
+    public readonly string ExpressionDefaultMissing = PicklesLoc.Localize("Messages.ExpressionDefaultMissing", "Smile wasn't found in the game data. Pick an expression.");
+    public readonly string ExpressionNoneFound = PicklesLoc.Localize("Messages.ExpressionNoneFound", "No expressions were found in the game data.");
+    public readonly string ExpressionNotExpressionFmt = PicklesLoc.Localize("Messages.ExpressionNotExpression.Fmt", "Emote #{0} isn't an expression. Pick one from the list.");
+    public readonly string ExpressionNotUnlocked = PicklesLoc.Localize("Messages.ExpressionNotUnlocked", "Not unlocked on this character, so it's skipped.");
+    public readonly string EmoteIsExpressionFmt = PicklesLoc.Localize("Messages.EmoteIsExpression.Fmt", "Emote #{0} is an expression. Pick it under Expression.");
+    public readonly string StopEmoteNotUnlocked = PicklesLoc.Localize("Messages.StopEmoteNotUnlocked", "Not unlocked on this character, so Stop ends the dance on your screen only.");
+    public readonly string TooManySongModsFmt = PicklesLoc.Localize("Messages.TooManySongMods.Fmt", "Pick at most {0} song mods.");
+    public readonly string TooManyEnergyOverridesFmt = PicklesLoc.Localize("Messages.TooManyEnergyOverrides.Fmt", "You can set your own energy on at most {0} songs. Clear at least {1} first.");
+    public readonly string GroupHasNoOffFmt = PicklesLoc.Localize("Messages.GroupHasNoOff.Fmt", "Playlist '{0}' has no Off option and may override this song.");
+}
+
+internal sealed class TourStrings
+{
+    public readonly string NowPlayingTitle = PicklesLoc.Localize("Tour.NowPlayingTitle", "Now playing");
+    public readonly string NowPlayingBody = PicklesLoc.Localize("Tour.NowPlayingBody", "The song that's on, its key and BPM, and how far in it is. The round button plays, or stops while a song is on; the side buttons go to the previous or next song.");
+    public readonly string FiltersTitle = PicklesLoc.Localize("Tour.FiltersTitle", "Find songs");
+    public readonly string FiltersBody = PicklesLoc.Localize("Tour.FiltersBody", "Filter by name, artist, BPM range and energy (0 means no limit). Keys opens the Camelot wheel: click keys, and tick Include compatible keys for the neighbours. Clear resets the filters.");
+    public readonly string SongsTitle = PicklesLoc.Localize("Tour.SongsTitle", "Library");
+    public readonly string SongsBody = PicklesLoc.Localize("Tour.SongsBody", "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.");
+    public readonly string QueueTitle = PicklesLoc.Localize("Tour.QueueTitle", "Queue");
+    public readonly string QueueBody = PicklesLoc.Localize("Tour.QueueBody", "Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. With Filter compatible on in Settings, one right-click shows the songs that mix well with it. Once queued songs have energy, a line above shows how the set rises and falls.");
+    public readonly string SavedTitle = PicklesLoc.Localize("Tour.SavedTitle", "Saved queues");
+    public readonly string SavedBody = PicklesLoc.Localize("Tour.SavedBody", "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).");
+    public readonly string SettingsTitle = PicklesLoc.Localize("Tour.SettingsTitle", "Settings");
+    public readonly string SettingsBody = PicklesLoc.Localize("Tour.SettingsBody", "Autoplay delay, the emotes on Play and Stop, the expression after each song starts, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.");
+    public readonly string Back = PicklesLoc.Localize("Tour.Back", "Back");
+    public readonly string Next = PicklesLoc.Localize("Tour.Next", "Next");
+    public readonly string Done = PicklesLoc.Localize("Tour.Done", "Done");
+    public readonly string Skip = PicklesLoc.Localize("Tour.Skip", "Skip tour");
+    public readonly string HelpHeading = PicklesLoc.Localize("Tour.HelpHeading", "Help");
+    public readonly string Replay = PicklesLoc.Localize("Tour.Replay", "Show the tour again");
+    public readonly string NeedsSongs = PicklesLoc.Localize("Tour.NeedsSongs", "The tour starts once your song mod's songs are loaded.");
+    public readonly string CounterFmt = PicklesLoc.Localize("Tour.Counter.Fmt", "Step {0} of {1}");
+
+    public readonly string BackButton;
+    public readonly string SkipButton;
+    public readonly string ReplayButton;
+    public readonly IReadOnlyList<TourStep> Steps;
+    public readonly string[] Counters;
+
+    public TourStrings()
+    {
+        BackButton = Back + "###tourback";
+        SkipButton = Skip + "###tourskip";
+        ReplayButton = Replay + "###tourreplay";
+        Steps = new TourStep[]
+        {
+            new(TourTarget.NowPlaying, NowPlayingTitle, NowPlayingBody),
+            new(TourTarget.Filters, FiltersTitle, FiltersBody),
+            new(TourTarget.Songs, SongsTitle, SongsBody),
+            new(TourTarget.Queue, QueueTitle, QueueBody),
+            new(TourTarget.SavedQueues, SavedTitle, SavedBody),
+            new(TourTarget.Settings, SettingsTitle, SettingsBody),
+        };
+        Counters = new string[Steps.Count];
+        for (int i = 0; i < Counters.Length; i++) Counters[i] = string.Format(CounterFmt, i + 1, Steps.Count);
+    }
+}
+
+internal sealed class MainStrings
+{
+    public readonly string TitleFmt = PicklesLoc.Localize("Main.Title.Fmt", "Cue-cumber (build {0})");
+    public readonly string Settings = PicklesLoc.Localize("Main.Settings", "Settings");
+    public readonly string Library = PicklesLoc.Localize("Main.Library", "Library");
+    public readonly string ReadingSongMods = PicklesLoc.Localize("Main.ReadingSongMods", "Reading song mods…");
+    public readonly string WaitingForPenumbra = PicklesLoc.Localize("Main.WaitingForPenumbra", "Waiting for Penumbra.");
+    public readonly string NoSongs = PicklesLoc.Localize("Main.NoSongs", "No songs found. Pick your song mod in Settings.");
+    public readonly string NoSongMod = PicklesLoc.Localize("Main.NoSongMod", "No song mod found. Install your DJ mod in Penumbra, then pick it in Settings.");
+    public readonly string OpenSettings = PicklesLoc.Localize("Main.OpenSettings", "Open settings");
+    public readonly string SongNameHint = PicklesLoc.Localize("Main.SongNameHint", "Song name");
+    public readonly string ArtistHint = PicklesLoc.Localize("Main.ArtistHint", "Artist");
+    public readonly string RangeTo = PicklesLoc.Localize("Main.RangeTo", "to");
+    public readonly string FilterBpm = PicklesLoc.Localize("Main.FilterBpm", "BPM");
+    public readonly string FilterEnergy = PicklesLoc.Localize("Main.FilterEnergy", "Energy");
+    public readonly string EnergyMinTip = PicklesLoc.Localize("Main.EnergyMinTip", "Lowest energy (1-10). 0 means no limit.");
+    public readonly string EnergyMaxTip = PicklesLoc.Localize("Main.EnergyMaxTip", "Highest energy (1-10). 0 means no limit.");
+    public readonly string Keys = PicklesLoc.Localize("Main.Keys", "Keys");
+    public readonly string KeysFmt = PicklesLoc.Localize("Main.Keys.Fmt", "Keys ({0})");
+    public readonly string IncludeCompatibleKeys = PicklesLoc.Localize("Main.IncludeCompatibleKeys", "Include compatible keys");
+    public readonly string ClearKeys = PicklesLoc.Localize("Main.ClearKeys", "Clear keys");
+    public readonly string ClearFilters = PicklesLoc.Localize("Main.ClearFilters", "Clear");
+    public readonly string SongCountFmt = PicklesLoc.Localize("Main.SongCount.Fmt", "{0} of {1} songs");
+    public readonly string AddSelectedFmt = PicklesLoc.Localize("Main.AddSelected.Fmt", "Add selected ({0})");
+    public readonly string AddAllShown = PicklesLoc.Localize("Main.AddAllShown", "Add all shown");
+    public readonly string ColSong = PicklesLoc.Localize("Main.ColSong", "Song");
+    public readonly string ColKey = PicklesLoc.Localize("Main.ColKey", "Key");
+    public readonly string ColBpm = PicklesLoc.Localize("Main.ColBpm", "BPM");
+    public readonly string ColEnergy = PicklesLoc.Localize("Main.ColEnergy", "Energy");
+    public readonly string ColLength = PicklesLoc.Localize("Main.ColLength", "Length");
+    public readonly string ClearMyEnergy = PicklesLoc.Localize("Main.ClearMyEnergy", "Clear my energy");
+    public readonly string FolderRowTip = PicklesLoc.Localize("Main.FolderRowTip", "Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.");
+    public readonly string SongRowTip = PicklesLoc.Localize("Main.SongRowTip", "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl- or Shift-click to select several. Right-click for more.");
+    public readonly string BpmValueFmt = PicklesLoc.Localize("Main.BpmValue.Fmt", "{0} BPM");
+    public readonly string QueueTitleFmt = PicklesLoc.Localize("Main.QueueTitle.Fmt", "Queue ({0})");
+    public readonly string ReallyClear = PicklesLoc.Localize("Main.ReallyClear", "Really clear?");
+    public readonly string ClearQueue = PicklesLoc.Localize("Main.ClearQueue", "Clear");
+    public readonly string ClearTipActive = PicklesLoc.Localize("Main.ClearTipActive", "Click twice to clear everything but the playing song.");
+    public readonly string ClearTip = PicklesLoc.Localize("Main.ClearTip", "Click twice to clear the queue.");
+    public readonly string Delete = PicklesLoc.Localize("Main.Delete", "Delete");
+    public readonly string FilterCompatible = PicklesLoc.Localize("Main.FilterCompatible", "Filter compatible");
+    public readonly string QueueEnergy = PicklesLoc.Localize("Main.QueueEnergy", "Energy");
+    public readonly string PlayNowTip = PicklesLoc.Localize("Main.PlayNowTip", "Play this now");
+    public readonly string QueueNameHint = PicklesLoc.Localize("Main.QueueNameHint", "Queue name");
+    public readonly string Save = PicklesLoc.Localize("Main.Save", "Save");
+    public readonly string ReplaceFmt = PicklesLoc.Localize("Main.Replace.Fmt", "Replace '{0}'?");
+    public readonly string Replace = PicklesLoc.Localize("Main.Replace", "Replace");
+    public readonly string Cancel = PicklesLoc.Localize("Main.Cancel", "Cancel");
+    public readonly string SavedQueues = PicklesLoc.Localize("Main.SavedQueues", "Saved queues");
+    public readonly string Load = PicklesLoc.Localize("Main.Load", "Load");
+    public readonly string Append = PicklesLoc.Localize("Main.Append", "Append");
+    public readonly string DeleteSavedFmt = PicklesLoc.Localize("Main.DeleteSaved.Fmt", "Delete '{0}'?");
+    public readonly string Keep = PicklesLoc.Localize("Main.Keep", "Keep");
+
+    public readonly string OpenSettingsButton;
+    public readonly string IncludeCompatibleKeysCheck;
+    public readonly string ClearKeysButton;
+    public readonly string ClearFiltersButton;
+    public readonly string AddAllShownButton;
+    public readonly string ClearMyEnergyItem;
+    public readonly string DeleteItem;
+    public readonly string DeleteButton;
+    public readonly string FilterCompatibleItem;
+    public readonly string SaveButton;
+    public readonly string ReplaceButton;
+    public readonly string CancelButton;
+    public readonly string LoadButton;
+    public readonly string AppendButton;
+    public readonly string KeepButton;
+    public readonly string TitleText;
+
+    public MainStrings()
+    {
+        OpenSettingsButton = OpenSettings + "###opensettings";
+        IncludeCompatibleKeysCheck = IncludeCompatibleKeys + "###compatkeys";
+        ClearKeysButton = ClearKeys + "###clearkeys";
+        ClearFiltersButton = ClearFilters + "###clearfilters";
+        AddAllShownButton = AddAllShown + "###addall";
+        ClearMyEnergyItem = ClearMyEnergy + "###clearenergy";
+        DeleteItem = Delete + "###qdelete";
+        DeleteButton = Delete + "###delsavedask";
+        FilterCompatibleItem = FilterCompatible + "###qfilter";
+        SaveButton = Save + "###savequeue";
+        ReplaceButton = Replace + "###replace";
+        CancelButton = Cancel + "###cancelow";
+        LoadButton = Load + "###load";
+        AppendButton = Append + "###append";
+        KeepButton = Keep + "###keep";
+        TitleText = string.Format(TitleFmt, Plugin.BuildNumber);
+    }
+}
+
+internal sealed class LibraryStrings
+{
+    public readonly string QueueAtEnd = PicklesLoc.Localize("Library.QueueAtEnd", "Queue at end");
+    public readonly string QueueNext = PicklesLoc.Localize("Library.QueueNext", "Queue next");
+    public readonly string EnergyVerb = PicklesLoc.Localize("Library.EnergyVerb", "Energy");
+    public readonly string MenuLabelFmt = PicklesLoc.Localize("Library.MenuLabel.Fmt", "{0} ({1} songs)");
+    public readonly string DragLabelFmt = PicklesLoc.Localize("Library.DragLabel.Fmt", "{0} songs");
+    public readonly string EnergyTipNone = PicklesLoc.Localize("Library.EnergyTipNone", "No energy yet. Right-click to set your own.");
+    public readonly string EnergyTipOwnFmt = PicklesLoc.Localize("Library.EnergyTipOwn.Fmt", "Your energy: {0}. Right-click to change or clear it.");
+    public readonly string EnergyTipNameFmt = PicklesLoc.Localize("Library.EnergyTipName.Fmt", "Energy {0}, from the song name. Right-click to set your own.");
+    public readonly string NotLoadedOne = PicklesLoc.Localize("Library.NotLoadedOne", "1 song isn't loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).");
+    public readonly string NotLoadedManyFmt = PicklesLoc.Localize("Library.NotLoadedMany.Fmt", "{0} songs aren't loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).");
+    public readonly string HintSetsBpmFmt = PicklesLoc.Localize("Library.HintSetsBpm.Fmt", "BPM to {0}-{1}");
+    public readonly string HintSetsEnergyFmt = PicklesLoc.Localize("Library.HintSetsEnergy.Fmt", "energy to {0}");
+    public readonly string HintSetsEnergyWideFmt = PicklesLoc.Localize("Library.HintSetsEnergyWide.Fmt", "energy to {0} ({1}-{2} if that shows fewer than {3} songs)");
+    public readonly string HintSetsKeysFmt = PicklesLoc.Localize("Library.HintSetsKeys.Fmt", "keys to {0} plus compatible keys");
+    public readonly string HintHiddenBpm = PicklesLoc.Localize("Library.HintHiddenBpm", "BPM");
+    public readonly string HintHiddenKey = PicklesLoc.Localize("Library.HintHiddenKey", "key");
+    public readonly string HintHiddenEnergy = PicklesLoc.Localize("Library.HintHiddenEnergy", "energy");
+    public readonly string HintJoinAndFmt = PicklesLoc.Localize("Library.HintJoinAnd.Fmt", "{0} and {1}");
+    public readonly string HintJoinOrFmt = PicklesLoc.Localize("Library.HintJoinOr.Fmt", "{0} or {1}");
+    public readonly string HintListSeparator = PicklesLoc.Localize("Library.HintListSeparator", ", ");
+    public readonly string HintSetsFmt = PicklesLoc.Localize("Library.HintSets.Fmt", "Sets {0}.");
+    public readonly string HintNoEnergy = PicklesLoc.Localize("Library.HintNoEnergy", " This song has no energy, so the energy range is cleared.");
+    public readonly string HintHiddenFmt = PicklesLoc.Localize("Library.HintHidden.Fmt", " Songs with no {0} are hidden.");
+    public readonly string HintStay = PicklesLoc.Localize("Library.HintStay", " Name and artist stay.");
+    public readonly string HintStayBpm = PicklesLoc.Localize("Library.HintStayBpm", " BPM, name and artist stay.");
+    public readonly string HintStayKeys = PicklesLoc.Localize("Library.HintStayKeys", " Keys, name and artist stay.");
+    public readonly string HintStayBpmKeys = PicklesLoc.Localize("Library.HintStayBpmKeys", " BPM, keys, name and artist stay.");
+}
+
+internal sealed class QueueStrings
+{
+    public readonly string StopFirst = PicklesLoc.Localize("Queue.StopFirst", "Stop first, or use Append.");
+    public readonly string HintOn = PicklesLoc.Localize("Queue.HintOn", "Double-click to play it now. Drag to reorder. Right-click to see songs that mix well with it and open the menu.");
+    public readonly string HintOff = PicklesLoc.Localize("Queue.HintOff", "Double-click to play it now. Drag to reorder. Right-click for more.");
+    public readonly string CapFmt = PicklesLoc.Localize("Queue.Cap.Fmt", "The queue holds at most {0} songs.");
+    public readonly string SavedFmt = PicklesLoc.Localize("Queue.Saved.Fmt", "Saved '{0}'.");
+    public readonly string LoadedFmt = PicklesLoc.Localize("Queue.Loaded.Fmt", "Loaded '{0}'.");
+    public readonly string DeletedFmt = PicklesLoc.Localize("Queue.Deleted.Fmt", "Deleted '{0}'.");
+    public readonly string NoSavedFmt = PicklesLoc.Localize("Queue.NoSaved.Fmt", "No saved queue named '{0}'.");
+    public readonly string NameEmpty = PicklesLoc.Localize("Queue.NameEmpty", "Give the queue a name.");
+    public readonly string NameTooLongFmt = PicklesLoc.Localize("Queue.NameTooLong.Fmt", "Names can be at most {0} characters.");
+    public readonly string ExistsFmt = PicklesLoc.Localize("Queue.Exists.Fmt", "A queue named '{0}' already exists.");
+    public readonly string TooManyFmt = PicklesLoc.Localize("Queue.TooMany.Fmt", "You can keep at most {0} saved queues. Delete one first.");
+    public readonly string TooManySongsFmt = PicklesLoc.Localize("Queue.TooManySongs.Fmt", "Saved queues can hold at most {0} songs in total. Delete one first.");
+    public readonly string TurnOffFailedFmt = PicklesLoc.Localize("Queue.TurnOffFailed.Fmt", "Couldn't turn off playlist '{0}': {1}");
+    public readonly string TotalFmt = PicklesLoc.Localize("Queue.Total.Fmt", "Total {0}");
+    public readonly string TotalUnknownFmt = PicklesLoc.Localize("Queue.TotalUnknown.Fmt", "Total {0} + {1} unknown");
+    public readonly string TotalTipOne = PicklesLoc.Localize("Queue.TotalTipOne", "1 song has no length in its name, so it isn't counted.");
+    public readonly string TotalTipManyFmt = PicklesLoc.Localize("Queue.TotalTipMany.Fmt", "{0} songs have no length in their names, so they aren't counted.");
+    public readonly string LeftFmt = PicklesLoc.Localize("Queue.Left.Fmt", "{0} left");
+    public readonly string LeftMoreFmt = PicklesLoc.Localize("Queue.LeftMore.Fmt", "{0}+ left");
+    public readonly string EnergyLineTip = PicklesLoc.Localize("Queue.EnergyLineTip", "Energy across the queue, in play order. Gaps are songs with no energy yet.");
+}
+
+internal sealed class NowPlayingStrings
+{
+    public readonly string Stopping = PicklesLoc.Localize("NowPlaying.Stopping", "Stopping");
+    public readonly string StoppingRedrawFmt = PicklesLoc.Localize("NowPlaying.StoppingRedraw.Fmt", "Stopping, redraw in {0} s");
+    public readonly string SwitchingRedrawFmt = PicklesLoc.Localize("NowPlaying.SwitchingRedraw.Fmt", "Switching, redraw in {0} s");
+    public readonly string PlayingUnknown = PicklesLoc.Localize("NowPlaying.PlayingUnknown", "Playing (length unknown, use Next)");
+    public readonly string Playing = PicklesLoc.Localize("NowPlaying.Playing", "Playing");
+    public readonly string Interrupted = PicklesLoc.Localize("NowPlaying.Interrupted", "Interrupted");
+    public readonly string CheckingPenumbra = PicklesLoc.Localize("NowPlaying.CheckingPenumbra", "Checking Penumbra…");
+    public readonly string PrevTip = PicklesLoc.Localize("NowPlaying.PrevTip", "Previous song");
+    public readonly string NextTip = PicklesLoc.Localize("NowPlaying.NextTip", "Next song");
+    public readonly string StopTip = PicklesLoc.Localize("NowPlaying.StopTip", "Stop");
+    public readonly string PlayTip = PicklesLoc.Localize("NowPlaying.PlayTip", "Play");
+}
+
+internal sealed class SettingsStrings
+{
+    public readonly string Title = PicklesLoc.Localize("Settings.Title", "Cue-cumber settings");
+    public readonly string Header = PicklesLoc.Localize("Settings.Header", "Settings");
+    public readonly string HeadSongSwitch = PicklesLoc.Localize("Settings.HeadSongSwitch", "Song switch");
+    public readonly string HeadOnPlay = PicklesLoc.Localize("Settings.HeadOnPlay", "On Play");
+    public readonly string HeadOnStop = PicklesLoc.Localize("Settings.HeadOnStop", "On Stop");
+    public readonly string HeadExpression = PicklesLoc.Localize("Settings.HeadExpression", "Expression");
+    public readonly string HeadFilterCompatible = PicklesLoc.Localize("Settings.HeadFilterCompatible", "Filter compatible");
+    public readonly string HeadSongMods = PicklesLoc.Localize("Settings.HeadSongMods", "Song mods");
+    public readonly string EmoteOnPlay = PicklesLoc.Localize("Settings.EmoteOnPlay", "Do an emote when I press Play");
+    public readonly string Emote = PicklesLoc.Localize("Settings.Emote", "Emote");
+    public readonly string Expression = PicklesLoc.Localize("Settings.Expression", "Expression");
+    public readonly string Search = PicklesLoc.Localize("Settings.Search", "Search");
+    public readonly string NoExpressionMatches = PicklesLoc.Localize("Settings.NoExpressionMatches", "No expression matches.");
+    public readonly string NoEmoteMatches = PicklesLoc.Localize("Settings.NoEmoteMatches", "No emote matches.");
+    public readonly string Delay = PicklesLoc.Localize("Settings.Delay", "Autoplay delay between songs (seconds)");
+    public readonly string YourChoice = PicklesLoc.Localize("Settings.YourChoice", "Your choice.");
+    public readonly string PickedAuto = PicklesLoc.Localize("Settings.PickedAuto", "Picked automatically. Tick to choose yourself.");
+    public readonly string LookingForSongMods = PicklesLoc.Localize("Settings.LookingForSongMods", "Looking for song mods…");
+    public readonly string NoSongModFound = PicklesLoc.Localize("Settings.NoSongModFound", "No mod with songs found.");
+    public readonly string NotFoundFmt = PicklesLoc.Localize("Settings.NotFound.Fmt", "{0} (not found)");
+    public readonly string SongsFmt = PicklesLoc.Localize("Settings.Songs.Fmt", "{0} ({1} songs)");
+    public readonly string Rescan = PicklesLoc.Localize("Settings.Rescan", "Look for song mods again");
+    public readonly string ScanProblemsFmt = PicklesLoc.Localize("Settings.ScanProblems.Fmt", "{0} file(s) couldn't be read (see /xllog).");
+    public readonly string PreviewIsExpressionFmt = PicklesLoc.Localize("Settings.PreviewIsExpression.Fmt", "Emote #{0} (an expression)");
+    public readonly string PreviewNotExpressionFmt = PicklesLoc.Localize("Settings.PreviewNotExpression.Fmt", "Emote #{0} (not an expression)");
+    public readonly string PreviewUnknownFmt = PicklesLoc.Localize("Settings.PreviewUnknown.Fmt", "Unknown emote #{0}");
+    public readonly string ChooseExpression = PicklesLoc.Localize("Settings.ChooseExpression", "Choose an expression");
+    public readonly string ChooseEmote = PicklesLoc.Localize("Settings.ChooseEmote", "Choose an emote");
+    public readonly string FollowingEditorFmt = PicklesLoc.Localize("Settings.FollowingEditor.Fmt", "Following changes to: {0} (from Pickles Playlist Editor)");
+    public readonly string FollowingMostFmt = PicklesLoc.Localize("Settings.FollowingMost.Fmt", "Following changes to: {0} (your song mod with the most songs)");
+    public readonly string NotFollowingNone = PicklesLoc.Localize("Settings.NotFollowingNone", "Not following changes: none of your song mods has songs right now.");
+    public readonly string NotFollowingNoMod = PicklesLoc.Localize("Settings.NotFollowingNoMod", "Not following changes: no song mod chosen yet.");
+    public readonly string OtherReRead = PicklesLoc.Localize("Settings.OtherReRead", "Other song mods are re-read along with it, or when you press Look for song mods again.");
+
+    public readonly string EmoteOnPlayCheck;
+    public readonly string EmoteCombo;
+    public readonly string StopEmoteCombo;
+    public readonly string ExpressionCombo;
+    public readonly string DelaySlider;
+    public readonly string RescanButton;
+    public readonly string StopEmoteCheck;
+    public readonly string ExpressionEmoteCheck;
+    public readonly string AutoFilterCompatibleCheck;
+    public readonly string EnergyRangeSlider;
+
+    public SettingsStrings()
+    {
+        EmoteOnPlayCheck = EmoteOnPlay + "###emoteonplay";
+        EmoteCombo = Emote + "###emote";
+        StopEmoteCombo = Emote + "###stopemote";
+        ExpressionCombo = Expression + "###expressionemote";
+        DelaySlider = Delay + "###delay";
+        RescanButton = Rescan + "###rescan";
+        StopEmoteCheck = Strings.Msg.StopEmoteLabel + "###stopemotecheck";
+        ExpressionEmoteCheck = Strings.Msg.ExpressionEmoteLabel + "###expressionemotecheck";
+        AutoFilterCompatibleCheck = Strings.Msg.AutoFilterCompatibleLabel + "###autofiltercompatible";
+        EnergyRangeSlider = Strings.Msg.CompatibleEnergyRangeLabel + "###energyrange";
+    }
+}
+
+internal sealed class PenumbraStrings
+{
+    public readonly string NoAnswer = PicklesLoc.Localize("Penumbra.NoAnswer", "Penumbra didn't answer");
+    public readonly string NoCollection = PicklesLoc.Localize("Penumbra.NoCollection", "Penumbra couldn't find the collection");
+    public readonly string NoMod = PicklesLoc.Localize("Penumbra.NoMod", "Penumbra couldn't find the mod (reload it in Penumbra)");
+    public readonly string NoPlaylist = PicklesLoc.Localize("Penumbra.NoPlaylist", "Penumbra couldn't find the playlist (reload the mod in Penumbra)");
+    public readonly string NoOption = PicklesLoc.Localize("Penumbra.NoOption", "Penumbra couldn't find the song option (reload the mod in Penumbra)");
+    public readonly string ShuttingDown = PicklesLoc.Localize("Penumbra.ShuttingDown", "Penumbra is shutting down");
+    public readonly string ErrorFmt = PicklesLoc.Localize("Penumbra.Error.Fmt", "Penumbra error {0}");
+    public readonly string EditorNotInstalledFmt = PicklesLoc.Localize("Penumbra.EditorNotInstalled.Fmt", "Pickles Playlist Editor's DJ mod '{0}' isn't installed in Penumbra.");
+    public readonly string EditorNotSongModFmt = PicklesLoc.Localize("Penumbra.EditorNotSongMod.Fmt", "Pickles Playlist Editor's DJ mod '{0}' isn't one of your song mods.");
+}
+
+internal sealed class CommandStrings
+{
+    public readonly string Help = PicklesLoc.Localize("Command.Help", "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles config: settings");
+    public readonly string XlHelp = PicklesLoc.Localize("Command.XlHelp", "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.");
+}
