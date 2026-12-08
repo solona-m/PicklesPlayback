@@ -73,7 +73,9 @@ public class MiniModeTests
     public void MiniState_NotPersisted_NotResetOnClose()
     {
         Assert.DoesNotContain("Mini", Src("Configuration.cs"));
-        Assert.DoesNotContain("mini", Method(Window(), "public override void OnClose()"));
+        var close = Method(Window(), "public override void OnClose()");
+        Assert.DoesNotContain("mini.Maximize", close);   // closing keeps the mode for the session
+        Assert.DoesNotContain("mini.Minimize", close);
         Assert.Contains("mainWindow.Toggle", Src("Plugin.cs"));
     }
 
@@ -166,7 +168,9 @@ public class MiniModeTests
         var src = Window();
         var mini = Method(src, "private void DrawMini(");
         Assert.Contains("float w = ImGui.GetFontSize() * 22;", mini);
-        Assert.Contains("ImGui.BeginChild(\"##mini\", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); ImGui.PopStyleVar(); ImGui.PopStyleColor(); return; }", mini);
+        Assert.Contains("var childSize = new Vector2(w, MathF.Max(miniHeight, miniEstimate));", mini);
+        // a borderless child loses its padding in ImGui unless asked: the content would touch the rim
+        Assert.Contains("ImGui.BeginChild(\"##mini\", childSize, true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.AlwaysUseWindowPadding)) { ImGui.EndChild(); ImGui.PopStyleVar(); ImGui.PopStyleColor(); return; }", mini);
         Assert.DoesNotContain("GetContentRegionAvail().X * ", mini);
         int key = Needle.At(mini, "if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))");
         Needle.At(mini, "miniEstimate = EstimateMiniHeight(vm, status, tone != Tone.Ok, timeText, upNext != null, chips, chipsWidth, w, orb);", key);
@@ -194,7 +198,7 @@ public class MiniModeTests
         Assert.Equal(("Up next: abc", false), MiniMode.Ellipsize("Up next: abc", 12, Len));
         var (text, cut) = MiniMode.Ellipsize("Up next: abcdef", 10, Len);
         Assert.True(cut);
-        Assert.Equal("Up next: …", text);
+        Assert.Equal("Up next:…", text);
         Assert.True(text.Length <= 10);
         // an emoji (surrogate pair) at the cut is kept whole or dropped whole
         (text, _) = MiniMode.Ellipsize("ab\U0001F3B5cd", 4, Len);
@@ -207,6 +211,8 @@ public class MiniModeTests
         (text, _) = MiniMode.Ellipsize("ae\u0301bcd", 4, Len);
         Assert.Equal("ae\u0301…", text);
         Assert.Equal(("…", true), MiniMode.Ellipsize("abcdef", 0.5f, Len));
+        Assert.Equal(("Up next:…", true), MiniMode.Ellipsize("Up next: Bee Gees", 10, Len));   // no gap before the ellipsis
+        Assert.Equal(("Up next: Bee…", true), MiniMode.Ellipsize("Up next: Bee Gees", 13, Len));
     }
 
     [Fact] // [AC-shift-select-mini-mode-11][EDGE-shift-select-mini-mode-34]
@@ -330,7 +336,8 @@ public class MiniModeTests
         var mini = Method(src, "private void DrawMini(");
         int scale = Needle.At(mini, "float scale = ImGuiHelpers.GlobalScale;");
         int look = Needle.At(mini, "var look = MiniMode.Look(scale);", scale);
-        int rect = Needle.At(mini, "MiniMode.PanelRect(ImGui.GetWindowPos(), ImGui.GetWindowSize(), look.Margin);", look);
+        int rect = Needle.At(mini, "MiniMode.PanelRect(ImGui.GetWindowPos(), childSize + look.Padding * 2, look.Margin);", look);   // not last frame's (full) window size
+        Assert.DoesNotContain("GetWindowSize", mini);
         int panel = Needle.At(mini, "Shiny.MiniPanel(p, ImGui.GetWindowDrawList(), panelMin, panelMax, look, scale, ShimmerMath.BeatPulse(ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing));", rect);
         int child = Needle.At(mini, "ImGui.BeginChild(\"##mini\"");
         Assert.True(panel < child);
@@ -394,6 +401,15 @@ public class MiniModeTests
         Assert.True(width < Needle.At(mini, "ImGui.PopStyleColor();", width));
         var close = Method(src, "public override void OnClose()");
         foreach (var call in new[] { "tour.WindowClosed();", "library.CancelDrag();", "queue.CancelDrag();" }) Assert.Contains(call, close);
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-9][EDGE-shift-select-mini-mode-15]
+    public void Close_WhileMini_LeavesPausedTour()
+    {
+        var close = Method(Window(), "public override void OnClose()");
+        Assert.Contains("if (!mini.IsMini) tour.WindowClosed();", close);
+        Assert.Contains("library.CancelDrag();", close);
+        Assert.Contains("queue.CancelDrag();", close);
     }
 
     [Fact] // [AC-shift-select-mini-mode-14][EDGE-shift-select-mini-mode-39][EDGE-shift-select-mini-mode-40]

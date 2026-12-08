@@ -96,7 +96,7 @@ internal sealed class MainWindow : Window
 
     public override void OnClose()
     {
-        tour.WindowClosed();
+        if (!mini.IsMini) tour.WindowClosed();   // a tour paused in the mini player (it can't show there) waits for the full window
         library.CancelDrag();
         queue.CancelDrag();
     }
@@ -294,17 +294,20 @@ internal sealed class MainWindow : Window
         float chipsWidth = chips ? Shiny.KeyChipWidth(vm.KeyCode) + (bpmText != null ? style.ItemSpacing.X + ImGui.CalcTextSize(bpmText).X : 0) : 0;
         float scale = ImGuiHelpers.GlobalScale;
         var look = MiniMode.Look(scale);
-        var (panelMin, panelMax) = MiniMode.PanelRect(ImGui.GetWindowPos(), ImGui.GetWindowSize(), look.Margin);
-        Shiny.MiniPanel(p, ImGui.GetWindowDrawList(), panelMin, panelMax, look, scale, ShimmerMath.BeatPulse(ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing));
         if (miniEstimateKey != (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation))
         {
             miniEstimate = EstimateMiniHeight(vm, status, tone != Tone.Ok, timeText, upNext != null, chips, chipsWidth, w, orb);
             miniEstimateKey = (vm.Title, status, vm.KeyCode, vm.Bpm, upNext, Strings.Generation);
         }
-        // an invisible child: the panel is the only frame; the border flag keeps its padding, so the sizes hold
+        var childSize = new Vector2(w, MathF.Max(miniHeight, miniEstimate));
+        // From the size the window settles at (the child plus padding), not the window's current size: on the first
+        // mini frame the window is still full-size, and the panel would flash that big.
+        var (panelMin, panelMax) = MiniMode.PanelRect(ImGui.GetWindowPos(), childSize + look.Padding * 2, look.Margin);
+        Shiny.MiniPanel(p, ImGui.GetWindowDrawList(), panelMin, panelMax, look, scale, ShimmerMath.BeatPulse(ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing));
+        // an invisible child: the panel is the only frame. ImGui drops a borderless child's padding, so ask for it.
         ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);
         ImGui.PushStyleVar(ImGuiStyleVar.ChildBorderSize, 0f);
-        if (!ImGui.BeginChild("##mini", new Vector2(w, MathF.Max(miniHeight, miniEstimate)), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); ImGui.PopStyleVar(); ImGui.PopStyleColor(); return; }
+        if (!ImGui.BeginChild("##mini", childSize, true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.AlwaysUseWindowPadding)) { ImGui.EndChild(); ImGui.PopStyleVar(); ImGui.PopStyleColor(); return; }
         float contentWidth = ImGui.GetContentRegionAvail().X;
         Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
         Shiny.PanelGlow(p);

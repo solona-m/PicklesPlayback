@@ -86,7 +86,7 @@ internal sealed class MiniMode
             if (measure(Prefix(text, starts, mid) + Ellipsis) <= maxWidth) lo = mid;
             else hi = mid - 1;
         }
-        return (Prefix(text, starts, lo) + Ellipsis, true);
+        return (Prefix(text, starts, lo).TrimEnd() + Ellipsis, true);   // "Bee …" reads as a gap: "Bee…"
     }
 
     private const string Ellipsis = "…";
