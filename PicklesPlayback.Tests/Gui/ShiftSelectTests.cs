@@ -249,6 +249,24 @@ public class ShiftSelectTests
         Assert.NotSame(lib, rebuilt);
         vm.SelectRange(rebuilt, K(rebuilt, "D"));
         Assert.Equal(new[] { "B", "C", "D" }, Sel(vm, rebuilt));
+
+        (vm, lib, _) = Rig("P");                 // the anchor song gone from the new library
+        vm.ToggleSelected(K(lib, "B"), false);
+        var without = Lib(Mod("M", G("M", "P", OffOpt(), S("A - x (120 BPM)"), S("C - x (122 BPM)"), S("D - x (123 BPM)"))));
+        vm.SelectRange(without, K(without, "D"));
+        Assert.Equal(new[] { "D" }, Sel(vm, without));
+    }
+
+    [Fact] // [AC-shift-select-mini-mode-3]
+    public void ShiftClick_SongNotShown_AddsItAndBecomesAnchor()
+    {
+        var (vm, lib, _) = Rig("P");             // Q closed: F isn't a shown row
+        vm.ToggleSelected(K(lib, "A"), false);
+        vm.SelectRange(lib, K(lib, "F"));
+        Assert.Equal(new[] { "A", "F" }, Sel(vm, lib));
+        vm.ToggleFolder("M/Q");
+        vm.SelectRange(lib, K(lib, "G"));        // ranges from F: the anchor was set
+        Assert.Equal(new[] { "A", "F", "G" }, Sel(vm, lib));
     }
 
     private static string Src(string file) => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", file)).Replace("\r\n", "\n");
