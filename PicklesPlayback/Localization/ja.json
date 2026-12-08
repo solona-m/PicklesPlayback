@@ -396,7 +396,7 @@
     "description": ""
   },
   "Main.CollapseFoldersTip": {
-    "message": "すべてのフォルダーを閉じます。フィルターが有効な間は、一致する曲のあるフォルダーは開いたままです。",
+    "message": "すべてのフォルダーを閉じます。自分でフィルターを変更すると、一致する曲のあるフォルダーが再び開きます。",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

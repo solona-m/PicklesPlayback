@@ -396,7 +396,7 @@
     "description": ""
   },
   "Main.CollapseFoldersTip": {
-    "message": "收起所有文件夹。启用筛选时，包含匹配歌曲的文件夹会保持展开。",
+    "message": "收起所有文件夹。你自己更改筛选后，包含匹配歌曲的文件夹会重新展开。",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

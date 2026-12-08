@@ -396,7 +396,7 @@
     "description": ""
   },
   "Main.CollapseFoldersTip": {
-    "message": "Ferme tous les dossiers. Tant qu'un filtre est actif, les dossiers avec des résultats restent ouverts.",
+    "message": "Ferme tous les dossiers. Si tu modifies toi-même un filtre, les dossiers avec des résultats se rouvrent.",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

@@ -396,7 +396,7 @@
     "description": ""
   },
   "Main.CollapseFoldersTip": {
-    "message": "Cierra todas las carpetas. Mientras haya un filtro activo, las carpetas con coincidencias siguen abiertas.",
+    "message": "Cierra todas las carpetas. Si cambias un filtro tú mismo, las carpetas con coincidencias se vuelven a abrir.",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

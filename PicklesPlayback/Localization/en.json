@@ -396,7 +396,7 @@
     "description": "Tooltip on the mini player's close button. Keep /pickles unchanged."
   },
   "Main.CollapseFoldersTip": {
-    "message": "Close every folder. While a filter is on, folders with matches stay open.",
+    "message": "Close every folder. Changing a filter yourself opens the ones with matches again.",
     "description": "Tooltip on the library's collapse-all button (an icon with no label)."
   },
   "Main.BpmValue.Fmt": {

@@ -489,9 +489,9 @@ internal sealed class MainWindow : Window
         if (ImGui.Button(Strings.Main.AddAllShownButton)) library.AddAllShown(s.Library);
         ImGui.EndDisabled();
         RightAlignOrWrap(collapseButtonWidth);
-        ImGui.BeginDisabled(!library.AnyFolderOpen);
+        ImGui.BeginDisabled(!library.AnyFolderOpen(s.Library));
         ImGui.PushID("collapse-folders");
-        if (ImGuiComponents.IconButton(FontAwesomeIcon.AngleDoubleUp)) library.CollapseAll();
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.AngleDoubleUp)) library.CollapseAll(s.Library);
         ImGui.PopID();
         ImGui.EndDisabled();
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Strings.Main.CollapseFoldersTip);

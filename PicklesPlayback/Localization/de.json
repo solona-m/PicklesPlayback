@@ -396,7 +396,7 @@
     "description": ""
   },
   "Main.CollapseFoldersTip": {
-    "message": "Alle Ordner zuklappen. Solange ein Filter aktiv ist, bleiben Ordner mit Treffern offen.",
+    "message": "Alle Ordner zuklappen. Wenn du selbst einen Filter änderst, gehen die Ordner mit Treffern wieder auf.",
     "description": ""
   },
   "Main.BpmValue.Fmt": {

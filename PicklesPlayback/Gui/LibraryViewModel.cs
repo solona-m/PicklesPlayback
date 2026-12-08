@@ -24,6 +24,9 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     private (SongLibrary? Library, int Version) cachedFor;
     private IReadOnlyList<Song> rows = Array.Empty<Song>();
     private readonly HashSet<string> openFolders = new(StringComparer.Ordinal);
+    // folders the DJ closed while a filter shows its matches open; a filter change the DJ makes opens them again
+    private readonly HashSet<string> filterClosed = new(StringComparer.Ordinal);
+    private bool anyFolderOpen;   // set with the cached folder rows
     private int foldersVersion;
     private (SongLibrary? Library, int Version, int Folders) folderCacheFor;
     private IReadOnlyList<LibraryRow> folderRows = Array.Empty<LibraryRow>();
@@ -44,15 +47,15 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public int Recomputes { get; private set; }
     public string? Message { get; private set; }
 
-    public void SetName(string v) { if (v != Name) { Name = v; version++; } }
-    public void SetArtist(string v) { if (v != Artist) { Artist = v; version++; } }
+    public void SetName(string v) { if (v != Name) { Name = v; FilterChanged(); } }
+    public void SetArtist(string v) { if (v != Artist) { Artist = v; FilterChanged(); } }
     public void SetBpm(int min, int max)
     {
         min = Math.Clamp(min, 0, 999);
         max = Math.Clamp(max, 0, 999);
         if (min == BpmMin && max == BpmMax) return;
         (BpmMin, BpmMax) = (min, max);
-        version++;
+        FilterChanged();
     }
     /// <summary>0 means no limit.</summary>
     public void SetEnergy(int min, int max)
@@ -61,7 +64,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         max = Math.Clamp(max, 0, 10);
         if (min == EnergyMin && max == EnergyMax) return;
         (EnergyMin, EnergyMax) = (min, max);
-        version++;
+        FilterChanged();
     }
 
     /// <summary>The snapshot's overrides; a new set (only made on a change) re-filters and re-sorts.</summary>
@@ -84,8 +87,8 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         : overridden ? string.Format(Strings.Library.EnergyTipOwnFmt, e)
         : string.Format(Strings.Library.EnergyTipNameFmt, e);
 
-    public void SetGroup(string? g) { if (g != Group) { Group = g; version++; } }
-    public void SetCompatible(bool c) { if (c != Compatible) { Compatible = c; version++; } }
+    public void SetGroup(string? g) { if (g != Group) { Group = g; FilterChanged(); } }
+    public void SetCompatible(bool c) { if (c != Compatible) { Compatible = c; FilterChanged(); } }
     public void SetSort(SongSort by, bool descending)
     {
         if (by == Sort && descending == Descending) return;
@@ -96,7 +99,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public void ToggleKey(string code)
     {
         if (!keys.Remove(code)) keys.Add(code);
-        version++;
+        FilterChanged();
     }
 
     public void ClearFilters()
@@ -107,8 +110,17 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         Group = null;
         keys.Clear();
         Compatible = false;
-        version++;
+        FilterChanged();
     }
+
+    /// <summary>Re-filters; unless <paramref name="reopen"/> is false, folders closed under the old filter open again.</summary>
+    private void FilterChanged(bool reopen = true)
+    {
+        version++;
+        if (reopen) filterClosed.Clear();
+    }
+
+    private bool Filtering => Filter.IsActive;
 
     public const int CompatibleBpmRange = 10;
     public const int CompatibleWidenBelow = 20;
@@ -159,7 +171,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     /// BPM within ±10, the song's key plus compatible keys, and energy within the set range (one wider when that shows
     /// fewer than 20 songs; cleared when the song has none). Name and artist are left alone. The width is decided once, here.
     /// </summary>
-    public void FilterCompatible(SongLibrary library, int? bpm, string? code, int? energy, int range)
+    public void FilterCompatible(SongLibrary library, int? bpm, string? code, int? energy, int range, bool reopen = true)
     {
         range = Configuration.ClampEnergyRange(range);
         if (CompatibleBlockedReason(bpm, code, energy) != null) return;
@@ -180,7 +192,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
                 (EnergyMin, EnergyMax) = wide;
         }
         else (EnergyMin, EnergyMax) = (0, 0);   // an old range would hide this song
-        version++;
+        FilterChanged(reopen);
     }
 
     private bool autoFilterCompatible;
@@ -196,7 +208,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     private void AfterAdd(SongLibrary library, IReadOnlyList<SongKey> posted)
     {
         if (!autoFilterCompatible || posted.Count == 0 || queued + posted.Count > QueueModel.MaxEntries) return;
-        if (library.Get(posted[^1]) is { } song) FilterCompatible(library, song.Parsed.Bpm, song.Parsed.CamelotCode, EnergyOf(song), energyRange);
+        if (library.Get(posted[^1]) is { } song) FilterCompatible(library, song.Parsed.Bpm, song.Parsed.CamelotCode, EnergyOf(song), energyRange, reopen: false);   // folders the DJ closed stay closed
     }
 
     // right-click menu
@@ -309,22 +321,33 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
 
     public static string FolderKeyOf(SongKey key) => key.ModDirectory + "/" + key.GroupName;
 
-    /// <summary>Opens or closes a folder. While a filter is on, folders with matches are shown open anyway.</summary>
+    /// <summary>
+    /// Opens or closes a folder. While a filter is on, folders with matches start open, and this closes (or reopens) one
+    /// until the DJ changes the filter; the folders opened without a filter come back when it is cleared.
+    /// </summary>
     public void ToggleFolder(string folderKey)
     {
-        if (!openFolders.Remove(folderKey)) openFolders.Add(folderKey);
+        var set = Filtering ? filterClosed : openFolders;
+        if (!set.Remove(folderKey)) set.Add(folderKey);
         foldersVersion++;
     }
 
-    /// <summary>Whether any folder was opened (and not closed again); folders a filter shows open don't count.</summary>
-    public bool AnyFolderOpen => openFolders.Count > 0;
-
-    /// <summary>Closes every folder. While a filter is on, folders with matches are shown open anyway.</summary>
-    public void CollapseAll()
+    /// <summary>Whether any folder is shown open.</summary>
+    public bool AnyFolderOpen(SongLibrary library)
     {
-        if (openFolders.Count == 0) return;
+        FolderRows(library);
+        return anyFolderOpen;
+    }
+
+    /// <summary>Closes every folder, the ones a filter shows open too (until the DJ changes the filter).</summary>
+    public void CollapseAll(SongLibrary library)
+    {
+        bool changed = openFolders.Count > 0;
         openFolders.Clear();
-        foldersVersion++;
+        if (Filtering)
+            foreach (var row in FolderRows(library))
+                if (row.IsFolder && row.Open) changed |= filterClosed.Add(row.FolderKey);
+        if (changed) foldersVersion++;
     }
 
     /// <summary>The filtered songs grouped into folders, one per Penumbra group, in the mod's group order.</summary>
@@ -333,15 +356,17 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         var songs = Rows(library);
         if (folderCacheFor.Library == library && folderCacheFor.Version == version && folderCacheFor.Folders == foldersVersion) return folderRows;
         folderCacheFor = (library, version, foldersVersion);
-        bool filtering = Filter.IsActive;
+        bool filtering = Filtering;
         bool manyMods = library.Groups.Select(g => g.ModDirectory).Distinct().Count() > 1;
         var byFolder = songs.GroupBy(s => FolderKeyOf(s.Key)).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var list = new List<LibraryRow>();
+        anyFolderOpen = false;
         foreach (var g in library.Groups)
         {
             string key = g.ModDirectory + "/" + g.Name;
             if (!byFolder.TryGetValue(key, out var inFolder) || inFolder.Count == 0) continue;
-            bool open = filtering || openFolders.Contains(key);
+            bool open = filtering ? !filterClosed.Contains(key) : openFolders.Contains(key);
+            anyFolderOpen |= open;
             string label = manyMods ? $"{g.Name}  ·  {inFolder[0].ModName}" : g.Name;
             list.Add(new LibraryRow(key, label, inFolder.Count, open, null));
             if (open) list.AddRange(inFolder.Select(s => new LibraryRow(key, s.Parsed.Base, 1, true, s)));

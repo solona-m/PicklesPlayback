@@ -396,7 +396,7 @@
     "description": ""
   },
   "Main.CollapseFoldersTip": {
-    "message": "모든 폴더를 닫습니다. 필터가 켜져 있는 동안에는 일치하는 곡이 있는 폴더가 열린 채로 유지됩니다.",
+    "message": "모든 폴더를 닫습니다. 직접 필터를 바꾸면 일치하는 곡이 있는 폴더가 다시 열립니다.",
     "description": ""
   },
   "Main.BpmValue.Fmt": {
