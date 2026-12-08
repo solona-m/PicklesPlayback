@@ -240,7 +240,7 @@ public class MiniModeTests
         int text = Needle.At(mini, "string? upNext = queue.UpNextText(s);");
         Assert.True(text < Needle.At(mini, "if (miniEstimateKey !="));
         var estimate = Method(Window(), "private static float EstimateMiniHeight(");
-        Assert.Contains("+ (upNext ? line + style.ItemSpacing.Y : 0)", estimate);
+        Assert.Contains("+ (hasUpNext ? line + style.ItemSpacing.Y : 0)", estimate);
         Assert.Contains("Shiny.KeyChipHeight()", estimate);
         int line = Needle.At(mini, "if (upNext is { } next)");
         Assert.True(Needle.Last(mini, "ImGui.PopTextWrapPos();") < line);

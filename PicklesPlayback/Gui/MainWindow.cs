@@ -341,17 +341,17 @@ internal sealed class MainWindow : Window
     }
 
     /// <summary>The mini player's height from its text before it draws; DrawMini's rows, in the same order. The measured height corrects it.</summary>
-    private static float EstimateMiniHeight(NowPlayingViewModel vm, string status, bool showStatus, string timeText, bool upNext, bool chips, float chipsWidth, float w, float orb)
+    private static float EstimateMiniHeight(NowPlayingViewModel vm, string status, bool showStatus, string timeText, bool hasUpNext, bool hasChips, float chipsWidth, float w, float orb)
     {
         var style = ImGui.GetStyle();
         float wrap = w - style.WindowPadding.X * 2;   // the child's content width: it isn't open yet
         float line = ImGui.GetTextLineHeight();
-        float titleBlock = !chips ? ImGui.CalcTextSize(vm.Title, false, wrap).Y
+        float titleBlock = !hasChips ? ImGui.CalcTextSize(vm.Title, false, wrap).Y
             : MiniMode.ChipsBesideTitle(ImGui.CalcTextSize(vm.Title).X, chipsWidth, style.ItemSpacing.X, wrap) ? MathF.Max(line, Shiny.KeyChipHeight())
             : ImGui.CalcTextSize(vm.Title, false, wrap).Y + style.ItemSpacing.Y + Shiny.KeyChipHeight();
         float text = titleBlock + ImGui.CalcTextSize(timeText, false, wrap).Y
                      + (showStatus ? ImGui.CalcTextSize(status, false, wrap).Y + style.ItemSpacing.Y : 0)
-                     + (upNext ? line + style.ItemSpacing.Y : 0);
+                     + (hasUpNext ? line + style.ItemSpacing.Y : 0);
         return text + 10 + 2 * orb + 8 + style.ItemSpacing.Y * 4 + style.WindowPadding.Y * 2;
     }
 
