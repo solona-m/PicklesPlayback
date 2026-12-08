@@ -261,10 +261,13 @@ internal static class Shiny
     }
 
     /// <summary>A small rounded chip in the key's wheel colour. Advances the cursor like an item.</summary>
+    /// <summary>A key chip's height: a line of text plus 2px.</summary>
+    public static float KeyChipHeight() => ImGui.GetTextLineHeight() + 2;
+
     public static void KeyChip(ThemePalette p, string? code)
     {
         string text = code ?? "–";
-        var size = ImGui.CalcTextSize(text) + new Vector2(10, 2);
+        var size = new Vector2(ImGui.CalcTextSize(text).X + 10, KeyChipHeight());
         var min = ImGui.GetCursorScreenPos();
         var dl = ImGui.GetWindowDrawList();
         var fill = code != null ? Camelot.WheelColor(code) : p.Surface;
