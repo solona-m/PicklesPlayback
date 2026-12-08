@@ -1,0 +1,874 @@
+{
+  "Messages.PlayingCantBeRemoved": {
+    "message": "La canción que suena no se puede quitar. Usa Siguiente o Detener.",
+    "description": ""
+  },
+  "Messages.NoBpmKeyOrEnergy": {
+    "message": "Esta canción no tiene BPM, tono ni energía.",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleLabel": {
+    "message": "Filtrar compatibles al hacer clic derecho y al añadir canciones",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleHelp": {
+    "message": "Haz clic derecho en una canción de la cola, o añade canciones al final de la cola, y la biblioteca muestra las canciones que mezclan bien con ella (la última añadida, si añades varias): a 10 BPM o menos, con la energía indicada abajo y en un tono compatible. El nombre y el artista se mantienen. Se ocultan las canciones a las que les falte algo de esto. El clic derecho sigue abriendo el menú.",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeLabel": {
+    "message": "Energía a cada lado",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeHelp": {
+    "message": "Cuánto puede alejarse la energía de la canción por la que filtras, hacia arriba o hacia abajo: 3 muestra 2-8 para una canción con 5. 0 muestra solo la misma energía. Si se muestran menos de 20 canciones, el rango se amplía en uno. Lo usa cada Filtrar compatibles, incluido el del menú de la cola, aunque la casilla de arriba esté desactivada. Un cambio se aplica la próxima vez que se use Filtrar compatibles.",
+    "description": ""
+  },
+  "Messages.PenumbraMissing": {
+    "message": "Penumbra no se está ejecutando. Cue-cumber lo necesita para cambiar de canción.",
+    "description": ""
+  },
+  "Messages.PenumbraIncompatible": {
+    "message": "Esta versión de Penumbra no es compatible (necesita la API 5).",
+    "description": ""
+  },
+  "Messages.PenumbraModsDisabled": {
+    "message": "Los mods de Penumbra están desactivados.",
+    "description": ""
+  },
+  "Messages.NoCharacter": {
+    "message": "Tu personaje no está cargado.",
+    "description": ""
+  },
+  "Messages.NoCollection": {
+    "message": "Tu personaje no tiene colección de Penumbra.",
+    "description": ""
+  },
+  "Messages.Ready": {
+    "message": "Listo.",
+    "description": ""
+  },
+  "Messages.EntryStale": {
+    "message": "Esta canción ya no está en el mod.",
+    "description": ""
+  },
+  "Messages.DuplicateName": {
+    "message": "Nombre repetido en la lista, solo puede sonar la primera (cámbialo en el editor).",
+    "description": ""
+  },
+  "Messages.NotLoaded": {
+    "message": "No está cargado en Penumbra, recarga el mod.",
+    "description": ""
+  },
+  "Messages.NoOffOption": {
+    "message": "Esta lista no tiene la opción Off, así que la canción no se puede silenciar desde aquí.",
+    "description": ""
+  },
+  "Messages.NothingPlayable": {
+    "message": "No se puede reproducir nada de la cola.",
+    "description": ""
+  },
+  "Messages.AllFailed": {
+    "message": "No se pudo seleccionar en Penumbra ninguna canción de la cola.",
+    "description": ""
+  },
+  "Messages.PenumbraStopped": {
+    "message": "Penumbra se detuvo. Pulsa Reproducir para reiniciar la canción.",
+    "description": ""
+  },
+  "Messages.ZoneChange": {
+    "message": "Cambio de zona o cierre de sesión. Pulsa Reproducir para reiniciar la canción.",
+    "description": ""
+  },
+  "Messages.PenumbraNotAvailable": {
+    "message": "Penumbra no está disponible.",
+    "description": ""
+  },
+  "Messages.WaitingForCharacter": {
+    "message": "Esperando a que tu personaje se redibuje.",
+    "description": ""
+  },
+  "Messages.DelayHelp": {
+    "message": "Solo entre canciones con reproducción automática; Reproducir, Siguiente, Anterior y Detener cambian al instante.",
+    "description": ""
+  },
+  "Messages.EmoteHelp": {
+    "message": "Se hace un segundo después de que empiece la canción, cuando pulsas Reproducir sin nada sonando; sustituye cualquier emote que estés haciendo. Se omite si no se puede hacer (sin desbloquear, montado, en combate, en una cinemática). Las expresiones se eligen en Expresión.",
+    "description": ""
+  },
+  "Messages.EmoteNotUnlocked": {
+    "message": "No está desbloqueado en este personaje, así que se omite.",
+    "description": ""
+  },
+  "Messages.EmoteDefaultMissing": {
+    "message": "No se encontró Step Dance en los datos del juego. Elige un emote.",
+    "description": ""
+  },
+  "Messages.EmoteListUnreadable": {
+    "message": "No se pudo leer la lista de emotes.",
+    "description": ""
+  },
+  "Messages.EmotesOff": {
+    "message": "Los emotes están desactivados hasta que se recargue el plugin (un error del juego).",
+    "description": ""
+  },
+  "Messages.EmoteNotInGame.Fmt": {
+    "message": "El emote #{0} no está en esta versión del juego. Elige otro.",
+    "description": ""
+  },
+  "Messages.StopEmoteLabel": {
+    "message": "Hacer un emote al pulsar Detener",
+    "description": ""
+  },
+  "Messages.StopEmoteHelp": {
+    "message": "Se hace un segundo después de Detener, solo si sigues haciendo el emote de Al reproducir, para que quienes están sincronizados contigo también vean terminar el baile. Elige un emote corto: uno en bucle te deja bailando. Si no se puede hacer (sin desbloquear, montado, en combate, en una cinemática), Detener termina el baile solo en tu pantalla. Las expresiones se eligen en Expresión.",
+    "description": ""
+  },
+  "Messages.StopEmoteDefaultMissing": {
+    "message": "No se encontró Bow en los datos del juego. Elige un emote.",
+    "description": ""
+  },
+  "Messages.StopEmoteSameAsPlay": {
+    "message": "Este también es tu emote de Al reproducir, así que Detener termina el baile solo en tu pantalla. Elige otro.",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteLabel": {
+    "message": "Hacer una expresión al empezar cada canción",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteHelp": {
+    "message": "Se hace un segundo después de que empiece cada canción (Reproducir, Siguiente, Anterior, reproducción automática o el Reproducir de una canción), porque el redibujado borra tu expresión; después del emote de Al reproducir cuando pulsas Reproducir estando detenido, y no detiene el baile. Es un emote normal, así que quienes están cerca lo ven, junto con su texto en el chat. Se omite si no se puede hacer (sin desbloquear, montado, en combate, en una cinemática). Un cambio no necesita redibujar: lo usa la siguiente canción. Las expresiones solo se eligen aquí.",
+    "description": ""
+  },
+  "Messages.ExpressionDefaultMissing": {
+    "message": "No se encontró Smile en los datos del juego. Elige una expresión.",
+    "description": ""
+  },
+  "Messages.ExpressionNoneFound": {
+    "message": "No se encontraron expresiones en los datos del juego.",
+    "description": ""
+  },
+  "Messages.ExpressionNotExpression.Fmt": {
+    "message": "El emote #{0} no es una expresión. Elige una de la lista.",
+    "description": ""
+  },
+  "Messages.ExpressionNotUnlocked": {
+    "message": "No está desbloqueada en este personaje, así que se omite.",
+    "description": ""
+  },
+  "Messages.EmoteIsExpression.Fmt": {
+    "message": "El emote #{0} es una expresión. Elígelo en Expresión.",
+    "description": ""
+  },
+  "Messages.StopEmoteNotUnlocked": {
+    "message": "No está desbloqueado en este personaje, así que Detener termina el baile solo en tu pantalla.",
+    "description": ""
+  },
+  "Messages.TooManySongMods.Fmt": {
+    "message": "Elige como máximo {0} mods de canciones.",
+    "description": ""
+  },
+  "Messages.TooManyEnergyOverrides.Fmt": {
+    "message": "Puedes poner tu propia energía en {0} canciones como máximo. Borra al menos {1} primero.",
+    "description": ""
+  },
+  "Messages.GroupHasNoOff.Fmt": {
+    "message": "La lista '{0}' no tiene la opción Off y puede anular esta canción.",
+    "description": ""
+  },
+  "Tour.NowPlayingTitle": {
+    "message": "Sonando ahora",
+    "description": ""
+  },
+  "Tour.NowPlayingBody": {
+    "message": "La canción que suena, su tono y sus BPM, y cuánto lleva. El botón redondo reproduce, o detiene si hay una canción sonando; los botones laterales van a la canción anterior o a la siguiente.",
+    "description": ""
+  },
+  "Tour.FiltersTitle": {
+    "message": "Buscar canciones",
+    "description": ""
+  },
+  "Tour.FiltersBody": {
+    "message": "Filtra por nombre, artista, rango de BPM y energía (0 significa sin límite). Tonos abre la rueda de Camelot: haz clic en los tonos y marca Incluir tonos compatibles para añadir los vecinos. Limpiar restablece los filtros.",
+    "description": ""
+  },
+  "Tour.SongsTitle": {
+    "message": "Biblioteca",
+    "description": ""
+  },
+  "Tour.SongsBody": {
+    "message": "Haz doble clic en una canción para añadirla a la cola, o en una carpeta para añadir todas las canciones que muestra. Usa Ctrl o Mayús al hacer clic para seleccionar varias y pulsa Añadir seleccionadas. Haz clic derecho para Poner a continuación o para poner tu propia energía. Arrastra canciones a la cola para colocarlas donde quieras. Con Filtrar compatibles activado (en Ajustes), al añadir canciones se muestran las que mezclan bien con la última.",
+    "description": ""
+  },
+  "Tour.QueueTitle": {
+    "message": "Cola",
+    "description": ""
+  },
+  "Tour.QueueBody": {
+    "message": "Suena de arriba abajo. Arrastra para reordenar, haz doble clic en una canción para reproducirla ya y clic derecho para Filtrar compatibles. Con Filtrar compatibles activado en Ajustes, un clic derecho muestra las canciones que mezclan bien con ella. Cuando las canciones de la cola tienen energía, una línea encima muestra cómo sube y baja la sesión.",
+    "description": ""
+  },
+  "Tour.SavedTitle": {
+    "message": "Colas guardadas",
+    "description": ""
+  },
+  "Tour.SavedBody": {
+    "message": "Ponle nombre a la cola y pulsa Guardar. Las colas guardadas aparecen aquí para Cargar (con la reproducción detenida) o Añadir (en cualquier momento).",
+    "description": ""
+  },
+  "Tour.SettingsTitle": {
+    "message": "Ajustes",
+    "description": ""
+  },
+  "Tour.SettingsBody": {
+    "message": "El retraso de la reproducción automática, los emotes al reproducir y al detener, la expresión al empezar cada canción, Filtrar compatibles con clic derecho y al añadir canciones, y qué mods de canciones usar. /pickles play, next, prev y stop funcionan desde el chat. \"Ver el recorrido otra vez\" está al final de Ajustes.",
+    "description": ""
+  },
+  "Tour.Back": {
+    "message": "Atrás",
+    "description": ""
+  },
+  "Tour.Next": {
+    "message": "Siguiente",
+    "description": ""
+  },
+  "Tour.Done": {
+    "message": "Hecho",
+    "description": ""
+  },
+  "Tour.Skip": {
+    "message": "Saltar recorrido",
+    "description": ""
+  },
+  "Tour.HelpHeading": {
+    "message": "Ayuda",
+    "description": ""
+  },
+  "Tour.Replay": {
+    "message": "Ver el recorrido otra vez",
+    "description": ""
+  },
+  "Tour.NeedsSongs": {
+    "message": "El recorrido empieza cuando se carguen las canciones de tu mod.",
+    "description": ""
+  },
+  "Tour.Counter.Fmt": {
+    "message": "Paso {0} de {1}",
+    "description": ""
+  },
+  "Main.Title.Fmt": {
+    "message": "Cue-cumber (versión {0})",
+    "description": ""
+  },
+  "Main.Settings": {
+    "message": "Ajustes",
+    "description": ""
+  },
+  "Main.Library": {
+    "message": "Biblioteca",
+    "description": ""
+  },
+  "Main.ReadingSongMods": {
+    "message": "Leyendo mods de canciones…",
+    "description": ""
+  },
+  "Main.WaitingForPenumbra": {
+    "message": "Esperando a Penumbra.",
+    "description": ""
+  },
+  "Main.NoSongs": {
+    "message": "No se encontraron canciones. Elige tu mod de canciones en Ajustes.",
+    "description": ""
+  },
+  "Main.NoSongMod": {
+    "message": "No se encontró ningún mod de canciones. Instala tu mod de DJ en Penumbra y elígelo en Ajustes.",
+    "description": ""
+  },
+  "Main.OpenSettings": {
+    "message": "Abrir ajustes",
+    "description": ""
+  },
+  "Main.SongNameHint": {
+    "message": "Nombre de la canción",
+    "description": ""
+  },
+  "Main.ArtistHint": {
+    "message": "Artista",
+    "description": ""
+  },
+  "Main.RangeTo": {
+    "message": "a",
+    "description": ""
+  },
+  "Main.FilterBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.FilterEnergy": {
+    "message": "Energía",
+    "description": ""
+  },
+  "Main.EnergyMinTip": {
+    "message": "Energía mínima (1-10). 0 significa sin límite.",
+    "description": ""
+  },
+  "Main.EnergyMaxTip": {
+    "message": "Energía máxima (1-10). 0 significa sin límite.",
+    "description": ""
+  },
+  "Main.Keys": {
+    "message": "Tonos",
+    "description": ""
+  },
+  "Main.Keys.Fmt": {
+    "message": "Tonos ({0})",
+    "description": ""
+  },
+  "Main.IncludeCompatibleKeys": {
+    "message": "Incluir tonos compatibles",
+    "description": ""
+  },
+  "Main.ClearKeys": {
+    "message": "Limpiar tonos",
+    "description": ""
+  },
+  "Main.ClearFilters": {
+    "message": "Limpiar",
+    "description": ""
+  },
+  "Main.SongCount.Fmt": {
+    "message": "{0} de {1} canciones",
+    "description": ""
+  },
+  "Main.AddSelected.Fmt": {
+    "message": "Añadir seleccionadas ({0})",
+    "description": ""
+  },
+  "Main.AddAllShown": {
+    "message": "Añadir todas las mostradas",
+    "description": ""
+  },
+  "Main.ColSong": {
+    "message": "Canción",
+    "description": ""
+  },
+  "Main.ColKey": {
+    "message": "Tono",
+    "description": ""
+  },
+  "Main.ColBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.ColEnergy": {
+    "message": "Energía",
+    "description": ""
+  },
+  "Main.ColLength": {
+    "message": "Duración",
+    "description": ""
+  },
+  "Main.ClearMyEnergy": {
+    "message": "Borrar mi energía",
+    "description": ""
+  },
+  "Main.FolderRowTip": {
+    "message": "Haz clic para abrir o cerrar. Doble clic para añadir todas las canciones que muestra. Arrástrala a la cola para colocarlas. Clic derecho para más opciones.",
+    "description": ""
+  },
+  "Main.SongRowTip": {
+    "message": "Doble clic para añadirla a la cola. Arrástrala a la cola para colocarla donde quieras. Usa Ctrl o Mayús al hacer clic para seleccionar varias. Clic derecho para más opciones.",
+    "description": ""
+  },
+  "Main.BpmValue.Fmt": {
+    "message": "{0} BPM",
+    "description": ""
+  },
+  "Main.QueueTitle.Fmt": {
+    "message": "Cola ({0})",
+    "description": ""
+  },
+  "Main.ReallyClear": {
+    "message": "¿Seguro?",
+    "description": ""
+  },
+  "Main.ClearQueue": {
+    "message": "Vaciar",
+    "description": ""
+  },
+  "Main.ClearTipActive": {
+    "message": "Haz clic dos veces para vaciar todo menos la canción que suena.",
+    "description": ""
+  },
+  "Main.ClearTip": {
+    "message": "Haz clic dos veces para vaciar la cola.",
+    "description": ""
+  },
+  "Main.Delete": {
+    "message": "Eliminar",
+    "description": ""
+  },
+  "Main.FilterCompatible": {
+    "message": "Filtrar compatibles",
+    "description": ""
+  },
+  "Main.QueueEnergy": {
+    "message": "Energía",
+    "description": ""
+  },
+  "Main.PlayNowTip": {
+    "message": "Reproducir ya",
+    "description": ""
+  },
+  "Main.QueueNameHint": {
+    "message": "Nombre de la cola",
+    "description": ""
+  },
+  "Main.Save": {
+    "message": "Guardar",
+    "description": ""
+  },
+  "Main.Replace.Fmt": {
+    "message": "¿Reemplazar '{0}'?",
+    "description": ""
+  },
+  "Main.Replace": {
+    "message": "Reemplazar",
+    "description": ""
+  },
+  "Main.Cancel": {
+    "message": "Cancelar",
+    "description": ""
+  },
+  "Main.SavedQueues": {
+    "message": "Colas guardadas",
+    "description": ""
+  },
+  "Main.Load": {
+    "message": "Cargar",
+    "description": ""
+  },
+  "Main.Append": {
+    "message": "Añadir",
+    "description": ""
+  },
+  "Main.DeleteSaved.Fmt": {
+    "message": "¿Eliminar '{0}'?",
+    "description": ""
+  },
+  "Main.Keep": {
+    "message": "Conservar",
+    "description": ""
+  },
+  "Library.QueueAtEnd": {
+    "message": "Poner al final",
+    "description": ""
+  },
+  "Library.QueueNext": {
+    "message": "Poner a continuación",
+    "description": ""
+  },
+  "Library.EnergyVerb": {
+    "message": "Energía",
+    "description": ""
+  },
+  "Library.MenuLabel.Fmt": {
+    "message": "{0} ({1} canciones)",
+    "description": ""
+  },
+  "Library.DragLabel.Fmt": {
+    "message": "{0} canciones",
+    "description": ""
+  },
+  "Library.EnergyTipNone": {
+    "message": "Aún no tiene energía. Haz clic derecho para poner la tuya.",
+    "description": ""
+  },
+  "Library.EnergyTipOwn.Fmt": {
+    "message": "Tu energía: {0}. Haz clic derecho para cambiarla o borrarla.",
+    "description": ""
+  },
+  "Library.EnergyTipName.Fmt": {
+    "message": "Energía {0}, según el nombre de la canción. Haz clic derecho para poner la tuya.",
+    "description": ""
+  },
+  "Library.NotLoadedOne": {
+    "message": "1 canción aún no está cargada en Penumbra. Recarga el mod en Penumbra (o activa la recarga automática del editor).",
+    "description": ""
+  },
+  "Library.NotLoadedMany.Fmt": {
+    "message": "{0} canciones aún no están cargadas en Penumbra. Recarga el mod en Penumbra (o activa la recarga automática del editor).",
+    "description": ""
+  },
+  "Library.HintSetsBpm.Fmt": {
+    "message": "los BPM en {0}-{1}",
+    "description": ""
+  },
+  "Library.HintSetsEnergy.Fmt": {
+    "message": "la energía en {0}",
+    "description": ""
+  },
+  "Library.HintSetsEnergyWide.Fmt": {
+    "message": "la energía en {0} ({1}-{2} si así se muestran menos de {3} canciones)",
+    "description": ""
+  },
+  "Library.HintSetsKeys.Fmt": {
+    "message": "los tonos en {0} más los compatibles",
+    "description": ""
+  },
+  "Library.HintHiddenBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Library.HintHiddenKey": {
+    "message": "tono",
+    "description": ""
+  },
+  "Library.HintHiddenEnergy": {
+    "message": "energía",
+    "description": ""
+  },
+  "Library.HintJoinAnd.Fmt": {
+    "message": "{0} y {1}",
+    "description": ""
+  },
+  "Library.HintJoinOr.Fmt": {
+    "message": "{0} o {1}",
+    "description": ""
+  },
+  "Library.HintListSeparator": {
+    "message": ", ",
+    "description": ""
+  },
+  "Library.HintSets.Fmt": {
+    "message": "Fija {0}.",
+    "description": ""
+  },
+  "Library.HintNoEnergy": {
+    "message": " Esta canción no tiene energía, así que se borra el rango de energía.",
+    "description": ""
+  },
+  "Library.HintHidden.Fmt": {
+    "message": " Se ocultan las canciones sin {0}.",
+    "description": ""
+  },
+  "Library.HintStay": {
+    "message": " Se mantienen el nombre y el artista.",
+    "description": ""
+  },
+  "Library.HintStayBpm": {
+    "message": " Se mantienen los BPM, el nombre y el artista.",
+    "description": ""
+  },
+  "Library.HintStayKeys": {
+    "message": " Se mantienen los tonos, el nombre y el artista.",
+    "description": ""
+  },
+  "Library.HintStayBpmKeys": {
+    "message": " Se mantienen los BPM, los tonos, el nombre y el artista.",
+    "description": ""
+  },
+  "Queue.StopFirst": {
+    "message": "Detén primero, o usa Añadir.",
+    "description": ""
+  },
+  "Queue.HintOn": {
+    "message": "Doble clic para reproducirla ya. Arrastra para reordenar. Clic derecho para ver las canciones que mezclan bien con ella y abrir el menú.",
+    "description": ""
+  },
+  "Queue.HintOff": {
+    "message": "Doble clic para reproducirla ya. Arrastra para reordenar. Clic derecho para más opciones.",
+    "description": ""
+  },
+  "Queue.Cap.Fmt": {
+    "message": "La cola admite como máximo {0} canciones.",
+    "description": ""
+  },
+  "Queue.Saved.Fmt": {
+    "message": "Se guardó '{0}'.",
+    "description": ""
+  },
+  "Queue.Loaded.Fmt": {
+    "message": "Se cargó '{0}'.",
+    "description": ""
+  },
+  "Queue.Deleted.Fmt": {
+    "message": "Se eliminó '{0}'.",
+    "description": ""
+  },
+  "Queue.NoSaved.Fmt": {
+    "message": "No hay ninguna cola guardada llamada '{0}'.",
+    "description": ""
+  },
+  "Queue.NameEmpty": {
+    "message": "Ponle un nombre a la cola.",
+    "description": ""
+  },
+  "Queue.NameTooLong.Fmt": {
+    "message": "Los nombres pueden tener como máximo {0} caracteres.",
+    "description": ""
+  },
+  "Queue.Exists.Fmt": {
+    "message": "Ya existe una cola llamada '{0}'.",
+    "description": ""
+  },
+  "Queue.TooMany.Fmt": {
+    "message": "Puedes tener como máximo {0} colas guardadas. Elimina una primero.",
+    "description": ""
+  },
+  "Queue.TooManySongs.Fmt": {
+    "message": "Las colas guardadas pueden tener como máximo {0} canciones en total. Elimina una primero.",
+    "description": ""
+  },
+  "Queue.TurnOffFailed.Fmt": {
+    "message": "No se pudo desactivar la lista '{0}': {1}",
+    "description": ""
+  },
+  "Queue.Total.Fmt": {
+    "message": "Total: {0}",
+    "description": ""
+  },
+  "Queue.TotalUnknown.Fmt": {
+    "message": "Total: {0} + {1} desconocidas",
+    "description": ""
+  },
+  "Queue.TotalTipOne": {
+    "message": "1 canción no tiene la duración en su nombre, así que no se cuenta.",
+    "description": ""
+  },
+  "Queue.TotalTipMany.Fmt": {
+    "message": "{0} canciones no tienen la duración en su nombre, así que no se cuentan.",
+    "description": ""
+  },
+  "Queue.Left.Fmt": {
+    "message": "Quedan {0}",
+    "description": ""
+  },
+  "Queue.LeftMore.Fmt": {
+    "message": "Quedan {0}+",
+    "description": ""
+  },
+  "Queue.EnergyLineTip": {
+    "message": "La energía a lo largo de la cola, en orden de reproducción. Los huecos son canciones que aún no tienen energía.",
+    "description": ""
+  },
+  "NowPlaying.Stopping": {
+    "message": "Deteniendo",
+    "description": ""
+  },
+  "NowPlaying.StoppingRedraw.Fmt": {
+    "message": "Deteniendo, redibujado en {0} s",
+    "description": ""
+  },
+  "NowPlaying.SwitchingRedraw.Fmt": {
+    "message": "Cambiando, redibujado en {0} s",
+    "description": ""
+  },
+  "NowPlaying.PlayingUnknown": {
+    "message": "Sonando (duración desconocida, usa Siguiente)",
+    "description": ""
+  },
+  "NowPlaying.Playing": {
+    "message": "Sonando",
+    "description": ""
+  },
+  "NowPlaying.Interrupted": {
+    "message": "Interrumpido",
+    "description": ""
+  },
+  "NowPlaying.CheckingPenumbra": {
+    "message": "Comprobando Penumbra…",
+    "description": ""
+  },
+  "NowPlaying.PrevTip": {
+    "message": "Canción anterior",
+    "description": ""
+  },
+  "NowPlaying.NextTip": {
+    "message": "Canción siguiente",
+    "description": ""
+  },
+  "NowPlaying.StopTip": {
+    "message": "Detener",
+    "description": ""
+  },
+  "NowPlaying.PlayTip": {
+    "message": "Reproducir",
+    "description": ""
+  },
+  "Settings.Title": {
+    "message": "Ajustes de Cue-cumber",
+    "description": ""
+  },
+  "Settings.Header": {
+    "message": "Ajustes",
+    "description": ""
+  },
+  "Settings.HeadSongSwitch": {
+    "message": "Cambio de canción",
+    "description": ""
+  },
+  "Settings.HeadOnPlay": {
+    "message": "Al reproducir",
+    "description": ""
+  },
+  "Settings.HeadOnStop": {
+    "message": "Al detener",
+    "description": ""
+  },
+  "Settings.HeadExpression": {
+    "message": "Expresión",
+    "description": ""
+  },
+  "Settings.HeadFilterCompatible": {
+    "message": "Filtrar compatibles",
+    "description": ""
+  },
+  "Settings.HeadSongMods": {
+    "message": "Mods de canciones",
+    "description": ""
+  },
+  "Settings.EmoteOnPlay": {
+    "message": "Hacer un emote al pulsar Reproducir",
+    "description": ""
+  },
+  "Settings.Emote": {
+    "message": "Emote",
+    "description": ""
+  },
+  "Settings.Expression": {
+    "message": "Expresión",
+    "description": ""
+  },
+  "Settings.Search": {
+    "message": "Buscar",
+    "description": ""
+  },
+  "Settings.NoExpressionMatches": {
+    "message": "Ninguna expresión coincide.",
+    "description": ""
+  },
+  "Settings.NoEmoteMatches": {
+    "message": "Ningún emote coincide.",
+    "description": ""
+  },
+  "Settings.Delay": {
+    "message": "Retraso entre canciones en reproducción automática (segundos)",
+    "description": ""
+  },
+  "Settings.YourChoice": {
+    "message": "Elegidos por ti.",
+    "description": ""
+  },
+  "Settings.PickedAuto": {
+    "message": "Elegidos automáticamente. Marca para elegir tú.",
+    "description": ""
+  },
+  "Settings.LookingForSongMods": {
+    "message": "Buscando mods de canciones…",
+    "description": ""
+  },
+  "Settings.NoSongModFound": {
+    "message": "No se encontró ningún mod con canciones.",
+    "description": ""
+  },
+  "Settings.NotFound.Fmt": {
+    "message": "{0} (no encontrado)",
+    "description": ""
+  },
+  "Settings.Songs.Fmt": {
+    "message": "{0} ({1} canciones)",
+    "description": ""
+  },
+  "Settings.Rescan": {
+    "message": "Buscar mods de canciones otra vez",
+    "description": ""
+  },
+  "Settings.ScanProblems.Fmt": {
+    "message": "No se pudieron leer {0} archivo(s) (consulta /xllog).",
+    "description": ""
+  },
+  "Settings.PreviewIsExpression.Fmt": {
+    "message": "Emote #{0} (una expresión)",
+    "description": ""
+  },
+  "Settings.PreviewNotExpression.Fmt": {
+    "message": "Emote #{0} (no es una expresión)",
+    "description": ""
+  },
+  "Settings.PreviewUnknown.Fmt": {
+    "message": "Emote desconocido #{0}",
+    "description": ""
+  },
+  "Settings.ChooseExpression": {
+    "message": "Elige una expresión",
+    "description": ""
+  },
+  "Settings.ChooseEmote": {
+    "message": "Elige un emote",
+    "description": ""
+  },
+  "Settings.FollowingEditor.Fmt": {
+    "message": "Siguiendo los cambios de: {0} (de Pickles Playlist Editor)",
+    "description": ""
+  },
+  "Settings.FollowingMost.Fmt": {
+    "message": "Siguiendo los cambios de: {0} (tu mod de canciones con más canciones)",
+    "description": ""
+  },
+  "Settings.NotFollowingNone": {
+    "message": "Sin seguir cambios: ninguno de tus mods de canciones tiene canciones ahora mismo.",
+    "description": ""
+  },
+  "Settings.NotFollowingNoMod": {
+    "message": "Sin seguir cambios: aún no has elegido ningún mod de canciones.",
+    "description": ""
+  },
+  "Settings.OtherReRead": {
+    "message": "Los demás mods de canciones se vuelven a leer junto con él, o al pulsar Buscar mods de canciones otra vez.",
+    "description": ""
+  },
+  "Penumbra.NoAnswer": {
+    "message": "Penumbra no respondió",
+    "description": ""
+  },
+  "Penumbra.NoCollection": {
+    "message": "Penumbra no encontró la colección",
+    "description": ""
+  },
+  "Penumbra.NoMod": {
+    "message": "Penumbra no encontró el mod (recárgalo en Penumbra)",
+    "description": ""
+  },
+  "Penumbra.NoPlaylist": {
+    "message": "Penumbra no encontró la lista (recarga el mod en Penumbra)",
+    "description": ""
+  },
+  "Penumbra.NoOption": {
+    "message": "Penumbra no encontró la opción de la canción (recarga el mod en Penumbra)",
+    "description": ""
+  },
+  "Penumbra.ShuttingDown": {
+    "message": "Penumbra se está cerrando",
+    "description": ""
+  },
+  "Penumbra.Error.Fmt": {
+    "message": "Error de Penumbra {0}",
+    "description": ""
+  },
+  "Penumbra.EditorNotInstalled.Fmt": {
+    "message": "El mod de DJ '{0}' de Pickles Playlist Editor no está instalado en Penumbra.",
+    "description": ""
+  },
+  "Penumbra.EditorNotSongMod.Fmt": {
+    "message": "El mod de DJ '{0}' de Pickles Playlist Editor no es uno de tus mods de canciones.",
+    "description": ""
+  },
+  "Command.Help": {
+    "message": "/pickles: abrir o cerrar la ventana · /pickles play | next | prev | stop: controlar la cola · /pickles config: ajustes",
+    "description": ""
+  },
+  "Command.XlHelp": {
+    "message": "Abre Cue-cumber. '/pickles play|next|prev|stop' controla la cola, '/pickles config' abre los ajustes.",
+    "description": ""
+  }
+}

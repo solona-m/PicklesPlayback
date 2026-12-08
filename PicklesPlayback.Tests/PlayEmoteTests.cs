@@ -963,7 +963,7 @@ public class PlayEmoteTests
     public void Settings_SectionsUseHeadingLines_SongModsOrdered()
     {
         var src = File.ReadAllText(Path.Combine(SourceRoot(), "Gui", "SettingsWindow.cs"));
-        foreach (var t in new[] { "Song switch", "On Play", "Song mods" }) Assert.Contains($"Shiny.SectionHeading(p, \"{t}\")", src);
+        foreach (var t in new[] { "HeadSongSwitch", "HeadOnPlay", "HeadSongMods" }) Assert.Contains($"Shiny.SectionHeading(p, Strings.Settings.{t})", src);   // English: EnglishPins
         Assert.Contains("SettingsViewModel.OrderSongMods(s.SongMods)", src);
     }
 

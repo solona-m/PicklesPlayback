@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -34,21 +35,22 @@ internal sealed class NowPlayingViewModel
                 Progress = 0;
                 ShowBar = !s.Stopping;
                 ElapsedText = Format.Time(TimeSpan.Zero);
-                if (s.Stopping) Title = "Stopping";
+                if (s.Stopping) Title = Strings.NowPlaying.Stopping;
                 StateText = s.WaitingForCharacter ? Messages.WaitingForCharacter
-                    : $"{(s.Stopping ? "Stopping" : "Switching")}, redraw in {Math.Ceiling((s.RedrawIn ?? TimeSpan.Zero).TotalSeconds):0} s";
+                    : string.Format(s.Stopping ? Strings.NowPlaying.StoppingRedrawFmt : Strings.NowPlaying.SwitchingRedrawFmt,
+                                    (int)Math.Ceiling(Math.Max(0, (s.RedrawIn ?? TimeSpan.Zero).TotalSeconds)));
                 break;
             case PlaybackState.Playing:
                 ShowBar = true;
                 Indeterminate = s.Length == null;
                 Progress = ShimmerMath.Progress(s.Elapsed, s.Length);
                 ElapsedText = Format.Time(s.Elapsed);
-                StateText = s.Length == null ? "Playing (length unknown, use Next)" : "Playing";
+                StateText = s.Length == null ? Strings.NowPlaying.PlayingUnknown : Strings.NowPlaying.Playing;
                 break;
             case PlaybackState.Interrupted:
                 ShowBar = false;
                 ElapsedText = Format.Time(s.Elapsed);
-                StateText = s.Message ?? "Interrupted";
+                StateText = s.Message ?? Strings.NowPlaying.Interrupted;
                 break;
             default:
                 ShowBar = false;

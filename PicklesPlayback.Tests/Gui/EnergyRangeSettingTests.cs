@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using PicklesPlayback.Gui;
 using PicklesPlayback.Library;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Tests.Support;
 using Xunit;
 using static PicklesPlayback.Tests.SongLibraryTests;
 using Edit = PicklesPlayback.Playback.EditCommand;
@@ -265,14 +266,14 @@ public class EnergyRangeSettingTests
     public void SettingsWindow_EnergyRangeSlider_Placement()
     {
         var src = Src("SettingsWindow.cs");
-        int heading = src.IndexOf("Shiny.SectionHeading(p, \"Filter compatible\");", StringComparison.Ordinal);
-        int help = src.IndexOf("Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);", StringComparison.Ordinal);
-        int start = src.IndexOf("int range = vm.EnergyRange;", StringComparison.Ordinal);
-        int slider = src.IndexOf("ImGui.SliderInt(Messages.CompatibleEnergyRangeLabel, ref range, 0, Configuration.MaxCompatibleEnergyRange, \"%d\", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);", StringComparison.Ordinal);
-        int commit = src.IndexOf("if (ImGui.IsItemDeactivatedAfterEdit()) vm.EnergyRangeDeactivated(s);", StringComparison.Ordinal);
+        int heading = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);");
+        int help = Needle.At(src, "Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);");
+        int start = Needle.At(src, "int range = vm.EnergyRange;");
+        int slider = Needle.At(src, "ImGui.SliderInt(Strings.Settings.EnergyRangeSlider, ref range, 0, Configuration.MaxCompatibleEnergyRange, \"%d\", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);");
+        int commit = Needle.At(src, "if (ImGui.IsItemDeactivatedAfterEdit()) vm.EnergyRangeDeactivated(s);");
         const string rangeHelp = "Wrapped(p.TextDim, Messages.CompatibleEnergyRangeHelp);";
-        int end = src.IndexOf(rangeHelp, StringComparison.Ordinal);
-        int mods = src.IndexOf("Shiny.SectionHeading(p, \"Song mods\");", StringComparison.Ordinal);
+        int end = Needle.At(src, rangeHelp);
+        int mods = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadSongMods);");
         Assert.True(heading >= 0 && heading < help && help < start && start < slider && slider < commit && commit < end && end < mods, "heading, help, slider, commit, help, Song mods");
 
         Assert.DoesNotContain("Disabled", src[heading..mods]);   // never greyed out, auto on or off

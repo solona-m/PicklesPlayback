@@ -7,6 +7,7 @@ using Dalamud.Interface.Components;
 using Dalamud.Interface.Windowing;
 using PicklesPlayback.Gui.Theme;
 using PicklesPlayback.Library;
+using PicklesPlayback.Localization;
 using PicklesPlayback.Playback;
 
 namespace PicklesPlayback.Gui;
@@ -26,9 +27,10 @@ internal sealed class MainWindow : Window
     private readonly TourViewModel tour;
     private float tourCardHeight;   // measured last frame; 0 until the card first draws
     private int tourCardStep = -1;
+    private int titleGeneration = -1;
 
     public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings)
-        : base($"Cue-cumber (build {Plugin.BuildNumber})###PicklesPlaybackMain")
+        : base(Strings.Main.TitleText + "###PicklesPlaybackMain")
     {
         this.snapshot = snapshot;
         this.openSettings = openSettings;
@@ -40,7 +42,15 @@ internal sealed class MainWindow : Window
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
-    public override void PreDraw() => scope = new ThemeScope(p);
+    public override void PreDraw()
+    {
+        if (titleGeneration != Strings.Generation)   // a language change: once, not every frame
+        {
+            WindowName = Strings.Main.TitleText + "###PicklesPlaybackMain";
+            titleGeneration = Strings.Generation;
+        }
+        scope = new ThemeScope(p);
+    }
 
     public override void PostDraw()
     {
@@ -136,12 +146,12 @@ internal sealed class MainWindow : Window
             ImGui.PopTextWrapPos();
             ImGui.Spacing();
             ImGui.BeginDisabled(!tour.CanGoBack);
-            if (ImGui.Button(Messages.TourBack)) tour.Back();
+            if (ImGui.Button(Strings.Tour.BackButton)) tour.Back();
             ImGui.EndDisabled();
             ImGui.SameLine();
-            if (ImGui.Button(tour.NextLabel)) tour.Next();
+            if (ImGui.Button(tour.NextLabel + "###tournext")) tour.Next();
             RightAlign(ImGui.CalcTextSize(Messages.TourSkip).X + style.FramePadding.X * 2);
-            if (ImGui.Button(Messages.TourSkip)) tour.Skip();
+            if (ImGui.Button(Strings.Tour.SkipButton)) tour.Skip();
             tourCardHeight = ImGui.GetCursorPosY() + style.WindowPadding.Y;
         }
         ImGui.EndChild();
@@ -175,7 +185,7 @@ internal sealed class MainWindow : Window
         {
             ImGui.SameLine();
             Shiny.KeyChip(p, vm.KeyCode);
-            if (vm.Bpm != null) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, $"{vm.Bpm} BPM"); }
+            if (vm.Bpm != null) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, string.Format(Strings.Main.BpmValueFmt, vm.Bpm)); }
         }
         if (vm.Rest.Length > 0) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, "  " + vm.Rest); }
 
@@ -199,7 +209,9 @@ internal sealed class MainWindow : Window
         }
         var afterRow = ImGui.GetCursorScreenPos();
         ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, "Settings")) openSettings();
+        ImGui.PushID("settings-button");   // IconButtonWithText draws its whole label, so the id comes from a scope
+        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Cog, Strings.Main.Settings)) openSettings();
+        ImGui.PopID();
         MarkItem(TourTarget.Settings);
         settingsWidth = ImGui.GetItemRectSize().X;
         ImGui.SetCursorScreenPos(afterRow);
@@ -212,18 +224,18 @@ internal sealed class MainWindow : Window
 
     private void DrawLibrary(ControllerSnapshot s)
     {
-        Shiny.SectionHeading(p, "Library");
+        Shiny.SectionHeading(p, Strings.Main.Library);
         if (!s.LibraryLoaded)
         {
-            ImGui.TextColored(p.TextDim, s.Scanning ? "Reading song mods…" : "Waiting for Penumbra.");
+            ImGui.TextColored(p.TextDim, s.Scanning ? Strings.Main.ReadingSongMods : Strings.Main.WaitingForPenumbra);
             return;
         }
         if (s.Library.Songs.Count == 0)
         {
             ImGui.TextWrapped(s.SongModsChosen || s.SongMods.Count > 0
-                ? "No songs found. Pick your song mod in Settings."
-                : "No song mod found. Install your DJ mod in Penumbra, then pick it in Settings.");
-            if (ImGui.Button("Open settings")) openSettings();
+                ? Strings.Main.NoSongs
+                : Strings.Main.NoSongMod);
+            if (ImGui.Button(Strings.Main.OpenSettingsButton)) openSettings();
             return;
         }
 
@@ -233,60 +245,60 @@ internal sealed class MainWindow : Window
         string name = library.Name, artist = library.Artist;
         var filtersTop = ImGui.GetCursorScreenPos();
         ImGui.SetNextItemWidth(w * 0.5f - 4);
-        if (ImGui.InputTextWithHint("##name", "Song name", ref name, 128)) library.SetName(name);
+        if (ImGui.InputTextWithHint("##name", Strings.Main.SongNameHint, ref name, 128)) library.SetName(name);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputTextWithHint("##artist", "Artist", ref artist, 128)) library.SetArtist(artist);
+        if (ImGui.InputTextWithHint("##artist", Strings.Main.ArtistHint, ref artist, 128)) library.SetArtist(artist);
 
         int min = library.BpmMin, max = library.BpmMax;
         ImGui.SetNextItemWidth(70);
         bool bpm = ImGui.InputInt("##bpmmin", ref min, 0);
-        ImGui.SameLine(); ImGui.TextColored(p.TextDim, "to"); ImGui.SameLine();
+        ImGui.SameLine(); ImGui.TextColored(p.TextDim, Strings.Main.RangeTo); ImGui.SameLine();
         ImGui.SetNextItemWidth(70);
         bpm |= ImGui.InputInt("##bpmmax", ref max, 0);
         if (bpm) library.SetBpm(min, max);
-        ImGui.SameLine(); ImGui.TextColored(p.TextDim, "BPM"); ImGui.SameLine();
+        ImGui.SameLine(); ImGui.TextColored(p.TextDim, Strings.Main.FilterBpm); ImGui.SameLine();
         Shiny.FilterDivider(p); ImGui.SameLine();
 
         int emin = library.EnergyMin, emax = library.EnergyMax;
         ImGui.SetNextItemWidth(40);
         bool energy = ImGui.InputInt("##emin", ref emin, 0);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Lowest energy (1-10). 0 means no limit.");
-        ImGui.SameLine(); ImGui.TextColored(p.TextDim, "to"); ImGui.SameLine();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.EnergyMinTip);
+        ImGui.SameLine(); ImGui.TextColored(p.TextDim, Strings.Main.RangeTo); ImGui.SameLine();
         ImGui.SetNextItemWidth(40);
         energy |= ImGui.InputInt("##emax", ref emax, 0);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Highest energy (1-10). 0 means no limit.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.EnergyMaxTip);
         if (energy) library.SetEnergy(emin, emax);
-        ImGui.SameLine(); ImGui.TextColored(p.TextDim, "Energy"); ImGui.SameLine();
+        ImGui.SameLine(); ImGui.TextColored(p.TextDim, Strings.Main.FilterEnergy); ImGui.SameLine();
         Shiny.FilterDivider(p); ImGui.SameLine();
 
-        string keyLabel = library.Keys.Count == 0 ? "Keys" : $"Keys ({string.Join(" ", library.Keys.OrderBy(Camelot.SortIndex))})";
+        string keyLabel = library.Keys.Count == 0 ? Strings.Main.Keys : string.Format(Strings.Main.KeysFmt, string.Join(" ", library.Keys.OrderBy(Camelot.SortIndex)));
         if (ImGui.Button(keyLabel + "###keys")) ImGui.OpenPopup("##wheel");
         if (ImGui.BeginPopup("##wheel"))
         {
             var clicked = CamelotWheel.Draw(p, library.Keys, library.CompatibleKeys, 260);
             if (clicked != null) library.ToggleKey(clicked);
             bool compat = library.Compatible;
-            if (ImGui.Checkbox("Include compatible keys", ref compat)) library.SetCompatible(compat);
-            if (ImGui.Button("Clear keys")) foreach (var k in library.Keys.ToList()) library.ToggleKey(k);
+            if (ImGui.Checkbox(Strings.Main.IncludeCompatibleKeysCheck, ref compat)) library.SetCompatible(compat);
+            if (ImGui.Button(Strings.Main.ClearKeysButton)) foreach (var k in library.Keys.ToList()) library.ToggleKey(k);
             ImGui.EndPopup();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Clear")) library.ClearFilters();
+        if (ImGui.Button(Strings.Main.ClearFiltersButton)) library.ClearFilters();
         tour.Mark(TourTarget.Filters, filtersTop, new Vector2(filtersTop.X + w, ImGui.GetCursorScreenPos().Y));
 
         var rows = library.Rows(s.Library);
         var songsTop = ImGui.GetCursorScreenPos();
-        ImGui.TextColored(p.TextDim, $"{rows.Count} of {s.Library.Songs.Count} songs");
+        ImGui.TextColored(p.TextDim, string.Format(Strings.Main.SongCountFmt, rows.Count, s.Library.Songs.Count));
         if (library.CachedNotLoadedHint(s.Library) is { } hint) ImGui.TextColored(p.Warn, hint);
         ImGui.SameLine();
         int selectedShown = library.SelectedShown(s.Library);
         ImGui.BeginDisabled(selectedShown == 0);
-        if (ImGui.Button($"Add selected ({selectedShown})###addsel")) library.AddSelected(s.Library);
+        if (ImGui.Button(string.Format(Strings.Main.AddSelectedFmt, selectedShown) + "###addsel")) library.AddSelected(s.Library);
         ImGui.EndDisabled();
         ImGui.SameLine();
         ImGui.BeginDisabled(rows.Count == 0);
-        if (ImGui.Button("Add all shown")) library.AddAllShown(s.Library);
+        if (ImGui.Button(Strings.Main.AddAllShownButton)) library.AddAllShown(s.Library);
         ImGui.EndDisabled();
 
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.Resizable
@@ -294,13 +306,14 @@ internal sealed class MainWindow : Window
                     | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings;
         if (!ImGui.BeginTable("##songs", 5, flags, new Vector2(0, -1))) return;
         ImGui.TableSetupScrollFreeze(0, 1);
-        ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
+        var m = Strings.Main;
+        ImGui.TableSetupColumn(m.ColSong, ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
         // Resizable for the session; widths aren't saved.
         const ImGuiTableColumnFlags Fixed = ImGuiTableColumnFlags.WidthFixed;
-        ImGui.TableSetupColumn("Key", Fixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
-        ImGui.TableSetupColumn("BPM", Fixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
-        ImGui.TableSetupColumn("Energy", Fixed, ColumnWidth("Energy", "10"), (uint)SongSort.Energy);
-        ImGui.TableSetupColumn("Length", Fixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
+        ImGui.TableSetupColumn(m.ColKey, Fixed, ColumnWidth(m.ColKey, "12A"), (uint)SongSort.Key);
+        ImGui.TableSetupColumn(m.ColBpm, Fixed, ColumnWidth(m.ColBpm, "000"), (uint)SongSort.Bpm);
+        ImGui.TableSetupColumn(m.ColEnergy, Fixed, ColumnWidth(m.ColEnergy, "10"), (uint)SongSort.Energy);
+        ImGui.TableSetupColumn(m.ColLength, Fixed, ColumnWidth(m.ColLength, "00:00:00"), (uint)SongSort.Length);
         ImGui.TableHeadersRow();
         var sort = ImGui.TableGetSortSpecs();
         if (sort.SpecsDirty && sort.SpecsCount > 0)
@@ -336,9 +349,9 @@ internal sealed class MainWindow : Window
         if (library.TakeMenuRequest()) ImGui.OpenPopup("##libmenu");
         if (!ImGui.BeginPopup("##libmenu")) return;
         int n = library.MenuKeys(s.Library).Count;
-        if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue at end", n), "", false, n > 0)) library.QueueAtEnd(s.Library);
-        if (ImGui.MenuItem(LibraryViewModel.MenuLabel("Queue next", n), "", false, n > 0)) library.QueueNext(s.Library);
-        if (n > 0 && EnergyMenu(LibraryViewModel.MenuLabel("Energy", n), library.MenuHasOverride(s.Library)) is { } pick) library.SetMenuEnergy(s.Library, pick.Energy);
+        if (ImGui.MenuItem(LibraryViewModel.MenuLabel(Strings.Library.QueueAtEnd, n) + "###queueatend", "", false, n > 0)) library.QueueAtEnd(s.Library);
+        if (ImGui.MenuItem(LibraryViewModel.MenuLabel(Strings.Library.QueueNext, n) + "###queuenext", "", false, n > 0)) library.QueueNext(s.Library);
+        if (n > 0 && EnergyMenu(LibraryViewModel.MenuLabel(Strings.Library.EnergyVerb, n), library.MenuHasOverride(s.Library)) is { } pick) library.SetMenuEnergy(s.Library, pick.Energy);
         ImGui.EndPopup();
     }
 
@@ -350,7 +363,7 @@ internal sealed class MainWindow : Window
         for (int e = 1; e <= 10; e++)
             if (ImGui.MenuItem(e.ToString())) result = (e, true);
         ImGui.Separator();
-        if (ImGui.MenuItem("Clear my energy", "", false, hasOverride)) result = (null, true);
+        if (ImGui.MenuItem(Strings.Main.ClearMyEnergyItem, "", false, hasOverride)) result = (null, true);
         ImGui.EndMenu();
         return result;
     }
@@ -383,7 +396,7 @@ internal sealed class MainWindow : Window
         ImGui.PopStyleColor();
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) library.BeginDrag(lib, folder);
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(folder);
-        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip("Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.");
+        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.FolderRowTip);
         ImGui.PopID();
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
@@ -410,7 +423,7 @@ internal sealed class MainWindow : Window
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))
             library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
-        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl- or Shift-click to select several. Right-click for more.");
+        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);
         ImGui.PopID();
         ImGui.Unindent(14);
         ImGui.TableNextColumn();
@@ -430,7 +443,7 @@ internal sealed class MainWindow : Window
 
     private void DrawQueue(ControllerSnapshot s)
     {
-        ImGui.TextColored(p.AccentBright, $"Queue ({s.Queue.Count})");
+        ImGui.TextColored(p.AccentBright, string.Format(Strings.Main.QueueTitleFmt, s.Queue.Count));
         ImGui.SameLine();
         var (totalText, totalTip) = queue.TotalLabel(s);
         ImGui.TextColored(p.TextDim, totalText);
@@ -443,13 +456,13 @@ internal sealed class MainWindow : Window
         ImGui.BeginDisabled(s.Queue.Count == 0);
         if (armed) ImGui.PushStyleColor(ImGuiCol.Button, p.Danger);
         ImGui.PushID("queue-clear");   // IconButtonWithText's id is its label: "Clear" would clash with the library's Clear
-        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Trash, armed ? "Really clear?" : "Clear")) queue.ClearClicked(now);
+        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Trash, armed ? Strings.Main.ReallyClear : Strings.Main.ClearQueue)) queue.ClearClicked(now);
         ImGui.PopID();
         if (armed) ImGui.PopStyleColor();
         ImGui.EndDisabled();
         clearWidth = ImGui.GetItemRectSize().X;
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip(QueueViewModel.IsActive(s) ? "Click twice to clear everything but the playing song." : "Click twice to clear the queue.");
+            ImGui.SetTooltip(QueueViewModel.IsActive(s) ? Strings.Main.ClearTipActive : Strings.Main.ClearTip);
         Shiny.SectionHeading(p, "");
 
         var savedTop = ImGui.GetCursorScreenPos();
@@ -469,11 +482,12 @@ internal sealed class MainWindow : Window
         if (ImGui.BeginTable("##queue", 6, flags, new Vector2(0, -1)))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
-            ImGui.TableSetupColumn("Song", ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
-            ImGui.TableSetupColumn("Key", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Key", "12A"), (uint)SongSort.Key);
-            ImGui.TableSetupColumn("BPM", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("BPM", "000"), (uint)SongSort.Bpm);
-            ImGui.TableSetupColumn("Energy", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Energy", "10"), (uint)SongSort.Energy);
-            ImGui.TableSetupColumn("Length", ImGuiTableColumnFlags.WidthFixed, ColumnWidth("Length", "00:00:00"), (uint)SongSort.Length);
+            var m = Strings.Main;
+            ImGui.TableSetupColumn(m.ColSong, ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
+            ImGui.TableSetupColumn(m.ColKey, ImGuiTableColumnFlags.WidthFixed, ColumnWidth(m.ColKey, "12A"), (uint)SongSort.Key);
+            ImGui.TableSetupColumn(m.ColBpm, ImGuiTableColumnFlags.WidthFixed, ColumnWidth(m.ColBpm, "000"), (uint)SongSort.Bpm);
+            ImGui.TableSetupColumn(m.ColEnergy, ImGuiTableColumnFlags.WidthFixed, ColumnWidth(m.ColEnergy, "10"), (uint)SongSort.Energy);
+            ImGui.TableSetupColumn(m.ColLength, ImGuiTableColumnFlags.WidthFixed, ColumnWidth(m.ColLength, "00:00:00"), (uint)SongSort.Length);
             ImGui.TableSetupColumn("##actions", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, 110);
             ImGui.TableHeadersRow();
             float bodyTop = ImGui.GetItemRectMax().Y;
@@ -501,12 +515,12 @@ internal sealed class MainWindow : Window
         if (!ImGui.BeginPopup("##qmenu")) return;
         if (QueueViewModel.MenuRow(s, queue.MenuEntry) is not { } row) { ImGui.CloseCurrentPopup(); ImGui.EndPopup(); return; }
         string? blocked = QueueViewModel.RemoveBlockedReason(row);
-        if (ImGui.MenuItem("Delete", "", false, blocked == null)) { queue.Remove(row); queue.CloseMenu(); }
+        if (ImGui.MenuItem(Strings.Main.DeleteItem, "", false, blocked == null)) { queue.Remove(row); queue.CloseMenu(); }
         if (blocked != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(blocked);
         string? noFilter = LibraryViewModel.CompatibleBlockedReason(row.Bpm, row.Code, row.Energy);
-        if (ImGui.MenuItem("Filter compatible", "", false, noFilter == null)) { library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange); queue.CloseMenu(); }
+        if (ImGui.MenuItem(Strings.Main.FilterCompatibleItem, "", false, noFilter == null)) { library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange); queue.CloseMenu(); }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange)!);
-        if (EnergyMenu("Energy", row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
+        if (EnergyMenu(Strings.Main.QueueEnergy, row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
         ImGui.EndPopup();
     }
 
@@ -591,7 +605,7 @@ internal sealed class MainWindow : Window
         ImGui.BeginDisabled(!transport || row.Status != EntryStatus.Ok);
         if (ImGuiComponents.IconButton(1, FontAwesomeIcon.Play)) queue.Play(s, row.EntryId);
         ImGui.EndDisabled();
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Play this now");
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Strings.Main.PlayNowTip);
         ImGui.SameLine();
         ImGui.BeginDisabled(index == 0);
         if (ImGuiComponents.IconButton(2, FontAwesomeIcon.ArrowUp)) queue.Move(row.EntryId, -1);
@@ -613,25 +627,25 @@ internal sealed class MainWindow : Window
     {
         string save = queue.SaveName;
         ImGui.SetNextItemWidth(150);
-        if (ImGui.InputTextWithHint("##savename", "Queue name", ref save, SavedQueueStoreMax)) queue.SaveName = save;
+        if (ImGui.InputTextWithHint("##savename", Strings.Main.QueueNameHint, ref save, SavedQueueStoreMax)) queue.SaveName = save;
         ImGui.SameLine();
         ImGui.BeginDisabled(queue.SaveName.Trim().Length == 0 || s.Queue.Count == 0);
-        if (ImGui.Button("Save")) queue.Save(s);
+        if (ImGui.Button(Strings.Main.SaveButton)) queue.Save(s);
         ImGui.EndDisabled();
         if (queue.PendingOverwrite is { } pending)
         {
             ImGui.SameLine();
-            ImGui.TextColored(p.Warn, $"Replace '{pending}'?");
+            ImGui.TextColored(p.Warn, string.Format(Strings.Main.ReplaceFmt, pending));
             ImGui.SameLine();
-            if (ImGui.Button("Replace")) queue.ConfirmOverwrite();
+            if (ImGui.Button(Strings.Main.ReplaceButton)) queue.ConfirmOverwrite();
             ImGui.SameLine();
-            if (ImGui.Button("Cancel##ow")) queue.CancelOverwrite();
+            if (ImGui.Button(Strings.Main.CancelButton)) queue.CancelOverwrite();
         }
 
         if (s.SavedQueueNames.Count == 0) return;
         if (queue.SelectedSaved != null && !s.SavedQueueNames.Contains(queue.SelectedSaved)) queue.SelectedSaved = null;
         ImGui.SetNextItemWidth(150);
-        if (ImGui.BeginCombo("##saved", queue.SelectedSaved is { } picked ? LibraryViewModel.Label(picked) : "Saved queues"))
+        if (ImGui.BeginCombo("##saved", queue.SelectedSaved is { } picked ? LibraryViewModel.Label(picked) : Strings.Main.SavedQueues))
         {
             for (int i = 0; i < s.SavedQueueNames.Count; i++)
             {
@@ -643,25 +657,25 @@ internal sealed class MainWindow : Window
         bool has = queue.SelectedSaved != null;
         ImGui.SameLine();
         ImGui.BeginDisabled(!has || !QueueViewModel.CanLoad(s));
-        if (ImGui.Button("Load")) queue.Load(s);
+        if (ImGui.Button(Strings.Main.LoadButton)) queue.Load(s);
         ImGui.EndDisabled();
         if (has && !QueueViewModel.CanLoad(s) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Stop first, or use Append.");
+            ImGui.SetTooltip(Strings.Queue.StopFirst);
         ImGui.SameLine();
         ImGui.BeginDisabled(!has);
-        if (ImGui.Button("Append")) queue.Append();
+        if (ImGui.Button(Strings.Main.AppendButton)) queue.Append();
         ImGui.SameLine();
         if (!confirmDelete)
         {
-            if (ImGui.Button("Delete")) confirmDelete = true;
+            if (ImGui.Button(Strings.Main.DeleteButton)) confirmDelete = true;
         }
         else
         {
             ImGui.PushStyleColor(ImGuiCol.Button, p.Danger with { W = 0.7f });
-            if (ImGui.Button($"Delete '{LibraryViewModel.Label(queue.SelectedSaved!)}'?###delsaved")) { queue.Delete(); confirmDelete = false; }
+            if (ImGui.Button(string.Format(Strings.Main.DeleteSavedFmt, LibraryViewModel.Label(queue.SelectedSaved!)) + "###delsaved")) { queue.Delete(); confirmDelete = false; }
             ImGui.PopStyleColor();
             ImGui.SameLine();
-            if (ImGui.Button("Keep")) confirmDelete = false;
+            if (ImGui.Button(Strings.Main.KeepButton)) confirmDelete = false;
         }
         ImGui.EndDisabled();
     }

@@ -1,5 +1,6 @@
 using System;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback;
 
@@ -11,8 +12,8 @@ public static class CommandParser
 {
     public const string Name = "/pickles";
 
-    public const string HelpText =
-        "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles config: settings";
+    /// <summary>Printed in chat, in the current language; the command words themselves stay English.</summary>
+    public static string HelpText => Strings.Command.Help;
 
     public static CommandAction Parse(string? args) => (args ?? "").Trim().ToLowerInvariant() switch
     {

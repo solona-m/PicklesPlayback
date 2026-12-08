@@ -10,17 +10,19 @@ public class ButtonIdTests
     [Fact] // [AC-playback-plugin-10][AC-playback-plugin-19][EDGE-playback-plugin-115]
     public void IconButtonLabels_NeverClashWithPlainButtons_UnlessScoped()
     {
+        // IconButtonWithText's id is its whole (translated) label, so every one is scoped: no language can make two clash.
+        int seen = 0;
         foreach (var file in new[] { "PicklesPlayback/Gui/MainWindow.cs", "PicklesPlayback/Gui/SettingsWindow.cs" })
         {
             var lines = Repo.Read(file).Replace("\r\n", "\n").Split('\n');
-            var plain = lines.SelectMany(l => Regex.Matches(l, @"ImGui\.Button\(""([^""#]*)").Select(m => m.Groups[1].Value)).ToHashSet();
             for (int i = 0; i < lines.Length; i++)
             {
                 if (!lines[i].Contains("IconButtonWithText(")) continue;
-                var labels = Regex.Matches(lines[i], @"""([^""]*)""").Select(m => m.Groups[1].Value);
-                if (!labels.Any(plain.Contains)) continue;
-                Assert.True(i > 0 && lines[i - 1].Contains("ImGui.PushID("), $"{file}:{i + 1} icon button shares its id with a plain Button");
+                seen++;
+                Assert.True(i > 0 && lines[i - 1].Contains("ImGui.PushID("), $"{file}:{i + 1} icon button isn't scoped by PushID");
+                Assert.True(i + 1 < lines.Length && lines[i + 1].Contains("ImGui.PopID();"), $"{file}:{i + 1} PushID isn't popped");
             }
         }
+        Assert.Equal(2, seen);   // settings cog and queue Clear
     }
 }

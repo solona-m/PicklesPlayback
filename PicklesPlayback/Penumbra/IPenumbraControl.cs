@@ -1,5 +1,6 @@
 using System;
 using PicklesPlayback.Library;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Penumbra;
 
@@ -31,13 +32,13 @@ public readonly record struct IpcResult(int Code)
     public string Message => Code switch
     {
         0 or 1 => "",
-        CallFailed => "Penumbra didn't answer",
-        2 => "Penumbra couldn't find the collection",
-        3 => "Penumbra couldn't find the mod (reload it in Penumbra)",
-        4 => "Penumbra couldn't find the playlist (reload the mod in Penumbra)",
-        5 => "Penumbra couldn't find the song option (reload the mod in Penumbra)",
-        17 => "Penumbra is shutting down",
-        _ => $"Penumbra error {Code}",
+        CallFailed => Strings.Penumbra.NoAnswer,
+        2 => Strings.Penumbra.NoCollection,
+        3 => Strings.Penumbra.NoMod,
+        4 => Strings.Penumbra.NoPlaylist,
+        5 => Strings.Penumbra.NoOption,
+        17 => Strings.Penumbra.ShuttingDown,
+        _ => string.Format(Strings.Penumbra.ErrorFmt, Code),
     };
 
     public static readonly IpcResult Success = new(0);

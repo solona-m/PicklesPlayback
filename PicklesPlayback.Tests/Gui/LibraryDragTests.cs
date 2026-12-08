@@ -413,8 +413,9 @@ public class LibraryDragTests
         Assert.Contains("Drag songs into the queue to place them anywhere.", Messages.TourSongsBody);
         Assert.EndsWith("With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.", Messages.TourSongsBody);
         var src = Src("MainWindow.cs");
-        Assert.Contains("\"Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl- or Shift-click to select several. Right-click for more.\"", src);
-        Assert.Contains("\"Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.\"", src);
+        // The English of both tooltips is pinned in EnglishPins; here, that the rows draw them.
+        Assert.Contains("ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);", src);
+        Assert.Contains("ImGui.SetTooltip(Strings.Main.FolderRowTip);", src);
         var readme = Regex.Replace(File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "..", "README.md")), @"\s+", " ");
         Assert.Contains("into the queue to place it anywhere", readme);
         Assert.Contains("each row shows the song's full name", readme);
@@ -493,8 +494,8 @@ public class LibraryDragTests
     public void Tooltips_HiddenDuringLibraryDrag()
     {
         var src = Src("MainWindow.cs");
-        Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? \"Double-click", Method(src, "private void DrawSongRow"));
-        Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(\"Click to open", Method(src, "private void DrawFolderRow"));
+        Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);", Method(src, "private void DrawSongRow"));
+        Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.FolderRowTip);", Method(src, "private void DrawFolderRow"));
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));", Method(src, "private void DrawSongRow"));
         var queueRow = Method(src, "private void DrawQueueRow");
         Assert.Contains("if (queue.Dragging == null && !library.Dragging && ImGui.IsItemHovered())", queueRow);

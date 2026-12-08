@@ -4,6 +4,7 @@ using System.Linq;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -78,9 +79,9 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     public (int? Energy, bool Own) EnergyCell(Song s) => energies.OverrideOf(s) is { } own ? (own, true) : (s.Parsed.Energy, false);
 
     public static string EnergyTooltip(int? energy, bool overridden) =>
-        energy is not { } e ? "No energy yet. Right-click to set your own."
-        : overridden ? $"Your energy: {e}. Right-click to change or clear it."
-        : $"Energy {e}, from the song name. Right-click to set your own.";
+        energy is not { } e ? Strings.Library.EnergyTipNone
+        : overridden ? string.Format(Strings.Library.EnergyTipOwnFmt, e)
+        : string.Format(Strings.Library.EnergyTipNameFmt, e);
 
     public void SetGroup(string? g) { if (g != Group) { Group = g; version++; } }
     public void SetCompatible(bool c) { if (c != Compatible) { Compatible = c; version++; } }
@@ -124,30 +125,29 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         if (CompatibleBlockedReason(bpm, code, energy) != null) return null;
         bool key = ValidCode(code);
         int? e = ValidEnergy(energy);
+        var h = Strings.Library;
         var sets = new List<string>();
         var hidden = new List<string>();
-        if (bpm is { } b) { sets.Add($"BPM to {Math.Max(0, b - CompatibleBpmRange)}-{Math.Min(999, b + CompatibleBpmRange)}"); hidden.Add("BPM"); }
+        if (bpm is { } b) { sets.Add(string.Format(h.HintSetsBpmFmt, Math.Max(0, b - CompatibleBpmRange), Math.Min(999, b + CompatibleBpmRange))); hidden.Add(h.HintHiddenBpm); }
         if (e is { } en)
         {
             var (narrow, wide) = (EnergyBounds(en, range), EnergyBounds(en, WideEnergyRange(range)));
-            sets.Add("energy to " + EnergyText(narrow) + (wide != narrow ? $" ({wide.Min}-{wide.Max} if that shows fewer than {CompatibleWidenBelow} songs)" : ""));
+            sets.Add(wide != narrow
+                ? string.Format(h.HintSetsEnergyWideFmt, EnergyText(narrow), wide.Min, wide.Max, CompatibleWidenBelow)
+                : string.Format(h.HintSetsEnergyFmt, EnergyText(narrow)));
         }
-        if (key) { sets.Add($"keys to {code} plus compatible keys"); hidden.Add("key"); }
-        if (e != null) hidden.Add("energy");
-        var stay = new List<string>();
-        if (bpm == null) stay.Add("BPM");
-        if (!key) stay.Add("keys");
-        stay.Add("name and artist stay.");
-        string text = "Sets " + Join(sets, "and") + ".";
-        if (e == null) text += " This song has no energy, so the energy range is cleared.";
-        text += " Songs with no " + Join(hidden, "or") + " are hidden.";
-        string kept = string.Join(", ", stay);
-        return text + " " + char.ToUpperInvariant(kept[0]) + kept[1..];
+        if (key) { sets.Add(string.Format(h.HintSetsKeysFmt, code)); hidden.Add(h.HintHiddenKey); }
+        if (e != null) hidden.Add(h.HintHiddenEnergy);
+        string text = string.Format(h.HintSetsFmt, Join(sets, h.HintJoinAndFmt, h.HintListSeparator));
+        if (e == null) text += h.HintNoEnergy;
+        text += string.Format(h.HintHiddenFmt, Join(hidden, h.HintJoinOrFmt, h.HintListSeparator));
+        // Whole sentences per case, so no language has to capitalize a fragment.
+        return text + (bpm == null ? (key ? h.HintStayBpm : h.HintStayBpmKeys) : (key ? h.HintStay : h.HintStayKeys));
     }
 
     // "a", "a and b", "a, b and c"
-    private static string Join(List<string> parts, string last) =>
-        parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + $" {last} " + parts[^1];
+    private static string Join(List<string> parts, string joinFmt, string separator) =>
+        parts.Count == 1 ? parts[0] : string.Format(joinFmt, string.Join(separator, parts.Take(parts.Count - 1)), parts[^1]);
 
     private static bool ValidCode(string? code) => code != null && Camelot.Compatible(code).Count > 0;
     private static int? ValidEnergy(int? e) => e is >= 1 and <= 10 ? e : null;
@@ -240,7 +240,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         var keys = KeysFor(library, row, onSelected);
         if (keys.Count == 0) return;
         (Dragging, DragKeys, dragOnSelected, DropSlot) = (true, keys, onSelected, null);
-        DragLabel = keys.Count == 1 ? Safe(library.Get(keys[0])?.Parsed.Base ?? row.Label) : $"{keys.Count} songs";
+        DragLabel = keys.Count == 1 ? Safe(library.Get(keys[0])?.Parsed.Base ?? row.Label) : string.Format(Strings.Library.DragLabelFmt, keys.Count);
     }
 
     public void HoverSlot(int slot) { if (Dragging) DropSlot = slot; }
@@ -264,7 +264,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         (Dragging, DragKeys, DragLabel, DropSlot, dragOnSelected, pressUsed) = (false, Array.Empty<SongKey>(), "", null, false, false);
     }
 
-    public static string MenuLabel(string verb, int count) => count > 1 ? $"{verb} ({count} songs)" : verb;
+    public static string MenuLabel(string verb, int count) => count > 1 ? string.Format(Strings.Library.MenuLabelFmt, verb, count) : verb;
 
     public void QueueAtEnd(SongLibrary library) => PostMenu(library, keys => new EditCommand.AddToQueue(keys), true);
     public void QueueNext(SongLibrary library) => PostMenu(library, keys => new EditCommand.QueueNext(keys), nextLandsAtEnd);
@@ -397,12 +397,13 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     }
 
     /// <summary>A hint while Penumbra hasn't loaded songs that are on disk, or null.</summary>
-    private (SongLibrary? Library, string? Hint) hintFor;
+    private (SongLibrary? Library, int Generation, string? Hint) hintFor;
 
-    /// <summary>The not-loaded hint, worked out once per library instance.</summary>
+    /// <summary>The not-loaded hint, worked out once per library instance and language.</summary>
     public string? CachedNotLoadedHint(SongLibrary library)
     {
-        if (hintFor.Library != library) hintFor = (library, NotLoadedHint(library));
+        if (hintFor.Library != library || hintFor.Generation != Strings.Generation)
+            hintFor = (library, Strings.Generation, NotLoadedHint(library));
         return hintFor.Hint;
     }
 
@@ -410,8 +411,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
     {
         int n = library.Songs.Count(s => s.Flags.HasFlag(SongFlag.NotLoaded));
         if (n == 0) return null;
-        return (n == 1 ? "1 song isn't" : $"{n} songs aren't")
-               + " loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).";
+        return n == 1 ? Strings.Library.NotLoadedOne : string.Format(Strings.Library.NotLoadedManyFmt, n);
     }
 
     /// <summary>Why a song can't play, or null.</summary>

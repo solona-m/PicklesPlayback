@@ -1,0 +1,874 @@
+{
+  "Messages.PlayingCantBeRemoved": {
+    "message": "再生中の曲は削除できません。次へか停止を使ってください。",
+    "description": ""
+  },
+  "Messages.NoBpmKeyOrEnergy": {
+    "message": "この曲にはBPM、キー、エネルギーがありません。",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleLabel": {
+    "message": "右クリック時と曲の追加時に相性の良い曲で絞り込み",
+    "description": ""
+  },
+  "Messages.AutoFilterCompatibleHelp": {
+    "message": "キューの曲を右クリックするか、キューの末尾に曲を追加すると、ライブラリにその曲とミックスしやすい曲が表示されます（複数追加したときは最後に追加した曲が基準）: BPM差10以内、エネルギーは下の設定の範囲内、キーは相性の良いもの。曲名とアーティストはそのままです。これらの情報がない曲は非表示になります。右クリックでメニューも開きます。",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeLabel": {
+    "message": "エネルギーの上下幅",
+    "description": ""
+  },
+  "Messages.CompatibleEnergyRangeHelp": {
+    "message": "絞り込みの基準曲から、エネルギーが上下どれだけ離れてよいか: 3なら、エネルギー5の曲に対して2-8を表示します。0なら同じエネルギーのみ。表示が20曲未満なら範囲を1広げます。キューのメニュー項目を含め、すべての相性の良い曲で絞り込みに使われます（上のチェックがオフでも）。変更は次に相性の良い曲で絞り込みを実行したときに反映されます。",
+    "description": ""
+  },
+  "Messages.PenumbraMissing": {
+    "message": "Penumbraが起動していません。Cue-cumberの曲の切り替えにはPenumbraが必要です。",
+    "description": ""
+  },
+  "Messages.PenumbraIncompatible": {
+    "message": "このバージョンのPenumbraには対応していません（API 5が必要）。",
+    "description": ""
+  },
+  "Messages.PenumbraModsDisabled": {
+    "message": "PenumbraのMODがオフになっています。",
+    "description": ""
+  },
+  "Messages.NoCharacter": {
+    "message": "キャラクターが読み込まれていません。",
+    "description": ""
+  },
+  "Messages.NoCollection": {
+    "message": "キャラクターにPenumbraのコレクションがありません。",
+    "description": ""
+  },
+  "Messages.Ready": {
+    "message": "準備完了。",
+    "description": ""
+  },
+  "Messages.EntryStale": {
+    "message": "この曲はもうMODにありません。",
+    "description": ""
+  },
+  "Messages.DuplicateName": {
+    "message": "プレイリスト内で名前が重複しています。最初の曲しか再生できません（エディターで名前を変更してください）。",
+    "description": ""
+  },
+  "Messages.NotLoaded": {
+    "message": "Penumbraに読み込まれていません。MODを再読み込みしてください。",
+    "description": ""
+  },
+  "Messages.NoOffOption": {
+    "message": "このプレイリストにはOffオプションがないため、ここから曲を止めることはできません。",
+    "description": ""
+  },
+  "Messages.NothingPlayable": {
+    "message": "キューに再生できる曲がありません。",
+    "description": ""
+  },
+  "Messages.AllFailed": {
+    "message": "キューのどの曲もPenumbraで選択できませんでした。",
+    "description": ""
+  },
+  "Messages.PenumbraStopped": {
+    "message": "Penumbraが停止しました。再生を押すと曲を再開します。",
+    "description": ""
+  },
+  "Messages.ZoneChange": {
+    "message": "エリア移動またはログアウトしました。再生を押すと曲を再開します。",
+    "description": ""
+  },
+  "Messages.PenumbraNotAvailable": {
+    "message": "Penumbraを利用できません。",
+    "description": ""
+  },
+  "Messages.WaitingForCharacter": {
+    "message": "キャラクターの再描画を待っています。",
+    "description": ""
+  },
+  "Messages.DelayHelp": {
+    "message": "自動再生中の曲間のみ。再生、次へ、前へ、停止はすぐに切り替わります。",
+    "description": ""
+  },
+  "Messages.EmoteHelp": {
+    "message": "何も再生していないときに再生を押すと、曲の開始から約1秒後に実行されます。実行中のエモートは置き換えられます。実行できない場合（未習得、騎乗中、戦闘中、カットシーン中）はスキップされます。表情は「表情」で選びます。",
+    "description": ""
+  },
+  "Messages.EmoteNotUnlocked": {
+    "message": "このキャラクターでは未習得のため、スキップされます。",
+    "description": ""
+  },
+  "Messages.EmoteDefaultMissing": {
+    "message": "ステップダンスがゲームデータに見つかりませんでした。エモートを選んでください。",
+    "description": ""
+  },
+  "Messages.EmoteListUnreadable": {
+    "message": "エモート一覧を読み込めませんでした。",
+    "description": ""
+  },
+  "Messages.EmotesOff": {
+    "message": "プラグインを再読み込みするまでエモートはオフです（ゲームのエラー）。",
+    "description": ""
+  },
+  "Messages.EmoteNotInGame.Fmt": {
+    "message": "エモート #{0} はこのゲームバージョンにありません。別のものを選んでください。",
+    "description": ""
+  },
+  "Messages.StopEmoteLabel": {
+    "message": "停止を押したときにエモートをする",
+    "description": ""
+  },
+  "Messages.StopEmoteHelp": {
+    "message": "停止の約1秒後、「再生時」のエモートをまだ続けている場合のみ実行されます。これで同期している人にもダンスの終わりが見えます。短いエモートを選んでください。ループするエモートだと踊り続けてしまいます。実行できない場合（未習得、騎乗中、戦闘中、カットシーン中）、停止はあなたの画面上でのみダンスを終わらせます。表情は「表情」で選びます。",
+    "description": ""
+  },
+  "Messages.StopEmoteDefaultMissing": {
+    "message": "Bowがゲームデータに見つかりませんでした。エモートを選んでください。",
+    "description": ""
+  },
+  "Messages.StopEmoteSameAsPlay": {
+    "message": "これは「再生時」のエモートと同じなので、停止はあなたの画面上でのみダンスを終わらせます。別のものを選んでください。",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteLabel": {
+    "message": "各曲の開始時に表情をする",
+    "description": ""
+  },
+  "Messages.ExpressionEmoteHelp": {
+    "message": "再描画で表情がリセットされるため、各曲の開始（再生、次へ、前へ、自動再生、曲の再生ボタン）の約1秒後に実行されます。停止中に再生を押したときは「再生時」のエモートの後に実行され、ダンスは止まりません。通常のエモートなので、周りの人にも表情とそのチャットテキストが見えます。実行できない場合（未習得、騎乗中、戦闘中、カットシーン中）はスキップされます。変更に再描画は不要で、次の曲から使われます。表情はここでのみ選べます。",
+    "description": ""
+  },
+  "Messages.ExpressionDefaultMissing": {
+    "message": "Smileがゲームデータに見つかりませんでした。表情を選んでください。",
+    "description": ""
+  },
+  "Messages.ExpressionNoneFound": {
+    "message": "ゲームデータに表情が見つかりませんでした。",
+    "description": ""
+  },
+  "Messages.ExpressionNotExpression.Fmt": {
+    "message": "エモート #{0} は表情ではありません。一覧から選んでください。",
+    "description": ""
+  },
+  "Messages.ExpressionNotUnlocked": {
+    "message": "このキャラクターでは未習得のため、スキップされます。",
+    "description": ""
+  },
+  "Messages.EmoteIsExpression.Fmt": {
+    "message": "エモート #{0} は表情です。「表情」で選んでください。",
+    "description": ""
+  },
+  "Messages.StopEmoteNotUnlocked": {
+    "message": "このキャラクターでは未習得のため、停止はあなたの画面上でのみダンスを終わらせます。",
+    "description": ""
+  },
+  "Messages.TooManySongMods.Fmt": {
+    "message": "曲MODは最大{0}個まで選べます。",
+    "description": ""
+  },
+  "Messages.TooManyEnergyOverrides.Fmt": {
+    "message": "自分でエネルギーを設定できるのは最大{0}曲です。先に{1}曲以上クリアしてください。",
+    "description": ""
+  },
+  "Messages.GroupHasNoOff.Fmt": {
+    "message": "プレイリスト「{0}」にはOffオプションがないため、この曲を上書きする可能性があります。",
+    "description": ""
+  },
+  "Tour.NowPlayingTitle": {
+    "message": "再生中",
+    "description": ""
+  },
+  "Tour.NowPlayingBody": {
+    "message": "再生中の曲、そのキーとBPM、再生位置です。丸いボタンで再生、曲の再生中は停止します。左右のボタンで前の曲や次の曲に移ります。",
+    "description": ""
+  },
+  "Tour.FiltersTitle": {
+    "message": "曲を探す",
+    "description": ""
+  },
+  "Tour.FiltersBody": {
+    "message": "曲名、アーティスト、BPM範囲、エネルギーで絞り込みます（0は制限なし）。キーでカメロットホイールが開きます。キーをクリックし、相性の良いキーも含めるにチェックすると隣のキーも対象になります。クリアでフィルターをリセットします。",
+    "description": ""
+  },
+  "Tour.SongsTitle": {
+    "message": "ライブラリ",
+    "description": ""
+  },
+  "Tour.SongsBody": {
+    "message": "曲をダブルクリックするとキューに追加、フォルダーなら中に表示されている全曲を追加します。Ctrl+クリックかShift+クリックで複数選択し、選択を追加を押します。右クリックで次に再生や自分のエネルギーの設定ができます。曲をキューにドラッグすると好きな位置に置けます。設定で相性の良い曲で絞り込みをオンにすると、曲を追加したときに最後の曲とミックスしやすい曲が表示されます。",
+    "description": ""
+  },
+  "Tour.QueueTitle": {
+    "message": "キュー",
+    "description": ""
+  },
+  "Tour.QueueBody": {
+    "message": "上から順に再生します。ドラッグで並べ替え、曲をダブルクリックですぐに再生、右クリックで相性の良い曲で絞り込みができます。設定で相性の良い曲で絞り込みをオンにすると、右クリック1回でその曲とミックスしやすい曲が表示されます。キューの曲にエネルギーがあると、上の線でセットの盛り上がりが分かります。",
+    "description": ""
+  },
+  "Tour.SavedTitle": {
+    "message": "保存したキュー",
+    "description": ""
+  },
+  "Tour.SavedBody": {
+    "message": "キューに名前を付けて保存を押します。保存したキューはここに表示され、読み込み（停止中）や末尾に追加（いつでも）ができます。",
+    "description": ""
+  },
+  "Tour.SettingsTitle": {
+    "message": "設定",
+    "description": ""
+  },
+  "Tour.SettingsBody": {
+    "message": "自動再生の間隔、再生時と停止時のエモート、各曲の開始後の表情、右クリック時と曲の追加時の相性の良い曲で絞り込み、使用する曲MODを設定できます。チャットから /pickles play、next、prev、stop が使えます。「ツアーをもう一度見る」は設定の一番下にあります。",
+    "description": ""
+  },
+  "Tour.Back": {
+    "message": "戻る",
+    "description": ""
+  },
+  "Tour.Next": {
+    "message": "次へ",
+    "description": ""
+  },
+  "Tour.Done": {
+    "message": "完了",
+    "description": ""
+  },
+  "Tour.Skip": {
+    "message": "ツアーをスキップ",
+    "description": ""
+  },
+  "Tour.HelpHeading": {
+    "message": "ヘルプ",
+    "description": ""
+  },
+  "Tour.Replay": {
+    "message": "ツアーをもう一度見る",
+    "description": ""
+  },
+  "Tour.NeedsSongs": {
+    "message": "曲MODの曲が読み込まれるとツアーが始まります。",
+    "description": ""
+  },
+  "Tour.Counter.Fmt": {
+    "message": "ステップ {0}/{1}",
+    "description": ""
+  },
+  "Main.Title.Fmt": {
+    "message": "Cue-cumber（ビルド {0}）",
+    "description": ""
+  },
+  "Main.Settings": {
+    "message": "設定",
+    "description": ""
+  },
+  "Main.Library": {
+    "message": "ライブラリ",
+    "description": ""
+  },
+  "Main.ReadingSongMods": {
+    "message": "曲MODを読み込み中…",
+    "description": ""
+  },
+  "Main.WaitingForPenumbra": {
+    "message": "Penumbraを待っています。",
+    "description": ""
+  },
+  "Main.NoSongs": {
+    "message": "曲が見つかりません。設定で曲MODを選んでください。",
+    "description": ""
+  },
+  "Main.NoSongMod": {
+    "message": "曲MODが見つかりません。PenumbraにDJ MODをインストールしてから、設定で選んでください。",
+    "description": ""
+  },
+  "Main.OpenSettings": {
+    "message": "設定を開く",
+    "description": ""
+  },
+  "Main.SongNameHint": {
+    "message": "曲名",
+    "description": ""
+  },
+  "Main.ArtistHint": {
+    "message": "アーティスト",
+    "description": ""
+  },
+  "Main.RangeTo": {
+    "message": "～",
+    "description": ""
+  },
+  "Main.FilterBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.FilterEnergy": {
+    "message": "エネルギー",
+    "description": ""
+  },
+  "Main.EnergyMinTip": {
+    "message": "エネルギーの下限（1-10）。0は制限なし。",
+    "description": ""
+  },
+  "Main.EnergyMaxTip": {
+    "message": "エネルギーの上限（1-10）。0は制限なし。",
+    "description": ""
+  },
+  "Main.Keys": {
+    "message": "キー",
+    "description": ""
+  },
+  "Main.Keys.Fmt": {
+    "message": "キー（{0}）",
+    "description": ""
+  },
+  "Main.IncludeCompatibleKeys": {
+    "message": "相性の良いキーも含める",
+    "description": ""
+  },
+  "Main.ClearKeys": {
+    "message": "キーをクリア",
+    "description": ""
+  },
+  "Main.ClearFilters": {
+    "message": "クリア",
+    "description": ""
+  },
+  "Main.SongCount.Fmt": {
+    "message": "{0}/{1}曲",
+    "description": ""
+  },
+  "Main.AddSelected.Fmt": {
+    "message": "選択を追加（{0}）",
+    "description": ""
+  },
+  "Main.AddAllShown": {
+    "message": "表示中をすべて追加",
+    "description": ""
+  },
+  "Main.ColSong": {
+    "message": "曲",
+    "description": ""
+  },
+  "Main.ColKey": {
+    "message": "キー",
+    "description": ""
+  },
+  "Main.ColBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Main.ColEnergy": {
+    "message": "エネルギー",
+    "description": ""
+  },
+  "Main.ColLength": {
+    "message": "長さ",
+    "description": ""
+  },
+  "Main.ClearMyEnergy": {
+    "message": "自分のエネルギーをクリア",
+    "description": ""
+  },
+  "Main.FolderRowTip": {
+    "message": "クリックで開閉。ダブルクリックで中に表示されている全曲を追加。キューにドラッグして配置。右クリックでその他の操作。",
+    "description": ""
+  },
+  "Main.SongRowTip": {
+    "message": "ダブルクリックでキューに追加。キューにドラッグして好きな位置に配置。Ctrl+クリックかShift+クリックで複数選択。右クリックでその他の操作。",
+    "description": ""
+  },
+  "Main.BpmValue.Fmt": {
+    "message": "{0} BPM",
+    "description": ""
+  },
+  "Main.QueueTitle.Fmt": {
+    "message": "キュー（{0}）",
+    "description": ""
+  },
+  "Main.ReallyClear": {
+    "message": "本当にクリア？",
+    "description": ""
+  },
+  "Main.ClearQueue": {
+    "message": "クリア",
+    "description": ""
+  },
+  "Main.ClearTipActive": {
+    "message": "2回クリックすると再生中の曲以外をすべてクリアします。",
+    "description": ""
+  },
+  "Main.ClearTip": {
+    "message": "2回クリックするとキューをクリアします。",
+    "description": ""
+  },
+  "Main.Delete": {
+    "message": "削除",
+    "description": ""
+  },
+  "Main.FilterCompatible": {
+    "message": "相性の良い曲で絞り込み",
+    "description": ""
+  },
+  "Main.QueueEnergy": {
+    "message": "エネルギー",
+    "description": ""
+  },
+  "Main.PlayNowTip": {
+    "message": "今すぐ再生",
+    "description": ""
+  },
+  "Main.QueueNameHint": {
+    "message": "キュー名",
+    "description": ""
+  },
+  "Main.Save": {
+    "message": "保存",
+    "description": ""
+  },
+  "Main.Replace.Fmt": {
+    "message": "「{0}」を上書きしますか？",
+    "description": ""
+  },
+  "Main.Replace": {
+    "message": "上書き",
+    "description": ""
+  },
+  "Main.Cancel": {
+    "message": "キャンセル",
+    "description": ""
+  },
+  "Main.SavedQueues": {
+    "message": "保存したキュー",
+    "description": ""
+  },
+  "Main.Load": {
+    "message": "読み込み",
+    "description": ""
+  },
+  "Main.Append": {
+    "message": "末尾に追加",
+    "description": ""
+  },
+  "Main.DeleteSaved.Fmt": {
+    "message": "「{0}」を削除？",
+    "description": ""
+  },
+  "Main.Keep": {
+    "message": "残す",
+    "description": ""
+  },
+  "Library.QueueAtEnd": {
+    "message": "最後に追加",
+    "description": ""
+  },
+  "Library.QueueNext": {
+    "message": "次に再生",
+    "description": ""
+  },
+  "Library.EnergyVerb": {
+    "message": "エネルギー",
+    "description": ""
+  },
+  "Library.MenuLabel.Fmt": {
+    "message": "{0}（{1}曲）",
+    "description": ""
+  },
+  "Library.DragLabel.Fmt": {
+    "message": "{0}曲",
+    "description": ""
+  },
+  "Library.EnergyTipNone": {
+    "message": "エネルギーはまだありません。右クリックで自分で設定できます。",
+    "description": ""
+  },
+  "Library.EnergyTipOwn.Fmt": {
+    "message": "自分のエネルギー: {0}。右クリックで変更やクリアができます。",
+    "description": ""
+  },
+  "Library.EnergyTipName.Fmt": {
+    "message": "エネルギー {0}（曲名から）。右クリックで自分で設定できます。",
+    "description": ""
+  },
+  "Library.NotLoadedOne": {
+    "message": "1曲がまだPenumbraに読み込まれていません。PenumbraでMODを再読み込みしてください（またはエディターの自動再読み込みをオンに）。",
+    "description": ""
+  },
+  "Library.NotLoadedMany.Fmt": {
+    "message": "{0}曲がまだPenumbraに読み込まれていません。PenumbraでMODを再読み込みしてください（またはエディターの自動再読み込みをオンに）。",
+    "description": ""
+  },
+  "Library.HintSetsBpm.Fmt": {
+    "message": "BPMを{0}-{1}",
+    "description": ""
+  },
+  "Library.HintSetsEnergy.Fmt": {
+    "message": "エネルギーを{0}",
+    "description": ""
+  },
+  "Library.HintSetsEnergyWide.Fmt": {
+    "message": "エネルギーを{0}（表示が{3}曲未満なら{1}-{2}）",
+    "description": ""
+  },
+  "Library.HintSetsKeys.Fmt": {
+    "message": "キーを{0}と相性の良いキー",
+    "description": ""
+  },
+  "Library.HintHiddenBpm": {
+    "message": "BPM",
+    "description": ""
+  },
+  "Library.HintHiddenKey": {
+    "message": "キー",
+    "description": ""
+  },
+  "Library.HintHiddenEnergy": {
+    "message": "エネルギー",
+    "description": ""
+  },
+  "Library.HintJoinAnd.Fmt": {
+    "message": "{0}、{1}",
+    "description": ""
+  },
+  "Library.HintJoinOr.Fmt": {
+    "message": "{0}または{1}",
+    "description": ""
+  },
+  "Library.HintListSeparator": {
+    "message": "、",
+    "description": ""
+  },
+  "Library.HintSets.Fmt": {
+    "message": "{0}に設定します。",
+    "description": ""
+  },
+  "Library.HintNoEnergy": {
+    "message": "この曲にはエネルギーがないため、エネルギーの範囲はクリアされます。",
+    "description": ""
+  },
+  "Library.HintHidden.Fmt": {
+    "message": "{0}がない曲は非表示になります。",
+    "description": ""
+  },
+  "Library.HintStay": {
+    "message": "曲名とアーティストはそのままです。",
+    "description": ""
+  },
+  "Library.HintStayBpm": {
+    "message": "BPM、曲名、アーティストはそのままです。",
+    "description": ""
+  },
+  "Library.HintStayKeys": {
+    "message": "キー、曲名、アーティストはそのままです。",
+    "description": ""
+  },
+  "Library.HintStayBpmKeys": {
+    "message": "BPM、キー、曲名、アーティストはそのままです。",
+    "description": ""
+  },
+  "Queue.StopFirst": {
+    "message": "先に停止するか、末尾に追加を使ってください。",
+    "description": ""
+  },
+  "Queue.HintOn": {
+    "message": "ダブルクリックですぐに再生。ドラッグで並べ替え。右クリックでミックスしやすい曲を表示し、メニューを開きます。",
+    "description": ""
+  },
+  "Queue.HintOff": {
+    "message": "ダブルクリックですぐに再生。ドラッグで並べ替え。右クリックでその他の操作。",
+    "description": ""
+  },
+  "Queue.Cap.Fmt": {
+    "message": "キューに入れられるのは最大{0}曲です。",
+    "description": ""
+  },
+  "Queue.Saved.Fmt": {
+    "message": "「{0}」を保存しました。",
+    "description": ""
+  },
+  "Queue.Loaded.Fmt": {
+    "message": "「{0}」を読み込みました。",
+    "description": ""
+  },
+  "Queue.Deleted.Fmt": {
+    "message": "「{0}」を削除しました。",
+    "description": ""
+  },
+  "Queue.NoSaved.Fmt": {
+    "message": "「{0}」という名前の保存したキューはありません。",
+    "description": ""
+  },
+  "Queue.NameEmpty": {
+    "message": "キューに名前を付けてください。",
+    "description": ""
+  },
+  "Queue.NameTooLong.Fmt": {
+    "message": "名前は最大{0}文字です。",
+    "description": ""
+  },
+  "Queue.Exists.Fmt": {
+    "message": "「{0}」という名前のキューはすでにあります。",
+    "description": ""
+  },
+  "Queue.TooMany.Fmt": {
+    "message": "保存できるキューは最大{0}個です。先に1つ削除してください。",
+    "description": ""
+  },
+  "Queue.TooManySongs.Fmt": {
+    "message": "保存したキューに入れられるのは合計で最大{0}曲です。先に1つ削除してください。",
+    "description": ""
+  },
+  "Queue.TurnOffFailed.Fmt": {
+    "message": "プレイリスト「{0}」をオフにできませんでした: {1}",
+    "description": ""
+  },
+  "Queue.Total.Fmt": {
+    "message": "合計 {0}",
+    "description": ""
+  },
+  "Queue.TotalUnknown.Fmt": {
+    "message": "合計 {0} + 不明{1}曲",
+    "description": ""
+  },
+  "Queue.TotalTipOne": {
+    "message": "1曲は曲名に長さがないため、合計に含まれていません。",
+    "description": ""
+  },
+  "Queue.TotalTipMany.Fmt": {
+    "message": "{0}曲は曲名に長さがないため、合計に含まれていません。",
+    "description": ""
+  },
+  "Queue.Left.Fmt": {
+    "message": "残り {0}",
+    "description": ""
+  },
+  "Queue.LeftMore.Fmt": {
+    "message": "残り {0}+",
+    "description": ""
+  },
+  "Queue.EnergyLineTip": {
+    "message": "再生順のキュー全体のエネルギー。途切れている部分はエネルギーがまだない曲です。",
+    "description": ""
+  },
+  "NowPlaying.Stopping": {
+    "message": "停止中",
+    "description": ""
+  },
+  "NowPlaying.StoppingRedraw.Fmt": {
+    "message": "停止中、{0}秒後に再描画",
+    "description": ""
+  },
+  "NowPlaying.SwitchingRedraw.Fmt": {
+    "message": "切り替え中、{0}秒後に再描画",
+    "description": ""
+  },
+  "NowPlaying.PlayingUnknown": {
+    "message": "再生中（長さ不明、次へを使ってください）",
+    "description": ""
+  },
+  "NowPlaying.Playing": {
+    "message": "再生中",
+    "description": ""
+  },
+  "NowPlaying.Interrupted": {
+    "message": "中断",
+    "description": ""
+  },
+  "NowPlaying.CheckingPenumbra": {
+    "message": "Penumbraを確認中…",
+    "description": ""
+  },
+  "NowPlaying.PrevTip": {
+    "message": "前の曲",
+    "description": ""
+  },
+  "NowPlaying.NextTip": {
+    "message": "次の曲",
+    "description": ""
+  },
+  "NowPlaying.StopTip": {
+    "message": "停止",
+    "description": ""
+  },
+  "NowPlaying.PlayTip": {
+    "message": "再生",
+    "description": ""
+  },
+  "Settings.Title": {
+    "message": "Cue-cumber 設定",
+    "description": ""
+  },
+  "Settings.Header": {
+    "message": "設定",
+    "description": ""
+  },
+  "Settings.HeadSongSwitch": {
+    "message": "曲の切り替え",
+    "description": ""
+  },
+  "Settings.HeadOnPlay": {
+    "message": "再生時",
+    "description": ""
+  },
+  "Settings.HeadOnStop": {
+    "message": "停止時",
+    "description": ""
+  },
+  "Settings.HeadExpression": {
+    "message": "表情",
+    "description": ""
+  },
+  "Settings.HeadFilterCompatible": {
+    "message": "相性の良い曲で絞り込み",
+    "description": ""
+  },
+  "Settings.HeadSongMods": {
+    "message": "曲MOD",
+    "description": ""
+  },
+  "Settings.EmoteOnPlay": {
+    "message": "再生を押したときにエモートをする",
+    "description": ""
+  },
+  "Settings.Emote": {
+    "message": "エモート",
+    "description": ""
+  },
+  "Settings.Expression": {
+    "message": "表情",
+    "description": ""
+  },
+  "Settings.Search": {
+    "message": "検索",
+    "description": ""
+  },
+  "Settings.NoExpressionMatches": {
+    "message": "一致する表情はありません。",
+    "description": ""
+  },
+  "Settings.NoEmoteMatches": {
+    "message": "一致するエモートはありません。",
+    "description": ""
+  },
+  "Settings.Delay": {
+    "message": "自動再生の曲間の待ち時間（秒）",
+    "description": ""
+  },
+  "Settings.YourChoice": {
+    "message": "あなたが選択。",
+    "description": ""
+  },
+  "Settings.PickedAuto": {
+    "message": "自動で選択されました。チェックすると自分で選べます。",
+    "description": ""
+  },
+  "Settings.LookingForSongMods": {
+    "message": "曲MODを探しています…",
+    "description": ""
+  },
+  "Settings.NoSongModFound": {
+    "message": "曲のあるMODが見つかりません。",
+    "description": ""
+  },
+  "Settings.NotFound.Fmt": {
+    "message": "{0}（見つかりません）",
+    "description": ""
+  },
+  "Settings.Songs.Fmt": {
+    "message": "{0}（{1}曲）",
+    "description": ""
+  },
+  "Settings.Rescan": {
+    "message": "曲MODを再検索",
+    "description": ""
+  },
+  "Settings.ScanProblems.Fmt": {
+    "message": "{0}個のファイルを読み込めませんでした（/xllog を参照）。",
+    "description": ""
+  },
+  "Settings.PreviewIsExpression.Fmt": {
+    "message": "エモート #{0}（表情）",
+    "description": ""
+  },
+  "Settings.PreviewNotExpression.Fmt": {
+    "message": "エモート #{0}（表情ではない）",
+    "description": ""
+  },
+  "Settings.PreviewUnknown.Fmt": {
+    "message": "不明なエモート #{0}",
+    "description": ""
+  },
+  "Settings.ChooseExpression": {
+    "message": "表情を選択",
+    "description": ""
+  },
+  "Settings.ChooseEmote": {
+    "message": "エモートを選択",
+    "description": ""
+  },
+  "Settings.FollowingEditor.Fmt": {
+    "message": "変更を追跡中: {0}（Pickles Playlist Editorから）",
+    "description": ""
+  },
+  "Settings.FollowingMost.Fmt": {
+    "message": "変更を追跡中: {0}（曲数が最も多い曲MOD）",
+    "description": ""
+  },
+  "Settings.NotFollowingNone": {
+    "message": "変更を追跡していません: 今は曲のある曲MODがありません。",
+    "description": ""
+  },
+  "Settings.NotFollowingNoMod": {
+    "message": "変更を追跡していません: 曲MODがまだ選ばれていません。",
+    "description": ""
+  },
+  "Settings.OtherReRead": {
+    "message": "ほかの曲MODも一緒に、または曲MODを再検索を押したときに読み直されます。",
+    "description": ""
+  },
+  "Penumbra.NoAnswer": {
+    "message": "Penumbraから応答がありません",
+    "description": ""
+  },
+  "Penumbra.NoCollection": {
+    "message": "Penumbraがコレクションを見つけられませんでした",
+    "description": ""
+  },
+  "Penumbra.NoMod": {
+    "message": "PenumbraがMODを見つけられませんでした（Penumbraで再読み込みしてください）",
+    "description": ""
+  },
+  "Penumbra.NoPlaylist": {
+    "message": "Penumbraがプレイリストを見つけられませんでした（PenumbraでMODを再読み込みしてください）",
+    "description": ""
+  },
+  "Penumbra.NoOption": {
+    "message": "Penumbraが曲のオプションを見つけられませんでした（PenumbraでMODを再読み込みしてください）",
+    "description": ""
+  },
+  "Penumbra.ShuttingDown": {
+    "message": "Penumbraが終了処理中です",
+    "description": ""
+  },
+  "Penumbra.Error.Fmt": {
+    "message": "Penumbraエラー {0}",
+    "description": ""
+  },
+  "Penumbra.EditorNotInstalled.Fmt": {
+    "message": "Pickles Playlist EditorのDJ MOD「{0}」がPenumbraにインストールされていません。",
+    "description": ""
+  },
+  "Penumbra.EditorNotSongMod.Fmt": {
+    "message": "Pickles Playlist EditorのDJ MOD「{0}」は曲MODに含まれていません。",
+    "description": ""
+  },
+  "Command.Help": {
+    "message": "/pickles: ウィンドウを開く／閉じる · /pickles play | next | prev | stop: キューを操作 · /pickles config: 設定",
+    "description": ""
+  },
+  "Command.XlHelp": {
+    "message": "Cue-cumberを開きます。'/pickles play|next|prev|stop' でキューを操作、'/pickles config' で設定を開きます。",
+    "description": ""
+  }
+}

@@ -6,6 +6,7 @@ using Dalamud.Interface.Utility.Raii;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui.Theme;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
 
@@ -18,7 +19,7 @@ internal sealed class SettingsWindow : Window
     private readonly Action showTour;
 
     public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post, Action showTour)
-        : base("Cue-cumber settings###PicklesPlaybackSettings")
+        : base(Strings.Settings.Title + "###PicklesPlaybackSettings")
     {
         this.snapshot = snapshot;
         this.showTour = showTour;
@@ -28,7 +29,17 @@ internal sealed class SettingsWindow : Window
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
-    public override void PreDraw() => scope = new ThemeScope(p);
+    private int titleGeneration = -1;
+
+    public override void PreDraw()
+    {
+        if (titleGeneration != Strings.Generation)   // a language change: once, not every frame
+        {
+            WindowName = Strings.Settings.Title + "###PicklesPlaybackSettings";
+            titleGeneration = Strings.Generation;
+        }
+        scope = new ThemeScope(p);
+    }
 
     public override void OnClose() => vm.WindowClosed();
 
@@ -49,11 +60,11 @@ internal sealed class SettingsWindow : Window
     private void DrawOnPlay(ControllerSnapshot s)
     {
         var e = s.PlayEmote ?? PlayEmoteView.Initial;
-        Shiny.SectionHeading(p, "On Play");
+        Shiny.SectionHeading(p, Strings.Settings.HeadOnPlay);
         bool on = e.Enabled;
-        if (ImGui.Checkbox("Do an emote when I press Play", ref on)) vm.ToggleEmote(s);
+        if (ImGui.Checkbox(Strings.Settings.EmoteOnPlayCheck, ref on)) vm.ToggleEmote(s);
         using (ImRaii.Disabled(!e.Enabled))
-            DrawEmoteCombo("Emote##emote", "##emotesearch", e, vm.EmoteFilter, f => vm.EmoteFilter = f, vm.PickEmote);
+            DrawEmoteCombo(Strings.Settings.EmoteCombo, "##emotesearch", e, vm.EmoteFilter, f => vm.EmoteFilter = f, vm.PickEmote);
         Wrapped(p.TextDim, Messages.EmoteHelp);
         foreach (var hint in SettingsViewModel.EmoteHints(e)) Wrapped(p.Warn, hint);
     }
@@ -61,11 +72,11 @@ internal sealed class SettingsWindow : Window
     private void DrawOnStop(ControllerSnapshot s)
     {
         var e = s.StopEmote ?? PlayEmoteView.Initial;
-        Shiny.SectionHeading(p, "On Stop");
+        Shiny.SectionHeading(p, Strings.Settings.HeadOnStop);
         bool on = e.Enabled;
-        if (ImGui.Checkbox(Messages.StopEmoteLabel, ref on)) vm.ToggleStopEmote(s);
+        if (ImGui.Checkbox(Strings.Settings.StopEmoteCheck, ref on)) vm.ToggleStopEmote(s);
         using (ImRaii.Disabled(!e.Enabled))
-            DrawEmoteCombo("Emote##stopemote", "##stopemotesearch", e, vm.StopEmoteFilter, f => vm.StopEmoteFilter = f, vm.PickStopEmote);
+            DrawEmoteCombo(Strings.Settings.StopEmoteCombo, "##stopemotesearch", e, vm.StopEmoteFilter, f => vm.StopEmoteFilter = f, vm.PickStopEmote);
         Wrapped(p.TextDim, Messages.StopEmoteHelp);
         foreach (var hint in SettingsViewModel.StopEmoteHints(e, s.PlayEmote)) Wrapped(p.Warn, hint);
     }
@@ -73,11 +84,11 @@ internal sealed class SettingsWindow : Window
     private void DrawExpression(ControllerSnapshot s)
     {
         var e = s.ExpressionEmote ?? PlayEmoteView.Initial;
-        Shiny.SectionHeading(p, "Expression");
+        Shiny.SectionHeading(p, Strings.Settings.HeadExpression);
         bool on = e.Enabled;
-        if (ImGui.Checkbox(Messages.ExpressionEmoteLabel, ref on)) vm.ToggleExpression(s);
+        if (ImGui.Checkbox(Strings.Settings.ExpressionEmoteCheck, ref on)) vm.ToggleExpression(s);
         using (ImRaii.Disabled(!e.Enabled))
-            DrawEmoteCombo("Expression##expressionemote", "##expressionsearch", e, vm.ExpressionFilter, f => vm.ExpressionFilter = f, vm.PickExpression,
+            DrawEmoteCombo(Strings.Settings.ExpressionCombo, "##expressionsearch", e, vm.ExpressionFilter, f => vm.ExpressionFilter = f, vm.PickExpression,
                            expressionList: true);
         Wrapped(p.TextDim, Messages.ExpressionEmoteHelp);
         foreach (var hint in SettingsViewModel.ExpressionHints(e)) Wrapped(p.Warn, hint);
@@ -90,9 +101,9 @@ internal sealed class SettingsWindow : Window
         ImGui.SetNextItemWidth(ImGui.CalcTextSize("Step Dance (/stepdance)").X + ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X * 2 + 8);
         if (!ImGui.BeginCombo(comboLabel, SettingsViewModel.EmotePreview(e, expressionList))) return;
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputTextWithHint(searchId, "Search", ref filter, 64)) setFilter(filter);
+        if (ImGui.InputTextWithHint(searchId, Strings.Settings.Search, ref filter, 64)) setFilter(filter);
         var shown = SettingsViewModel.FilterEmotes(e.Choices, filter);
-        if (shown.Count == 0) ImGui.TextColored(p.TextDim, expressionList ? "No expression matches." : "No emote matches.");
+        if (shown.Count == 0) ImGui.TextColored(p.TextDim, expressionList ? Strings.Settings.NoExpressionMatches : Strings.Settings.NoEmoteMatches);
         foreach (var c in shown)
             if (ImGui.Selectable(LibraryViewModel.Safe(c.Label) + "##" + c.Id, e.Effective?.Id == c.Id)) pick(c.Id);
         ImGui.EndCombo();
@@ -102,12 +113,12 @@ internal sealed class SettingsWindow : Window
     {
         var s = snapshot();
         vm.Sync(s);
-        Shiny.GradientHeader(p, "Settings", "", 28);
+        Shiny.GradientHeader(p, Strings.Settings.Header, "", 28);
 
-        Shiny.SectionHeading(p, "Song switch");
+        Shiny.SectionHeading(p, Strings.Settings.HeadSongSwitch);
         float delay = vm.Delay;
         ImGui.SetNextItemWidth(220);
-        if (ImGui.SliderFloat("Autoplay delay between songs (seconds)", ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
+        if (ImGui.SliderFloat(Strings.Settings.DelaySlider, ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
         if (ImGui.IsItemDeactivatedAfterEdit()) vm.DelayDeactivated(s);
         Wrapped(p.TextDim, Messages.DelayHelp);
 
@@ -121,33 +132,33 @@ internal sealed class SettingsWindow : Window
         DrawExpression(s);
 
         ImGui.Spacing();
-        Shiny.SectionHeading(p, "Filter compatible");
+        Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);
         bool auto = s.AutoFilterCompatible;
-        if (ImGui.Checkbox(Messages.AutoFilterCompatibleLabel, ref auto)) vm.ToggleAutoFilterCompatible(s);
+        if (ImGui.Checkbox(Strings.Settings.AutoFilterCompatibleCheck, ref auto)) vm.ToggleAutoFilterCompatible(s);
         Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);
         int range = vm.EnergyRange;
         ImGui.SetNextItemWidth(220);
-        if (ImGui.SliderInt(Messages.CompatibleEnergyRangeLabel, ref range, 0, Configuration.MaxCompatibleEnergyRange, "%d", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);
+        if (ImGui.SliderInt(Strings.Settings.EnergyRangeSlider, ref range, 0, Configuration.MaxCompatibleEnergyRange, "%d", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);
         if (ImGui.IsItemDeactivatedAfterEdit()) vm.EnergyRangeDeactivated(s);
         Wrapped(p.TextDim, Messages.CompatibleEnergyRangeHelp);
 
         ImGui.Spacing();
-        Shiny.SectionHeading(p, "Song mods");
-        Wrapped(p.TextDim, s.SongModsChosen ? "Your choice." : "Picked automatically. Tick to choose yourself.");
+        Shiny.SectionHeading(p, Strings.Settings.HeadSongMods);
+        Wrapped(p.TextDim, s.SongModsChosen ? Strings.Settings.YourChoice : Strings.Settings.PickedAuto);
         foreach (var (text, warn) in SettingsViewModel.FollowingText(s)) Wrapped(warn ? p.Warn : p.TextDim, LibraryViewModel.Safe(text));
-        if (s.SongMods.Count == 0) ImGui.TextColored(p.TextDim, s.Scanning ? "Looking for song mods…" : "No mod with songs found.");
+        if (s.SongMods.Count == 0) ImGui.TextColored(p.TextDim, s.Scanning ? Strings.Settings.LookingForSongMods : Strings.Settings.NoSongModFound);
         foreach (var m in SettingsViewModel.OrderSongMods(s.SongMods))
         {
             bool on = m.Selected;
-            string label = LibraryViewModel.Label(m.Missing ? $"{m.Name} (not found)" : $"{m.Name} ({m.Songs} songs)");
+            string label = LibraryViewModel.Label(m.Missing ? string.Format(Strings.Settings.NotFoundFmt, m.Name) : string.Format(Strings.Settings.SongsFmt, m.Name, m.Songs));
             if (ImGui.Checkbox(label + "##" + m.Directory, ref on)) vm.ToggleSongMod(s, m.Directory);
         }
         if (SettingsViewModel.SongModMessage(s) is { } refused) Wrapped(p.Warn, refused);
-        if (ImGui.Button("Look for song mods again")) vm.Rescan(full: true);
+        if (ImGui.Button(Strings.Settings.RescanButton)) vm.Rescan(full: true);
         if (s.ScanProblems > 0)
         {
             ImGui.SameLine();
-            ImGui.TextColored(p.Warn, $"{s.ScanProblems} file(s) couldn't be read (see /xllog).");
+            ImGui.TextColored(p.Warn, string.Format(Strings.Settings.ScanProblemsFmt, s.ScanProblems));
         }
 
         ImGui.Spacing();
@@ -155,7 +166,7 @@ internal sealed class SettingsWindow : Window
         // Not before songs load: a tour of empty panes would use up the real first one.
         bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;
         ImGui.BeginDisabled(!ready);
-        if (ImGui.Button(Messages.TourReplay)) showTour();
+        if (ImGui.Button(Strings.Tour.ReplayButton)) showTour();
         ImGui.EndDisabled();
         if (!ready && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Messages.TourNeedsSongs);
     }

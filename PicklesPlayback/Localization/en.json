@@ -1,0 +1,874 @@
+{
+  "Messages.PlayingCantBeRemoved": {
+    "message": "The playing song can't be removed. Use Next or Stop.",
+    "description": "Tooltip on a disabled remove button. 'Next' and 'Stop' are the transport buttons."
+  },
+  "Messages.NoBpmKeyOrEnergy": {
+    "message": "This song has no BPM, key or energy.",
+    "description": "Why Filter compatible is unavailable for a song. 'key' is the musical key."
+  },
+  "Messages.AutoFilterCompatibleLabel": {
+    "message": "Filter compatible on right-click and when adding songs",
+    "description": "Settings checkbox. 'Filter compatible' is the name of the queue menu item and the Settings heading; use the same words."
+  },
+  "Messages.AutoFilterCompatibleHelp": {
+    "message": "Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.",
+    "description": "Help text under the Filter compatible checkbox."
+  },
+  "Messages.CompatibleEnergyRangeLabel": {
+    "message": "Energy either side",
+    "description": "Settings slider label: how far energy may differ, up or down. Short."
+  },
+  "Messages.CompatibleEnergyRangeHelp": {
+    "message": "How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off. A change applies the next time Filter compatible runs.",
+    "description": "Help text under the energy slider."
+  },
+  "Messages.PenumbraMissing": {
+    "message": "Penumbra isn't running. Cue-cumber needs it to switch songs.",
+    "description": "Status or warning line. Keep 'Penumbra' and 'Cue-cumber' as they are."
+  },
+  "Messages.PenumbraIncompatible": {
+    "message": "This Penumbra version isn't supported (needs API 5).",
+    "description": "Status or warning line."
+  },
+  "Messages.PenumbraModsDisabled": {
+    "message": "Penumbra mods are turned off.",
+    "description": "Status or warning line."
+  },
+  "Messages.NoCharacter": {
+    "message": "Your character isn't loaded.",
+    "description": "Status or warning line."
+  },
+  "Messages.NoCollection": {
+    "message": "Your character has no Penumbra collection.",
+    "description": "Status or warning line. 'collection' is Penumbra's term."
+  },
+  "Messages.Ready": {
+    "message": "Ready.",
+    "description": "Status or warning line."
+  },
+  "Messages.EntryStale": {
+    "message": "This song is no longer in the mod.",
+    "description": "Queue row warning."
+  },
+  "Messages.DuplicateName": {
+    "message": "Duplicate name in playlist, only the first can play (rename in the editor).",
+    "description": "Queue row warning. 'playlist' is a group of songs in the mod; 'the editor' is Pickles Playlist Editor."
+  },
+  "Messages.NotLoaded": {
+    "message": "Not loaded in Penumbra, reload the mod.",
+    "description": "Queue row warning."
+  },
+  "Messages.NoOffOption": {
+    "message": "This playlist has no Off option, so the song can't be silenced from here.",
+    "description": "Warning. 'Off' is the literal option name in the mod: keep 'Off' verbatim."
+  },
+  "Messages.NothingPlayable": {
+    "message": "Nothing in the queue can be played.",
+    "description": "Status or warning line."
+  },
+  "Messages.AllFailed": {
+    "message": "No song in the queue could be selected in Penumbra.",
+    "description": "Status or warning line."
+  },
+  "Messages.PenumbraStopped": {
+    "message": "Penumbra stopped. Press Play to restart the song.",
+    "description": "Status or warning line. 'Play' is the transport button."
+  },
+  "Messages.ZoneChange": {
+    "message": "Zone change or logout. Press Play to restart the song.",
+    "description": "Status or warning line."
+  },
+  "Messages.PenumbraNotAvailable": {
+    "message": "Penumbra isn't available.",
+    "description": "Status or warning line."
+  },
+  "Messages.WaitingForCharacter": {
+    "message": "Waiting for your character to redraw.",
+    "description": "Status or warning line."
+  },
+  "Messages.DelayHelp": {
+    "message": "Only between songs during autoplay; Play, Next, Prev and Stop switch at once.",
+    "description": "Help under the delay slider. Play, Next, Prev, Stop are the transport buttons."
+  },
+  "Messages.EmoteHelp": {
+    "message": "Done about a second after the song starts, when you press Play while nothing is playing; it replaces any emote you're doing. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). Expressions are picked under Expression.",
+    "description": "Help under the On Play emote picker. The last 'Expression' is the Settings heading of that name; use its translation."
+  },
+  "Messages.EmoteNotUnlocked": {
+    "message": "Not unlocked on this character, so it's skipped.",
+    "description": "Warning under an emote picker."
+  },
+  "Messages.EmoteDefaultMissing": {
+    "message": "Step Dance wasn't found in the game data. Pick an emote.",
+    "description": "Warning. 'Step Dance' is the game's emote name: use its name in your client language."
+  },
+  "Messages.EmoteListUnreadable": {
+    "message": "The emote list couldn't be read.",
+    "description": "Warning."
+  },
+  "Messages.EmotesOff": {
+    "message": "Emotes are off until the plugin reloads (a game error).",
+    "description": "Warning."
+  },
+  "Messages.EmoteNotInGame.Fmt": {
+    "message": "Emote #{0} isn't in this game version. Pick another.",
+    "description": "Warning. {0} = emote number."
+  },
+  "Messages.StopEmoteLabel": {
+    "message": "Do an emote when I press Stop",
+    "description": "Settings checkbox."
+  },
+  "Messages.StopEmoteHelp": {
+    "message": "Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only. Expressions are picked under Expression.",
+    "description": "Help under the On Stop picker. 'On Play' and 'Expression' are Settings headings; use their translations."
+  },
+  "Messages.StopEmoteDefaultMissing": {
+    "message": "Bow wasn't found in the game data. Pick an emote.",
+    "description": "Warning. 'Bow' is the game's emote name: use its name in your client language."
+  },
+  "Messages.StopEmoteSameAsPlay": {
+    "message": "This is also your On Play emote, so Stop ends the dance on your screen only. Pick another.",
+    "description": "Warning."
+  },
+  "Messages.ExpressionEmoteLabel": {
+    "message": "Do an expression when each song starts",
+    "description": "Settings checkbox. 'expression' is a face emote (the game's Expressions category)."
+  },
+  "Messages.ExpressionEmoteHelp": {
+    "message": "Done about a second after each song starts (Play, Next, Prev, autoplay or a song's Play), since the redraw clears your expression; after the On Play emote when you press Play while stopped, and it doesn't stop the dance. It's a normal emote, so people near you see it and its chat text. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). A change needs no redraw: the next song uses it. Expressions are picked here only.",
+    "description": "Help under the Expression picker."
+  },
+  "Messages.ExpressionDefaultMissing": {
+    "message": "Smile wasn't found in the game data. Pick an expression.",
+    "description": "Warning. 'Smile' is the game's emote name: use its name in your client language."
+  },
+  "Messages.ExpressionNoneFound": {
+    "message": "No expressions were found in the game data.",
+    "description": "Warning."
+  },
+  "Messages.ExpressionNotExpression.Fmt": {
+    "message": "Emote #{0} isn't an expression. Pick one from the list.",
+    "description": "Warning. {0} = emote number."
+  },
+  "Messages.ExpressionNotUnlocked": {
+    "message": "Not unlocked on this character, so it's skipped.",
+    "description": "Warning under the Expression picker."
+  },
+  "Messages.EmoteIsExpression.Fmt": {
+    "message": "Emote #{0} is an expression. Pick it under Expression.",
+    "description": "Warning. {0} = emote number. 'Expression' is the Settings heading."
+  },
+  "Messages.StopEmoteNotUnlocked": {
+    "message": "Not unlocked on this character, so Stop ends the dance on your screen only.",
+    "description": "Warning under the On Stop picker."
+  },
+  "Messages.TooManySongMods.Fmt": {
+    "message": "Pick at most {0} song mods.",
+    "description": "Warning. {0} = a number."
+  },
+  "Messages.TooManyEnergyOverrides.Fmt": {
+    "message": "You can set your own energy on at most {0} songs. Clear at least {1} first.",
+    "description": "Warning. {0} = the limit, {1} = how many to clear."
+  },
+  "Messages.GroupHasNoOff.Fmt": {
+    "message": "Playlist '{0}' has no Off option and may override this song.",
+    "description": "Warning. {0} = playlist name. Keep 'Off' verbatim (the option name)."
+  },
+  "Tour.NowPlayingTitle": {
+    "message": "Now playing",
+    "description": "Tour step title."
+  },
+  "Tour.NowPlayingBody": {
+    "message": "The song that's on, its key and BPM, and how far in it is. The round button plays, or stops while a song is on; the side buttons go to the previous or next song.",
+    "description": "Tour step text."
+  },
+  "Tour.FiltersTitle": {
+    "message": "Find songs",
+    "description": "Tour step title."
+  },
+  "Tour.FiltersBody": {
+    "message": "Filter by name, artist, BPM range and energy (0 means no limit). Keys opens the Camelot wheel: click keys, and tick Include compatible keys for the neighbours. Clear resets the filters.",
+    "description": "Tour step text. 'Keys', 'Include compatible keys' and 'Clear' are labels in the filter row: use their translations."
+  },
+  "Tour.SongsTitle": {
+    "message": "Library",
+    "description": "Tour step title."
+  },
+  "Tour.SongsBody": {
+    "message": "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl- or Shift-click to select several, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.",
+    "description": "Tour step text. 'Add selected' and 'Queue next' are button and menu labels: use their translations."
+  },
+  "Tour.QueueTitle": {
+    "message": "Queue",
+    "description": "Tour step title."
+  },
+  "Tour.QueueBody": {
+    "message": "Plays top to bottom. Drag to reorder, double-click a song to play it now, right-click for Filter compatible. With Filter compatible on in Settings, one right-click shows the songs that mix well with it. Once queued songs have energy, a line above shows how the set rises and falls.",
+    "description": "Tour step text. 'Filter compatible' is the menu item's name."
+  },
+  "Tour.SavedTitle": {
+    "message": "Saved queues",
+    "description": "Tour step title."
+  },
+  "Tour.SavedBody": {
+    "message": "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).",
+    "description": "Tour step text. 'Save', 'Load', 'Append' are button labels: use their translations."
+  },
+  "Tour.SettingsTitle": {
+    "message": "Settings",
+    "description": "Tour step title."
+  },
+  "Tour.SettingsBody": {
+    "message": "Autoplay delay, the emotes on Play and Stop, the expression after each song starts, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.",
+    "description": "Tour step text. Keep '/pickles play' and the words next, prev, stop verbatim (chat commands). 'Show the tour again' is the button's name: use its translation."
+  },
+  "Tour.Back": {
+    "message": "Back",
+    "description": "Button label; keep it short."
+  },
+  "Tour.Next": {
+    "message": "Next",
+    "description": "Button label; keep it short."
+  },
+  "Tour.Done": {
+    "message": "Done",
+    "description": "Button label; keep it short."
+  },
+  "Tour.Skip": {
+    "message": "Skip tour",
+    "description": "Button label; keep it short."
+  },
+  "Tour.HelpHeading": {
+    "message": "Help",
+    "description": "Settings heading."
+  },
+  "Tour.Replay": {
+    "message": "Show the tour again",
+    "description": "Button label; keep it short."
+  },
+  "Tour.NeedsSongs": {
+    "message": "The tour starts once your song mod's songs are loaded.",
+    "description": "Help line."
+  },
+  "Tour.Counter.Fmt": {
+    "message": "Step {0} of {1}",
+    "description": "Tour counter. {0} = step, {1} = number of steps."
+  },
+  "Main.Title.Fmt": {
+    "message": "Cue-cumber (build {0})",
+    "description": "Window title. {0} = build number. Keep 'Cue-cumber'."
+  },
+  "Main.Settings": {
+    "message": "Settings",
+    "description": "Button with a cog icon; short."
+  },
+  "Main.Library": {
+    "message": "Library",
+    "description": "Section heading over the song list."
+  },
+  "Main.ReadingSongMods": {
+    "message": "Reading song mods…",
+    "description": "Status or warning line."
+  },
+  "Main.WaitingForPenumbra": {
+    "message": "Waiting for Penumbra.",
+    "description": "Status or warning line."
+  },
+  "Main.NoSongs": {
+    "message": "No songs found. Pick your song mod in Settings.",
+    "description": "Status or warning line."
+  },
+  "Main.NoSongMod": {
+    "message": "No song mod found. Install your DJ mod in Penumbra, then pick it in Settings.",
+    "description": "Status or warning line."
+  },
+  "Main.OpenSettings": {
+    "message": "Open settings",
+    "description": "Button label; keep it short."
+  },
+  "Main.SongNameHint": {
+    "message": "Song name",
+    "description": "Placeholder in the name filter box."
+  },
+  "Main.ArtistHint": {
+    "message": "Artist",
+    "description": "Placeholder in the artist filter box."
+  },
+  "Main.RangeTo": {
+    "message": "to",
+    "description": "Between two number boxes: 'from X to Y'. Very short."
+  },
+  "Main.FilterBpm": {
+    "message": "BPM",
+    "description": "Label after the BPM range boxes. Very short."
+  },
+  "Main.FilterEnergy": {
+    "message": "Energy",
+    "description": "Label after the energy range boxes. Very short."
+  },
+  "Main.EnergyMinTip": {
+    "message": "Lowest energy (1-10). 0 means no limit.",
+    "description": "Tooltip."
+  },
+  "Main.EnergyMaxTip": {
+    "message": "Highest energy (1-10). 0 means no limit.",
+    "description": "Tooltip."
+  },
+  "Main.Keys": {
+    "message": "Keys",
+    "description": "Button that opens the musical key wheel. Short."
+  },
+  "Main.Keys.Fmt": {
+    "message": "Keys ({0})",
+    "description": "The same button with keys picked. {0} = key codes like 8A 9B."
+  },
+  "Main.IncludeCompatibleKeys": {
+    "message": "Include compatible keys",
+    "description": "Checkbox in the key wheel."
+  },
+  "Main.ClearKeys": {
+    "message": "Clear keys",
+    "description": "Button label; keep it short."
+  },
+  "Main.ClearFilters": {
+    "message": "Clear",
+    "description": "Button that resets the filters. Short."
+  },
+  "Main.SongCount.Fmt": {
+    "message": "{0} of {1} songs",
+    "description": "{0} = songs shown, {1} = all songs."
+  },
+  "Main.AddSelected.Fmt": {
+    "message": "Add selected ({0})",
+    "description": "Button. {0} = number selected."
+  },
+  "Main.AddAllShown": {
+    "message": "Add all shown",
+    "description": "Button label; keep it short."
+  },
+  "Main.ColSong": {
+    "message": "Song",
+    "description": "Table column header."
+  },
+  "Main.ColKey": {
+    "message": "Key",
+    "description": "Table column header (musical key). Very short: narrow column."
+  },
+  "Main.ColBpm": {
+    "message": "BPM",
+    "description": "Table column header. Very short: narrow column."
+  },
+  "Main.ColEnergy": {
+    "message": "Energy",
+    "description": "Table column header. Short: narrow column."
+  },
+  "Main.ColLength": {
+    "message": "Length",
+    "description": "Table column header (song duration). Short: narrow column."
+  },
+  "Main.ClearMyEnergy": {
+    "message": "Clear my energy",
+    "description": "Menu item: remove the energy you set yourself."
+  },
+  "Main.FolderRowTip": {
+    "message": "Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.",
+    "description": "Tooltip. On a folder row."
+  },
+  "Main.SongRowTip": {
+    "message": "Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl- or Shift-click to select several. Right-click for more.",
+    "description": "Tooltip. On a song row."
+  },
+  "Main.BpmValue.Fmt": {
+    "message": "{0} BPM",
+    "description": "{0} = a tempo number."
+  },
+  "Main.QueueTitle.Fmt": {
+    "message": "Queue ({0})",
+    "description": "Heading. {0} = songs in the queue."
+  },
+  "Main.ReallyClear": {
+    "message": "Really clear?",
+    "description": "Button asking to confirm clearing the queue. Short."
+  },
+  "Main.ClearQueue": {
+    "message": "Clear",
+    "description": "Button that clears the queue. Short."
+  },
+  "Main.ClearTipActive": {
+    "message": "Click twice to clear everything but the playing song.",
+    "description": "Tooltip."
+  },
+  "Main.ClearTip": {
+    "message": "Click twice to clear the queue.",
+    "description": "Tooltip."
+  },
+  "Main.Delete": {
+    "message": "Delete",
+    "description": "Menu item and button."
+  },
+  "Main.FilterCompatible": {
+    "message": "Filter compatible",
+    "description": "Menu item: show songs that mix well with this one."
+  },
+  "Main.QueueEnergy": {
+    "message": "Energy",
+    "description": "Submenu label: set this song's energy."
+  },
+  "Main.PlayNowTip": {
+    "message": "Play this now",
+    "description": "Tooltip."
+  },
+  "Main.QueueNameHint": {
+    "message": "Queue name",
+    "description": "Placeholder in the box for naming a saved queue."
+  },
+  "Main.Save": {
+    "message": "Save",
+    "description": "Button label; keep it short."
+  },
+  "Main.Replace.Fmt": {
+    "message": "Replace '{0}'?",
+    "description": "{0} = saved queue name."
+  },
+  "Main.Replace": {
+    "message": "Replace",
+    "description": "Button label; keep it short."
+  },
+  "Main.Cancel": {
+    "message": "Cancel",
+    "description": "Button label; keep it short."
+  },
+  "Main.SavedQueues": {
+    "message": "Saved queues",
+    "description": "Shown in the saved-queue dropdown before one is picked."
+  },
+  "Main.Load": {
+    "message": "Load",
+    "description": "Button label; keep it short."
+  },
+  "Main.Append": {
+    "message": "Append",
+    "description": "Button label; keep it short. Adds a saved queue to the end of the current one."
+  },
+  "Main.DeleteSaved.Fmt": {
+    "message": "Delete '{0}'?",
+    "description": "Confirm button. {0} = saved queue name."
+  },
+  "Main.Keep": {
+    "message": "Keep",
+    "description": "Button label; keep it short. Cancels a delete."
+  },
+  "Library.QueueAtEnd": {
+    "message": "Queue at end",
+    "description": "Menu item."
+  },
+  "Library.QueueNext": {
+    "message": "Queue next",
+    "description": "Menu item: play after the current song."
+  },
+  "Library.EnergyVerb": {
+    "message": "Energy",
+    "description": "Submenu label: set the energy of these songs."
+  },
+  "Library.MenuLabel.Fmt": {
+    "message": "{0} ({1} songs)",
+    "description": "Menu item with a count. {0} = the item text, {1} = number of songs (2 or more)."
+  },
+  "Library.DragLabel.Fmt": {
+    "message": "{0} songs",
+    "description": "Shown while dragging several songs. {0} = number (2 or more)."
+  },
+  "Library.EnergyTipNone": {
+    "message": "No energy yet. Right-click to set your own.",
+    "description": "Tooltip."
+  },
+  "Library.EnergyTipOwn.Fmt": {
+    "message": "Your energy: {0}. Right-click to change or clear it.",
+    "description": "Tooltip. {0} = 1-10."
+  },
+  "Library.EnergyTipName.Fmt": {
+    "message": "Energy {0}, from the song name. Right-click to set your own.",
+    "description": "Tooltip. {0} = 1-10."
+  },
+  "Library.NotLoadedOne": {
+    "message": "1 song isn't loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).",
+    "description": "Status or warning line."
+  },
+  "Library.NotLoadedMany.Fmt": {
+    "message": "{0} songs aren't loaded in Penumbra yet. Reload the mod in Penumbra (or turn on the editor's auto-reload).",
+    "description": "Status or warning line. {0} = 2 or more."
+  },
+  "Library.HintSetsBpm.Fmt": {
+    "message": "BPM to {0}-{1}",
+    "description": "Part of the Filter compatible tooltip, inside 'Sets ...'. {0}-{1} = BPM range."
+  },
+  "Library.HintSetsEnergy.Fmt": {
+    "message": "energy to {0}",
+    "description": "Part of 'Sets ...'. {0} = energy or energy range."
+  },
+  "Library.HintSetsEnergyWide.Fmt": {
+    "message": "energy to {0} ({1}-{2} if that shows fewer than {3} songs)",
+    "description": "Part of 'Sets ...'. {0} = energy range, {1}-{2} = wider range, {3} = a number."
+  },
+  "Library.HintSetsKeys.Fmt": {
+    "message": "keys to {0} plus compatible keys",
+    "description": "Part of 'Sets ...'. {0} = a key code like 8A."
+  },
+  "Library.HintHiddenBpm": {
+    "message": "BPM",
+    "description": "Noun inside 'Songs with no ... are hidden.'"
+  },
+  "Library.HintHiddenKey": {
+    "message": "key",
+    "description": "Noun inside 'Songs with no ... are hidden.' (musical key)."
+  },
+  "Library.HintHiddenEnergy": {
+    "message": "energy",
+    "description": "Noun inside 'Songs with no ... are hidden.'"
+  },
+  "Library.HintJoinAnd.Fmt": {
+    "message": "{0} and {1}",
+    "description": "Joins list parts: 'A, B and C'."
+  },
+  "Library.HintJoinOr.Fmt": {
+    "message": "{0} or {1}",
+    "description": "Joins list parts: 'A, B or C'."
+  },
+  "Library.HintListSeparator": {
+    "message": ", ",
+    "description": "Separator between list parts (keep the trailing space where your language uses one)."
+  },
+  "Library.HintSets.Fmt": {
+    "message": "Sets {0}.",
+    "description": "First sentence of the Filter compatible tooltip. {0} = the joined parts."
+  },
+  "Library.HintNoEnergy": {
+    "message": " This song has no energy, so the energy range is cleared.",
+    "description": "Sentence appended to the tooltip. Keep the leading space in languages that separate sentences with spaces."
+  },
+  "Library.HintHidden.Fmt": {
+    "message": " Songs with no {0} are hidden.",
+    "description": "Sentence appended to the tooltip. {0} = joined nouns. Keep the leading space in languages that use one."
+  },
+  "Library.HintStay": {
+    "message": " Name and artist stay.",
+    "description": "Last sentence: these filters are kept. Keep the leading space in languages that use one."
+  },
+  "Library.HintStayBpm": {
+    "message": " BPM, name and artist stay.",
+    "description": "Last sentence. Keep the leading space in languages that use one."
+  },
+  "Library.HintStayKeys": {
+    "message": " Keys, name and artist stay.",
+    "description": "Last sentence. Keep the leading space in languages that use one."
+  },
+  "Library.HintStayBpmKeys": {
+    "message": " BPM, keys, name and artist stay.",
+    "description": "Last sentence. Keep the leading space in languages that use one."
+  },
+  "Queue.StopFirst": {
+    "message": "Stop first, or use Append.",
+    "description": "Why Load is unavailable. 'Append' is the button's name: use its translation."
+  },
+  "Queue.HintOn": {
+    "message": "Double-click to play it now. Drag to reorder. Right-click to see songs that mix well with it and open the menu.",
+    "description": "Tooltip. On a queue row."
+  },
+  "Queue.HintOff": {
+    "message": "Double-click to play it now. Drag to reorder. Right-click for more.",
+    "description": "Tooltip. On a queue row."
+  },
+  "Queue.Cap.Fmt": {
+    "message": "The queue holds at most {0} songs.",
+    "description": "Status or warning line. {0} = the limit."
+  },
+  "Queue.Saved.Fmt": {
+    "message": "Saved '{0}'.",
+    "description": "Status or warning line. {0} = queue name."
+  },
+  "Queue.Loaded.Fmt": {
+    "message": "Loaded '{0}'.",
+    "description": "Status or warning line. {0} = queue name."
+  },
+  "Queue.Deleted.Fmt": {
+    "message": "Deleted '{0}'.",
+    "description": "Status or warning line. {0} = queue name."
+  },
+  "Queue.NoSaved.Fmt": {
+    "message": "No saved queue named '{0}'.",
+    "description": "Status or warning line. {0} = queue name."
+  },
+  "Queue.NameEmpty": {
+    "message": "Give the queue a name.",
+    "description": "Status or warning line."
+  },
+  "Queue.NameTooLong.Fmt": {
+    "message": "Names can be at most {0} characters.",
+    "description": "Status or warning line. {0} = a number."
+  },
+  "Queue.Exists.Fmt": {
+    "message": "A queue named '{0}' already exists.",
+    "description": "Status or warning line. {0} = queue name."
+  },
+  "Queue.TooMany.Fmt": {
+    "message": "You can keep at most {0} saved queues. Delete one first.",
+    "description": "Status or warning line. {0} = a number."
+  },
+  "Queue.TooManySongs.Fmt": {
+    "message": "Saved queues can hold at most {0} songs in total. Delete one first.",
+    "description": "Status or warning line. {0} = a number."
+  },
+  "Queue.TurnOffFailed.Fmt": {
+    "message": "Couldn't turn off playlist '{0}': {1}",
+    "description": "Status or warning line. {0} = playlist name, {1} = Penumbra's reason."
+  },
+  "Queue.Total.Fmt": {
+    "message": "Total {0}",
+    "description": "Queue length. {0} = a time like 1:02:03."
+  },
+  "Queue.TotalUnknown.Fmt": {
+    "message": "Total {0} + {1} unknown",
+    "description": "{0} = a time, {1} = songs with no length."
+  },
+  "Queue.TotalTipOne": {
+    "message": "1 song has no length in its name, so it isn't counted.",
+    "description": "Tooltip."
+  },
+  "Queue.TotalTipMany.Fmt": {
+    "message": "{0} songs have no length in their names, so they aren't counted.",
+    "description": "Tooltip. {0} = 2 or more."
+  },
+  "Queue.Left.Fmt": {
+    "message": "{0} left",
+    "description": "{0} = a time."
+  },
+  "Queue.LeftMore.Fmt": {
+    "message": "{0}+ left",
+    "description": "{0} = a time; '+' means at least."
+  },
+  "Queue.EnergyLineTip": {
+    "message": "Energy across the queue, in play order. Gaps are songs with no energy yet.",
+    "description": "Tooltip."
+  },
+  "NowPlaying.Stopping": {
+    "message": "Stopping",
+    "description": "Status or warning line."
+  },
+  "NowPlaying.StoppingRedraw.Fmt": {
+    "message": "Stopping, redraw in {0} s",
+    "description": "Status or warning line. {0} = seconds."
+  },
+  "NowPlaying.SwitchingRedraw.Fmt": {
+    "message": "Switching, redraw in {0} s",
+    "description": "Status or warning line. {0} = seconds."
+  },
+  "NowPlaying.PlayingUnknown": {
+    "message": "Playing (length unknown, use Next)",
+    "description": "Status or warning line. 'Next' is the transport button."
+  },
+  "NowPlaying.Playing": {
+    "message": "Playing",
+    "description": "Status or warning line."
+  },
+  "NowPlaying.Interrupted": {
+    "message": "Interrupted",
+    "description": "Status or warning line."
+  },
+  "NowPlaying.CheckingPenumbra": {
+    "message": "Checking Penumbra…",
+    "description": "Status or warning line."
+  },
+  "NowPlaying.PrevTip": {
+    "message": "Previous song",
+    "description": "Tooltip."
+  },
+  "NowPlaying.NextTip": {
+    "message": "Next song",
+    "description": "Tooltip."
+  },
+  "NowPlaying.StopTip": {
+    "message": "Stop",
+    "description": "Tooltip."
+  },
+  "NowPlaying.PlayTip": {
+    "message": "Play",
+    "description": "Tooltip."
+  },
+  "Settings.Title": {
+    "message": "Cue-cumber settings",
+    "description": "Window title. Keep 'Cue-cumber'."
+  },
+  "Settings.Header": {
+    "message": "Settings",
+    "description": "Large header at the top of the settings window."
+  },
+  "Settings.HeadSongSwitch": {
+    "message": "Song switch",
+    "description": "Settings heading."
+  },
+  "Settings.HeadOnPlay": {
+    "message": "On Play",
+    "description": "Settings heading: what happens when you press Play."
+  },
+  "Settings.HeadOnStop": {
+    "message": "On Stop",
+    "description": "Settings heading: what happens when you press Stop."
+  },
+  "Settings.HeadExpression": {
+    "message": "Expression",
+    "description": "Settings heading (face emotes). Help texts refer to it: keep it consistent."
+  },
+  "Settings.HeadFilterCompatible": {
+    "message": "Filter compatible",
+    "description": "Settings heading; the same words as the menu item."
+  },
+  "Settings.HeadSongMods": {
+    "message": "Song mods",
+    "description": "Settings heading."
+  },
+  "Settings.EmoteOnPlay": {
+    "message": "Do an emote when I press Play",
+    "description": "Settings checkbox."
+  },
+  "Settings.Emote": {
+    "message": "Emote",
+    "description": "Dropdown label. Short."
+  },
+  "Settings.Expression": {
+    "message": "Expression",
+    "description": "Dropdown label. Short."
+  },
+  "Settings.Search": {
+    "message": "Search",
+    "description": "Placeholder in a search box."
+  },
+  "Settings.NoExpressionMatches": {
+    "message": "No expression matches.",
+    "description": "Shown when the search finds nothing."
+  },
+  "Settings.NoEmoteMatches": {
+    "message": "No emote matches.",
+    "description": "Shown when the search finds nothing."
+  },
+  "Settings.Delay": {
+    "message": "Autoplay delay between songs (seconds)",
+    "description": "Slider label."
+  },
+  "Settings.YourChoice": {
+    "message": "Your choice.",
+    "description": "The song mods were picked by you."
+  },
+  "Settings.PickedAuto": {
+    "message": "Picked automatically. Tick to choose yourself.",
+    "description": "The song mods were picked for you."
+  },
+  "Settings.LookingForSongMods": {
+    "message": "Looking for song mods…",
+    "description": "Status or warning line."
+  },
+  "Settings.NoSongModFound": {
+    "message": "No mod with songs found.",
+    "description": "Status or warning line."
+  },
+  "Settings.NotFound.Fmt": {
+    "message": "{0} (not found)",
+    "description": "{0} = mod name."
+  },
+  "Settings.Songs.Fmt": {
+    "message": "{0} ({1} songs)",
+    "description": "{0} = mod name, {1} = number of songs."
+  },
+  "Settings.Rescan": {
+    "message": "Look for song mods again",
+    "description": "Button label; keep it short."
+  },
+  "Settings.ScanProblems.Fmt": {
+    "message": "{0} file(s) couldn't be read (see /xllog).",
+    "description": "{0} = a number. Keep '/xllog'."
+  },
+  "Settings.PreviewIsExpression.Fmt": {
+    "message": "Emote #{0} (an expression)",
+    "description": "Dropdown text. {0} = emote number."
+  },
+  "Settings.PreviewNotExpression.Fmt": {
+    "message": "Emote #{0} (not an expression)",
+    "description": "Dropdown text. {0} = emote number."
+  },
+  "Settings.PreviewUnknown.Fmt": {
+    "message": "Unknown emote #{0}",
+    "description": "Dropdown text. {0} = emote number."
+  },
+  "Settings.ChooseExpression": {
+    "message": "Choose an expression",
+    "description": "Dropdown text."
+  },
+  "Settings.ChooseEmote": {
+    "message": "Choose an emote",
+    "description": "Dropdown text."
+  },
+  "Settings.FollowingEditor.Fmt": {
+    "message": "Following changes to: {0} (from Pickles Playlist Editor)",
+    "description": "{0} = mod name. Keep 'Pickles Playlist Editor'."
+  },
+  "Settings.FollowingMost.Fmt": {
+    "message": "Following changes to: {0} (your song mod with the most songs)",
+    "description": "{0} = mod name."
+  },
+  "Settings.NotFollowingNone": {
+    "message": "Not following changes: none of your song mods has songs right now.",
+    "description": "Status or warning line."
+  },
+  "Settings.NotFollowingNoMod": {
+    "message": "Not following changes: no song mod chosen yet.",
+    "description": "Status or warning line."
+  },
+  "Settings.OtherReRead": {
+    "message": "Other song mods are re-read along with it, or when you press Look for song mods again.",
+    "description": "'Look for song mods again' is the button's name: use its translation."
+  },
+  "Penumbra.NoAnswer": {
+    "message": "Penumbra didn't answer",
+    "description": "Reason, shown after a colon. No final period."
+  },
+  "Penumbra.NoCollection": {
+    "message": "Penumbra couldn't find the collection",
+    "description": "Reason. No final period."
+  },
+  "Penumbra.NoMod": {
+    "message": "Penumbra couldn't find the mod (reload it in Penumbra)",
+    "description": "Reason. No final period."
+  },
+  "Penumbra.NoPlaylist": {
+    "message": "Penumbra couldn't find the playlist (reload the mod in Penumbra)",
+    "description": "Reason. No final period."
+  },
+  "Penumbra.NoOption": {
+    "message": "Penumbra couldn't find the song option (reload the mod in Penumbra)",
+    "description": "Reason. No final period."
+  },
+  "Penumbra.ShuttingDown": {
+    "message": "Penumbra is shutting down",
+    "description": "Reason. No final period."
+  },
+  "Penumbra.Error.Fmt": {
+    "message": "Penumbra error {0}",
+    "description": "Reason. {0} = error code."
+  },
+  "Penumbra.EditorNotInstalled.Fmt": {
+    "message": "Pickles Playlist Editor's DJ mod '{0}' isn't installed in Penumbra.",
+    "description": "Status or warning line. {0} = mod name. Keep 'Pickles Playlist Editor'."
+  },
+  "Penumbra.EditorNotSongMod.Fmt": {
+    "message": "Pickles Playlist Editor's DJ mod '{0}' isn't one of your song mods.",
+    "description": "Status or warning line. {0} = mod name."
+  },
+  "Command.Help": {
+    "message": "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles config: settings",
+    "description": "Printed in chat. Keep '/pickles', 'play', 'next', 'prev', 'stop' and 'config' verbatim: they are the commands."
+  },
+  "Command.XlHelp": {
+    "message": "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
+    "description": "Dalamud's /xlhelp entry. Keep the commands verbatim."
+  }
+}
