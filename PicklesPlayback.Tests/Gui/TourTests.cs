@@ -277,10 +277,17 @@ public class TourTests
             vm.Sync(true, false);
         }
         for (int i = 0; i < 100; i++) Frame();   // warm-up (static arrays, JIT)
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 10_000; i++) Frame();
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(0, allocated);
+        // Up to three rounds: tiered JIT can swap in recompiled code mid-round, a one-time cost on this thread (seen
+        // once under the parallel suite). An allocation per frame shows in every round, so one clean round proves none.
+        var rounds = new List<long>();
+        for (int round = 0; round < 3; round++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10_000; i++) Frame();
+            rounds.Add(GC.GetAllocatedBytesForCurrentThread() - before);
+            if (rounds[^1] == 0) break;
+        }
+        Assert.True(rounds[^1] == 0, $"allocated per round: {string.Join(", ", rounds)}");
     }
 
     // ------------------------------------------------------------------ layout
