@@ -395,6 +395,10 @@
     "message": "Close. /pickles opens it again.",
     "description": "Tooltip on the mini player's close button. Keep /pickles unchanged."
   },
+  "Main.CollapseFoldersTip": {
+    "message": "Close every folder. Changing a filter yourself opens the ones with matches again.",
+    "description": "Tooltip on the library's collapse-all button (an icon with no label)."
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": "{0} = a tempo number."

@@ -395,6 +395,10 @@
     "message": "Закрыть. /pickles откроет снова.",
     "description": ""
   },
+  "Main.CollapseFoldersTip": {
+    "message": "Свернуть все папки. Если вы сами измените фильтр, папки с совпадениями снова откроются.",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

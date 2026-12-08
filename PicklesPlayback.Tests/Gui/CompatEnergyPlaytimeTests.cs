@@ -389,7 +389,7 @@ public class CompatEnergyPlaytimeTests
         Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(row, @"IsItemClicked\(ImGuiMouseButton\.Right\)\) QueueRightClick\(s, row\);").Count);
         Assert.DoesNotContain("queue.OpenMenu(", row);
         var click = Method(src, "private void QueueRightClick(ControllerSnapshot s, QueueRow row)");
-        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange);", click);
+        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange, reopen: false);", click);
     }
 
     [Fact] // [EDGE-compat-energy-playtime-6]

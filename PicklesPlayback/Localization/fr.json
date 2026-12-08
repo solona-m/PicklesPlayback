@@ -395,6 +395,10 @@
     "message": "Fermer. /pickles le rouvre.",
     "description": ""
   },
+  "Main.CollapseFoldersTip": {
+    "message": "Ferme tous les dossiers. Si tu modifies toi-même un filtre, les dossiers avec des résultats se rouvrent.",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""

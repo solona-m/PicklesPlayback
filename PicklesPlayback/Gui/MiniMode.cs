@@ -7,7 +7,13 @@ namespace PicklesPlayback.Gui;
 /// <summary>The mini player's metrics at one UI scale.</summary>
 internal readonly record struct MiniLook(float Margin, float Rounding, Vector2 Padding, Vector2 ItemSpacing);
 
-/// <summary>Whether the main window shows the mini player, and the full size to bring back. Lasts for the session only.</summary>
+/// <summary>Where a window was, how big it was, and whether positions were OS screen coordinates (multi-monitor windows on).</summary>
+internal readonly record struct WindowPlace(Vector2 Pos, Vector2 Size, bool OwnViewports);
+
+/// <summary>
+/// Whether the main window shows the mini player, the full size to bring back and where each window last was. Lasts for
+/// the session only.
+/// </summary>
 internal sealed class MiniMode
 {
     // The borderless panel, at UI scale 1 (see Look).
@@ -36,25 +42,60 @@ internal sealed class MiniMode
 
     private Vector2 fullSize;
     private Vector2? restore;
+    private WindowPlace? fullPlace, miniPlace, pending;
+
+    /// <summary>How much wider than its settled width a mini rect may be and still count as settled.</summary>
+    public const float SettledSlack = 1.15f;
 
     public bool IsMini { get; private set; }
 
-    /// <summary>Switches to the mini player, remembering the full window's size. Already mini: keeps the first size.</summary>
-    public void Minimize(Vector2 fullSize)
+    /// <summary>
+    /// Switches to the mini player, remembering where the full window was and its size, and arms the mini player's last
+    /// place (none on the first minimize of a session). Already mini: keeps the first size and place.
+    /// </summary>
+    public void Minimize(WindowPlace full)
     {
         if (IsMini) return;
-        this.fullSize = fullSize;
+        fullPlace = full;
+        fullSize = full.Size;
         restore = null;
+        pending = miniPlace;
         IsMini = true;
     }
 
-    /// <summary>Back to the full window; the saved size is handed out once by <see cref="TakeRestoreSize"/>.</summary>
-    public void Maximize()
+    /// <summary>
+    /// Back to the full window; the saved size is handed out once by <see cref="TakeRestoreSize"/> and its place by
+    /// <see cref="TakePlace"/>. Remembers the mini player's place, unless the rect is wider than
+    /// <paramref name="miniWidthLimit"/> allows: auto-resize hadn't settled, so the previous place is kept.
+    /// </summary>
+    public void Maximize(WindowPlace mini, float miniWidthLimit)
     {
         if (!IsMini) return;
         IsMini = false;
         restore = fullSize;
+        if (mini.Size.X <= miniWidthLimit * SettledSlack) miniPlace = mini;
+        pending = fullPlace;
     }
+
+    /// <summary>
+    /// The place to put the window at on the first frame after a switch, once. A place stored under the other
+    /// multi-monitor setting means other coordinates: a mini place is dropped (null), a full place becomes
+    /// <paramref name="currentPos"/> with its size, so it is still kept on screen.
+    /// </summary>
+    public WindowPlace? TakePlace(bool ownViewports, Vector2 currentPos)
+    {
+        if (pending is not { } place) return null;
+        pending = null;
+        if (place.OwnViewports == ownViewports) return place;
+        return IsMini ? null : new WindowPlace(currentPos, place.Size, ownViewports);
+    }
+
+    /// <summary>
+    /// Where to put a window: moved into the work area when positions are inside the game window; as stored when they
+    /// are OS screen coordinates (ImGui keeps such windows reachable on their monitor).
+    /// </summary>
+    public static Vector2 PlaceAt(WindowPlace place, Vector2 workPos, Vector2 workSize) =>
+        place.OwnViewports ? place.Pos : FitInside(place.Pos, place.Size, workPos, workSize);
 
     /// <summary>The size to restore on the first full frame after Maximize, then null.</summary>
     public Vector2? TakeRestoreSize()

@@ -114,10 +114,10 @@ public class EnergyRangeSettingTests
     public void MainWindow_PassesSnapshotRange()
     {
         var src = Src("MainWindow.cs");
-        const string filter = "library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange)";
+        const string filter = "library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange";
         Assert.Equal(2, Regex.Matches(src, Regex.Escape(filter)).Count);   // the menu item and QueueRightClick
         Assert.Contains("LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange)", src);
-        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) " + filter + ";", src);
+        Assert.Contains("if (queue.RightClick(row, s.AutoFilterCompatible)) " + filter + ", reopen: false);", src);   // [EDGE-shift-select-mini-mode-70] automatic: closed folders stay closed
         int state = src.IndexOf("library.UseQueueState(s.AutoFilterCompatible, s.CompatibleEnergyRange, s.Queue.Count, QueueViewModel.NextLandsAtEnd(s));", StringComparison.Ordinal);
         Assert.True(state >= 0 && state < src.IndexOf("library.Rows(", state, StringComparison.Ordinal));
     }

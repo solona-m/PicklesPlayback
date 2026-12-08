@@ -395,6 +395,10 @@
     "message": "关闭。/pickles 可再次打开。",
     "description": ""
   },
+  "Main.CollapseFoldersTip": {
+    "message": "收起所有文件夹。你自己更改筛选后，包含匹配歌曲的文件夹会重新展开。",
+    "description": ""
+  },
   "Main.BpmValue.Fmt": {
     "message": "{0} BPM",
     "description": ""
