@@ -383,7 +383,7 @@ public class MiniModeTests
         }
     }
 
-    [Fact] // [AC-shift-select-mini-mode-14][EDGE-shift-select-mini-mode-41][EDGE-shift-select-mini-mode-45]
+    [Fact] // [AC-shift-select-mini-mode-14][EDGE-shift-select-mini-mode-45]
     public void DrawMini_CloseButton_RightOfMaximize()
     {
         var src = Window();
@@ -400,10 +400,10 @@ public class MiniModeTests
         Assert.True(clear < Needle.At(mini, "ImGui.PushID(\"maximize-button\");"));
         Assert.True(width < Needle.At(mini, "ImGui.PopStyleColor();", width));
         var close = Method(src, "public override void OnClose()");
-        foreach (var call in new[] { "tour.WindowClosed();", "library.CancelDrag();", "queue.CancelDrag();" }) Assert.Contains(call, close);
+        foreach (var call in new[] { "if (!mini.IsMini) tour.WindowClosed();", "library.CancelDrag();", "queue.CancelDrag();" }) Assert.Contains(call, close);
     }
 
-    [Fact] // [AC-shift-select-mini-mode-9][EDGE-shift-select-mini-mode-15]
+    [Fact] // [AC-shift-select-mini-mode-9][EDGE-shift-select-mini-mode-15][EDGE-shift-select-mini-mode-17][EDGE-shift-select-mini-mode-41]
     public void Close_WhileMini_LeavesPausedTour()
     {
         var close = Method(Window(), "public override void OnClose()");
