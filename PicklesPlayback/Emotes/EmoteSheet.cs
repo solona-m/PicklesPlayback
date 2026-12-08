@@ -17,7 +17,7 @@ internal static class EmoteSheet
         try
         {
             local = data.GetExcelSheet<Emote>()
-                .Select(e => new EmoteRow(e.RowId, e.Name.ExtractText(), e.TextCommand.ValueNullable?.Command.ExtractText() ?? ""))
+                .Select(e => new EmoteRow(e.RowId, e.Name.ExtractText(), e.TextCommand.ValueNullable?.Command.ExtractText() ?? "", e.EmoteCategory.RowId))
                 .ToList();
         }
         catch (Exception e)

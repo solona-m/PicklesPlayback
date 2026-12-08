@@ -4,49 +4,69 @@ using System.Linq;
 
 namespace PicklesPlayback.Emotes;
 
-internal sealed record EmoteRow(uint RowId, string Name, string Command);
+/// <summary>An Emote sheet row; <paramref name="CategoryId"/> is its EmoteCategory row (3 = Expressions, 0 = unknown).</summary>
+internal sealed record EmoteRow(uint RowId, string Name, string Command, uint CategoryId = 0);
 
 internal sealed record EmoteChoice(ushort Id, string Name, string Command)
 {
     public string Label => $"{Name} ({Command})";
 }
 
-/// <summary>The emotes a DJ can pick, and the defaults (/stepdance on Play, /bow on Stop, found through the English sheet).</summary>
+/// <summary>
+/// The emotes a DJ can pick, split into expressions (picked under Expression only) and the rest (On Play and On Stop),
+/// with the defaults /stepdance (Play), /bow (Stop) and /smile (Expression), found through the English sheet.
+/// </summary>
 internal sealed class EmoteCatalog
 {
     public const string DefaultCommand = "/stepdance";
     public const string DefaultStopCommand = "/bow";
+    public const string DefaultExpressionCommand = "/smile";
 
-    public static readonly EmoteCatalog Empty = new(Array.Empty<EmoteChoice>(), null, null, false);
+    /// <summary>EmoteCategory row of the Expressions category (a row id, the same in every client language).</summary>
+    public const uint ExpressionsCategoryId = 3;
+
+    public static readonly EmoteCatalog Empty = new(Array.Empty<EmoteChoice>(), Array.Empty<EmoteChoice>(), null, null, null, false);
 
     private readonly Dictionary<int, EmoteChoice> byId;
+    private readonly HashSet<int> expressionIds;
 
-    private EmoteCatalog(IReadOnlyList<EmoteChoice> choices, ushort? defaultId, ushort? stopDefaultId, bool loaded)
+    private EmoteCatalog(IReadOnlyList<EmoteChoice> choices, IReadOnlyList<EmoteChoice> expressions, ushort? defaultId,
+                         ushort? stopDefaultId, ushort? expressionDefaultId, bool loaded)
     {
         Choices = choices;
+        ExpressionChoices = expressions;
         DefaultId = defaultId;
         StopDefaultId = stopDefaultId;
+        ExpressionDefaultId = expressionDefaultId;
         Loaded = loaded;
-        byId = choices.ToDictionary(c => (int)c.Id);
+        byId = choices.Concat(expressions).ToDictionary(c => (int)c.Id);
+        expressionIds = expressions.Select(c => (int)c.Id).ToHashSet();
     }
 
-    /// <summary>Named rows with a command and an id in 1..65535, by name then id.</summary>
+    /// <summary>Named non-expression rows with a command and an id in 1..65535, by name then id (On Play and On Stop).</summary>
     public IReadOnlyList<EmoteChoice> Choices { get; }
+    /// <summary>The Expressions category's rows, in the same order (Expression only).</summary>
+    public IReadOnlyList<EmoteChoice> ExpressionChoices { get; }
     public ushort? DefaultId { get; }
     public ushort? StopDefaultId { get; }
+    public ushort? ExpressionDefaultId { get; }
     public bool Loaded { get; }
 
     public static EmoteCatalog Build(IEnumerable<EmoteRow> local, IEnumerable<(uint RowId, IReadOnlyList<string> Commands)> english)
     {
-        var choices = local
+        var rows = local
             .Where(r => r.RowId is >= 1 and <= ushort.MaxValue && !string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Command))
             .GroupBy(r => r.RowId).Select(g => g.First())
-            .Select(r => new EmoteChoice((ushort)r.RowId, r.Name.Trim(), r.Command.Trim()))
-            .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(c => c.Id)
+            .Select(r => (Choice: new EmoteChoice((ushort)r.RowId, r.Name.Trim(), r.Command.Trim()), Expression: r.CategoryId == ExpressionsCategoryId))
+            .OrderBy(r => r.Choice.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Choice.Id)
             .ToList();
+        var choices = rows.Where(r => !r.Expression).Select(r => r.Choice).ToList();
+        var expressions = rows.Where(r => r.Expression).Select(r => r.Choice).ToList();
         var ids = choices.Select(c => (uint)c.Id).ToHashSet();
+        var exprIds = expressions.Select(c => (uint)c.Id).ToHashSet();
         var en = english.ToList();
-        return new EmoteCatalog(choices, FindDefault(ids, en, DefaultCommand), FindDefault(ids, en, DefaultStopCommand), true);
+        return new EmoteCatalog(choices, expressions, FindDefault(ids, en, DefaultCommand), FindDefault(ids, en, DefaultStopCommand),
+                                FindDefault(exprIds, en, DefaultExpressionCommand), true);
     }
 
     // The lowest listed row whose English commands include this one.
@@ -55,13 +75,23 @@ internal sealed class EmoteCatalog
             .Where(e => ids.Contains(e.RowId) && e.Commands.Any(c => string.Equals(c?.Trim(), command, StringComparison.OrdinalIgnoreCase)))
             .Select(e => (ushort?)e.RowId).OrderBy(id => id).FirstOrDefault();
 
+    /// <summary>Any row, expression or not.</summary>
     public EmoteChoice? Find(int id) => byId.GetValueOrDefault(id);
 
-    /// <summary>0 means the default; an id not in this game version gives null.</summary>
-    public EmoteChoice? Effective(int configuredId) =>
-        configuredId == 0 ? (DefaultId is { } d ? Find(d) : null) : Find(configuredId);
+    public bool IsExpression(int id) => expressionIds.Contains(id);
 
-    /// <summary>The Stop emote: 0 means the default (/bow); an id not in this game version gives null.</summary>
-    public EmoteChoice? EffectiveStop(int configuredId) =>
-        configuredId == 0 ? (StopDefaultId is { } d ? Find(d) : null) : Find(configuredId);
+    /// <summary>The On Play emote: 0 means the default; an id not in this game version, or an expression, gives null.</summary>
+    public EmoteChoice? Effective(int configuredId) => NotExpression(configuredId == 0 ? DefaultId : configuredId);
+
+    /// <summary>The Stop emote: 0 means the default (/bow); an id not in this game version, or an expression, gives null.</summary>
+    public EmoteChoice? EffectiveStop(int configuredId) => NotExpression(configuredId == 0 ? StopDefaultId : configuredId);
+
+    /// <summary>The Expression: 0 means the default (/smile); an id not in this game version, or not an expression, gives null.</summary>
+    public EmoteChoice? EffectiveExpression(int configuredId)
+    {
+        int? id = configuredId == 0 ? ExpressionDefaultId : configuredId;
+        return id is { } i && IsExpression(i) ? Find(i) : null;
+    }
+
+    private EmoteChoice? NotExpression(int? id) => id is { } i && !IsExpression(i) ? Find(i) : null;
 }

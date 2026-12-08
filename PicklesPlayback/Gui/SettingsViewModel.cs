@@ -92,14 +92,27 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         StopEmoteFilter = "";
     }
 
+    public string ExpressionFilter { get; set; } = "";
+
+    public void ToggleExpression(ControllerSnapshot s) => post(new EditCommand.SetExpressionEmoteEnabled(!(s.ExpressionEmote ?? PlayEmoteView.Initial).Enabled));
+
+    public void PickExpression(ushort id)
+    {
+        post(new EditCommand.SetExpressionEmoteId(id));
+        ExpressionFilter = "";
+    }
+
     public static IReadOnlyList<EmoteChoice> FilterEmotes(IReadOnlyList<EmoteChoice> choices, string filter) =>
         string.IsNullOrWhiteSpace(filter) ? choices
             : choices.Where(c => c.Name.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
                               || c.Command.Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
 
-    public static string EmotePreview(PlayEmoteView e) =>
+    /// <param name="expressionList">The Expression picker, where a wrong-list id is a non-expression.</param>
+    public static string EmotePreview(PlayEmoteView e, bool expressionList = false) =>
         e.Effective != null ? LibraryViewModel.Safe(e.Effective.Label)
+        : e.WrongList ? $"Emote #{e.ConfiguredId} ({(expressionList ? "not an expression" : "an expression")})"
         : e.ConfiguredId != 0 ? $"Unknown emote #{e.ConfiguredId}"
+        : expressionList ? "Choose an expression"
         : "Choose an emote";
 
     /// <summary>Warnings under the emote picker, most important first.</summary>
@@ -109,6 +122,7 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
         if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
         if (e.DefaultMissing) yield return Messages.EmoteDefaultMissing;
+        else if (e.WrongList) yield return Messages.EmoteIsExpression(e.ConfiguredId);
         else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
         if (e.Unlocked == false) yield return Messages.EmoteNotUnlocked;
     }
@@ -120,9 +134,23 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
         if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
         if (e.DefaultMissing) yield return Messages.StopEmoteDefaultMissing;
+        else if (e.WrongList) yield return Messages.EmoteIsExpression(e.ConfiguredId);
         else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
         if (e.Effective is { } stop && onPlay is { Enabled: true, Effective: { } play } && stop.Id == play.Id) yield return Messages.StopEmoteSameAsPlay;
         if (e.Unlocked == false) yield return Messages.StopEmoteNotUnlocked;
+    }
+
+    /// <summary>Warnings under the Expression picker, most important first.</summary>
+    public static IEnumerable<string> ExpressionHints(PlayEmoteView e)
+    {
+        if (!e.Enabled) yield break;
+        if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
+        if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
+        if (e.Choices.Count == 0) { yield return Messages.ExpressionNoneFound; yield break; }
+        if (e.DefaultMissing) yield return Messages.ExpressionDefaultMissing;
+        else if (e.WrongList) yield return Messages.ExpressionNotExpression(e.ConfiguredId);
+        else if (e.Effective == null && e.ConfiguredId != 0) yield return Messages.EmoteNotInGame(e.ConfiguredId);
+        if (e.Unlocked == false) yield return Messages.ExpressionNotUnlocked;
     }
 
     /// <summary>Which song mod is followed for changes, and why; Warn lines are drawn in the warning colour.</summary>

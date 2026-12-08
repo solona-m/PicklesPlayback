@@ -45,7 +45,7 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
   stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
   once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play and On Stop
-  emotes, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
+  emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
   either side setting (0 to 9, 3 by default; 0 shows only the same energy), and which
   mods are your song mods. With one or two song mods installed they're picked for you.
@@ -56,6 +56,12 @@ window, ends it, and it doesn't come back on its own; Settings > Show the tour a
   see it, and its chat text, as when you type it. Pick a short emote: a looping one keeps you dancing. If it's
   unticked in Settings, or can't run within 2 seconds (not unlocked, mounted, in combat, in a cutscene), Stop ends the
   dance on your screen only.
+- **Expression**: the redraw at each song start clears your expression, so an expression (Smile by default) runs
+  about a second after every song start (Play, Next, Prev, autoplay or a song's Play), after the On Play emote when
+  you press Play while stopped. It doesn't stop the dance. It's a normal emote, so people near you see it and its chat
+  text. It's skipped when it can't run (not unlocked, mounted, in combat, in a cutscene), and a change needs no redraw:
+  the next song uses it. Expressions are picked under Expression only; the On Play and On Stop lists don't include
+  them.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your
@@ -83,6 +89,7 @@ the files are saved. Songs Penumbra hasn't loaded yet are marked until you reloa
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run. Emotes are skipped when they can't run (not
   unlocked, mounted, in combat, in a cutscene).
+- The Expression shows on your own screen; people synced to you may lose it when they redraw you.
 - If a game error turns emotes off, settings says so; reload the plugin to turn them back on.
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.

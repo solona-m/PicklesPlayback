@@ -46,6 +46,7 @@ internal sealed class PlaybackEngine
     private TimeSpan redrawAt, startedAt;
     private bool attemptedThisFrame;
     private bool playArmed, playStarted;   // a Play from stop, until its redraw (for the emote)
+    private bool songStarted;              // any song start's redraw (for the expression), not silence
     private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
     private int failureStreak;
     private IReadOnlyList<string> warnings = Array.Empty<string>();
@@ -99,6 +100,14 @@ internal sealed class PlaybackEngine
     {
         bool started = playStarted;
         playStarted = false;
+        return started;
+    }
+
+    /// <summary>True once on the redraw frame of any song start (Play, Next, Prev, autoplay, a row's Play); never for silence.</summary>
+    public bool TakeSongStart()
+    {
+        bool started = songStarted;
+        songStarted = false;
         return started;
     }
 
@@ -368,6 +377,7 @@ internal sealed class PlaybackEngine
             if (stopping) { GoIdle(Message); return; }
             playStarted |= playArmed;
             playArmed = false;
+            songStarted = true;
             State = PlaybackState.Playing;
             startedAt = clock.Now;
             if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;

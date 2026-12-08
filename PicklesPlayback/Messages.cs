@@ -38,6 +38,13 @@ internal static class Messages
     public const string StopEmoteHelp = "Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only.";
     public const string StopEmoteDefaultMissing = "Bow wasn't found in the game data. Pick an emote.";
     public const string StopEmoteSameAsPlay = "This is also your On Play emote, so Stop ends the dance on your screen only. Pick another.";
+    public const string ExpressionEmoteLabel = "Do an expression when each song starts";
+    public const string ExpressionEmoteHelp = "Done about a second after each song starts (Play, Next, Prev, autoplay or a song's Play), since the redraw clears your expression; after the On Play emote when you press Play while stopped, and it doesn't stop the dance. It's a normal emote, so people near you see it and its chat text. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). A change needs no redraw: the next song uses it. Expressions are picked here only.";
+    public const string ExpressionDefaultMissing = "Smile wasn't found in the game data. Pick an expression.";
+    public const string ExpressionNoneFound = "No expressions were found in the game data.";
+    public static string ExpressionNotExpression(int id) => $"Emote #{id} isn't an expression. Pick one from the list.";
+    public const string ExpressionNotUnlocked = "Not unlocked on this character, so it's skipped.";
+    public static string EmoteIsExpression(int id) => $"Emote #{id} is an expression. Pick it under Expression.";
     public const string StopEmoteNotUnlocked = "Not unlocked on this character, so Stop ends the dance on your screen only.";
 
     public static string TooManySongMods(int max) => $"Pick at most {max} song mods.";
@@ -56,7 +63,7 @@ internal static class Messages
     public const string TourSavedTitle = "Saved queues";
     public const string TourSavedBody = "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).";
     public const string TourSettingsTitle = "Settings";
-    public const string TourSettingsBody = "Autoplay delay, the emotes on Play and Stop, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
+    public const string TourSettingsBody = "Autoplay delay, the emotes on Play and Stop, the expression after each song starts, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.";
     public const string TourBack = "Back";
     public const string TourNext = "Next";
     public const string TourDone = "Done";
