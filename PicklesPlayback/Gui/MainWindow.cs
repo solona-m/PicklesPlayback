@@ -324,14 +324,17 @@ internal sealed class MainWindow : Window
         }
 
         var folders = library.FolderRows(s.Library);
+        // The clipper sizes the list from the first row's height, so every row must be equally tall:
+        // song rows hold a key chip (taller than text), so folder rows get the same minimum height.
+        float rowHeight = Shiny.KeyChipHeight() + 2 * ImGui.GetStyle().CellPadding.Y;
         var clipper = ImGui.ImGuiListClipper();
-        clipper.Begin(folders.Count);
+        clipper.Begin(folders.Count, rowHeight);
         while (clipper.Step())
         {
             for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
             {
-                if (folders[i].IsFolder) DrawFolderRow(folders[i], s.Library, i);
-                else DrawSongRow(s.Library, folders[i].Song!, i);
+                if (folders[i].IsFolder) DrawFolderRow(folders[i], s.Library, i, rowHeight);
+                else DrawSongRow(s.Library, folders[i].Song!, i, rowHeight);
             }
         }
         clipper.End();
@@ -377,9 +380,9 @@ internal sealed class MainWindow : Window
     private static float ColumnWidth(string header, string sample) =>
         Math.Max(ImGui.CalcTextSize(header).X + ImGui.GetFontSize() + 6, ImGui.CalcTextSize(sample).X + 8);
 
-    private void DrawFolderRow(LibraryRow folder, SongLibrary lib, int index)
+    private void DrawFolderRow(LibraryRow folder, SongLibrary lib, int index, float rowHeight)
     {
-        ImGui.TableNextRow();
+        ImGui.TableNextRow(ImGuiTableRowFlags.None, rowHeight);
         ImGui.TableNextColumn();
         Shiny.RowGlow(p, ImGui.GetFrameHeight());
         ImGui.PushID(index);
@@ -402,9 +405,9 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.TextDim, folder.Count.ToString());
     }
 
-    private void DrawSongRow(SongLibrary lib, Song song, int index)
+    private void DrawSongRow(SongLibrary lib, Song song, int index, float rowHeight)
     {
-        ImGui.TableNextRow();
+        ImGui.TableNextRow(ImGuiTableRowFlags.None, rowHeight);
         ImGui.TableNextColumn();
         ImGui.Indent(14);
         ImGui.PushID(index);

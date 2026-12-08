@@ -70,6 +70,17 @@ public class MainWindowSourceTests
         Assert.Contains("LibraryViewModel.MenuLabel(Strings.Library.QueueNext, n) + \"###queuenext\"", body);
     }
 
+    [Fact] // the clipper sizes the list from one row height: folder and song rows must match, or the last song is cut off
+    public void LibraryRows_AllOneHeight_ClipperGivenIt()
+    {
+        var src = Src("MainWindow.cs");
+        Assert.Contains("float rowHeight = Shiny.KeyChipHeight() + 2 * ImGui.GetStyle().CellPadding.Y;", src);
+        Assert.Contains("clipper.Begin(folders.Count, rowHeight);", src);
+        foreach (var m in new[] { "private void DrawFolderRow", "private void DrawSongRow" })
+            Assert.Contains("ImGui.TableNextRow(ImGuiTableRowFlags.None, rowHeight);", Method(src, m));
+        Assert.Contains("new Vector2(ImGui.CalcTextSize(text).X + 10, KeyChipHeight())", Method(Src("Shiny.cs"), "public static void KeyChip"));
+    }
+
     [Fact] // [AC-playback-plugin-26][AC-playback-plugin-27]
     public void SongAndFolderRows_RightClickOpensMenu_DoubleClickAddsAtEnd()
     {
