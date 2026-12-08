@@ -998,12 +998,13 @@ public class PlayEmoteTests
             {
                 Assert.False(text.Contains("\"/stepdance\""), rel);
                 Assert.False(text.Contains("\"/bow\""), rel);
+                Assert.False(text.Contains("\"/smile\""), rel);   // [AC-expression-emote-2]
             }
             if (rel != "Emotes/GameEmotePlayer.cs")
                 foreach (var native in new[] { "ExecuteEmote(", "EmoteManager", "UIState" })
                     Assert.False(text.Contains(native), $"{rel} mentions {native}");
             if (rel.StartsWith("Gui/"))
-                Assert.False(Regex.IsMatch(text, @"\b(IEmotePlayer|GameEmotePlayer|NullEmotePlayer)\b|new PlayEmote\("), $"{rel} reaches the emote player");
+                Assert.False(Regex.IsMatch(text, @"\b(IEmotePlayer|GameEmotePlayer|NullEmotePlayer)\b|new (PlayEmote|ExpressionEmote)\("), $"{rel} reaches the emote player");
         }
     }
 

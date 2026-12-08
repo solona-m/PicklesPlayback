@@ -133,7 +133,7 @@ internal sealed class PlaybackController : IDisposable
         Queue.Replace(QueueModel.KeysOf(config.CurrentQueue));
         var player = emotePlayer ?? new NullEmotePlayer();
         var catalog = emotes ?? EmoteCatalog.Empty;
-        var emoteGuard = new EmoteGuard(player, log);   // one game error turns off both emotes
+        var emoteGuard = new EmoteGuard(player, log);   // one game error turns off all three emotes
         playEmote = new PlayEmote(player, catalog, clock, game, log, emoteGuard);
         stopEmote = new StopEmote(player, catalog, clock, game, log, emoteGuard);
         expressionEmote = new ExpressionEmote(player, catalog, clock, game, log, emoteGuard);

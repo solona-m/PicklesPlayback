@@ -704,10 +704,14 @@ public class ExpressionEmoteTests
         var c = ExprCatalog;
         var play = new PlayEmoteView(true, Smile, null, c.Choices, true, false, null, WrongList: true);
         Assert.Equal("Emote #70 (an expression)", SettingsViewModel.EmotePreview(play));
-        Assert.Equal("Emote #70 (an expression)", SettingsViewModel.EmotePreview(play with { }));   // the On Stop picker uses the same text
+        using (var r = Rig(x => x.Config.StopEmoteId = Smile))   // the real On Stop view
+            Assert.Equal("Emote #70 (an expression)", SettingsViewModel.EmotePreview(r.Snap.StopEmote!));
         Assert.Equal("Emote #101 (not an expression)", SettingsViewModel.EmotePreview(ExprView(101), expressionList: true));
         Assert.Equal("Unknown emote #4242", SettingsViewModel.EmotePreview(ExprView(4242), expressionList: true));
         Assert.Equal("Smile (/smile)", SettingsViewModel.EmotePreview(ExprView(), expressionList: true));
+        var noSmile = EmoteCatalog.Build(new[] { new EmoteRow(71, "Blush", "/blush", 3) }, new[] { En(71, "/blush") });
+        Assert.Equal("Choose an expression", SettingsViewModel.EmotePreview(ExprView(catalog: noSmile), expressionList: true));
+        Assert.Equal("Choose an emote", SettingsViewModel.EmotePreview(ExprView(catalog: noSmile)));
     }
 
     [Fact] // [EDGE-expression-emote-2]

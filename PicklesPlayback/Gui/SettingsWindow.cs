@@ -83,7 +83,7 @@ internal sealed class SettingsWindow : Window
         foreach (var hint in SettingsViewModel.ExpressionHints(e)) Wrapped(p.Warn, hint);
     }
 
-    // Each picker passes its own ImGui ids, so the two never share open or search state.
+    // Each picker passes its own ImGui ids, so the pickers never share open or search state.
     private void DrawEmoteCombo(string comboLabel, string searchId, PlayEmoteView e, string filter, Action<string> setFilter, Action<ushort> pick,
                                 bool expressionList = false)
     {
