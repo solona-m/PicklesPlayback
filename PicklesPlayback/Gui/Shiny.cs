@@ -18,10 +18,6 @@ internal static class ShimmerMath
         return (float)(v - Math.Floor(v));
     }
 
-    /// <summary>
-    /// Height 0..1 of equalizer bar <paramref name="bar"/>: bounces with the beat while playing
-    /// (a pulse on every beat), low and still otherwise.
-    /// </summary>
     /// <summary>1 on each beat while playing, fading before the next; 0 when not playing. Unknown BPM counts as 120.</summary>
     public static float BeatPulse(double seconds, int? bpm, bool playing)
     {
@@ -30,6 +26,10 @@ internal static class ShimmerMath
         return (float)Math.Exp(-(beat - Math.Floor(beat)) * 3.5);
     }
 
+    /// <summary>
+    /// Height 0..1 of equalizer bar <paramref name="bar"/>: bounces with the beat while playing
+    /// (a pulse on every beat), low and still otherwise.
+    /// </summary>
     public static float BarLevel(int bar, double seconds, int? bpm, bool playing)
     {
         if (!playing) return 0.06f + 0.04f * Hash(bar);
