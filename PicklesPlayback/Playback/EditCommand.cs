@@ -11,6 +11,8 @@ public abstract record EditCommand
     public sealed record MoveEntry(Guid EntryId, int Delta) : EditCommand;
     public sealed record MoveEntryTo(Guid EntryId, int Index) : EditCommand;
     public sealed record SortQueue(SongSort By, bool Descending) : EditCommand;
+    /// <summary>Auto mix: reorders the songs still to play by key, BPM and an energy mountain.</summary>
+    public sealed record AutoMixQueue : EditCommand;
     public sealed record QueueNext(IReadOnlyList<SongKey> Keys) : EditCommand;
     /// <summary>Inserts the songs as a block before this entry, or at the end when null or gone.</summary>
     public sealed record InsertBefore(IReadOnlyList<SongKey> Keys, Guid? Before) : EditCommand;

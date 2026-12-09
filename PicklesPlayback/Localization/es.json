@@ -427,6 +427,22 @@
     "message": "Haz clic dos veces para vaciar la cola.",
     "description": ""
   },
+  "Main.AutoMix": {
+    "message": "Mezcla automática",
+    "description": ""
+  },
+  "Main.ReallyMix": {
+    "message": "¿Mezclar de verdad?",
+    "description": ""
+  },
+  "Main.AutoMixTip": {
+    "message": "Haz clic dos veces para reordenar las canciones que quedan por sonar de modo que cada una enlace con la siguiente: primero tonalidades compatibles, luego BPM cercanos, con la energía subiendo hasta un pico y bajando después. Pueden quedar algunos saltos. La canción en curso y las filas de encima no se mueven. No se puede deshacer: guarda antes la cola para conservar este orden.",
+    "description": ""
+  },
+  "Main.AutoMixNeedsSongs": {
+    "message": "Necesita al menos 2 canciones reproducibles por sonar que tengan tonalidad, BPM o energía.",
+    "description": ""
+  },
   "Main.Delete": {
     "message": "Eliminar",
     "description": ""
@@ -605,6 +621,10 @@
   },
   "Queue.Cap.Fmt": {
     "message": "La cola admite como máximo {0} canciones.",
+    "description": ""
+  },
+  "Queue.Mixed.Fmt": {
+    "message": "Mezcla automática: canciones ordenadas {0}, saltos conocidos de tonalidad o BPM restantes {1}.",
     "description": ""
   },
   "Queue.Saved.Fmt": {

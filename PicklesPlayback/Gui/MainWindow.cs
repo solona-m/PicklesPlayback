@@ -19,6 +19,7 @@ internal sealed class MainWindow : Window
     private readonly Action openSettings;
     private float settingsWidth = 120;
     private float clearWidth = 80;
+    private float autoMixWidth = 90;
     private readonly LibraryViewModel library;
     private readonly QueueViewModel queue;
     private readonly ThemePalette p = PickleTheme.Palette;
@@ -671,7 +672,20 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.TextDim, "·  " + QueueViewModel.Remaining(s));
         var now = TimeSpan.FromSeconds(ImGui.GetTime());
         bool armed = queue.ClearArmed(now);
-        RightAlign(clearWidth);
+        bool mixArmed = queue.AutoMixArmed(now);
+        bool canMix = QueueViewModel.CanAutoMix(s);
+        RightAlignOrWrap(autoMixWidth + ImGui.GetStyle().ItemSpacing.X + clearWidth);
+        ImGui.BeginDisabled(!canMix);
+        if (mixArmed) ImGui.PushStyleColor(ImGuiCol.Button, p.Accent);
+        ImGui.PushID("queue-automix");
+        if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Magic, mixArmed ? Strings.Main.ReallyMix : Strings.Main.AutoMix)) queue.AutoMixClicked(s, now);
+        ImGui.PopID();
+        if (mixArmed) ImGui.PopStyleColor();
+        ImGui.EndDisabled();
+        autoMixWidth = ImGui.GetItemRectSize().X;
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(canMix ? Strings.Main.AutoMixTip : Strings.Main.AutoMixNeedsSongs);
+        ImGui.SameLine();
         ImGui.BeginDisabled(s.Queue.Count == 0);
         if (armed) ImGui.PushStyleColor(ImGuiCol.Button, p.Danger);
         ImGui.PushID("queue-clear");   // IconButtonWithText's id is its label: "Clear" would clash with the library's Clear

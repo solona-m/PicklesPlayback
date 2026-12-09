@@ -600,6 +600,9 @@ public class LocalizationTests
         // Filter row (LibraryFilters_DividersBetweenBpmEnergyKeys).
         Assert.Equal("BPM", m.FilterBpm);
         Assert.Equal("Energy", m.FilterEnergy);
+        // Queue header (AutoMixButtonTests).   [AC-auto-mix-1][AC-auto-mix-2]
+        Assert.Equal("Auto mix", m.AutoMix);
+        Assert.Equal("Really mix?", m.ReallyMix);
         // Row tooltips (RowTooltips_SayRightClickForMore, LibraryDragTests).
         Assert.Equal("Double-click to add to the queue. Drag into the queue to place it anywhere. Ctrl-click to select several, Shift-click to select every song from the last one you selected. Right-click for more.", m.SongRowTip);   // [AC-shift-select-mini-mode-4]
         // Mini player buttons (MiniModeTests).   [AC-shift-select-mini-mode-8]

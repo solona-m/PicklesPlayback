@@ -427,6 +427,22 @@
     "message": "Clique deux fois pour vider la file.",
     "description": ""
   },
+  "Main.AutoMix": {
+    "message": "Mix auto",
+    "description": ""
+  },
+  "Main.ReallyMix": {
+    "message": "Vraiment mixer ?",
+    "description": ""
+  },
+  "Main.AutoMixTip": {
+    "message": "Cliquez deux fois pour réordonner les morceaux restants afin que chacun s'enchaîne avec le suivant : tonalités compatibles d'abord, puis BPM proches, avec une énergie qui monte jusqu'à un sommet puis redescend. Quelques sauts peuvent rester. Le morceau en cours et les lignes au-dessus ne bougent pas. Impossible d'annuler : enregistrez d'abord la file pour garder cet ordre.",
+    "description": ""
+  },
+  "Main.AutoMixNeedsSongs": {
+    "message": "Il faut au moins 2 morceaux jouables encore à venir avec une tonalité, un BPM ou une énergie.",
+    "description": ""
+  },
   "Main.Delete": {
     "message": "Supprimer",
     "description": ""
@@ -605,6 +621,10 @@
   },
   "Queue.Cap.Fmt": {
     "message": "La file contient au plus {0} morceaux.",
+    "description": ""
+  },
+  "Queue.Mixed.Fmt": {
+    "message": "Mix auto : morceaux ordonnés {0}, sauts de tonalité ou de BPM connus restants {1}.",
     "description": ""
   },
   "Queue.Saved.Fmt": {
