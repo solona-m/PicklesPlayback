@@ -65,7 +65,10 @@ full window, ends it (a tour paused by the mini player waits for the full window
   Energy either side setting (3 by default, one wider if fewer than 20 songs show), in its key or a compatible key;
   name and artist stay, and songs missing any of these are hidden; a song with no energy clears the energy range). The header shows the queue's total time (songs with no length in their name are
   counted as unknown) and the time left. The playing song can't be removed; use Next or Stop. Clear needs a second
-  click. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
+  click. Auto mix (two clicks) reorders the songs still to play so each mixes into the next: compatible keys first,
+  then close BPM, with energy rising to a peak and easing off. Songs with no key, BPM or energy go after the mixed ones,
+  and songs that can't play stay where they are. The status line shows how many known key or BPM jumps were left. It
+  can't be undone, so save the queue first to keep an order. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
   so a saved queue can't replace a set mid-song; Append works any time.
 - **Now playing** (top): the song, its key and BPM, and a progress bar. The round button under the song plays, or
   stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at

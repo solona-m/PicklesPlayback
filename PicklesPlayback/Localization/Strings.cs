@@ -190,6 +190,10 @@ internal sealed class MainStrings
     public readonly string ClearQueue = PicklesLoc.Localize("Main.ClearQueue", "Clear");
     public readonly string ClearTipActive = PicklesLoc.Localize("Main.ClearTipActive", "Click twice to clear everything but the playing song.");
     public readonly string ClearTip = PicklesLoc.Localize("Main.ClearTip", "Click twice to clear the queue.");
+    public readonly string AutoMix = PicklesLoc.Localize("Main.AutoMix", "Auto mix");
+    public readonly string ReallyMix = PicklesLoc.Localize("Main.ReallyMix", "Really mix?");
+    public readonly string AutoMixTip = PicklesLoc.Localize("Main.AutoMixTip", "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then close BPM, with energy building to a peak and easing off. A few jumps may remain. The playing song and the rows above it stay put. Can't be undone: save the queue first to keep this order.");
+    public readonly string AutoMixNeedsSongs = PicklesLoc.Localize("Main.AutoMixNeedsSongs", "Needs at least 2 playable songs still to play that have a key, BPM or energy.");
     public readonly string Delete = PicklesLoc.Localize("Main.Delete", "Delete");
     public readonly string FilterCompatible = PicklesLoc.Localize("Main.FilterCompatible", "Filter compatible");
     public readonly string QueueEnergy = PicklesLoc.Localize("Main.QueueEnergy", "Energy");
@@ -280,6 +284,7 @@ internal sealed class QueueStrings
     public readonly string HintOn = PicklesLoc.Localize("Queue.HintOn", "Double-click to play it now. Drag to reorder. Right-click to see songs that mix well with it and open the menu.");
     public readonly string HintOff = PicklesLoc.Localize("Queue.HintOff", "Double-click to play it now. Drag to reorder. Right-click for more.");
     public readonly string CapFmt = PicklesLoc.Localize("Queue.Cap.Fmt", "The queue holds at most {0} songs.");
+    public readonly string MixedFmt = PicklesLoc.Localize("Queue.Mixed.Fmt", "Auto mix: songs ordered {0}, known key or BPM jumps left {1}.");
     public readonly string SavedFmt = PicklesLoc.Localize("Queue.Saved.Fmt", "Saved '{0}'.");
     public readonly string LoadedFmt = PicklesLoc.Localize("Queue.Loaded.Fmt", "Loaded '{0}'.");
     public readonly string DeletedFmt = PicklesLoc.Localize("Queue.Deleted.Fmt", "Deleted '{0}'.");

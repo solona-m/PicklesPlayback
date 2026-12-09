@@ -157,7 +157,30 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void ClearClicked(TimeSpan now)
     {
         if (ClearArmed(now)) { clearArmedAt = null; Clear(); }
-        else clearArmedAt = now;
+        else { clearArmedAt = now; mixArmedAt = null; }
+    }
+
+    private TimeSpan? mixArmedAt;
+
+    /// <summary>Auto mix needs at least 2 playable songs still to play that have a key, BPM or energy.</summary>
+    public static bool CanAutoMix(ControllerSnapshot s)
+    {
+        int n = 0;
+        foreach (var r in s.Queue)
+            if (!r.IsCurrent && !r.IsPlayed && r.Status == EntryStatus.Ok && (r.Code != null || r.Bpm != null || r.Energy != null) && ++n >= 2)
+                return true;
+        return false;
+    }
+
+    /// <summary>True while the Auto mix button is waiting for its confirming second click.</summary>
+    public bool AutoMixArmed(TimeSpan now) => mixArmedAt is { } at && now - at < ClearConfirmWindow;
+
+    /// <summary>First click arms (and disarms Clear); a second click within the window mixes. Ignored while it can't mix.</summary>
+    public void AutoMixClicked(ControllerSnapshot s, TimeSpan now)
+    {
+        if (!CanAutoMix(s)) { mixArmedAt = null; return; }
+        if (AutoMixArmed(now)) { mixArmedAt = null; postEdit(new EditCommand.AutoMixQueue()); }
+        else { mixArmedAt = now; clearArmedAt = null; }
     }
 
     /// <summary>Saves under <see cref="SaveName"/>; an existing name waits for <see cref="ConfirmOverwrite"/>.</summary>

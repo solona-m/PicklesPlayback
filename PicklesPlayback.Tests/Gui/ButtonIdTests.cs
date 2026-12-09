@@ -7,7 +7,7 @@ namespace PicklesPlayback.Tests.Gui;
 public class ButtonIdTests
 {
     // IconButtonWithText pushes its label as the id and draws Button(""), so its id equals a plain Button with the same label.
-    [Fact] // [AC-playback-plugin-10][AC-playback-plugin-19][EDGE-playback-plugin-115]
+    [Fact] // [AC-playback-plugin-10][AC-playback-plugin-19][EDGE-playback-plugin-115][AC-auto-mix-1]
     public void IconButtonLabels_NeverClashWithPlainButtons_UnlessScoped()
     {
         // IconButtonWithText's id is its whole (translated) label, so every one is scoped: no language can make two clash.
@@ -23,6 +23,6 @@ public class ButtonIdTests
                 Assert.True(i + 1 < lines.Length && lines[i + 1].Contains("ImGui.PopID();"), $"{file}:{i + 1} PushID isn't popped");
             }
         }
-        Assert.Equal(2, seen);   // settings cog and queue Clear
+        Assert.Equal(3, seen);   // settings cog, queue Auto mix and queue Clear
     }
 }

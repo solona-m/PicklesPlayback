@@ -427,6 +427,22 @@
     "message": "Click twice to clear the queue.",
     "description": "Tooltip."
   },
+  "Main.AutoMix": {
+    "message": "Auto mix",
+    "description": "Button label; keep it short. Reorders the queue so songs mix into each other."
+  },
+  "Main.ReallyMix": {
+    "message": "Really mix?",
+    "description": "Button label shown after the first click of Auto mix; a second click confirms. Keep it short."
+  },
+  "Main.AutoMixTip": {
+    "message": "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then close BPM, with energy building to a peak and easing off. A few jumps may remain. The playing song and the rows above it stay put. Can't be undone: save the queue first to keep this order.",
+    "description": "Tooltip of the Auto mix button. 'Keys' are musical keys (Camelot wheel); BPM is beats per minute."
+  },
+  "Main.AutoMixNeedsSongs": {
+    "message": "Needs at least 2 playable songs still to play that have a key, BPM or energy.",
+    "description": "Tooltip of the disabled Auto mix button."
+  },
   "Main.Delete": {
     "message": "Delete",
     "description": "Menu item and button."
@@ -606,6 +622,10 @@
   "Queue.Cap.Fmt": {
     "message": "The queue holds at most {0} songs.",
     "description": "Status or warning line. {0} = the limit."
+  },
+  "Queue.Mixed.Fmt": {
+    "message": "Auto mix: songs ordered {0}, known key or BPM jumps left {1}.",
+    "description": "Status line after Auto mix. {0} = number of songs mixed (those with a key, BPM or energy), {1} = number of transitions between songs whose keys clash or whose BPMs are more than 10 apart."
   },
   "Queue.Saved.Fmt": {
     "message": "Saved '{0}'.",

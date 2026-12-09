@@ -427,6 +427,22 @@
     "message": "2回クリックするとキューをクリアします。",
     "description": ""
   },
+  "Main.AutoMix": {
+    "message": "オートミックス",
+    "description": ""
+  },
+  "Main.ReallyMix": {
+    "message": "本当にミックス？",
+    "description": ""
+  },
+  "Main.AutoMixTip": {
+    "message": "2回クリックすると、これから再生する曲を次の曲へつながるように並べ替えます。相性の良いキーを優先し、次にBPMの近さ、エネルギーは山のように盛り上げてから落ち着かせます。いくつかのジャンプは残ることがあります。再生中の曲とその上の行はそのままです。元に戻せません。今の順番を残すには先にキューを保存してください。",
+    "description": ""
+  },
+  "Main.AutoMixNeedsSongs": {
+    "message": "キー、BPM、エネルギーのいずれかを持つ再生可能な未再生の曲が2曲以上必要です。",
+    "description": ""
+  },
   "Main.Delete": {
     "message": "削除",
     "description": ""
@@ -605,6 +621,10 @@
   },
   "Queue.Cap.Fmt": {
     "message": "キューに入れられるのは最大{0}曲です。",
+    "description": ""
+  },
+  "Queue.Mixed.Fmt": {
+    "message": "オートミックス：並べ替えた曲 {0}、残った既知のキー/BPMジャンプ {1}。",
     "description": ""
   },
   "Queue.Saved.Fmt": {

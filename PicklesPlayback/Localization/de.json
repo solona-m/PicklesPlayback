@@ -427,6 +427,22 @@
     "message": "Zweimal klicken, um die Warteschlange zu leeren.",
     "description": ""
   },
+  "Main.AutoMix": {
+    "message": "Auto-Mix",
+    "description": ""
+  },
+  "Main.ReallyMix": {
+    "message": "Wirklich mixen?",
+    "description": ""
+  },
+  "Main.AutoMixTip": {
+    "message": "Zweimal klicken, um die noch zu spielenden Songs so zu ordnen, dass jeder in den nächsten übergeht: zuerst passende Tonarten, dann ähnliche BPM, wobei die Energie zu einem Höhepunkt ansteigt und wieder abklingt. Ein paar Sprünge können bleiben. Der laufende Song und die Zeilen darüber bleiben, wo sie sind. Nicht rückgängig zu machen: Speichere die Warteschlange vorher, um diese Reihenfolge zu behalten.",
+    "description": ""
+  },
+  "Main.AutoMixNeedsSongs": {
+    "message": "Braucht mindestens 2 abspielbare, noch nicht gespielte Songs mit Tonart, BPM oder Energie.",
+    "description": ""
+  },
   "Main.Delete": {
     "message": "Löschen",
     "description": ""
@@ -605,6 +621,10 @@
   },
   "Queue.Cap.Fmt": {
     "message": "Die Warteschlange fasst höchstens {0} Songs.",
+    "description": ""
+  },
+  "Queue.Mixed.Fmt": {
+    "message": "Auto-Mix: geordnete Songs {0}, verbleibende bekannte Tonart- oder BPM-Sprünge {1}.",
     "description": ""
   },
   "Queue.Saved.Fmt": {

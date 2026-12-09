@@ -446,6 +446,9 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.SortQueue sq:
                 Queue.SortBy(sq.By, sq.Descending, overrides);
                 return null;
+            case EditCommand.AutoMixQueue:
+                var mix = Queue.MixAfter(Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides);
+                return mix == null ? null : string.Format(Strings.Queue.MixedFmt, mix.Mixed, mix.Jumps);
             case EditCommand.RemoveEntry r:
                 return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
             case EditCommand.ClearQueue:

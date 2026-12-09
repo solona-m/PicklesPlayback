@@ -8,6 +8,9 @@ namespace PicklesPlayback.Playback;
 
 public enum EntryStatus { Ok, Stale, Unplayable, Failed }
 
+/// <summary>An Auto mix: whether the order changed, how many songs were mixed, and the known key or BPM jumps left.</summary>
+internal sealed record MixResult(bool Changed, int Mixed, int Jumps);
+
 public sealed class QueueEntry(Guid entryId, SongKey key)
 {
     public Guid EntryId { get; } = entryId;
@@ -96,6 +99,50 @@ internal sealed class QueueModel
         entries.AddRange(sorted);
         Version++;
         return true;
+    }
+
+    /// <summary>
+    /// Auto mix: reorders the playable entries after <paramref name="after"/> (the whole queue when it's null or gone) so
+    /// each mixes into the next (<see cref="MixPlanner"/>). The anchor and everything above it stay; entries that can't
+    /// play keep their exact rows (a pending failure retry still finds its place); playable songs with no key, BPM or
+    /// energy follow the mixed ones in their old order (so two copies of such a song can end up side by side). Entry ids are kept. Null, and nothing changes, with fewer than 2 songs to mix.
+    /// </summary>
+    public MixResult? MixAfter(Guid? after, EnergyOverrides? overrides = null)
+    {
+        var energies = overrides ?? EnergyOverrides.Empty;
+        int anchor = after is { } a ? IndexOf(a) : -1;
+        var slots = new List<int>();
+        var chained = new List<QueueEntry>();
+        var tracks = new List<MixTrack>();
+        var noData = new List<QueueEntry>();
+        for (int i = anchor + 1; i < entries.Count; i++)
+        {
+            var e = entries[i];
+            if (!e.Playable) continue;
+            slots.Add(i);
+            var t = TrackOf(e.Key, energies);
+            if (t.HasData) { chained.Add(e); tracks.Add(t); }
+            else noData.Add(e);
+        }
+        if (chained.Count < 2) return null;
+
+        var mix = MixPlanner.Order(anchor >= 0 ? TrackOf(entries[anchor].Key, energies) : null, tracks);
+        var placed = mix.Order.Select(k => chained[k]).Concat(noData).ToList();
+        bool changed = false;
+        for (int s = 0; s < slots.Count; s++)
+        {
+            if (ReferenceEquals(entries[slots[s]], placed[s])) continue;
+            entries[slots[s]] = placed[s];
+            changed = true;
+        }
+        if (changed) Version++;
+        return new MixResult(changed, chained.Count, mix.Jumps);
+    }
+
+    private static MixTrack TrackOf(SongKey key, EnergyOverrides energies)
+    {
+        var p = SongNameParser.Parse(key.OptionName);
+        return MixTrack.Of(p.CamelotCode, p.Bpm, energies.OverrideOf(key.ModDirectory, key.GroupName, p.Base) ?? p.Energy, key);
     }
 
     /// <summary>Moves an entry so it ends up at <paramref name="index"/> (clamped). Drag and drop.</summary>
