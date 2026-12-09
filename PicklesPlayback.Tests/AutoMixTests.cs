@@ -476,6 +476,41 @@ public class AutoMixTests
         Assert.Equal(string.Format(Strings.Queue.MixedFmt, 4, 0), r.Snap.EditMessage);
     }
 
+    [Fact] // [EDGE-auto-mix-10][EDGE-auto-mix-1]
+    public void AutoMixQueue_Twice_SecondKeepsOrder_MessageStillShows_TooFewNoMessage()
+    {
+        using var r = MixRig(Set);
+        r.Controller.Post(new Edit.AutoMixQueue());
+        r.Update();
+        var expected = string.Format(Strings.Queue.MixedFmt, Set.Length, 0);
+        Assert.Equal(expected, r.Snap.EditMessage);
+        Assert.Equal(ExpectedAfterWhole(Set), r.Snap.Queue.Select(q => q.Key.OptionName));
+        var once = r.Snap.Queue.Select(q => q.EntryId).ToArray();
+        r.Controller.Post(new Edit.SaveQueueAs("set", false));   // another message in between
+        r.Update();
+        Assert.NotEqual(expected, r.Snap.EditMessage);
+        r.Controller.Post(new Edit.AutoMixQueue());   // already in mix order: nothing moves, the message still shows
+        r.Update();
+        Assert.Equal(expected, r.Snap.EditMessage);
+        Assert.Equal(once, r.Snap.Queue.Select(q => q.EntryId));
+
+        using var few = MixRig(Set[0], "plain (00:01:00)");   // one song with data: no reorder, no message
+        few.Controller.Post(new Edit.SaveQueueAs("few", false));
+        few.Update();
+        Assert.NotNull(few.Snap.EditMessage);
+        few.Controller.Post(new Edit.AutoMixQueue());
+        few.Update();
+        Assert.Null(few.Snap.EditMessage);   // the mix has nothing to say
+        Assert.Equal(new[] { Set[0], "plain (00:01:00)" }, few.Snap.Queue.Select(q => q.Key.OptionName));
+    }
+
+    private static string[] ExpectedAfterWhole(string[] queued)
+    {
+        static MixTrack Of(string n) { var p = SongNameParser.Parse(n); return MixTrack.Of(p.CamelotCode, p.Bpm, p.Energy); }
+        var o = MixPlanner.Order(null, queued.Select(Of).ToList());
+        return o.Order.Select(i => queued[i]).ToArray();
+    }
+
     [Fact] // [EDGE-auto-mix-4]
     public void AutoMixQueue_Stopped_AnchorsOnLastPlayed()
     {

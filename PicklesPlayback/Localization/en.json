@@ -625,7 +625,7 @@
   },
   "Queue.Mixed.Fmt": {
     "message": "Auto mix: songs ordered {0}, known key or BPM jumps left {1}.",
-    "description": "Status line after Auto mix. {0} = number of songs reordered, {1} = number of transitions between songs whose keys clash or whose BPMs are more than 10 apart."
+    "description": "Status line after Auto mix. {0} = number of songs mixed (those with a key, BPM or energy), {1} = number of transitions between songs whose keys clash or whose BPMs are more than 10 apart."
   },
   "Queue.Saved.Fmt": {
     "message": "Saved '{0}'.",
