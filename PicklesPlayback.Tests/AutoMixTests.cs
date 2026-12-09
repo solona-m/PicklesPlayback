@@ -337,14 +337,27 @@ public class AutoMixTests
     }
 
     [Fact] // [EDGE-auto-mix-9]
-    public void MixAfter_Duplicates_BothKept()
+    public void MixAfter_Duplicates_BothKept_NeverBackToBack()
     {
         var q = new QueueModel();
         q.Add(new[] { K("a [E9] (120 BPM) [8A]"), K("a [E9] (120 BPM) [8A]"), K("b [E1] (120 BPM) [8A]") });
         var ids = q.Entries.Select(e => e.EntryId).OrderBy(g => g).ToArray();
         q.MixAfter(null);
         Assert.Equal(ids, q.Entries.Select(e => e.EntryId).OrderBy(g => g));
-        Assert.Equal(2, Names(q).Count(n => n.StartsWith("a ")));
+        Assert.Equal(2, Names(q).Count(n => n.StartsWith("a ")));   // here the mountain opens on b, so the copies meet: nothing else is left
+
+        // A copy of the playing song isn't put straight after it, and copies across the set are kept apart.
+        var p = new QueueModel();
+        p.Add(new[] { K("a [E6] (120 BPM) [8A]"), K("b [E2] (124 BPM) [9A]"), K("c [E9] (126 BPM) [9A]"), K("a [E6] (120 BPM) [8A]"), K("d [E3] (115 BPM) [7A]") });
+        p.MixAfter(p.Entries[0].EntryId);
+        Assert.NotEqual(Names(p)[0], Names(p)[1]);
+        var w = new QueueModel();
+        w.Add(new[] { "a [E2] (120 BPM) [8A]", "b [E5] (121 BPM) [9A]", "c [E8] (119 BPM) [8A]", "d [E4] (122 BPM) [8B]" }.SelectMany(n => new[] { K(n), K(n) }));
+        w.MixAfter(null);
+        var names = Names(w);
+        for (int i = 1; i < names.Length; i++) Assert.NotEqual(names[i - 1], names[i]);
+        Assert.Equal(1000, MixPlanner.RepeatSong);
+        Assert.True(MixPlanner.RepeatSong > MixPlanner.KeyJump + MixPlanner.BpmCap + 9 * MixPlanner.ShapePerStep);   // only when nothing else is left
     }
 
     [Fact] // [EDGE-auto-mix-10]

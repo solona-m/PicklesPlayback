@@ -142,7 +142,7 @@ internal sealed class QueueModel
     private static MixTrack TrackOf(SongKey key, EnergyOverrides energies)
     {
         var p = SongNameParser.Parse(key.OptionName);
-        return MixTrack.Of(p.CamelotCode, p.Bpm, energies.OverrideOf(key.ModDirectory, key.GroupName, p.Base) ?? p.Energy);
+        return MixTrack.Of(p.CamelotCode, p.Bpm, energies.OverrideOf(key.ModDirectory, key.GroupName, p.Base) ?? p.Energy, key);
     }
 
     /// <summary>Moves an entry so it ends up at <paramref name="index"/> (clamped). Drag and drop.</summary>

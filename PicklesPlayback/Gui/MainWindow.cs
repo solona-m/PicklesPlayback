@@ -672,9 +672,10 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.TextDim, "·  " + QueueViewModel.Remaining(s));
         var now = TimeSpan.FromSeconds(ImGui.GetTime());
         bool armed = queue.ClearArmed(now);
-        bool mixArmed = queue.AutoMixArmed(now);
         bool canMix = QueueViewModel.CanAutoMix(s);
-        RightAlignOrWrap(autoMixWidth + ImGui.GetStyle().ItemSpacing.X + clearWidth);
+        bool mixArmed = canMix && queue.AutoMixArmed(now);
+        // RightAlign, not ...OrWrap: arming widens the label, and a wrap would move the button out from under the second click.
+        RightAlign(autoMixWidth + ImGui.GetStyle().ItemSpacing.X + clearWidth);
         ImGui.BeginDisabled(!canMix);
         if (mixArmed) ImGui.PushStyleColor(ImGuiCol.Button, p.Accent);
         ImGui.PushID("queue-automix");

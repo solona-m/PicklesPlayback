@@ -5,10 +5,11 @@ using System.Linq;
 namespace PicklesPlayback.Library;
 
 /// <summary>What Auto mix knows about one song. A bad code or an energy outside 1..10 is unknown.</summary>
-internal readonly record struct MixTrack(string? Code, int? Bpm, int? Energy)
+/// <summary><paramref name="Song"/> identifies the song itself, so two queued copies aren't mixed back to back.</summary>
+internal readonly record struct MixTrack(string? Code, int? Bpm, int? Energy, SongKey? Song = null)
 {
-    public static MixTrack Of(string? code, int? bpm, int? energy) =>
-        new(Camelot.TryParseCode(code, out _, out _) ? code!.Trim().ToUpperInvariant() : null, bpm, energy is >= 1 and <= 10 ? energy : null);
+    public static MixTrack Of(string? code, int? bpm, int? energy, SongKey? song = null) =>
+        new(Camelot.TryParseCode(code, out _, out _) ? code!.Trim().ToUpperInvariant() : null, bpm, energy is >= 1 and <= 10 ? energy : null, song);
 
     public bool HasData => Code != null || Bpm != null || Energy != null;
 }
@@ -30,6 +31,8 @@ internal static class MixPlanner
     public const int ShapePerStep = 2, NoEnergy = 6;
     /// <summary>The same ±10 BPM that Filter compatible uses; past it a transition counts as a jump.</summary>
     public const int CompatibleBpmGap = 10;
+    /// <summary>The same song again right after itself: worse than any key or BPM jump, so copies only meet when nothing else is left.</summary>
+    public const int RepeatSong = 1000;
 
     // Guarantees (tested):
     // G1 a compatible key always beats a key jump: 10 + 300 + 18 < 400.
@@ -41,8 +44,9 @@ internal static class MixPlanner
     //    set are not globally minimised.
     // G5 a known non-jump (≤ 52) beats a song with an unknown BPM (≥ 60) or an unknown key (≥ 200).
 
-    private readonly struct Features(int key, int bpm, int energy)
+    private readonly struct Features(int key, int bpm, int energy, int song = -1)
     {
+        public readonly int Song = song;     // index of the first track with the same song, -1 unknown
         public readonly int Key = key;       // number * 2 + (minor ? 1 : 0), -1 unknown
         public readonly int Bpm = bpm;       // -1 unknown
         public readonly int Energy = energy; // -1 unknown
@@ -136,12 +140,20 @@ internal static class MixPlanner
         int n = tracks.Count;
         var f = new Features[n];
         var known = new List<int>(n);
+        var songs = new Dictionary<SongKey, int>();
         for (int i = 0; i < n; i++)
         {
-            f[i] = Featurize(tracks[i]);
+            var b = Featurize(tracks[i]);
+            int song = tracks[i].Song is { } s ? (songs.TryGetValue(s, out int first) ? first : songs[s] = i) : -1;
+            f[i] = new Features(b.Key, b.Bpm, b.Energy, song);
             if (f[i].Energy >= 0) known.Add(f[i].Energy);
         }
-        Features? anchor = from is { } a ? Featurize(a) : null;
+        Features? anchor = null;
+        if (from is { } a)
+        {
+            var b = Featurize(a);
+            anchor = new Features(b.Key, b.Bpm, b.Energy, a.Song is { } s && songs.TryGetValue(s, out int same) ? same : -1);
+        }
         var ideal = Mountain(known, anchor is { Energy: >= 0 } an ? an.Energy : null);
         int m = ideal.Count;
 
@@ -158,7 +170,11 @@ internal static class MixPlanner
             {
                 if (used[j]) continue;
                 int cost = ShapeCost(f[j].Energy, target);
-                if (prev is { } p) cost += KeyCost(p.Key, f[j].Key) + BpmCost(p.Bpm, f[j].Bpm);
+                if (prev is { } p)
+                {
+                    cost += KeyCost(p.Key, f[j].Key) + BpmCost(p.Bpm, f[j].Bpm);
+                    if (p.Song >= 0 && p.Song == f[j].Song) cost += RepeatSong;
+                }
                 if (cost < bestCost) { bestCost = cost; best = j; }
             }
             if (prev is { } pp && IsJump(pp, f[best])) jumps++;

@@ -73,7 +73,9 @@ public class AutoMixButtonTests
         var src = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "MainWindow.cs")).Replace("\r\n", "\n");
         int start = Needle.At(src, "private void DrawQueue(ControllerSnapshot s)");
         var head = src[start..Needle.At(src, "Shiny.SectionHeading(p, \"\");", start)];
-        Assert.True(Needle.At(head, "RightAlignOrWrap(autoMixWidth + ImGui.GetStyle().ItemSpacing.X + clearWidth);") < Needle.At(head, "PushID(\"queue-automix\")"));
+        Assert.True(Needle.At(head, "RightAlign(autoMixWidth + ImGui.GetStyle().ItemSpacing.X + clearWidth);") < Needle.At(head, "PushID(\"queue-automix\")"));
+        Assert.DoesNotContain("RightAlignOrWrap", head);   // arming widens the label: a wrap would move the button from under the second click
+        Assert.Contains("bool mixArmed = canMix && queue.AutoMixArmed(now);", head);   // no "Really mix?" on a disabled button
         Assert.True(Needle.At(head, "PushID(\"queue-automix\")") < Needle.At(head, "PushID(\"queue-clear\")"));
         Assert.Contains("bool canMix = QueueViewModel.CanAutoMix(s);", head);
         Assert.True(Needle.At(head, "ImGui.BeginDisabled(!canMix);") < Needle.At(head, "PushID(\"queue-automix\")"));
