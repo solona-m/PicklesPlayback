@@ -439,7 +439,7 @@ public class ClosedWindowTests
         var readme = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
         Assert.Contains("When a song ends while the window is open, it picks the next song's option", readme);
         Assert.Contains("They work with the window closed too; autoplay runs only while it's open.", readme);
-        Assert.Contains("While the window is closed, Cue-cumber changes no songs on its own: when a song ends it stays selected in Penumbra and the queue stops", readme);
+        Assert.Contains("While the window is closed (Esc can close it too), Cue-cumber changes no songs on its own: when a song ends it stays selected in Penumbra and the queue stops.", readme);
         Assert.Contains("Esc can close it", readme);
     }
 

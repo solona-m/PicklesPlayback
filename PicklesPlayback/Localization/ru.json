@@ -80,7 +80,7 @@
     "description": ""
   },
   "Messages.StoppedWhileClosed": {
-    "message": "Окно закрыто: очередь стоп, песня осталась. Нажми «Играть».",
+    "message": "Окно закрыто: очередь остановлена, песня осталась. Нажми «Играть».",
     "description": ""
   },
   "Messages.PenumbraNotAvailable": {

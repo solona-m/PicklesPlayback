@@ -371,7 +371,7 @@ internal sealed class PlaybackEngine
         {
             retryAfter = null;
             failureStreak = 0;
-            if (State == PlaybackState.Playing) GoIdle(Messages.StoppedWhileClosed);
+            if (State == PlaybackState.Playing) GoIdle(Messages.StoppedWhileClosed);   // always Playing today (an autoplay chain starts at a song's end); kept as a guard
             return;
         }
 

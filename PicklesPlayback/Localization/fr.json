@@ -80,7 +80,7 @@
     "description": ""
   },
   "Messages.StoppedWhileClosed": {
-    "message": "Fenêtre fermée : file arrêtée, morceau laissé. Appuie sur Lire.",
+    "message": "Fenêtre fermée : file arrêtée, le morceau reste. Appuie sur Lire.",
     "description": ""
   },
   "Messages.PenumbraNotAvailable": {

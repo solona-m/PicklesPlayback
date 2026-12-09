@@ -80,7 +80,7 @@
     "description": ""
   },
   "Messages.StoppedWhileClosed": {
-    "message": "Ventana cerrada: cola detenida, la canción sigue. Pulsa Reproducir.",
+    "message": "Ventana cerrada: cola detenida, la canción queda puesta. Pulsa Reproducir.",
     "description": ""
   },
   "Messages.PenumbraNotAvailable": {

@@ -126,8 +126,8 @@ language, which is when Dalamud loads those glyphs.
 - If you change the song in Penumbra yourself, or a temporary setting overrides it, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.
 - Zone changes and logging out stop auto-advance; press Play to restart the song.
-- While the window is closed, Cue-cumber changes no songs on its own: when a song ends it stays selected in Penumbra
-  and the queue stops (Esc can close it too). Chat commands still switch songs. Reopen the window and press Play to
+- While the window is closed (Esc can close it too), Cue-cumber changes no songs on its own: when a song ends it stays
+  selected in Penumbra and the queue stops. Chat commands still switch songs. Reopen the window and press Play to
   carry on.
 - Only the main DJ mod is followed for changes: the Pickles Playlist Editor's mod when it's set and installed,
   otherwise your song mod with the most songs. Other song mods are re-read along with it, or when you press
