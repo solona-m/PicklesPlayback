@@ -875,6 +875,34 @@
     "message": "ほかの曲MODも一緒に、または曲MODを再検索を押したときに読み直されます。",
     "description": ""
   },
+  "Settings.SaveLogs": {
+    "message": "直近10分間のログを保存",
+    "description": "Button label in the Help section of Settings; keep it short."
+  },
+  "Settings.SaveLogsHelp": {
+    "message": "dalamud.log から直近10分間の Cue-cumber の行を、選んだフォルダーに Cue-cumber <date>.log として保存します。不具合報告に添付できます。フォルダーのパスは最後の部分だけに短縮されます。どこにも送信されません。詳細な行は、/xldev で設定する Dalamud のログレベルが Debug 以下のときだけ含まれます。",
+    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+  },
+  "Settings.LogFolderTitle": {
+    "message": "ログの保存先フォルダーを選択",
+    "description": "Title of the folder picker opened by the Save logs button."
+  },
+  "Settings.SavingLogs": {
+    "message": "ログを保存中…",
+    "description": "Status line while the log file is being written."
+  },
+  "Settings.LogSaved.Fmt": {
+    "message": "{0} を保存しました（{1} 行）。",
+    "description": "Status line after saving. {0} is the file name, {1} the number of lines."
+  },
+  "Settings.LogNotFound": {
+    "message": "dalamud.log が見つからないため、ログは保存されませんでした。",
+    "description": "Warning when Dalamud's log file can't be found. Keep dalamud.log as it is."
+  },
+  "Settings.LogSaveFailed.Fmt": {
+    "message": "ログを保存できませんでした: {0}",
+    "description": "Warning when saving fails. {0} is the reason (an English error message)."
+  },
   "Penumbra.NoAnswer": {
     "message": "Penumbraから応答がありません",
     "description": ""

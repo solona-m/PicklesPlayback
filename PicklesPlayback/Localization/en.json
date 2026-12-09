@@ -875,6 +875,34 @@
     "message": "Other song mods are re-read along with it, or when you press Look for song mods again.",
     "description": "'Look for song mods again' is the button's name: use its translation."
   },
+  "Settings.SaveLogs": {
+    "message": "Save the last 10 minutes of logs",
+    "description": "Button label in the Help section of Settings; keep it short."
+  },
+  "Settings.SaveLogsHelp": {
+    "message": "Saves Cue-cumber's lines from dalamud.log for the last 10 minutes to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.",
+    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+  },
+  "Settings.LogFolderTitle": {
+    "message": "Choose a folder for the log",
+    "description": "Title of the folder picker opened by the Save logs button."
+  },
+  "Settings.SavingLogs": {
+    "message": "Saving the log…",
+    "description": "Status line while the log file is being written."
+  },
+  "Settings.LogSaved.Fmt": {
+    "message": "Saved {0} ({1} lines).",
+    "description": "Status line after saving. {0} is the file name, {1} the number of lines."
+  },
+  "Settings.LogNotFound": {
+    "message": "Couldn't find dalamud.log, so no log was saved.",
+    "description": "Warning when Dalamud's log file can't be found. Keep dalamud.log as it is."
+  },
+  "Settings.LogSaveFailed.Fmt": {
+    "message": "Couldn't save the log: {0}",
+    "description": "Warning when saving fails. {0} is the reason (an English error message)."
+  },
   "Penumbra.NoAnswer": {
     "message": "Penumbra didn't answer",
     "description": "Reason, shown after a colon. No final period."

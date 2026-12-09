@@ -875,6 +875,34 @@
     "message": "다른 곡 모드는 이때 함께 다시 읽거나, 곡 모드 다시 찾기를 누르면 다시 읽습니다.",
     "description": ""
   },
+  "Settings.SaveLogs": {
+    "message": "최근 10분간의 로그 저장",
+    "description": "Button label in the Help section of Settings; keep it short."
+  },
+  "Settings.SaveLogsHelp": {
+    "message": "dalamud.log에서 최근 10분간의 Cue-cumber 줄을 선택한 폴더에 Cue-cumber <date>.log로 저장합니다. 버그 보고에 첨부할 수 있습니다. 폴더 경로는 마지막 부분만 남깁니다. 어디에도 전송되지 않습니다. 자세한 줄은 /xldev에서 설정하는 Dalamud 로그 수준이 Debug 이하일 때만 포함됩니다.",
+    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+  },
+  "Settings.LogFolderTitle": {
+    "message": "로그를 저장할 폴더 선택",
+    "description": "Title of the folder picker opened by the Save logs button."
+  },
+  "Settings.SavingLogs": {
+    "message": "로그 저장 중…",
+    "description": "Status line while the log file is being written."
+  },
+  "Settings.LogSaved.Fmt": {
+    "message": "{0} 저장됨 ({1}줄).",
+    "description": "Status line after saving. {0} is the file name, {1} the number of lines."
+  },
+  "Settings.LogNotFound": {
+    "message": "dalamud.log를 찾을 수 없어 로그를 저장하지 않았습니다.",
+    "description": "Warning when Dalamud's log file can't be found. Keep dalamud.log as it is."
+  },
+  "Settings.LogSaveFailed.Fmt": {
+    "message": "로그를 저장할 수 없습니다: {0}",
+    "description": "Warning when saving fails. {0} is the reason (an English error message)."
+  },
   "Penumbra.NoAnswer": {
     "message": "Penumbra가 응답하지 않음",
     "description": ""

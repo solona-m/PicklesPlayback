@@ -96,6 +96,10 @@ full window, ends it (a tour paused by the mini player waits for the full window
   text. It's skipped when it can't run (not unlocked, mounted, in combat, in a cutscene), and a change needs no redraw:
   the next song uses it. Expressions are picked under Expression only; the On Play and On Stop lists don't include
   them.
+- **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
+  lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
+  paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
+  log level, in /xldev, is Debug or lower.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your
