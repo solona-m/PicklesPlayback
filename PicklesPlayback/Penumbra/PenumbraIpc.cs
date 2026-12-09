@@ -233,10 +233,10 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     }
 
     public IpcResult SetModEnabled(Guid collection, string modDirectory, string modName) =>
-        Call("TrySetMod", () => trySetMod.InvokeFunc(collection, modDirectory, modName, true));
+        Call("TrySetMod", collection, () => trySetMod.InvokeFunc(collection, modDirectory, modName, true));
 
     public IpcResult SetOption(Guid collection, string modDirectory, string modName, string group, string option) =>
-        Call("TrySetModSetting", () => trySetModSetting.InvokeFunc(collection, modDirectory, modName, group, option));
+        Call("TrySetModSetting", collection, () => trySetModSetting.InvokeFunc(collection, modDirectory, modName, group, option));
 
     public bool Redraw()
     {
@@ -247,7 +247,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         }
         catch (Exception e)
         {
-            log.Debug("[Pickles] RedrawObject failed: " + LogText.Describe(e));
+            log.Info("[Pickles] RedrawObject failed: " + LogText.Describe(e));   // Info: it explains a Penumbra change line in saved logs
             return false;
         }
     }
@@ -281,12 +281,16 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         }
     }
 
-    private IpcResult Call(string name, Func<int> call)
+    // Write calls: Info, so the cause of a refused change reaches saved logs; never the collection ID (EDGE-playback-plugin-42).
+    private IpcResult Call(string name, Guid collection, Func<int> call)
     {
         try { return new IpcResult(call()); }
         catch (Exception e)
         {
-            log.Debug($"[Pickles] {name} failed: " + LogText.Describe(e));
+            string text = LogText.Describe(e)
+                .Replace(collection.ToString("D"), "<collection>", StringComparison.OrdinalIgnoreCase)
+                .Replace(collection.ToString("N"), "<collection>", StringComparison.OrdinalIgnoreCase);
+            log.Info($"[Pickles] {name} failed: " + text);
             return IpcResult.Failed;
         }
     }

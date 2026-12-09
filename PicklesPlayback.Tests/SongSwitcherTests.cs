@@ -31,6 +31,57 @@ public class SongSwitcherTests
         }, pen.Calls);
     }
 
+    [Fact] // [AC-penumbra-change-log-1]
+    public void SongSwitcher_ReturnsWritesInCallOrder()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(false, Sel(("A", "Off"), ("B", "b1"), ("NoOff", "n1")));
+        pen.Mods["N"] = new ModState(true, Sel(("X", "x1")));
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.True(r.Ok);
+        var C = FakePenumbra.Collection;
+        Assert.Equal(new[]
+        {
+            new PenumbraWrite(PenumbraWriteKind.EnableMod, C, "M", null, null, IpcResult.Success),
+            new PenumbraWrite(PenumbraWriteKind.SetOption, C, "M", "B", "Off", IpcResult.Success),
+            new PenumbraWrite(PenumbraWriteKind.SetOption, C, "N", "X", "Off", IpcResult.Success),
+            new PenumbraWrite(PenumbraWriteKind.SetOption, C, "M", "A", "a1", IpcResult.Success),
+        }, r.Writes);
+        Assert.Equal(pen.Calls.Count(c => c.StartsWith("Enable ") || c.StartsWith("Set ")), r.Writes.Count);
+        Assert.Equal(new[] { ("M", "NoOff") }, r.NoOffGroups);
+        Assert.Equal(SwitchStage.None, r.FailedAt);
+
+        // A refused write: recorded with its code, and where the attempt stopped.
+        var pen2 = new FakePenumbra();
+        pen2.Mods["M"] = new ModState(true, Sel(("A", "Off")));
+        pen2.FailSetOption["a1"] = 5;
+        var r2 = new SongSwitcher(pen2).Select(Song("M", "A", "a1"), Lib);
+        Assert.Equal(new IpcResult(5), Assert.Single(r2.Writes).Result);
+        Assert.Equal(SwitchStage.Write, r2.FailedAt);
+        Assert.Equal(5, r2.FailedResult.Code);
+
+        // A read failure and a collection failure: no writes, the stage named.
+        var pen3 = new FakePenumbra();
+        pen3.FailRead["M"] = 3;
+        var r3 = new SongSwitcher(pen3).Select(Song("M", "A", "a1"), Lib);
+        Assert.Empty(r3.Writes);
+        Assert.Equal((SwitchStage.SettingsRead, 3), (r3.FailedAt, r3.FailedResult.Code));
+        var pen4 = new FakePenumbra { Lookup = CollectionLookup.NoCharacter };
+        Assert.Equal(SwitchStage.Collection, new SongSwitcher(pen4).Select(Song("M", "A", "a1"), Lib).FailedAt);
+
+        // Silence: one Off write; none when the mod is already off; NoOffOption named.
+        var pen5 = new FakePenumbra();
+        pen5.Mods["M"] = new ModState(true, Sel(("A", "a1")));
+        Assert.Equal(new PenumbraWrite(PenumbraWriteKind.SetOption, C, "M", "A", "Off", IpcResult.Success),
+                     Assert.Single(new SongSwitcher(pen5).Silence(Song("M", "A", "a1"), Lib).Writes));
+        var pen6 = new FakePenumbra();
+        pen6.Mods["M"] = new ModState(false, Sel(("A", "a1")));
+        var silent = new SongSwitcher(pen6).Silence(Song("M", "A", "a1"), Lib);
+        Assert.True(silent.Ok);
+        Assert.Empty(silent.Writes);
+        Assert.Equal(SwitchStage.NoOffOption, new SongSwitcher(pen6).Silence(Song("M", "NoOff", "n1"), Lib).FailedAt);
+    }
+
     [Fact] // [EDGE-playback-plugin-19]
     public void AlreadyEnabled_NoTrySetMod_NoReRead()
     {

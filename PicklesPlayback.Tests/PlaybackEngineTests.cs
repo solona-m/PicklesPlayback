@@ -18,13 +18,14 @@ internal sealed class EngineRig
     public SongLibrary Library;
     public TimeSpan Delay = TimeSpan.FromSeconds(2);
     public bool WindowOpen = true;   // the DJ's window (ClosedWindowTests)
+    public readonly FakeLog Log = new();
     public readonly PlaybackEngine Engine;
 
     public EngineRig(params OptionInfo[] songs)
     {
         Library = SongLibraryTests.Lib(Mod("M", G("M", "P", new[] { OffOpt() }.Concat(songs).ToArray()), G("M", "Q", OffOpt(), S("q (00:01:00)"))));
         Pen.Mods["M"] = new ModState(true, Sel(("P", "Off"), ("Q", "Off")));
-        Engine = new PlaybackEngine(Queue, () => Library, new SongSwitcher(Pen), Pen, Clock, Game, () => Delay, () => WindowOpen);
+        Engine = new PlaybackEngine(Queue, () => Library, new SongSwitcher(Pen), Pen, Clock, Game, () => Delay, () => WindowOpen, Log);
     }
 
     public static EngineRig Abc() => new(S("a (00:01:00)"), S("b (00:01:00)"), S("c (00:01:00)"));

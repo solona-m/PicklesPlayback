@@ -720,7 +720,17 @@ public class PlaybackControllerTests
         for (int i = 0; i < seconds * 60; i++) { r.Clock.Advance(1.0 / 60); r.Update(); }
         var added = r.Log.Lines.Skip(before).ToList();
         Assert.DoesNotContain(added, l => l.Level is "Warning" or "Error");
-        Assert.True(added.Count(l => l.Level == "Info") <= 1, string.Join("\n", added.Select(l => l.Text)));
+        // [AC-penumbra-change-log-6][EDGE-penumbra-change-log-23] Penumbra change lines are the feature: exactly the switches' own.
+        var penumbraLines = added.Where(l => l.Text.StartsWith("[Pickles] Penumbra", StringComparison.Ordinal)).ToList();
+        if (scenario == "playing")
+        {
+            Assert.All(penumbraLines, l => Assert.Equal("Info", l.Level));
+            Assert.Equal(4, penumbraLines.Count(l => l.Text.StartsWith("[Pickles] Penumbra redraw", StringComparison.Ordinal)));   // 3 song starts + the silence
+            Assert.Equal(r.Pen.Calls.Count(c => c.StartsWith("Enable ") || c.StartsWith("Set ")),
+                         penumbraLines.Count(l => l.Text.StartsWith("[Pickles] Penumbra change:", StringComparison.Ordinal)));
+        }
+        else Assert.Empty(penumbraLines);
+        Assert.True(added.Except(penumbraLines).Count(l => l.Level == "Info") <= 1, string.Join("\n", added.Select(l => l.Text)));
         Assert.True(added.Count(l => l.Level == "Debug") <= seconds / 5 + 10, $"{added.Count} lines");
     }
 
