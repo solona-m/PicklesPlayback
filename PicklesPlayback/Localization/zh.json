@@ -79,6 +79,10 @@
     "message": "切换区域或已登出。按播放重新开始这首歌。",
     "description": ""
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "窗口已关闭：队列已停止，歌曲保持选中。请按播放。",
+    "description": ""
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbra 不可用。",
     "description": ""

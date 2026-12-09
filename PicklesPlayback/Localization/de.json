@@ -79,6 +79,10 @@
     "message": "Gebietswechsel oder Logout. Drück Abspielen, um den Song neu zu starten.",
     "description": ""
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "Fenster zu: Warteschlange gestoppt, Song bleibt an. Drück Abspielen.",
+    "description": ""
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbra ist nicht verfügbar.",
     "description": ""

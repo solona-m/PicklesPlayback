@@ -71,6 +71,7 @@ internal sealed class MessageStrings
     public readonly string AllFailed = PicklesLoc.Localize("Messages.AllFailed", "No song in the queue could be selected in Penumbra.");
     public readonly string PenumbraStopped = PicklesLoc.Localize("Messages.PenumbraStopped", "Penumbra stopped. Press Play to restart the song.");
     public readonly string ZoneChange = PicklesLoc.Localize("Messages.ZoneChange", "Zone change or logout. Press Play to restart the song.");
+    public readonly string StoppedWhileClosed = PicklesLoc.Localize("Messages.StoppedWhileClosed", "Window closed: queue stopped, song left on. Press Play.");
     public readonly string PenumbraNotAvailable = PicklesLoc.Localize("Messages.PenumbraNotAvailable", "Penumbra isn't available.");
     public readonly string WaitingForCharacter = PicklesLoc.Localize("Messages.WaitingForCharacter", "Waiting for your character to redraw.");
     public readonly string DelayHelp = PicklesLoc.Localize("Messages.DelayHelp", "Only between songs during autoplay; Play, Next, Prev and Stop switch at once.");

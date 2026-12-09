@@ -79,6 +79,10 @@
     "message": "지역 이동 또는 로그아웃. 재생을 눌러 곡을 다시 시작하세요.",
     "description": ""
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "창이 닫혀 큐 정지, 곡은 그대로. 재생을 누르세요.",
+    "description": ""
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbra를 사용할 수 없습니다.",
     "description": ""

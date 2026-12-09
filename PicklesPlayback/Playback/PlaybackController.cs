@@ -116,7 +116,7 @@ internal sealed class PlaybackController : IDisposable
     public PlaybackController(IPenumbraService penumbra, IClock clock, IGameState game, Configuration config, Action save,
                               ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
                               IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false,
-                              IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null)
+                              IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null)
     {
         holdSaves = holdSavesUntilEdit;
         this.watcher = watcher ?? new NullModWatcher();
@@ -139,7 +139,8 @@ internal sealed class PlaybackController : IDisposable
         stopEmote = new StopEmote(player, catalog, clock, game, log, emoteGuard);
         expressionEmote = new ExpressionEmote(player, catalog, clock, game, log, emoteGuard);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
-                                    () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)));
+                                    () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
+                                    windowOpen);   // the DJ's window is open; while false only commands change Penumbra
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
