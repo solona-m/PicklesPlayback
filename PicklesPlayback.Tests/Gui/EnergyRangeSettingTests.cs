@@ -348,7 +348,9 @@ public class EnergyRangeSettingTests
         vm.EnergyRangeDeactivated(ControllerSnapshot.Initial);
         vm.DelayDeactivated(ControllerSnapshot.Initial);
         Assert.Empty(edits);
-        Assert.Contains("public override void OnClose() => vm.WindowClosed();", Src("SettingsWindow.cs"));
+        var window = Src("SettingsWindow.cs");
+        Assert.Contains("vm.WindowClosed();", LogSaveButtonTests.Body(window, "public override void OnClose()"));
+        Assert.DoesNotContain("Reset()", LogSaveButtonTests.Body(window, "public override void PostDraw()"));
     }
 
     [Fact] // [AC-energy-range-setting-7]

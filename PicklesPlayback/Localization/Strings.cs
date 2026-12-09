@@ -354,6 +354,13 @@ internal sealed class SettingsStrings
     public readonly string NotFollowingNone = PicklesLoc.Localize("Settings.NotFollowingNone", "Not following changes: none of your song mods has songs right now.");
     public readonly string NotFollowingNoMod = PicklesLoc.Localize("Settings.NotFollowingNoMod", "Not following changes: no song mod chosen yet.");
     public readonly string OtherReRead = PicklesLoc.Localize("Settings.OtherReRead", "Other song mods are re-read along with it, or when you press Look for song mods again.");
+    public readonly string SaveLogs = PicklesLoc.Localize("Settings.SaveLogs", "Save the last 10 minutes of logs");
+    public readonly string SaveLogsHelp = PicklesLoc.Localize("Settings.SaveLogsHelp", "Saves Cue-cumber's lines from dalamud.log for the last 10 minutes to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.");
+    public readonly string LogFolderTitle = PicklesLoc.Localize("Settings.LogFolderTitle", "Choose a folder for the log");
+    public readonly string SavingLogs = PicklesLoc.Localize("Settings.SavingLogs", "Saving the log…");
+    public readonly string LogSavedFmt = PicklesLoc.Localize("Settings.LogSaved.Fmt", "Saved {0} ({1} lines).");
+    public readonly string LogNotFound = PicklesLoc.Localize("Settings.LogNotFound", "Couldn't find dalamud.log, so no log was saved.");
+    public readonly string LogSaveFailedFmt = PicklesLoc.Localize("Settings.LogSaveFailed.Fmt", "Couldn't save the log: {0}");
 
     public readonly string EmoteOnPlayCheck;
     public readonly string EmoteCombo;
@@ -365,6 +372,7 @@ internal sealed class SettingsStrings
     public readonly string ExpressionEmoteCheck;
     public readonly string AutoFilterCompatibleCheck;
     public readonly string EnergyRangeSlider;
+    public readonly string SaveLogsButton;
 
     public SettingsStrings()
     {
@@ -378,6 +386,7 @@ internal sealed class SettingsStrings
         ExpressionEmoteCheck = Strings.Msg.ExpressionEmoteLabel + "###expressionemotecheck";
         AutoFilterCompatibleCheck = Strings.Msg.AutoFilterCompatibleLabel + "###autofiltercompatible";
         EnergyRangeSlider = Strings.Msg.CompatibleEnergyRangeLabel + "###energyrange";
+        SaveLogsButton = SaveLogs + "###savelogs";
     }
 }
 

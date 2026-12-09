@@ -1,10 +1,12 @@
 using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Windowing;
 using Dalamud.Interface.Utility.Raii;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui.Theme;
+using PicklesPlayback.Logging;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Localization;
 
@@ -17,13 +19,19 @@ internal sealed class SettingsWindow : Window
     private readonly ThemePalette p = PickleTheme.Palette;
     private ThemeScope? scope;
     private readonly Action showTour;
+    private readonly FileDialogManager fileDialog = new();
+    private readonly LogSaveViewModel logVm;
 
-    public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post, Action showTour)
+    public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post, Func<string, DateTimeOffset, LogSaveResult> saveLog,
+                          Action showTour)
         : base(Strings.Settings.Title + "###PicklesPlaybackSettings")
     {
         this.snapshot = snapshot;
         this.showTour = showTour;
         vm = new SettingsViewModel(post);
+        logVm = new LogSaveViewModel(saveLog, () => DateTimeOffset.Now,
+                                     (title, start, picked) => fileDialog.OpenFolderDialog(title, picked, start, false),
+                                     Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(420, 300), MaximumSize = new Vector2(1600, 1600) };
         Size = new Vector2(520, 420);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -41,10 +49,16 @@ internal sealed class SettingsWindow : Window
         scope = new ThemeScope(p);
     }
 
-    public override void OnClose() => vm.WindowClosed();
+    public override void OnClose()
+    {
+        vm.WindowClosed();
+        logVm.WindowClosed();
+        fileDialog.Reset();
+    }
 
     public override void PostDraw()
     {
+        fileDialog.Draw();   // inside the theme scope, so the picker is themed too
         scope?.Dispose();
         scope = null;
     }
@@ -169,5 +183,11 @@ internal sealed class SettingsWindow : Window
         if (ImGui.Button(Strings.Tour.ReplayButton)) showTour();
         ImGui.EndDisabled();
         if (!ready && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Messages.TourNeedsSongs);
+
+        ImGui.BeginDisabled(logVm.Busy);
+        if (ImGui.Button(Strings.Settings.SaveLogsButton)) logVm.Click();
+        ImGui.EndDisabled();
+        Wrapped(p.TextDim, Strings.Settings.SaveLogsHelp);
+        if (logVm.Status is { } status) Wrapped(status.Warn ? p.Warn : p.TextDim, status.Text);
     }
 }

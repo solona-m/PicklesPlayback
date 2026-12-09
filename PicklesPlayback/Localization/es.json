@@ -871,6 +871,34 @@
     "message": "Los demás mods de canciones se vuelven a leer junto con él, o al pulsar Buscar mods de canciones otra vez.",
     "description": ""
   },
+  "Settings.SaveLogs": {
+    "message": "Guardar los registros de los últimos 10 minutos",
+    "description": "Button label in the Help section of Settings; keep it short."
+  },
+  "Settings.SaveLogsHelp": {
+    "message": "Guarda las líneas de Cue-cumber de dalamud.log de los últimos 10 minutos en una carpeta que elijas, como Cue-cumber <date>.log, para adjuntarlas a un informe de errores. Las rutas de carpetas se recortan a su última parte. No se envía nada a ningún sitio. Las líneas detalladas solo se incluyen si el nivel de registro de Dalamud, en /xldev, es Debug o inferior.",
+    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+  },
+  "Settings.LogFolderTitle": {
+    "message": "Elige una carpeta para el registro",
+    "description": "Title of the folder picker opened by the Save logs button."
+  },
+  "Settings.SavingLogs": {
+    "message": "Guardando el registro…",
+    "description": "Status line while the log file is being written."
+  },
+  "Settings.LogSaved.Fmt": {
+    "message": "Guardado {0} ({1} líneas).",
+    "description": "Status line after saving. {0} is the file name, {1} the number of lines."
+  },
+  "Settings.LogNotFound": {
+    "message": "No se encontró dalamud.log, así que no se guardó ningún registro.",
+    "description": "Warning when Dalamud's log file can't be found. Keep dalamud.log as it is."
+  },
+  "Settings.LogSaveFailed.Fmt": {
+    "message": "No se pudo guardar el registro: {0}",
+    "description": "Warning when saving fails. {0} is the reason (an English error message)."
+  },
   "Penumbra.NoAnswer": {
     "message": "Penumbra no respondió",
     "description": ""

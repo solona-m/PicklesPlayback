@@ -871,6 +871,34 @@
     "message": "其他歌曲模组会随之重新读取，或在你按重新查找歌曲模组时重新读取。",
     "description": ""
   },
+  "Settings.SaveLogs": {
+    "message": "保存最近 10 分钟的日志",
+    "description": "Button label in the Help section of Settings; keep it short."
+  },
+  "Settings.SaveLogsHelp": {
+    "message": "将 dalamud.log 中最近 10 分钟的 Cue-cumber 记录保存到你选择的文件夹，文件名为 Cue-cumber <date>.log，可附在错误报告中。其中的文件夹路径只保留最后一段。不会发送到任何地方。只有当 Dalamud 的日志级别（在 /xldev 中）为 Debug 或更低时，才会包含详细记录。",
+    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+  },
+  "Settings.LogFolderTitle": {
+    "message": "选择日志的保存文件夹",
+    "description": "Title of the folder picker opened by the Save logs button."
+  },
+  "Settings.SavingLogs": {
+    "message": "正在保存日志…",
+    "description": "Status line while the log file is being written."
+  },
+  "Settings.LogSaved.Fmt": {
+    "message": "已保存 {0}（{1} 行）。",
+    "description": "Status line after saving. {0} is the file name, {1} the number of lines."
+  },
+  "Settings.LogNotFound": {
+    "message": "找不到 dalamud.log，因此未保存日志。",
+    "description": "Warning when Dalamud's log file can't be found. Keep dalamud.log as it is."
+  },
+  "Settings.LogSaveFailed.Fmt": {
+    "message": "无法保存日志：{0}",
+    "description": "Warning when saving fails. {0} is the reason (an English error message)."
+  },
   "Penumbra.NoAnswer": {
     "message": "Penumbra 没有响应",
     "description": ""

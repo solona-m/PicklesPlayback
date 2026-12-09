@@ -871,6 +871,34 @@
     "message": "Les autres mods de musique sont relus en même temps, ou quand tu appuies sur Rechercher à nouveau les mods.",
     "description": ""
   },
+  "Settings.SaveLogs": {
+    "message": "Enregistrer les journaux des 10 dernières minutes",
+    "description": "Button label in the Help section of Settings; keep it short."
+  },
+  "Settings.SaveLogsHelp": {
+    "message": "Enregistre les lignes de Cue-cumber de dalamud.log des 10 dernières minutes dans un dossier de votre choix, sous le nom Cue-cumber <date>.log, à joindre à un rapport de bug. Les chemins de dossiers y sont réduits à leur dernière partie. Rien n'est envoyé nulle part. Les lignes détaillées ne sont incluses que si le niveau de journal de Dalamud, dans /xldev, est Debug ou inférieur.",
+    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+  },
+  "Settings.LogFolderTitle": {
+    "message": "Choisir un dossier pour le journal",
+    "description": "Title of the folder picker opened by the Save logs button."
+  },
+  "Settings.SavingLogs": {
+    "message": "Enregistrement du journal…",
+    "description": "Status line while the log file is being written."
+  },
+  "Settings.LogSaved.Fmt": {
+    "message": "{0} enregistré ({1} lignes).",
+    "description": "Status line after saving. {0} is the file name, {1} the number of lines."
+  },
+  "Settings.LogNotFound": {
+    "message": "dalamud.log introuvable, aucun journal n'a été enregistré.",
+    "description": "Warning when Dalamud's log file can't be found. Keep dalamud.log as it is."
+  },
+  "Settings.LogSaveFailed.Fmt": {
+    "message": "Impossible d'enregistrer le journal : {0}",
+    "description": "Warning when saving fails. {0} is the reason (an English error message)."
+  },
   "Penumbra.NoAnswer": {
     "message": "Penumbra n'a pas répondu",
     "description": ""
