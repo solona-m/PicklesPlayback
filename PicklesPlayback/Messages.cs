@@ -26,6 +26,7 @@ internal static class Messages
     public static string AllFailed => Strings.Msg.AllFailed;
     public static string PenumbraStopped => Strings.Msg.PenumbraStopped;
     public static string ZoneChange => Strings.Msg.ZoneChange;
+    public static string StoppedWhileClosed => Strings.Msg.StoppedWhileClosed;
     public static string PenumbraNotAvailable => Strings.Msg.PenumbraNotAvailable;
     public static string WaitingForCharacter => Strings.Msg.WaitingForCharacter;
 

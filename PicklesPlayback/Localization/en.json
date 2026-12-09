@@ -79,6 +79,10 @@
     "message": "Zone change or logout. Press Play to restart the song.",
     "description": "Status or warning line."
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "Window closed: queue stopped, song left on. Press Play.",
+    "description": "Status line (one line, keep it short) after a song ended while the Cue-cumber window was closed; the song stays selected. 'Play' is the transport button."
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbra isn't available.",
     "description": "Status or warning line."

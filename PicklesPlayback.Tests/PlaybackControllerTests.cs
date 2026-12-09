@@ -28,6 +28,7 @@ internal sealed class ControllerRig : IDisposable
     public int Scans;
     public bool FailNextScan;
     public bool HoldSaves;
+    public bool WindowOpen = true;   // the DJ's window (ClosedWindowTests)
     public readonly FakeEmotePlayer Emote = new();
     public EmoteCatalog Emotes = FakeEmotePlayer.Catalog;
     public readonly List<bool> ScanFull = new();
@@ -58,7 +59,8 @@ internal sealed class ControllerRig : IDisposable
             ScanFull.Add(only == null);
             if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
-        }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes);
+        }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
+            windowOpen: () => WindowOpen);
         return Controller;
     }
 
@@ -69,7 +71,7 @@ internal sealed class ControllerRig : IDisposable
             Scans++;
             ScanFull.Add(only == null);
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
-        }, watcher: Watcher, mainMod: source);
+        }, watcher: Watcher, mainMod: source, windowOpen: () => WindowOpen);
         return Controller;
     }
 

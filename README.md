@@ -1,8 +1,8 @@
 # Cue-cumber
 
 An in-game Dalamud plugin for sync DJs. It lists the songs in your DJ mod (like Pickles), lets you filter them, and
-plays a queue for you through Penumbra. When a song ends it picks the next song's option, waits a moment (2 seconds
-by default), and redraws your character so the new song starts.
+plays a queue for you through Penumbra. When a song ends while the window is open, it picks the next song's option,
+waits a moment (2 seconds by default), and redraws your character so the new song starts.
 
 ## Requirements
 
@@ -75,8 +75,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
   The button beside Settings switches to a mini player: the song with its key and BPM, its progress bar, the play
   buttons, and an "Up next" line with the next song, on a borderless rounded panel. Drag any empty part of it to
-  move it. Its maximize button brings back the full window at its old size; its close button (or Esc) closes it, and
-  `/pickles` brings it back. The mini player and the full window each come back where you left them, for the session.
+  move it. Its maximize button brings back the full window at its old size; its close button closes it (Esc can close
+  it too), and `/pickles` brings it back. While it's closed, autoplay stops: the song that's on plays out and stays
+  selected, with no next song and no Off. The mini player and the full window each come back where you left them, for the session.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play and On Stop
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
@@ -103,7 +104,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   energy. Your values outlive the editor renaming the song and are saved with the other settings. A thin line above
   the queue shows the set's energy in play order, with the playing song marked; songs with no energy leave gaps.
 
-Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`.
+Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`. They work with the
+window closed too; autoplay runs only while it's open.
 
 The plugin follows changes to your song mods: songs or playlists added in the editor show up a couple of seconds after
 the files are saved. Songs Penumbra hasn't loaded yet are marked until you reload the mod in Penumbra.
@@ -124,6 +126,9 @@ language, which is when Dalamud loads those glyphs.
 - If you change the song in Penumbra yourself, or a temporary setting overrides it, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.
 - Zone changes and logging out stop auto-advance; press Play to restart the song.
+- While the window is closed (Esc can close it too), Cue-cumber changes no songs on its own: when a song ends it stays
+  selected in Penumbra and the queue stops. Chat commands still switch songs. Reopen the window and press Play to
+  carry on.
 - Only the main DJ mod is followed for changes: the Pickles Playlist Editor's mod when it's set and installed,
   otherwise your song mod with the most songs. Other song mods are re-read along with it, or when you press
   Look for song mods again.
