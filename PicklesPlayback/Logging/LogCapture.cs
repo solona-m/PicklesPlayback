@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace PicklesPlayback.Logging;
 
@@ -37,9 +38,16 @@ internal static class LogCapture
     public static bool Mentions(string line) =>
         line.Contains("PicklesPlayback", StringComparison.Ordinal) || line.Contains("Cue-cumber", StringComparison.Ordinal);
 
-    /// <summary>The entries from <paramref name="since"/> on that mention the plugin, with their continuation lines, paths stripped.</summary>
-    public static CapturedLines Select(IEnumerable<string> lines, DateTimeOffset since, int maxChars = MaxChars)
+    public const string UserMark = "<user>";
+
+    /// <summary>
+    /// The entries from <paramref name="since"/> on that mention the plugin, with their continuation lines, paths stripped and
+    /// every name in <paramref name="redact"/> (the Windows user name) replaced by <see cref="UserMark"/>. Path stripping
+    /// alone misses a name in a path that ends at the user folder, or holds an apostrophe, or is a Unix path.
+    /// </summary>
+    public static CapturedLines Select(IEnumerable<string> lines, DateTimeOffset since, int maxChars = MaxChars, IEnumerable<string>? redact = null)
     {
+        var names = Redactor(redact);
         var kept = new Queue<string[]>();
         long chars = 0;
         int dropped = 0;
@@ -49,7 +57,7 @@ internal static class LogCapture
         void Finish()
         {
             if (entry == null || !mentions) return;
-            var stripped = entry.Select(LogText.StripPaths).ToArray();
+            var stripped = entry.Select(l => Redact(LogText.StripPaths(l), names)).ToArray();
             kept.Enqueue(stripped);
             chars += Size(stripped);
             while (chars > maxChars && kept.Count > 0)
@@ -76,6 +84,18 @@ internal static class LogCapture
         Finish();
         return new CapturedLines(kept.SelectMany(e => e).ToList(), dropped);
     }
+
+    // Names under 3 characters are skipped: redacting "a" or "jo" would eat ordinary words.
+    private static Regex? Redactor(IEnumerable<string>? names)
+    {
+        var usable = (names ?? []).Where(n => !string.IsNullOrWhiteSpace(n) && n.Trim().Length >= 3)
+                                  .Select(n => n.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length).ToList();
+        if (usable.Count == 0) return null;
+        return new Regex(@"(?<![\p{L}\p{N}])(?:" + string.Join("|", usable.Select(Regex.Escape)) + @")(?![\p{L}\p{N}])",
+                         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    }
+
+    private static string Redact(string line, Regex? names) => names == null ? line : names.Replace(line, UserMark);
 
     private static long Size(string[] entry) => entry.Sum(l => (long)l.Length + 1);
 

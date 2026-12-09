@@ -14,7 +14,7 @@ internal sealed record LogSaveResult(LogSaveOutcome Outcome, string? FileName = 
 /// <summary>Writes Cue-cumber's dalamud.log entries for the last <see cref="LogCapture.Window"/> into a folder. File IO only; no Dalamud objects, so it runs off the UI thread.</summary>
 /// <remarks>The file's header is English on purpose: it is diagnostic data for whoever reads the bug report.</remarks>
 internal sealed class LogSaver(IReadOnlyList<string> logDirectories, int build, string version, Func<DateTimeOffset> now,
-                               Func<string, Stream>? createNew = null)
+                               Func<string, Stream>? createNew = null, IReadOnlyList<string>? redact = null)
 {
     public const string LogName = "dalamud.log";
     public const string OldLogName = "dalamud.old.log";
@@ -30,14 +30,20 @@ internal sealed class LogSaver(IReadOnlyList<string> logDirectories, int build, 
         return root == null ? [] : [root, Path.Combine(root, "logs")];
     }
 
+    /// <summary>The names to take out of the file: the Windows user name and the profile folder's name (they can differ).</summary>
+    public static IReadOnlyList<string> UserNames() =>
+        [Environment.UserName, Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\', '/'))];
+
     public LogSaveResult Save(string folder, DateTimeOffset requestedAt)
     {
         try
         {
+            // An empty or relative folder would land in the game's working folder, which the status line never names.
+            if (!Path.IsPathFullyQualified(folder)) return new LogSaveResult(LogSaveOutcome.Failed, Detail: "the folder isn't a full path");
             var dir = logDirectories.FirstOrDefault(d => File.Exists(Path.Combine(d, LogName)));
             if (dir == null) return new LogSaveResult(LogSaveOutcome.LogNotFound);
             var since = requestedAt - LogCapture.Window;
-            var captured = LogCapture.Select(Lines(dir, since), since);
+            var captured = LogCapture.Select(Lines(dir, since), since, redact: redact);
             return Write(folder, requestedAt, since, captured);
         }
         catch (Exception e)
@@ -82,7 +88,7 @@ internal sealed class LogSaver(IReadOnlyList<string> logDirectories, int build, 
             string path = Path.Combine(folder, candidate);
             Stream stream;
             try { stream = createNew(path); }
-            catch (IOException) when (File.Exists(path)) { continue; }   // taken: never overwrite
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && (File.Exists(path) || Directory.Exists(path))) { continue; }   // taken: never overwrite
             try
             {
                 using (stream)

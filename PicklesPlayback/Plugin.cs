@@ -66,7 +66,8 @@ public sealed class Plugin : IDalamudPlugin
                                             emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log));
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
-                                 typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now);
+                                 typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,
+                                 redact: LogSaver.UserNames());
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour);
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);
         windows.AddWindow(mainWindow);

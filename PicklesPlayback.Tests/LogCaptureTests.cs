@@ -98,6 +98,31 @@ public class LogCaptureTests
         Assert.DoesNotContain(got, l => l.Contains("someone"));
     }
 
+    [Fact] // [AC-log-capture-6][EDGE-log-capture-22] QA: path stripping alone left user names behind
+    public void Select_RedactsUserNames()
+    {
+        string[] log =
+        [
+            Mine(Since.AddSeconds(1), @"Loaded C:\Users\O'Brien\AppData\Roaming\XIVLauncher\x.dll"),
+            Mine(Since.AddSeconds(2), @"Root is C:\Users\Jane Doe"),
+            Mine(Since.AddSeconds(3), "Home /home/janedoe/.xlcore/dalamud.log, msys /c/Users/JaneDoe/x"),
+            Mine(Since.AddSeconds(4), "Brienne and Janedoes stay, as does jo"),
+        ];
+        var got = LogCapture.Select(log, Since, redact: ["O'Brien", "Jane Doe", "janedoe", "jo", " "]).Lines;
+        Assert.EndsWith(@"Loaded …\<user>\AppData\Roaming\XIVLauncher\x.dll", got[0]);   // the apostrophe stops path stripping; the name still goes
+        Assert.EndsWith(@"Root is …\<user>", got[1]);
+        Assert.EndsWith("Home /home/<user>/.xlcore/dalamud.log, msys /c/Users/<user>/x", got[2]);
+        Assert.EndsWith("Brienne and Janedoes stay, as does jo", got[3]);
+        Assert.Equal(log[0][..30], got[0][..30]);
+    }
+
+    [Fact] // [AC-log-capture-6] QA: "s:/" in https:// was taken for a drive
+    public void Select_KeepsUrls()
+    {
+        string[] log = [Mine(Since.AddSeconds(1), "See https://github.com/owner/repo/issues/3 for details, redraw at http://localhost:42/api/redraw failed")];
+        Assert.Equal(log, LogCapture.Select(log, Since).Lines);
+    }
+
     [Fact] // [EDGE-log-capture-12]
     public void Select_OverCap_DropsOldest_CountsDropped()
     {

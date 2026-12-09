@@ -182,6 +182,44 @@ public sealed class LogSaverTests : IDisposable
         Assert.Empty(Directory.GetFiles(output));
     }
 
+    [Theory] // [AC-log-capture-4][EDGE-log-capture-14] QA: an empty folder saved into the game's working folder
+    [InlineData("")]
+    [InlineData("C:")]
+    [InlineData("out")]
+    [InlineData(@"\out")]
+    public void Save_NotAFullPath_Failed_NoFile(string folder)
+    {
+        Log("dalamud.log", Typical);
+        string cwd = Directory.GetCurrentDirectory();
+        var before = Directory.GetFiles(cwd, "Cue-cumber *.log").Length;
+        var r = Saver().Save(folder, Clicked);
+        Assert.Equal(LogSaveOutcome.Failed, r.Outcome);
+        Assert.Equal("the folder isn't a full path", r.Detail);
+        Assert.Equal(before, Directory.GetFiles(cwd, "Cue-cumber *.log").Length);
+    }
+
+    [Fact] // [AC-log-capture-5][EDGE-log-capture-13] QA: a folder with the file's name failed the save
+    public void Save_DirectoryNamedLikeTarget_SkipsToNumbered()
+    {
+        Log("dalamud.log", Typical);
+        Directory.CreateDirectory(Path.Combine(output, LogCapture.FileName(Clicked)));
+        var r = Saver().Save(output, Clicked);
+        Assert.Equal(LogSaveOutcome.Saved, r.Outcome);
+        Assert.Equal(LogCapture.FileName(Clicked).Replace(".log", " (2).log"), r.FileName);
+    }
+
+    [Fact] // [AC-log-capture-6] QA: user names survived path stripping
+    public void Save_RedactsUserNames()
+    {
+        Log("dalamud.log", Mine(Since.AddMinutes(1), @"Root is C:\Users\someone"), Mine(Since.AddMinutes(2), "Home /home/someone/.xlcore"));
+        var saver = new LogSaver(LogSaver.CandidateDirectories(Path.Combine(launcher, "pluginConfigs", "PicklesPlayback.json")), 7, "1.2.3",
+                                 () => SavedAt, redact: ["someone"]);
+        var text = File.ReadAllText(Path.Combine(output, saver.Save(output, Clicked).FileName!));
+        Assert.DoesNotContain("someone", text);
+        Assert.Contains("/home/<user>/.xlcore", text);
+        Assert.Contains(Environment.UserName, LogSaver.UserNames());
+    }
+
     [Fact] // [EDGE-log-capture-21]
     public void Save_IncludesEntriesAfterTheClick()
     {
