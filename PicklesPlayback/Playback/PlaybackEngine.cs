@@ -30,7 +30,8 @@ internal sealed record PlaybackSnapshot(
 /// The queue's state machine. Pure: Penumbra, time and the character come in through interfaces, and it runs only on
 /// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
 /// <see cref="Tick"/> handles redraws, song ends and interruptions. At most one Select attempt happens per frame, and
-/// a manual command redraws on the next frame; only autoplay (song end, retry) waits the switch delay.
+/// a manual command redraws on the next frame; only autoplay (song end, retry) waits the switch delay. Autoplay runs
+/// only while the DJ's window is open: with it closed, a song's end changes nothing in Penumbra and the queue stops.
 /// </summary>
 internal sealed class PlaybackEngine
 {
@@ -41,6 +42,7 @@ internal sealed class PlaybackEngine
     private readonly IClock clock;
     private readonly IGameState game;
     private readonly Func<TimeSpan> delay;
+    private readonly Func<bool> windowOpen;   // read live in TickCore only, never cached
 
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
@@ -49,6 +51,7 @@ internal sealed class PlaybackEngine
     private bool songStarted;              // any song start's redraw (for the expression), not silence
     private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
     private int failureStreak;
+    private bool chainFromCommand;       // the current attempt chain began with a command (its retries run even with the window closed)
     private IReadOnlyList<string> warnings = Array.Empty<string>();
 
     public PlaybackState State { get; private set; } = PlaybackState.Idle;
@@ -58,7 +61,7 @@ internal sealed class PlaybackEngine
     public string? Message { get; private set; }
 
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
-                          IClock clock, IGameState game, Func<TimeSpan> delay)
+                          IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null)
     {
         this.queue = queue;
         this.library = library;
@@ -67,6 +70,7 @@ internal sealed class PlaybackEngine
         this.clock = clock;
         this.game = game;
         this.delay = delay;
+        this.windowOpen = windowOpen ?? (() => true);   // false while the DJ's window is closed: nothing automatic writes to Penumbra
     }
 
     /// <summary>True while a song is selected or being selected (Load and Remove of the current entry are refused).</summary>
@@ -223,6 +227,7 @@ internal sealed class PlaybackEngine
                 if (!RequireAvailable()) return;
                 retryAfter = null;
                 failureStreak = 0;
+                chainFromCommand = true;
                 Attempt(e.Id, explicitPick ? AttemptKind.Explicit : AttemptKind.Command);
                 break;
         }
@@ -361,6 +366,15 @@ internal sealed class PlaybackEngine
 
         if (retryAfter != null && penumbra.Status != PenumbraStatus.Available) retryAfter = null;   // never resume on its own later
 
+        // Window closed: an autoplay chain's retry is dropped (a command's own retries still skip broken entries).
+        if (retryAfter != null && !chainFromCommand && !windowOpen())
+        {
+            retryAfter = null;
+            failureStreak = 0;
+            if (State == PlaybackState.Playing) GoIdle(Messages.StoppedWhileClosed);
+            return;
+        }
+
         if (retryAfter is { } after && !switchedThisFrame && penumbra.Status == PenumbraStatus.Available)
         {
             retryAfter = null;
@@ -388,6 +402,8 @@ internal sealed class PlaybackEngine
             && clock.Now >= startedAt + length)
         {
             failureStreak = 0;
+            if (!windowOpen()) { GoIdle(Messages.StoppedWhileClosed); return; }   // closed: the song stays on, nothing switches
+            chainFromCommand = false;
             if (queue.NextPlayable(CurrentEntryId) is { } next) Attempt(next.EntryId, AttemptKind.Auto);
             else StartSilence(null, auto: true);
         }

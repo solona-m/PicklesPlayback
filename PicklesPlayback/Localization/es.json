@@ -79,6 +79,10 @@
     "message": "Cambio de zona o cierre de sesión. Pulsa Reproducir para reiniciar la canción.",
     "description": ""
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "Ventana cerrada: cola detenida, la canción sigue. Pulsa Reproducir.",
+    "description": ""
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbra no está disponible.",
     "description": ""

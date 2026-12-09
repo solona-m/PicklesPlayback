@@ -79,6 +79,10 @@
     "message": "Changement de zone ou déconnexion. Appuie sur Lire pour relancer le morceau.",
     "description": ""
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "Fenêtre fermée : file arrêtée, morceau laissé. Appuie sur Lire.",
+    "description": ""
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbra n'est pas disponible.",
     "description": ""

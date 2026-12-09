@@ -79,6 +79,10 @@
     "message": "エリア移動またはログアウトしました。再生を押すと曲を再開します。",
     "description": ""
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "ウィンドウを閉じたためキューを停止、曲はそのまま。再生を押してください。",
+    "description": ""
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbraを利用できません。",
     "description": ""

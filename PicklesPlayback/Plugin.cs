@@ -63,7 +63,8 @@ public sealed class Plugin : IDalamudPlugin
         controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
                                             () => PluginInterface.SavePluginConfig(config), log,
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
-                                            emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log));
+                                            emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log),
+                                            windowOpen: () => mainWindow!.IsOpen);   // read at each song end (closed = no autoplay); assigned below, before Framework.Update is hooked
 
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, ShowTour);
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);

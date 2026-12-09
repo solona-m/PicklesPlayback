@@ -79,6 +79,10 @@
     "message": "Смена зоны или выход. Нажми «Играть», чтобы перезапустить песню.",
     "description": ""
   },
+  "Messages.StoppedWhileClosed": {
+    "message": "Окно закрыто: очередь стоп, песня осталась. Нажми «Играть».",
+    "description": ""
+  },
   "Messages.PenumbraNotAvailable": {
     "message": "Penumbra недоступна.",
     "description": ""
