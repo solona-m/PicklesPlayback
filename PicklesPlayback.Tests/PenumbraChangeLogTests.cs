@@ -594,6 +594,56 @@ public class PenumbraChangeLogTests
         Assert.DoesNotContain(lines, l => l.Text.Contains("Stop button"));
     }
 
+    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-9]
+    public void SilenceCollectionFailure_WarnsNotMade()
+    {
+        var r = Playing(A, B);
+        r.Pen.Lookup = CollectionLookup.NoCharacter;
+        r.Frame(StopCmd);
+        var line = Assert.Single(PenLines(r.Log));
+        Assert.Equal("Warning", line.Level);
+        Assert.Contains($"change for \"{A}\" not made: no character. Trigger: Stop button.", line.Text);
+        Assert.Empty(Writes(r.Log));
+    }
+
+    [Theory] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-16]
+    [InlineData(SongFlag.DuplicateName, "duplicate song name")]
+    [InlineData(SongFlag.NotLoaded, "not loaded by Penumbra yet")]
+    public void Skipped_NamesEachReason(SongFlag flag, string reason)
+    {
+        var log = new FakeLog();
+        var song = Lib(Mod("M", G("M", "P", OffOpt(), S(A)))).Get(new SongKey("M", "P", A))! with { Flags = flag };
+        new PenumbraChangeLog(log).Skipped(new ChangeCause(ChangeReason.Next), song.Key, song);
+        var line = Assert.Single(log.Lines);
+        Assert.Equal("Info", line.Level);
+        Assert.Contains($"change for \"{A}\" skipped: {reason}. Trigger: Next button.", line.Text);
+    }
+
+    [Fact] // [AC-penumbra-change-log-6][EDGE-penumbra-change-log-4][EDGE-penumbra-change-log-16]
+    public void LongSkipChain_CapsAt10_ThenSummary()
+    {
+        var r = Playing(A, B);
+        for (int i = 0; i < 11; i++) r.Queue.Add(new[] { new SongKey("M", "P", $"gone{i}") });
+        for (int i = 0; i < 11; i++) r.Queue.Move(r.Queue.Entries[^1].EntryId, -11);   // a, gone0..gone10, b
+        Assert.Equal(B, r.Queue.Entries[^1].Key.OptionName);
+        r.Frame(NextCmd);
+        Until(r, () => r.Engine.CurrentEntryId == r.Queue.Entries[^1].EntryId && r.Engine.State == PlaybackState.Playing, 8000);
+        var lines = PenLines(r.Log);
+        Assert.Equal(10, lines.Count(l => l.Text.Contains("skipped: not in the library")));
+        int summary = lines.FindIndex(l => l.Text.Contains("1 more failed song attempts not logged. Trigger: Next button."));
+        int success = lines.FindIndex(l => l.Text.Contains($"-> \"{B}\""));
+        Assert.True(summary >= 0 && success > summary, string.Join("\n", lines.Select(l => l.Text)));
+    }
+
+    [Fact] // [EDGE-penumbra-change-log-1] Decided: a target rebuilt by a later command takes that command's cause, matching the attempt kind.
+    public void FoldedCommands_PlayAfterNext_TakesPlayCause()
+    {
+        var r = Playing(A, B, C);
+        r.Frame(NextCmd, PlayCmd);
+        Assert.NotEmpty(Writes(r.Log));
+        Assert.All(PenLines(r.Log), l => Assert.Contains("Trigger: Play button.", l.Text));
+    }
+
     // ------------------------------------------------------------------ AC-8: nothing else writes
 
     [Fact] // [AC-penumbra-change-log-8][EDGE-penumbra-change-log-21]
