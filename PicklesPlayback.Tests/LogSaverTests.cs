@@ -167,8 +167,28 @@ public sealed class LogSaverTests : IDisposable
         string gone = Path.Combine(root, "gone");
         var r = Saver().Save(gone, Clicked);
         Assert.Equal(LogSaveOutcome.Failed, r.Outcome);
-        Assert.False(string.IsNullOrEmpty(r.Detail));
+        Assert.StartsWith("DirectoryNotFoundException", r.Detail);
+        Assert.DoesNotContain("already exist", r.Detail);
         Assert.False(Directory.Exists(gone));
+    }
+
+    [Fact] // [AC-log-capture-4][EDGE-log-capture-14]
+    public void Save_FolderNotWritable_Failed_WithCause()
+    {
+        Log("dalamud.log", Typical);
+        var r = Saver(_ => throw new UnauthorizedAccessException("Access denied")).Save(output, Clicked);
+        Assert.Equal(LogSaveOutcome.Failed, r.Outcome);
+        Assert.StartsWith("UnauthorizedAccessException", r.Detail);
+        Assert.Empty(Directory.GetFiles(output));
+    }
+
+    [Fact] // [EDGE-log-capture-21]
+    public void Save_IncludesEntriesAfterTheClick()
+    {
+        Log("dalamud.log", Mine(Since.AddMinutes(1), "before click"), Mine(Clicked.AddSeconds(20), "after click"));
+        var r = Saver().Save(output, Clicked);
+        Assert.Equal(2, r.Lines);
+        Assert.Equal(Mine(Clicked.AddSeconds(20), "after click"), Saved(r)[^1]);
     }
 
     private sealed class FailingStream(Stream inner) : Stream

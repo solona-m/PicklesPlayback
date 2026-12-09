@@ -235,6 +235,7 @@ public class LogSaveButtonTests
         InOrder(postDraw, "fileDialog.Draw();", "scope?.Dispose();");
         Assert.DoesNotContain("Reset()", postDraw);
         Assert.Contains("fileDialog.OpenFolderDialog(title, picked, start, false)", src);
+        Assert.Contains("Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)", src);   // [AC-log-capture-8]
     }
 
     [Fact] // [AC-log-capture-1]
