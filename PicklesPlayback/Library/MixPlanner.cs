@@ -5,7 +5,7 @@ using System.Linq;
 namespace PicklesPlayback.Library;
 
 /// <summary>What Auto mix knows about one song. A bad code or an energy outside 1..10 is unknown.</summary>
-/// <summary><paramref name="Song"/> identifies the song itself, so two queued copies aren't mixed back to back.</summary>
+/// <param name="Song">The song itself, so two queued copies aren't mixed back to back.</param>
 internal readonly record struct MixTrack(string? Code, int? Bpm, int? Energy, SongKey? Song = null)
 {
     public static MixTrack Of(string? code, int? bpm, int? energy, SongKey? song = null) =>

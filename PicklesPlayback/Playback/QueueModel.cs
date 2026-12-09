@@ -105,7 +105,7 @@ internal sealed class QueueModel
     /// Auto mix: reorders the playable entries after <paramref name="after"/> (the whole queue when it's null or gone) so
     /// each mixes into the next (<see cref="MixPlanner"/>). The anchor and everything above it stay; entries that can't
     /// play keep their exact rows (a pending failure retry still finds its place); playable songs with no key, BPM or
-    /// energy follow the mixed ones. Entry ids are kept. Null, and nothing changes, with fewer than 2 songs to mix.
+    /// energy follow the mixed ones in their old order (so two copies of such a song can end up side by side). Entry ids are kept. Null, and nothing changes, with fewer than 2 songs to mix.
     /// </summary>
     public MixResult? MixAfter(Guid? after, EnergyOverrides? overrides = null)
     {

@@ -356,6 +356,7 @@ public class AutoMixTests
         w.MixAfter(null);
         var names = Names(w);
         for (int i = 1; i < names.Length; i++) Assert.NotEqual(names[i - 1], names[i]);
+        Assert.False(w.MixAfter(null)!.Changed);   // still idempotent with copies
         Assert.Equal(1000, MixPlanner.RepeatSong);
         Assert.True(MixPlanner.RepeatSong > MixPlanner.KeyJump + MixPlanner.BpmCap + 9 * MixPlanner.ShapePerStep);   // only when nothing else is left
     }
