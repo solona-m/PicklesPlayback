@@ -62,7 +62,8 @@ public interface IPenumbraControl
 
     /// <summary>
     /// The settings in effect, temporary ones included (Cue-cumber's own and unlocked ones). State is null when the mod
-    /// has no settings in the collection (disabled, groups at defaults).
+    /// has no settings in the collection (disabled, groups at defaults). A successful read also removes Cue-cumber's
+    /// temporary settings from any collection the character has left.
     /// </summary>
     SettingsRead CurrentSettings(Guid collection, string modDirectory, string modName);
 
