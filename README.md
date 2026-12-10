@@ -80,7 +80,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   buttons, and an "Up next" line with the next song, on a borderless rounded panel. Drag any empty part of it to
   move it. Its maximize button brings back the full window at its old size; its close button closes it (Esc can close
   it too), and `/pickles` brings it back. While it's closed, autoplay stops: the song that's on plays out and stays
-  selected, with no next song, no Stop and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
+  selected, with no next song, no automatic stop and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches
   at once, like Stop), the On Play and On Stop
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
@@ -162,7 +162,8 @@ language, which is when Dalamud loads those glyphs.
 - A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when
   you press Stop or Cue-cumber unloads.
 - After a zone change, logging out, or a song ending while the window is closed, `/pickles stop` only stops the
-  queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads.
+  queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads. Stop pressed
+  while the window waits for your character fails the same way, and the song plays when your character loads.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
   Emotes are skipped when they can't run (not

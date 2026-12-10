@@ -468,6 +468,7 @@ public class StopRemovesTempTests
             "Cue-cumber builds before temporary settings enabled the mod and changed the song in your saved collection, so a song may still be selected there; those changes stay until you change them in Penumbra.",
             "A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when you press Stop or Cue-cumber unloads.",
             "After a zone change, logging out, or a song ending while the window is closed, `/pickles stop` only stops the queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads.",
+            "Stop pressed while the window waits for your character fails the same way, and the song plays when your character loads.",
         };
         foreach (var s in present) Assert.Contains(s, readme);
         foreach (var s in new[] { "it picks the playlist's Off option", "Off is picked and redrawn", "they end when Cue-cumber unloads",

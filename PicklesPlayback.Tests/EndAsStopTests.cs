@@ -487,7 +487,7 @@ public class EndAsStopTests
         Assert.Contains("When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop emote runs.", readme);
         Assert.Contains("when you press Stop, or the queue runs out, while still doing the On Play emote", readme);
         Assert.Contains("only autoplay waits; the end of the queue switches at once, like Stop", readme);
-        Assert.Contains("with no next song, no Stop and no On Stop emote.", readme);
+        Assert.Contains("with no next song, no automatic stop and no On Stop emote.", readme);
         Assert.Contains("keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop)", readme);
     }
 }
