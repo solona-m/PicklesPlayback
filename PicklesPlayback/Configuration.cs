@@ -287,7 +287,8 @@ public sealed class Configuration : IPluginConfiguration
             error.Handled = true;
             EnergyOverridesDropped = true;
         }
-        else if (error.Path?.StartsWith(nameof(CueMods), StringComparison.Ordinal) == true)
+        else if (error.Path?.StartsWith(nameof(CueMods), StringComparison.Ordinal) == true
+                 || error.Path is nameof(CueRestoreOnStop) or nameof(CueRerunEmote))   // a bad toggle keeps its default
         {
             error.Handled = true;
             CueModsDropped = true;

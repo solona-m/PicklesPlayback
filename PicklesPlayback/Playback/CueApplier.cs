@@ -220,6 +220,8 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         DropOtherCollections(coll.Id);
         var writes = new List<PenumbraWrite>();
         var skipped = new List<CueSkip>();
+        var warnings = new List<string>();
+        var failed = new HashSet<string>(StringComparer.Ordinal);   // kept in the baseline: the next Stop tries again
         foreach (var b in baseline.Values.ToList())
         {
             bool song = isSongMod(b.ModDirectory);
@@ -233,16 +235,23 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
                 var fr = penumbra.SetOptions(coll.Id, b.ModDirectory, b.ModName, fallback, b.HadState && b.Enabled);
                 writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, b.ModDirectory, null, null, fr)
                            { Groups = fallback, Enabled = b.HadState && b.Enabled, Fallback = true });
+                if (!fr.Ok) { failed.Add(b.ModDirectory); warnings.Add(string.Format(Strings.Cue.WriteFailedFmt, b.ModName, fr.Message)); }
                 continue;
             }
             var groups = b.Touched.ToDictionary(g => g, g => b.ValueOf(g), StringComparer.Ordinal);
             bool? enabled = song ? null : b.HadState && b.Enabled;
             var r = penumbra.SetOptions(coll.Id, b.ModDirectory, b.ModName, groups, enabled);
             writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, b.ModDirectory, null, null, r) { Groups = groups, Enabled = enabled, Restore = true });
+            if (!r.Ok) { failed.Add(b.ModDirectory); warnings.Add(string.Format(Strings.Cue.WriteFailedFmt, b.ModName, r.Message)); }
         }
-        DropBaseline();
+        if (failed.Count == 0) DropBaseline();
+        else
+        {
+            foreach (var dir in baseline.Keys.Where(k => !failed.Contains(k)).ToList()) baseline.Remove(dir);
+            Version++;
+        }
         RefreshLive();
-        return new CueResult(writes, [], [], skipped, false, writes.Any(w => w.Result.Ok));
+        return new CueResult(writes, warnings, [], skipped, false, writes.Any(w => w.Result.Ok));
     }
 
     /// <summary>Forgets the baseline without writing (restore off at Stop).</summary>

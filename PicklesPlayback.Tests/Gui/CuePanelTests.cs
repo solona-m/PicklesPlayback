@@ -236,6 +236,29 @@ public class CuePanelTests
         Assert.Equal(new[] { r.Id(1) }, r.LastEdit.EntryIds);
     }
 
+    [Fact] // [AC-dances-vfx-5]
+    public void DanceRows_MultiShowsInheritedTicks_ToggleEditsEachSongsOwnValue()
+    {
+        var r = new CueGuiRig(null, C(Set("Mixed", "Dance Animations", "Spin")), null);
+        r.Live = Initial(r.Catalog, ("Pickles", On(("Dances", new[] { "NoiraXIV: Maitake" }))), ("Mixed", On(("Dance Animations", new[] { "Hips" }))));
+        r.Panel.Expand();
+        r.Queue.Click(r.Rows, r.Id(0), false, false);
+        var row = r.Panel.DanceRows(r.Snap()).Single(x => x.Group.Mod == "Mixed");
+        Assert.Equal(new[] { "Hips" }, row.Options.Where(o => o.Selected).Select(o => o.Name));   // on at the song, though #1 sets nothing
+        Assert.False(row.Set);
+        r.Panel.ToggleMulti(r.Snap(), row.Group, "Spin", true);
+        Assert.Equal(new[] { "Hips", "Spin" }, Assert.IsType<CueEdit.Set>(r.LastEdit.Edit).Change.Options);   // what the boxes showed, plus Spin
+        // Two songs with different values: each keeps its own other boxes.
+        r.Edits.Clear();
+        r.Queue.Click(r.Rows, r.Id(1), true, false);
+        Assert.True(r.Panel.DanceRows(r.Snap()).Single(x => x.Group.Mod == "Mixed").Mixed);
+        r.Panel.ToggleMulti(r.Snap(), row.Group, "Hips", false);
+        Assert.Equal(2, r.Edits.Count);
+        var byEntry = r.Edits.Cast<EditCommand.EditCue>().ToDictionary(e => Assert.Single(e.EntryIds), e => ((CueEdit.Set)e.Edit).Change.Options);
+        Assert.Empty(byEntry[r.Id(0)]);
+        Assert.Equal(new[] { "Spin" }, byEntry[r.Id(1)]);
+    }
+
     [Fact] // [AC-dances-vfx-5][EDGE-dances-vfx-21]
     public void DanceRows_Mixed_PickPostsToAll()
     {

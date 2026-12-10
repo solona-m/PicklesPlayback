@@ -244,6 +244,10 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
             var mod = view.Catalog.Mod(g.Mod)!;
             var values = t.Select(x => x.Cue.Get(g.Mod, g.Name)?.Options).ToList();
             bool set = values.Any(v => v != null);
+            // A Multi group's checkboxes show what is on at the song (the inherited value where it sets nothing), as
+            // ToggleMulti edits from it; a Single group's radios show only this song's pick, next to No change.
+            if (g.Type == GroupType.Multi)
+                values = t.Select(x => (IReadOnlyList<string>?)(x.Cue.Get(g.Mod, g.Name)?.Options ?? x.Before.Get(g.Mod, g.Name) ?? g.DefaultOptions)).ToList();
             bool mixed = values.Distinct(OptionsComparer.Instance).Count() > 1;
             var options = new List<DanceOptionRow>();
             foreach (var o in g.Options)
@@ -323,14 +327,18 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         postEdit(new EditCommand.EditCue(Ids(t), new CueEdit.Set(new CueChange(g.Mod, g.Name, options.ToList()))));
     }
 
-    /// <summary>A Multi group's checkbox: the first target's value (set or inherited) with this option turned on or off.</summary>
+    /// <summary>A Multi group's checkbox: each target's own value (set or inherited) with this option turned on or off.</summary>
     public void ToggleMulti(ControllerSnapshot s, CueGroup g, string option, bool on)
     {
         var t = Targets(s);
         if (t.Count == 0) return;
-        var now = t[0].Cue.Get(g.Mod, g.Name)?.Options ?? t[0].Before.Get(g.Mod, g.Name) ?? g.DefaultOptions;
-        var next = g.Options.Select(o => o.Name).Where(n => n == option ? on : now.Contains(n)).ToList();
-        Pick(s, g, next);
+        // Per target, from what that song has on, so ticking one box never copies the first song's other boxes.
+        foreach (var x in t)
+        {
+            var now = x.Cue.Get(g.Mod, g.Name)?.Options ?? x.Before.Get(g.Mod, g.Name) ?? g.DefaultOptions;
+            var next = g.Options.Select(o => o.Name).Where(n => n == option ? on : now.Contains(n)).ToList();
+            postEdit(new EditCommand.EditCue(new[] { x.Row.EntryId }, new CueEdit.Set(new CueChange(g.Mod, g.Name, next))));
+        }
     }
 
     /// <summary>Back to No change for one group on every target.</summary>

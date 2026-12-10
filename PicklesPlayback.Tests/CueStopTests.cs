@@ -191,6 +191,27 @@ public class CueStopTests
         Assert.Contains(r.R.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("remove Cue-cumber's temporary setting on mod \"Pickles\""));
     }
 
+    [Fact] // [AC-dances-vfx-13][EDGE-dances-vfx-49]
+    public void Stop_RestoreRefused_WarnsAndKeepsBaseline_NextStopRetries()
+    {
+        using var r = Played();
+        r.Pen.RemovalOverride["Pickles"] = TempRemoval.Failed;
+        r.Pen.FailSetOptions["Pickles"] = 2;
+        r.Do(new Cmd.Stop());
+        Assert.NotEmpty(r.Snap.Playback.Warnings);   // the DJ sees it
+        Assert.Contains(r.Snap.Playback.Warnings, w => w.Contains("Pickles"));
+        Assert.NotEmpty(r.Snap.Cues.Touched);   // kept: what was there before Play isn't forgotten
+        // Penumbra answers again: the next Play and Stop put back the value from before the first Play, not the leftover Red.
+        r.Pen.RemovalOverride.Clear();
+        r.Pen.FailSetOptions.Clear();
+        r.Play(0);
+        int m = r.Mark();
+        r.Do(new Cmd.Stop());
+        Assert.Contains("Remove Pickles", r.Since(m));
+        Assert.Empty(r.Snap.Cues.Touched);
+        Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
+    }
+
     [Fact] // [EDGE-dances-vfx-16]
     public void CollectionChange_DropsWithoutWrites_Recaptures()
     {

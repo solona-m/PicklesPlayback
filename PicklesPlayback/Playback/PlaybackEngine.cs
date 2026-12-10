@@ -294,8 +294,9 @@ internal sealed class PlaybackEngine
         {
             case Target.IdleNoIpc:
                 cueRedrawPending = false;
-                RestoreCues(cause);   // Stop from Interrupted: dances & VFX back, no redraw
+                var restoreWarnings = RestoreCues(cause);   // Stop from Interrupted: dances & VFX back, no redraw
                 GoIdle(null);
+                warnings = restoreWarnings;
                 break;
             case Target.Silence:
                 if (State == PlaybackState.Switching && stopping) return; // unchanged target
@@ -453,17 +454,18 @@ internal sealed class PlaybackEngine
         FlushHeld();
         var r = switcher.Silence(song, library());
         changeLog.Silenced(cause, song, r);
-        RestoreCues(cause);   // after the song's Off (the song mod may also be a cue mod); before the Off redraw
+        var restoreWarnings = RestoreCues(cause);   // after the song's Off (the song mod may also be a cue mod); before the Off redraw
         if (r.Ok) switchCause = cause;
         if (!r.Ok)
         {
             GoIdle(r.Error);
+            warnings = restoreWarnings;
             return;
         }
         stopping = true;
         State = PlaybackState.Switching;
         redrawAt = clock.Now + (auto ? delay() : TimeSpan.Zero);
-        warnings = Array.Empty<string>();
+        warnings = restoreWarnings;
         Message = message;
     }
 
@@ -471,12 +473,14 @@ internal sealed class PlaybackEngine
     /// Stop or the queue's end: dances &amp; VFX back as before Play, while Penumbra is available (the applier checks the
     /// collection). With restore off the baseline is just forgotten. Nothing written: no IPC at all.
     /// </summary>
-    private void RestoreCues(ChangeCause cause)
+    private IReadOnlyList<string> RestoreCues(ChangeCause cause)
     {
-        if (cues == null || cues.Baseline.Count == 0) return;
-        if (!restoreOnStop()) { cues.DropBaseline(); return; }
-        if (penumbra.Status != PenumbraStatus.Available) return;   // kept for the next Stop that can
-        changeLog.Restored(cause, cues.Restore(isSongMod));
+        if (cues == null || cues.Baseline.Count == 0) return Array.Empty<string>();
+        if (!restoreOnStop()) { cues.DropBaseline(); return Array.Empty<string>(); }
+        if (penumbra.Status != PenumbraStatus.Available) return Array.Empty<string>();   // kept for the next Stop that can
+        var r = cues.Restore(isSongMod);
+        changeLog.Restored(cause, r);
+        return r.Warnings;   // a refused restore stays in the baseline: the next Stop tries again
     }
 
     private void GoIdle(string? message)
@@ -544,7 +548,7 @@ internal sealed class PlaybackEngine
             if (!game.PlayerPresent) return; // held until the character is back
             bool redrawn = penumbra.Redraw();
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
-            if (stopping) { GoIdle(Message); return; }
+            if (stopping) { var kept = warnings; GoIdle(Message); warnings = kept; return; }   // a refused restore stays shown
             playStarted |= playArmed;
             playArmed = false;
             songStarted = true;
@@ -587,7 +591,7 @@ internal sealed class PlaybackEngine
 
     private void Interrupt(string message)
     {
-        if (stopping) { GoIdle(message); return; } // it was going silent anyway
+        if (stopping) { var kept = warnings; GoIdle(message); warnings = kept; return; } // it was going silent anyway
         State = PlaybackState.Interrupted;
         stopping = false;
         retryAfter = null;

@@ -451,7 +451,7 @@ public class ClosedWindowTests
         Assert.DoesNotContain("IsOpen", src[enter..Needle.At(src, "\n    }", enter)]);
         int mini = Needle.At(src, "private void DrawMini(ControllerSnapshot s)");
         Assert.True(Needle.At(src, "ImGui.PushID(\"close-button\");\n        if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) IsOpen = false;", mini) > mini);
-        Assert.DoesNotContain("RespectCloseHotkey", src);   // MiniModeTests.MainWindow_LeavesDalamudTitleBarSettingsAlone: Esc keeps closing it
+        Assert.Contains("RespectCloseHotkey = !(cue.Open && !mini.IsMini);", src);   // Esc keeps closing the mini player; only the full window's open Dances & VFX panel takes Esc first [EDGE-dances-vfx-56]
     }
 
     [Fact] // [AC-closed-no-switch-7]

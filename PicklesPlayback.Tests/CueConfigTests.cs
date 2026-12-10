@@ -99,6 +99,24 @@ public class CueConfigTests
         Assert.StartsWith("Your own energy values and some dances & VFX settings couldn't be read and no copy could be kept", w2);
     }
 
+    [Theory] // [EDGE-dances-vfx-1]
+    [InlineData("CueRestoreOnStop")]
+    [InlineData("CueRerunEmote")]
+    public void Config_Load_BadCueToggle_KeepsDefaultAndEverythingElse(string key)
+    {
+        var c = new Configuration { SwitchDelaySeconds = 7f };
+        c.CurrentQueue.Add(Item("a", [Change("P", "Dances", "Maitake")]));
+        var o = JObject.Parse(Json(c));
+        o[key] = "yes";
+        int copies = 0;
+        var back = Configuration.Load(() => Parse(o.ToString()), () => copies++, out var warning, out _);
+        Assert.Equal(7f, back.SwitchDelaySeconds);
+        Assert.Equal("Maitake", back.CurrentQueue[0].Cue![0].Options[0]);
+        Assert.True(back.CueRestoreOnStop && back.CueRerunEmote);
+        Assert.Equal(1, copies);
+        Assert.NotNull(warning);
+    }
+
     [Theory] // [EDGE-dances-vfx-2]
     [InlineData("\"x\"", 0)]
     [InlineData("[5, { \"ModDirectory\": \"Q\" }]", -1)]
