@@ -38,6 +38,7 @@ public readonly record struct IpcResult(int Code)
         4 => Strings.Penumbra.NoPlaylist,
         5 => Strings.Penumbra.NoOption,
         17 => Strings.Penumbra.ShuttingDown,
+        19 => Strings.Penumbra.Locked,   // TemporarySettingDisallowed: another plugin's lock; not the song's fault
         _ => string.Format(Strings.Penumbra.ErrorFmt, Code),
     };
 
@@ -59,12 +60,23 @@ public interface IPenumbraControl
 
     CollectionLookup PlayerCollection();
 
-    /// <summary>State is null when the mod has no settings in the collection (disabled, groups at defaults).</summary>
+    /// <summary>
+    /// The settings in effect, temporary ones included (Cue-cumber's own and unlocked ones). State is null when the mod
+    /// has no settings in the collection (disabled, groups at defaults). A successful read also removes Cue-cumber's
+    /// temporary settings from any collection the character has left.
+    /// </summary>
     SettingsRead CurrentSettings(Guid collection, string modDirectory, string modName);
 
+    /// <summary>
+    /// Enables the mod as a Cue-cumber temporary setting that keeps its other groups and priority. The saved collection
+    /// is never written.
+    /// </summary>
     IpcResult SetModEnabled(Guid collection, string modDirectory, string modName);
 
-    /// <summary>Names are passed verbatim: Penumbra matches them ordinally.</summary>
+    /// <summary>
+    /// Selects the option as a Cue-cumber temporary setting that keeps the mod's other groups, enabled state and
+    /// priority; the saved collection is never written. Names are passed verbatim.
+    /// </summary>
     IpcResult SetOption(Guid collection, string modDirectory, string modName, string group, string option);
 
     /// <summary>RedrawObject(0, Redraw). False if the call failed.</summary>

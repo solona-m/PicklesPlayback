@@ -20,9 +20,9 @@ public class PenumbraIpcLabelTests
     [InlineData(PenumbraIpc.LabelGetModList, "Penumbra.GetModList")]
     [InlineData(PenumbraIpc.LabelGetCollectionForObject, "Penumbra.GetCollectionForObject.V5")]
     [InlineData(PenumbraIpc.LabelGetAvailableModSettings, "Penumbra.GetAvailableModSettings.V5")]
-    [InlineData(PenumbraIpc.LabelGetCurrentModSettings, "Penumbra.GetCurrentModSettings.V5")]
-    [InlineData(PenumbraIpc.LabelTrySetMod, "Penumbra.TrySetMod.V5")]
-    [InlineData(PenumbraIpc.LabelTrySetModSetting, "Penumbra.TrySetModSetting.V5")]
+    [InlineData(PenumbraIpc.LabelGetCurrentModSettingsWithTemp, "Penumbra.GetCurrentModSettingsWithTemp")]    // [AC-penumbra-temp-settings-1]
+    [InlineData(PenumbraIpc.LabelSetTemporaryModSettings, "Penumbra.SetTemporaryModSettings.V5")]
+    [InlineData(PenumbraIpc.LabelRemoveAllTemporaryModSettings, "Penumbra.RemoveAllTemporaryModSettings.V5")]
     [InlineData(PenumbraIpc.LabelRedrawObject, "Penumbra.RedrawObject.V5")]
     [InlineData(PenumbraIpc.LabelModAdded, "Penumbra.ModAdded")]
     [InlineData(PenumbraIpc.LabelModDeleted, "Penumbra.ModDeleted")]
@@ -31,7 +31,7 @@ public class PenumbraIpcLabelTests
     [InlineData(PenumbraIpc.LabelModSettingChanged, "Penumbra.ModSettingChanged.V5")]
     public void Labels_EqualLiteralPenumbraApiStrings(string actual, string expected) => Assert.Equal(expected, actual);
 
-    [Fact] // [AC-playback-plugin-1]
+    [Fact] // [AC-playback-plugin-1][AC-penumbra-temp-settings-1]
     public void GenericArgs_MatchContract()
     {
         var pi = new GateRecorder();
@@ -40,9 +40,15 @@ public class PenumbraIpcLabelTests
         Assert.Equal("ValueTuple`2", Sig(PenumbraIpc.LabelApiVersion));
         Assert.Equal("Boolean,Object", Sig(PenumbraIpc.LabelEnabledChange));
         Assert.Equal("Int32,ValueTuple`3", Sig(PenumbraIpc.LabelGetCollectionForObject));
-        Assert.Equal("Guid,String,String,Boolean,ValueTuple`2", Sig(PenumbraIpc.LabelGetCurrentModSettings));
-        Assert.Equal("Guid,String,String,Boolean,Int32", Sig(PenumbraIpc.LabelTrySetMod));
-        Assert.Equal("Guid,String,String,String,String,Int32", Sig(PenumbraIpc.LabelTrySetModSetting));
+        // Full types, tuple elements included: Penumbra.Api's exact generic arguments, or the call gate refuses the call.
+        Assert.Equal(new[] { typeof(Guid), typeof(string), typeof(string), typeof(bool), typeof(bool), typeof(int),
+                             typeof((int, (bool, int, Dictionary<string, List<string>>, bool, bool)?)) },
+                     pi.Gates[PenumbraIpc.LabelGetCurrentModSettingsWithTemp]);
+        Assert.Equal(new[] { typeof(Guid), typeof(string), typeof(string), typeof((bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>)),
+                             typeof(string), typeof(int), typeof(int) },
+                     pi.Gates[PenumbraIpc.LabelSetTemporaryModSettings]);
+        Assert.Equal(new[] { typeof(Guid), typeof(int), typeof(int) }, pi.Gates[PenumbraIpc.LabelRemoveAllTemporaryModSettings]);
+        Assert.DoesNotContain(pi.Gates.Keys, k => k.Contains("TrySetMod") || k == "Penumbra.GetCurrentModSettings.V5");
         Assert.Equal("Int32,Int32,Object", Sig(PenumbraIpc.LabelRedrawObject));
         Assert.Equal("Object,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
         Assert.Equal("String,String,Object", Sig(PenumbraIpc.LabelModMoved));
@@ -78,7 +84,7 @@ public class PenumbraIpcAvailabilityTests
         Assert.Equal(8, pi.Calls.Count(c => c.StartsWith("Subscribe")));
     }
 
-    [Fact] // [AC-playback-plugin-1][EDGE-playback-plugin-1]
+    [Fact] // [AC-playback-plugin-1][EDGE-playback-plugin-1][EDGE-penumbra-temp-settings-10]
     public void MissingPenumbra_LoadsWithoutThrow_StatusMissing_DisposeSafe()
     {
         var pi = new GateRecorder { Throw = true };
@@ -94,12 +100,13 @@ public class PenumbraIpcAvailabilityTests
         Assert.Null(ipc.ModList());
         Assert.Null(ipc.ModDirectory());
         Assert.Null(ipc.AvailableSettings("M", "M"));
+        ipc.RemoveTemporarySettings();
         ipc.Dispose();
         ipc.Dispose();
         Assert.DoesNotContain(log.Lines, l => l.Level is "Warning" or "Error");
     }
 
-    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-19]
+    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-19][EDGE-penumbra-temp-settings-2]
     public void PenumbraIpc_WriteThrow_LogsInfoWithExceptionType()
     {
         var pi = new GateRecorder { Throw = true };
@@ -108,7 +115,8 @@ public class PenumbraIpcAvailabilityTests
         Assert.Equal(IpcResult.CallFailed, ipc.SetOption(Guid.NewGuid(), "M", "M", "G", "o").Code);
         Assert.Equal(IpcResult.CallFailed, ipc.SetModEnabled(Guid.NewGuid(), "M", "M").Code);
         Assert.False(ipc.Redraw());
-        foreach (var name in new[] { "TrySetModSetting", "TrySetMod", "RedrawObject" })
+        Assert.Equal(2, log.Lines.Count(l => l.Text.StartsWith("[Pickles] SetTemporaryModSettings failed: ")));
+        foreach (var name in new[] { "SetTemporaryModSettings", "RedrawObject" })
             Assert.Contains(log.Lines, l => l.Level == "Info" && l.Text.StartsWith($"[Pickles] {name} failed: ") && l.Text.Contains("InvalidOperationException"));
         Assert.DoesNotContain(log.Lines, l => l.Level is "Warning" or "Error");
     }
@@ -122,7 +130,7 @@ public class PenumbraIpcAvailabilityTests
         var id = Guid.NewGuid();
         ipc.SetOption(id, "M", "M", "G", "o");
         ipc.SetModEnabled(id, "M", "M");
-        var lines = log.Lines.Where(l => l.Text.Contains("TrySetMod")).ToList();
+        var lines = log.Lines.Where(l => l.Text.Contains("SetTemporaryModSettings")).ToList();
         Assert.Equal(2, lines.Count);
         Assert.All(lines, l => Assert.Contains("<collection>", l.Text));
         foreach (var form in new[] { id.ToString("D"), id.ToString("N") })
@@ -159,7 +167,7 @@ public class PenumbraIpcAvailabilityTests
         Assert.Single(ipc.TakeModEvents());
     }
 
-    [Theory] // [AC-playback-plugin-15][EDGE-playback-plugin-69] our own TrySetModSetting/TrySetMod raise Setting (3) / EnableState (1): never treated as edits
+    [Theory] // [AC-playback-plugin-15][EDGE-playback-plugin-69][EDGE-penumbra-temp-settings-13] our own temporary writes raise TemporarySetting (8): never treated as edits
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
@@ -177,7 +185,7 @@ public class PenumbraIpcAvailabilityTests
         Assert.Equal(PenumbraEvents.None, ipc.TakeEvents());
     }
 
-    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-69]
+    [Fact] // [AC-playback-plugin-15][EDGE-playback-plugin-69][EDGE-penumbra-temp-settings-13]
     public void ModSettingChanged_Edited_RecordsModOnce()
     {
         var pi = new GateRecorder();
@@ -221,6 +229,9 @@ internal sealed class GateRecorder
     public List<string> Calls { get; } = new();
     public Dictionary<string, Type[]> Gates { get; } = new();
     public Dictionary<string, List<Delegate>> Handlers { get; } = new();
+    /// <summary>When set, a non-subscribe invoke is recorded in Invocations and answered with Respond(label, args); a throw from it reaches the caller.</summary>
+    public Func<string, object?[], object?>? Respond { get; set; }
+    public List<(string Label, object?[] Args)> Invocations { get; } = new();
 
     public IDalamudPluginInterface Create()
     {
@@ -268,6 +279,12 @@ internal sealed class GateRecorder
                 case "Unsubscribe":
                     return null;
                 default:
+                    if (Owner.Respond != null)
+                    {
+                        var a = args ?? Array.Empty<object?>();
+                        Owner.Invocations.Add((Label, a));
+                        return Owner.Respond(Label, a);
+                    }
                     if (Owner.Throw) throw new InvalidOperationException(Owner.ThrowMessage?.Invoke(Label, args) ?? "IPC not ready: " + Label);
                     throw new NotSupportedException("gate invoked in a test that expects none");
             }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
@@ -25,9 +26,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     public const string LabelGetModList = "Penumbra.GetModList";
     public const string LabelGetCollectionForObject = "Penumbra.GetCollectionForObject.V5";
     public const string LabelGetAvailableModSettings = "Penumbra.GetAvailableModSettings.V5";
-    public const string LabelGetCurrentModSettings = "Penumbra.GetCurrentModSettings.V5";
-    public const string LabelTrySetMod = "Penumbra.TrySetMod.V5";
-    public const string LabelTrySetModSetting = "Penumbra.TrySetModSetting.V5";
+    public const string LabelGetCurrentModSettingsWithTemp = "Penumbra.GetCurrentModSettingsWithTemp";
+    public const string LabelSetTemporaryModSettings = "Penumbra.SetTemporaryModSettings.V5";
+    public const string LabelRemoveAllTemporaryModSettings = "Penumbra.RemoveAllTemporaryModSettings.V5";
     public const string LabelRedrawObject = "Penumbra.RedrawObject.V5";
     public const string LabelModAdded = "Penumbra.ModAdded";
     public const string LabelModDeleted = "Penumbra.ModDeleted";
@@ -39,6 +40,16 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     public const int LocalPlayerIndex = 0;
     public const int RedrawTypeRedraw = 0;   // Penumbra.Api.Enums.RedrawType.Redraw
     public const int ModSettingChangeEdited = 7;   // Penumbra.Api.Enums.ModSettingChange.Edited
+
+    /// <summary>
+    /// Owner tag on every Cue-cumber temporary setting ("PICK" in ASCII, negated). Negative, so not a lock: Penumbra only
+    /// locks for keys above zero, and the player and other plugins can still edit or remove it. Unique, so
+    /// RemoveAllTemporaryModSettings with it removes only Cue-cumber's (Glamourer does the same with its own keys).
+    /// </summary>
+    public const int TemporaryKey = -1346978635;
+
+    /// <summary>Shown in Penumbra as "temporarily set by Cue-cumber".</summary>
+    public const string TemporarySource = "Cue-cumber";
 
     /// <summary>The enum's number, or -1 for anything that isn't an enum or integer.</summary>
     internal static int ChangeKind(object? change) => change switch
@@ -59,10 +70,13 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     private readonly ICallGateSubscriber<Dictionary<string, string>> getModList;
     private readonly ICallGateSubscriber<int, (bool, bool, (Guid, string))> getCollectionForObject;
     private readonly ICallGateSubscriber<string, string, IReadOnlyDictionary<string, (string[], int)>?> getAvailableModSettings;
-    private readonly ICallGateSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)> getCurrentModSettings;
-    // Wire order (collection, modDirectory, modName, enabled); Penumbra.Api's wrapper reorders its own parameters.
-    private readonly ICallGateSubscriber<Guid, string, string, bool, int> trySetMod;
-    private readonly ICallGateSubscriber<Guid, string, string, string, string, int> trySetModSetting;
+    // (collection, modDirectory, modName, ignoreInheritance, ignoreTemporary, key) -> (code, (enabled, priority, options, inherited, temporary)?)
+    private readonly ICallGateSubscriber<Guid, string, string, bool, bool, int, (int, (bool, int, Dictionary<string, List<string>>, bool, bool)?)> getCurrentModSettings;
+    // (collection, modDirectory, modName, (inherit, enabled, priority, options), source, key) -> code. Types exactly as Penumbra.Api's.
+    private readonly ICallGateSubscriber<Guid, string, string, (bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>), string, int, int> setTemporaryModSettings;
+    private readonly ICallGateSubscriber<Guid, int, int> removeAllTemporaryModSettings;
+    // Collections holding a Cue-cumber temporary setting this session. Framework thread only.
+    private readonly HashSet<Guid> written = new();
     private readonly ICallGateSubscriber<int, int, object> redrawObject;
     private readonly Action onInitialized;
     private readonly Action onDisposed;
@@ -98,9 +112,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         getModList = pi.GetIpcSubscriber<Dictionary<string, string>>(LabelGetModList);
         getCollectionForObject = pi.GetIpcSubscriber<int, (bool, bool, (Guid, string))>(LabelGetCollectionForObject);
         getAvailableModSettings = pi.GetIpcSubscriber<string, string, IReadOnlyDictionary<string, (string[], int)>?>(LabelGetAvailableModSettings);
-        getCurrentModSettings = pi.GetIpcSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)>(LabelGetCurrentModSettings);
-        trySetMod = pi.GetIpcSubscriber<Guid, string, string, bool, int>(LabelTrySetMod);
-        trySetModSetting = pi.GetIpcSubscriber<Guid, string, string, string, string, int>(LabelTrySetModSetting);
+        getCurrentModSettings = pi.GetIpcSubscriber<Guid, string, string, bool, bool, int, (int, (bool, int, Dictionary<string, List<string>>, bool, bool)?)>(LabelGetCurrentModSettingsWithTemp);
+        setTemporaryModSettings = pi.GetIpcSubscriber<Guid, string, string, (bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>), string, int, int>(LabelSetTemporaryModSettings);
+        removeAllTemporaryModSettings = pi.GetIpcSubscriber<Guid, int, int>(LabelRemoveAllTemporaryModSettings);
         redrawObject = pi.GetIpcSubscriber<int, int, object>(LabelRedrawObject);
         modAdded = pi.GetIpcSubscriber<string, object>(LabelModAdded);
         modDeleted = pi.GetIpcSubscriber<string, object>(LabelModDeleted);
@@ -218,8 +232,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     {
         try
         {
-            var (code, settings) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false);
+            var (code, settings) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false, false, TemporaryKey);
             if (code is not (0 or 1)) return new SettingsRead(new IpcResult(code), null);
+            LeaveOtherCollections(collection);   // e.g. Stop finding the new collection already silent: nothing is written there
             if (settings is not { } s) return SettingsRead.Of(null);
             var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             foreach (var (group, options) in s.Item3) selected[group] = options;
@@ -233,10 +248,72 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     }
 
     public IpcResult SetModEnabled(Guid collection, string modDirectory, string modName) =>
-        Call("TrySetMod", collection, () => trySetMod.InvokeFunc(collection, modDirectory, modName, true));
+        WriteTemporary(collection, modDirectory, modName, s => s.WithEnabled());
 
     public IpcResult SetOption(Guid collection, string modDirectory, string modName, string group, string option) =>
-        Call("TrySetModSetting", collection, () => trySetModSetting.InvokeFunc(collection, modDirectory, modName, group, option));
+        WriteTemporary(collection, modDirectory, modName, s => s.WithOption(group, option));
+
+    // Re-reads the full settings in effect (temporary included) and writes them back with one change as Cue-cumber's
+    // temporary setting: a temporary setting replaces the whole mod, and the saved collection is never touched.
+    private IpcResult WriteTemporary(Guid collection, string modDirectory, string modName, Func<TemporarySettings, TemporarySettings> change)
+    {
+        var result = Call("SetTemporaryModSettings", collection, () =>
+        {
+            var (code, current) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false, false, TemporaryKey);
+            if (code is not (0 or 1)) return code;
+            var settings = change(TemporarySettings.From(current));
+            return setTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, settings.ToWire(), TemporarySource, TemporaryKey);
+        });
+        if (result.Ok) Track(collection);
+        return result;
+    }
+
+    private void Track(Guid collection)
+    {
+        LeaveOtherCollections(collection);
+        written.Add(collection);
+    }
+
+    // Penumbra answered for this collection, so it is the character's now: Cue-cumber's settings in any other one are
+    // from a previous collection and are removed.
+    private void LeaveOtherCollections(Guid collection)
+    {
+        if (written.Count == 0 || (written.Count == 1 && written.Contains(collection))) return;
+        foreach (var old in written.Where(c => c != collection).ToList())
+        {
+            int code = RemoveAll(old);
+            log.Info($"[Pickles] Penumbra change: remove Cue-cumber's temporary settings in the character's previous collection. Trigger: collection changed. Result: {(code is 0 or 1 ? "OK" : $"failed (code {code})")}.");
+            written.Remove(old);   // not retried
+        }
+    }
+
+    /// <summary>
+    /// Removes Cue-cumber's own temporary settings from every collection it wrote to this session; the player's and
+    /// other plugins' stay. No redraw: what's on stays on until the next one. Never throws.
+    /// </summary>
+    public void RemoveTemporarySettings()
+    {
+        if (written.Count == 0) return;
+        int ok = 0, total = written.Count;
+        foreach (var c in written)
+            if (RemoveAll(c) is 0 or 1) ok++;
+        written.Clear();
+        log.Info($"[Pickles] Penumbra change: remove Cue-cumber's temporary settings in {total} collection(s). Trigger: unload. Result: {ok} of {total} OK.");
+    }
+
+    private int RemoveAll(Guid collection)
+    {
+        try { return removeAllTemporaryModSettings.InvokeFunc(collection, TemporaryKey); }
+        catch (Exception e)
+        {
+            log.Debug("[Pickles] RemoveAllTemporaryModSettings failed: " + Redact(LogText.Describe(e), collection));
+            return IpcResult.CallFailed;
+        }
+    }
+
+    private static string Redact(string text, Guid collection) => text
+        .Replace(collection.ToString("D"), "<collection>", StringComparison.OrdinalIgnoreCase)
+        .Replace(collection.ToString("N"), "<collection>", StringComparison.OrdinalIgnoreCase);
 
     public bool Redraw()
     {
@@ -287,10 +364,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         try { return new IpcResult(call()); }
         catch (Exception e)
         {
-            string text = LogText.Describe(e)
-                .Replace(collection.ToString("D"), "<collection>", StringComparison.OrdinalIgnoreCase)
-                .Replace(collection.ToString("N"), "<collection>", StringComparison.OrdinalIgnoreCase);
-            log.Info($"[Pickles] {name} failed: " + text);
+            log.Info($"[Pickles] {name} failed: " + Redact(LogText.Describe(e), collection));
             return IpcResult.Failed;
         }
     }

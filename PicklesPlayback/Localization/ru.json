@@ -927,6 +927,10 @@
     "message": "Penumbra завершает работу",
     "description": ""
   },
+  "Penumbra.Locked": {
+    "message": "Другой плагин заблокировал настройки этого мода в Penumbra",
+    "description": ""
+  },
   "Penumbra.Error.Fmt": {
     "message": "Ошибка Penumbra {0}",
     "description": ""

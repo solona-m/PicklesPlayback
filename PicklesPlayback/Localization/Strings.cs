@@ -399,6 +399,7 @@ internal sealed class PenumbraStrings
     public readonly string NoPlaylist = PicklesLoc.Localize("Penumbra.NoPlaylist", "Penumbra couldn't find the playlist (reload the mod in Penumbra)");
     public readonly string NoOption = PicklesLoc.Localize("Penumbra.NoOption", "Penumbra couldn't find the song option (reload the mod in Penumbra)");
     public readonly string ShuttingDown = PicklesLoc.Localize("Penumbra.ShuttingDown", "Penumbra is shutting down");
+    public readonly string Locked = PicklesLoc.Localize("Penumbra.Locked", "Another plugin has locked this mod's settings in Penumbra");
     public readonly string ErrorFmt = PicklesLoc.Localize("Penumbra.Error.Fmt", "Penumbra error {0}");
     public readonly string EditorNotInstalledFmt = PicklesLoc.Localize("Penumbra.EditorNotInstalled.Fmt", "Pickles Playlist Editor's DJ mod '{0}' isn't installed in Penumbra.");
     public readonly string EditorNotSongModFmt = PicklesLoc.Localize("Penumbra.EditorNotSongMod.Fmt", "Pickles Playlist Editor's DJ mod '{0}' isn't one of your song mods.");

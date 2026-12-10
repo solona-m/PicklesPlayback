@@ -221,6 +221,14 @@ public class SongSwitcherTests
         Assert.Contains("song option", new IpcResult(5).Message);
         Assert.Contains("shutting down", new IpcResult(17).Message);
         Assert.Equal("Penumbra error 42", new IpcResult(42).Message);
+    }
+
+    [Fact] // [AC-penumbra-temp-settings-8]
+    public void IpcResult_19_LockedMessage_NotEntryProblem()
+    {
+        Assert.Equal(Localization.Strings.Penumbra.Locked, new IpcResult(19).Message);
+        Assert.False(new IpcResult(19).IsEntryProblem);
+        Assert.False(new IpcResult(19).Ok);
         Assert.True(new IpcResult(5).IsEntryProblem);
         Assert.False(new IpcResult(17).IsEntryProblem);
     }

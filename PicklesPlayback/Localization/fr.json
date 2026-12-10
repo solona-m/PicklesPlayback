@@ -927,6 +927,10 @@
     "message": "Penumbra est en cours de fermeture",
     "description": ""
   },
+  "Penumbra.Locked": {
+    "message": "Un autre plugin a verrouillé les réglages de ce mod dans Penumbra",
+    "description": ""
+  },
   "Penumbra.Error.Fmt": {
     "message": "Erreur Penumbra {0}",
     "description": ""

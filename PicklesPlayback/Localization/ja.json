@@ -927,6 +927,10 @@
     "message": "Penumbraが終了処理中です",
     "description": ""
   },
+  "Penumbra.Locked": {
+    "message": "別のプラグインがPenumbraでこのMODの設定をロックしています",
+    "description": ""
+  },
   "Penumbra.Error.Fmt": {
     "message": "Penumbraエラー {0}",
     "description": ""
