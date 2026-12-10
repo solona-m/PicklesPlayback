@@ -408,9 +408,8 @@ public class TemporarySettingsTests
     {
         var sim = new PenumbraTempSim();
         sim.Save("M", false, 0, ("A", "Off"), ("B", "b1"));
-        string saved = sim.SavedState();
         sim.Save("N", false, 0, ("X", "Off"));
-        saved = sim.SavedState();
+        string saved = sim.SavedState();
         using var ipc = sim.Ipc();
         var sw = new SongSwitcher(ipc);
         Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);

@@ -5,9 +5,10 @@ namespace PicklesPlayback.Tests.Support;
 
 /// <summary>
 /// A small model of Penumbra's saved and temporary mod settings behind GateRecorder.Respond, following Penumbra's
-/// source: a read returns a temporary setting when its Lock is at most 0 or equals the caller's key, else the saved one;
-/// the read's ignoreTemporary and ignoreInheritance flags are honoured as Penumbra does; a temporary write is refused (19) over another caller's positive lock and stores the map as given; RemoveAll drops
-/// only entries whose Lock equals the key. Saved settings change only through SaveDirect, so any change to them is a bug.
+/// source. A read honours its ignoreTemporary and ignoreInheritance flags, and returns a temporary setting when its Lock
+/// is at most 0 or equals the caller's key, else the saved one. A temporary write is refused (19) over another caller's
+/// positive lock and stores the map as given. RemoveAll drops only entries whose Lock equals the key. Saved settings
+/// change only through Save and SaveIn, so any change to them is a bug.
 /// </summary>
 internal sealed class PenumbraTempSim
 {
