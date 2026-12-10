@@ -86,12 +86,13 @@ public class EndAsStopTests
 
     // ------------------------------------------------------------------ engine
 
-    [Fact] // [AC-end-as-stop-1]
-    public void Engine_LastSongEnds_OffAtOnce_RedrawNextFrame_IdleNoMessage()
+    [Fact] // [AC-end-as-stop-1][AC-stop-removes-temp-2]
+    public void Engine_LastSongEnds_RestoresAtOnce_RedrawNextFrame_IdleNoMessage()
     {
         var r = Playing(A);
         var a = r.Queue.Entries[0].EntryId;
         r.Wait(60);
+        Assert.Single(r.Pen.Calls, c => c == "Restore");
         Assert.Equal("Off", r.Selected);
         Assert.True(r.Engine.Stopping);
         Assert.Equal(1, r.Pen.Redraws);
@@ -170,7 +171,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-4]
-    public void Engine_StopOnSongEndFrame_OneOff_NoQueueEndFlag()
+    public void Engine_StopOnSongEndFrame_OneRestore_NoQueueEndFlag()
     {
         var r = Playing(A);
         r.Wait(59.75);
@@ -201,7 +202,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-11]
-    public void Engine_NextOnLast_OffAtOnce_NoQueueEndFlag()
+    public void Engine_NextOnLast_RestoresAtOnce_NoQueueEndFlag()
     {
         var r = Playing(A);
         r.Frame(NextCmd);
@@ -232,7 +233,7 @@ public class EndAsStopTests
     // ------------------------------------------------------------------ controller
 
     [Fact] // [AC-end-as-stop-2]
-    public void Controller_QueueRunsOutWhileDancing_BowOneSecondAfterOffRedraw_NoLocalStop()
+    public void Controller_QueueRunsOutWhileDancing_BowOneSecondAfterSilenceRedraw_NoLocalStop()
     {
         using var r = Dancing();
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
@@ -242,7 +243,7 @@ public class EndAsStopTests
         Assert.Equal(isDoing + 1, r.Emote.IsDoingCalls);   // checked at the queue's end, before the redraw
         Assert.Equal(redraws, r.Pen.Redraws);
         r.Update();
-        Assert.Equal(redraws + 1, r.Pen.Redraws);   // the Off redraw, next frame
+        Assert.Equal(redraws + 1, r.Pen.Redraws);   // the silence redraw, next frame
         r.Wait(0.75);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
         r.Wait(0.5);
@@ -270,7 +271,7 @@ public class EndAsStopTests
     {
         using var r = Dancing(setup: x => x.Emote.UnlockedFor = id => id != Bow);
         UntilQueueEnd(r);
-        r.Update();   // the Off redraw
+        r.Update();   // the silence redraw
         Assert.Empty(r.Emote.Stopped);
         r.Wait(1.25);
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
@@ -279,7 +280,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [AC-end-as-stop-4]
-    public void Controller_AutoplayChainAllFail_BowAfterOffRedraw_MessageAllFailed()
+    public void Controller_AutoplayChainAllFail_BowAfterSilenceRedraw_MessageAllFailed()
     {
         using var r = Dancing(new[] { A, B });
         r.Pen.FailSetOption[B] = 5;
@@ -311,7 +312,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-2]
-    public void Controller_QueueEnd_HeldOffRedraw_BowOneSecondAfterItHappens()
+    public void Controller_QueueEnd_HeldSilenceRedraw_BowOneSecondAfterItHappens()
     {
         using var r = Dancing();
         UntilQueueEnd(r);
@@ -361,7 +362,7 @@ public class EndAsStopTests
     {
         using var r = Dancing();
         UntilQueueEnd(r);
-        r.Update();   // the Off redraw
+        r.Update();   // the silence redraw
         r.Wait(0.5);
         int mark = r.Pen.Calls.Count;
         r.Controller.Post(StopCmd);

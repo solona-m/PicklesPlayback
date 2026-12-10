@@ -216,6 +216,27 @@ public class StopRemovesTempTests
         Assert.Contains(sim.Log.Lines, l => l.Text.Contains("1 of 1 OK"));
     }
 
+    [Fact] // [AC-stop-removes-temp-7][EDGE-stop-removes-temp-4] a refused removal keeps every collection for unload
+    public void Ipc_RestoreFails_AfterCollectionChange_UnloadStillRemovesOld()
+    {
+        var sim = new PenumbraTempSim();
+        sim.SaveIn(PenumbraTempSim.C1, "M", false, 0, ("A", "Off"));
+        sim.SaveIn(PenumbraTempSim.C2, "M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        var sw = new SongSwitcher(ipc);
+        Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
+        sim.PlayerCollection = PenumbraTempSim.C2;   // the character changed collection; Stop comes before any write there
+        sim.Codes[PenumbraIpc.LabelRemoveAllTemporaryModSettings] = 2;
+        Assert.False(sw.Silence().Ok);   // refused: C1 isn't cleaned up or forgotten
+        sim.Codes.Clear();
+        int mark = sim.Gate.Invocations.Count;
+        ipc.RemoveTemporarySettings();
+        var removed = sim.Gate.Invocations.Skip(mark).Where(i => i.Label == PenumbraIpc.LabelRemoveAllTemporaryModSettings).Select(i => (Guid)i.Args[0]!);
+        Assert.Equal(new[] { PenumbraTempSim.C1 }, removed);
+        Assert.Contains(sim.Log.Lines, l => l.Text.Contains("1 of 1 OK"));
+        Assert.Empty(sim.Temps);
+    }
+
     [Fact] // [EDGE-stop-removes-temp-11]
     public void Ipc_StopThenUnload_NoCalls()
     {

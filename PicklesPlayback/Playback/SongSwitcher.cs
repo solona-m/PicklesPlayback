@@ -29,6 +29,7 @@ public sealed record SwitchResult(bool Ok, string? Error, IReadOnlyList<string> 
 public enum PenumbraWriteKind { EnableMod, SetOption, RemoveTemporary }
 
 /// <param name="Collection">For tests only: the change log never writes a collection ID.</param>
+/// <param name="ModDirectory">"" for <see cref="PenumbraWriteKind.RemoveTemporary"/>, which covers the whole collection.</param>
 public sealed record PenumbraWrite(PenumbraWriteKind Kind, Guid Collection, string ModDirectory, string? Group, string? Option, IpcResult Result);
 
 public enum SwitchStage { None, Collection, SettingsRead, Write }

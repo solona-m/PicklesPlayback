@@ -102,7 +102,7 @@ public class PlaybackEngineTests
         Assert.Equal(Messages.AllFailed, r.Engine.Message);
     }
 
-    [Fact] // [EDGE-playback-plugin-14][EDGE-playback-plugin-138][EDGE-end-as-stop-10][EDGE-stop-removes-temp-16]
+    [Fact] // [EDGE-playback-plugin-14][EDGE-playback-plugin-138][EDGE-end-as-stop-10]
     public void CommandChainAllFailed_OffStillWaitsDelay()
     {
         var r = EngineRig.Abc();
@@ -118,7 +118,7 @@ public class PlaybackEngineTests
         Assert.Equal(Messages.AllFailed, r.Engine.Message);
         int redraws = r.Pen.Redraws;
         r.Wait(1.5);
-        Assert.Equal(redraws, r.Pen.Redraws);   // the Off switch waits the autoplay delay
+        Assert.Equal(redraws, r.Pen.Redraws);   // the removal's redraw waits the autoplay delay
         r.Wait(0.75);
         Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
@@ -197,7 +197,7 @@ public class PlaybackEngineTests
         Assert.Equal("Off", r.Selected);
         Assert.True(r.Engine.Snapshot().Stopping);
         Assert.Equal(1, r.Pen.Redraws);
-        r.Frame();   // no clock advance: the Off redraw comes on the next frame, not after the delay
+        r.Frame();   // no clock advance: the silence redraw comes on the next frame, not after the delay
         Assert.Equal(2, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
     }
@@ -347,7 +347,7 @@ public class PlaybackEngineTests
         Assert.Equal(PlaybackState.Switching, r.Engine.State);
     }
 
-    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56]
+    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56][EDGE-stop-removes-temp-18][AC-stop-removes-temp-1]
     public void StopThenNextSameFrame_SelectsNext_NoSilence()
     {
         var r = EngineRig.Abc();
@@ -356,11 +356,11 @@ public class PlaybackEngineTests
         r.Wait(5);
         r.Frame(StopCmd, NextCmd);
         Assert.Equal(ids[1], r.Engine.CurrentEntryId);
-        Assert.DoesNotContain("Set M/P=Off", r.Pen.Calls.Skip(1));
+        Assert.DoesNotContain("Restore", r.Pen.Calls);
         Assert.Equal("b (00:01:00)", r.Selected);
     }
 
-    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56]
+    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56][EDGE-stop-removes-temp-18][AC-stop-removes-temp-1]
     public void NextThenStopSameFrame_SilenceOnly()
     {
         var r = EngineRig.Abc();
@@ -369,6 +369,7 @@ public class PlaybackEngineTests
         r.Wait(5);
         r.Frame(NextCmd, StopCmd);
         Assert.Equal("Off", r.Selected);
+        Assert.Single(r.Pen.Calls, c => c == "Restore");
         Assert.DoesNotContain("Set M/P=b (00:01:00)", r.Pen.Calls);
     }
 
@@ -523,6 +524,7 @@ public class PlaybackEngineTests
         Assert.Equal(3, r.SetCalls);
         r.Wait(10, step: 1);
         Assert.Equal(3, r.SetCalls);
+        Assert.DoesNotContain("Restore", r.Pen.Calls);   // Play from Idle that fails goes idle without a removal
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
         Assert.Equal(Messages.AllFailed, r.Engine.Message);
         Assert.All(r.Queue.Entries, e => Assert.Equal(EntryStatus.Failed, e.Status));
@@ -554,6 +556,7 @@ public class PlaybackEngineTests
         r.Frame(new Cmd.Play(ids[0]));
         r.Wait(3);
         Assert.Equal(1, r.SetCalls);
+        Assert.DoesNotContain("Restore", r.Pen.Calls);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
         Assert.Contains("song option", r.Engine.Message);
     }
@@ -716,7 +719,7 @@ public class PlaybackEngineTests
         r.Engine.ApplyFrame(new[] { cmd });
         Assert.Equal(expectedState, r.Engine.State.ToString());
         if (expectedIndex >= 0) Assert.Equal(ids[expectedIndex], r.Engine.CurrentEntryId);
-        if (start == "Interrupted" && command == "Stop") Assert.Equal(callsBefore, r.Pen.Calls.Count);
+        if (start == "Interrupted" && command == "Stop") Assert.Equal(callsBefore, r.Pen.Calls.Count);   // [EDGE-stop-removes-temp-10] no Restore either
     }
 
     [Fact] // [AC-playback-plugin-12]

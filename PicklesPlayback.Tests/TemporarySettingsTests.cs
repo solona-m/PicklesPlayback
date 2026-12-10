@@ -112,7 +112,7 @@ public class TemporarySettingsTests
         Assert.False(sim.Temps.ContainsKey((C1, "M")));
     }
 
-    [Fact] // [AC-penumbra-temp-settings-2][AC-penumbra-temp-settings-4]
+    [Fact] // [AC-penumbra-temp-settings-2]
     public void Ipc_Reads_IncludeTemporaryAndInherited_WithOwnKey()
     {
         var sim = new PenumbraTempSim();
@@ -427,7 +427,7 @@ public class TemporarySettingsTests
 
     // ---- the switcher over real IPC ----
 
-    [Fact] // [AC-penumbra-temp-settings-1][AC-penumbra-temp-settings-3][AC-penumbra-temp-settings-4]
+    [Fact] // [AC-penumbra-temp-settings-1][AC-penumbra-temp-settings-3][AC-stop-removes-temp-1]
     public void Switcher_OverIpc_SelectThenSilence_OnlyTemporaryWrites()
     {
         var sim = new PenumbraTempSim();

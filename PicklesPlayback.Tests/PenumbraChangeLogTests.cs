@@ -280,7 +280,7 @@ public class PenumbraChangeLogTests
         Assert.Contains("not made: reading mod \"M\" settings failed (3 mod missing). Trigger: Play on a queue row.", line.Text);
     }
 
-    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-31][AC-stop-removes-temp-8]
+    [Fact] // [AC-penumbra-change-log-4][AC-stop-removes-temp-8] (EDGE-penumbra-change-log-31 reversed: Stop reads nothing)
     public void Stop_NoSettingsRead_LogsRemoval()
     {
         var r = Playing(A, B);
@@ -342,7 +342,7 @@ public class PenumbraChangeLogTests
         Assert.Contains(Writes(r.Log), l => l.Text.Contains($"-> \"{A}\""));
     }
 
-    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-8][AC-stop-removes-temp-8]
+    [Fact] // [AC-penumbra-change-log-4][AC-stop-removes-temp-8] (EDGE-penumbra-change-log-8 reversed: no Off option needed)
     public void StopWithoutOffOption_LogsRemoval()
     {
         var r = EngineRig.Abc();
@@ -695,7 +695,7 @@ public class PenumbraChangeLogTests
         Assert.Empty(PenLines(r.Log));
     }
 
-    [Fact] // [EDGE-penumbra-change-log-7][AC-stop-removes-temp-6][EDGE-stop-removes-temp-1][AC-stop-removes-temp-8]
+    [Fact] // [AC-stop-removes-temp-6][EDGE-stop-removes-temp-1][AC-stop-removes-temp-8]
     public void StopNothingToRemove_LogsNothingChanged_ThenRedraw()
     {
         var r = Playing(A, B);
