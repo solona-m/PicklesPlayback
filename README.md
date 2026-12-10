@@ -129,7 +129,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   - The **Dances & VFX** bar under the library opens a panel over the library. While it's open, click a queued song
     to edit it (Ctrl-click or Shift-click for several); with none picked, it edits the next song. Pick a dance on the
     Dance tab, or set VFX groups on the VFX tab. A song keeps what earlier songs set unless it changes it, like a
-    lighting board: "No change · Red (from #1)" means song #1 turned it Red. Esc or the arrow closes the panel.
+    lighting board: "No change · Red (from #1)" means song #1 turned it Red. Esc closes the panel first (a second
+    Esc closes the window), as does the arrow at its top right.
   - Drag a dance or VFX row by its grip onto a queued song to set it there (or on every picked song, when you drop on
     one of them). Each song's changes show as lines under it; click a line to edit it, or the x to clear it. Show
     changes, above the queue, swaps the lines for small icons. Right-click a song for Edit dances & VFX, Copy cue and
@@ -179,7 +180,15 @@ language, which is when Dalamud loads those glyphs.
 - If a game error turns emotes off, settings says so; reload the plugin to turn them back on.
 - Dances & VFX changes never turn a song mod on or off, and a change to a song mod that is off is skipped (the queue
   line says so). A dance group without an Off option can't be turned off, only changed to another dance.
-- Not yet checked in game: whether people synced to you see a dance or VFX change before they re-sync.
+- Changes on a mod you untick in Settings stay in the queue but do nothing until you tick it again. Cue-cumber builds
+  before this one drop the changes when they save the settings.
+- Two dances fighting over the same animation are only checked among the mods ticked under Dances & VFX: a dance mod
+  you didn't tick can still win.
+- A dance or VFX change replaces a temporary setting you or another plugin had on that mod, as song switches do.
+- Apply now does nothing when the playing song changes nothing; it says so.
+- Not yet checked in game: whether the redraw alone swaps a dance you're already doing (when Cue-cumber started the
+  On Play emote it runs it again; a dance you started yourself may need starting again), whether VFX pick up the
+  change at the redraw, and whether people synced to you see a change before they re-sync.
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.
 - Your own energy values are lost if an older Cue-cumber build (without energy) saves its settings.

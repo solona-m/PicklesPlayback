@@ -277,6 +277,20 @@ public class CueStopTests
         Assert.Equal(Messages.NothingToApply, r.Snap.EditMessage);
     }
 
+    [Fact] // [AC-dances-vfx-7][EDGE-dances-vfx-64]
+    public void ApplyCueNow_WriteRefused_WarningNotNothingToChange_NoRedraw()
+    {
+        using var r = Played();
+        r.Cue(0, Set("Pickles", "Flamethrower", "Blue"));
+        r.Pen.FailSetOptions["Pickles"] = 19;   // Penumbra refuses
+        int m = r.Mark();
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(2);
+        Assert.DoesNotContain("Redraw", r.Since(m));
+        Assert.NotEqual(Messages.NothingToApply, r.Snap.EditMessage);
+        Assert.NotEmpty(r.Snap.Playback.Warnings);
+    }
+
     [Fact] // [EDGE-dances-vfx-65]
     public void PendingCueRedraw_ClearedByAttemptOrSilence()
     {

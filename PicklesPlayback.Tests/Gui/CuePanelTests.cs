@@ -216,6 +216,26 @@ public class CuePanelTests
         Assert.Contains("if (ImGui.RadioButton(Strings.Cue.NoChangeRadio, none && !mixedNone)) vm.ClearDances(s);", src);
     }
 
+    [Fact] // [AC-dances-vfx-5]
+    public void DanceRows_SingleGroupWithOff_OffIsAPickableRow()
+    {
+        var r = new CueGuiRig(C(Set("Idle", "Idle", "Lean")), null);
+        var idle = new CueMod("Idle", "Idle pack", false, new[]
+        {
+            Group("Idle", "Idle", CueRole.Dance, GroupType.Single, Empty("Off"), Dance("Lean"), Dance("Sway")),
+        });
+        var catalog = Catalog(Pickles(), Mixed(), idle);
+        var live = Initial(catalog);
+        var s = r.Snap() with { Cue = r.View() with { Catalog = catalog, Live = live, Initial = live } };
+        r.Queue.SelectOnly(r.Id(1));
+        var row = r.Panel.DanceRows(s).Single(x => x.Group.Mod == "Idle");
+        Assert.Equal(new[] { "Off", "Lean", "Sway" }, row.Options.Select(o => o.Name));
+        Assert.DoesNotContain("no Off option", row.Heading);
+        r.Panel.Pick(s, row.Group, new[] { "Off" });   // #2 turns off what #1 set
+        Assert.Equal(new[] { "Off" }, Assert.IsType<CueEdit.Set>(r.LastEdit.Edit).Change.Options);
+        Assert.Equal(new[] { r.Id(1) }, r.LastEdit.EntryIds);
+    }
+
     [Fact] // [AC-dances-vfx-5][EDGE-dances-vfx-21]
     public void DanceRows_Mixed_PickPostsToAll()
     {

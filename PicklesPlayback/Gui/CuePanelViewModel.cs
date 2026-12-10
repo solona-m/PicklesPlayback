@@ -248,7 +248,6 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
             var options = new List<DanceOptionRow>();
             foreach (var o in g.Options)
             {
-                if (o.Name == g.OffOption) continue;   // "No change" and Off for a dance come from the rows above
                 var (creator, shortName) = CueNames.Split(o.Name);
                 if (q.Length > 0 && !o.Name.Contains(q, StringComparison.OrdinalIgnoreCase) && !(creator?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)) continue;
                 bool selected = values.Count > 0 && !mixed && values[0] is { } v && v.Contains(o.Name);

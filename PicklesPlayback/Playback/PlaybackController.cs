@@ -529,7 +529,7 @@ internal sealed class PlaybackController : IDisposable
                 return null;
             case EditCommand.ApplyCueNow an:
                 if (penumbra.Status != PenumbraStatus.Available || collection != CollectionState.Ok) return null;
-                return Engine.ApplyCueNow(an.EntryId) ? null : Messages.NothingToApply;
+                return Engine.ApplyCueNow(an.EntryId) is ApplyNowResult.Applied or ApplyNowResult.Failed ? null : Messages.NothingToApply;   // a refusal shows as a warning
             case EditCommand.EditCue ec:
                 return Queue.EditCue(ec.EntryIds, ec.Edit, cueCatalog, SavedCueChanges());
             case EditCommand.SetCueMods cm:

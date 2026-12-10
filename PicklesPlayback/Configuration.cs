@@ -355,30 +355,21 @@ public sealed class Configuration : IPluginConfiguration
             }
             return new Configuration();
         }
-        if (loaded.EnergyOverridesDropped)
+        bool energy = loaded.EnergyOverridesDropped, cue = loaded.CueDataDropped;
+        if (energy || cue)
         {
+            // One copy, one warning naming everything left out.
+            string what = energy && cue ? "Your own energy values and some dances & VFX settings"
+                        : energy ? "Your own energy values" : "Some dances & VFX settings";
             try
             {
                 keepCopy();
-                warning = "Your own energy values couldn't be read and were left out. A copy was kept as PicklesPlayback.json.bad.";
+                warning = what + " couldn't be read and were left out. A copy was kept as PicklesPlayback.json.bad.";
             }
             catch (Exception)
             {
                 holdSaves = true;
-                warning = "Your own energy values couldn't be read and no copy could be kept; nothing is saved until you change something.";
-            }
-        }
-        if (loaded.CueDataDropped)
-        {
-            try
-            {
-                keepCopy();
-                warning = "Some dances & VFX settings couldn't be read and were left out. A copy was kept as PicklesPlayback.json.bad.";
-            }
-            catch (Exception)
-            {
-                holdSaves = true;
-                warning = "Some dances & VFX settings couldn't be read and no copy could be kept; nothing is saved until you change something.";
+                warning = what + " couldn't be read and no copy could be kept; nothing is saved until you change something.";
             }
         }
         return loaded;

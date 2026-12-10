@@ -30,6 +30,9 @@ internal sealed record PlaybackSnapshot(
         new(PlaybackState.Idle, null, null, null, false, TimeSpan.Zero, null, null, false, null, Array.Empty<string>());
 }
 
+/// <summary>What Apply now did: wrote and will redraw, found nothing to change, had every write refused, or the song isn't playing.</summary>
+internal enum ApplyNowResult { Applied, NothingToChange, Failed, NotPlaying }
+
 /// <summary>
 /// The queue's state machine. Pure: Penumbra, time and the character come in through interfaces, and it runs only on
 /// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
@@ -163,18 +166,18 @@ internal sealed class PlaybackEngine
     /// Apply now: writes the playing entry's dances &amp; VFX at once. True when something was written; the redraw then
     /// comes next frame and the song restarts. False (nothing written, no redraw) when nothing differs.
     /// </summary>
-    public bool ApplyCueNow(Guid entryId)
+    public ApplyNowResult ApplyCueNow(Guid entryId)
     {
-        if (cues == null || State != PlaybackState.Playing || CurrentEntryId != entryId || CurrentSong is not { } song) return false;
+        if (cues == null || State != PlaybackState.Playing || CurrentEntryId != entryId || CurrentSong is not { } song) return ApplyNowResult.NotPlaying;
         var cause = new ChangeCause(ChangeReason.ApplyCue, CommandSource.Window);
         var r = cues.Apply(queue, entryId);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
-        if (!r.Wrote) return false;
+        if (!r.Wrote) return r.Writes.Count == 0 ? ApplyNowResult.NothingToChange : ApplyNowResult.Failed;   // a refusal is in the warnings
         pendingDanceChange |= r.DanceChanged;
         cueRedrawPending = true;
         cueCause = cause;
-        return true;
+        return ApplyNowResult.Applied;
     }
 
     /// <summary>True once, on the frame autoplay ran out of playable songs with the window open: act as if Stop was pressed.</summary>

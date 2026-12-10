@@ -114,6 +114,21 @@ public class ReadmeTests
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
     }
 
+    [Fact] // [AC-dances-vfx-16]
+    public void Readme_DocumentsDancesAndVfx()
+    {
+        string r = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
+        foreach (var s in new[] { "**Dances & VFX**", "never ticks one for you", "Dance, VFX or Leave alone", "No change · Red (from #1)",
+                                  "Esc closes the panel first", "Drag a dance or VFX row by its grip", "Show changes", "Copy cue", "Paste cue",
+                                  "as temporary settings", "Apply now", "the song starts again", "back to how they were before Play",
+                                  "Saved queues keep their songs' changes",
+                                  "never turn a song mod on or off", "without an Off option", "stay in the queue but do nothing",
+                                  "builds before this one drop the changes", "only checked among the mods ticked",
+                                  "replaces a temporary setting you or another plugin had on that mod", "Apply now does nothing",
+                                  "Not yet checked in game", "people synced to you" })
+            Assert.Contains(s, r);
+    }
+
     [Fact] // [AC-cue-cumber-main-channel-5]
     public void Readme_TellsPlayersHowToInstallAndSwitch()
     {

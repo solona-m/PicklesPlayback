@@ -80,6 +80,25 @@ public class CueConfigTests
         Assert.Contains("PicklesPlayback.json.bad", warning);
     }
 
+    [Fact] // [EDGE-dances-vfx-1][EDGE-energy-score-27]
+    public void Config_Load_EnergyAndCuesBothBad_OneCopy_WarningNamesBoth()
+    {
+        var c = new Configuration { SwitchDelaySeconds = 3.5f };
+        c.CurrentQueue.Add(Item("a", [Change("P", "Dances", "Maitake")]));
+        c.EnergyOverrides.Add(new EnergyOverrideData { ModDirectory = "M", GroupName = "G", BaseName = "Good", Energy = 8 });
+        var o = JObject.Parse(Json(c));
+        ((JArray)o["EnergyOverrides"]!).Add(5);
+        o["CurrentQueue"]![0]!["Cue"] = new JArray(5);
+        int copies = 0;
+        Configuration.Load(() => Parse(o.ToString()), () => copies++, out var warning, out bool hold);
+        Assert.Equal(1, copies);
+        Assert.False(hold);
+        Assert.Equal("Your own energy values and some dances & VFX settings couldn't be read and were left out. A copy was kept as PicklesPlayback.json.bad.", warning);
+        Configuration.Load(() => Parse(o.ToString()), () => throw new IOException("locked"), out var w2, out bool h2);
+        Assert.True(h2);
+        Assert.StartsWith("Your own energy values and some dances & VFX settings couldn't be read and no copy could be kept", w2);
+    }
+
     [Theory] // [EDGE-dances-vfx-2]
     [InlineData("\"x\"", 0)]
     [InlineData("[5, { \"ModDirectory\": \"Q\" }]", -1)]
