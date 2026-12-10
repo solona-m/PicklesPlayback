@@ -61,10 +61,13 @@ internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, 
 internal sealed record SongGroup(string ModDirectory, string Name, IReadOnlyList<OptionInfo> Options, string? OffOption,
                                  GroupType Type = GroupType.Single, IReadOnlyList<string>? DefaultOptions = null)
 {
+    /// <summary>The option name mods use for off (a mod's data, never shown as text of ours).</summary>
+    public const string OffName = "Off";
+
     public static string? FindOff(IReadOnlyList<OptionInfo> options)
     {
         foreach (var o in options)
-            if (string.Equals(o.Name.Trim(), "Off", StringComparison.OrdinalIgnoreCase)) return o.Name;
+            if (string.Equals(o.Name.Trim(), OffName, StringComparison.OrdinalIgnoreCase)) return o.Name;
         foreach (var o in options)
             if (!o.IsSong) return o.Name;
         return null;

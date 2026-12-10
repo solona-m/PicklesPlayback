@@ -1,6 +1,6 @@
 # Design: queued dances and VFX
 
-Status: design only, nothing built yet. Mockup: https://claude.ai/artifact/USgJgG7LMhkAgoN7qLqYai (private canvas).
+Status: built (phases A to E on branch solona-m/queued-dances-and-vfx). The in-game checks listed under Open questions are still to do. Mockup: https://claude.ai/artifact/USgJgG7LMhkAgoN7qLqYai (private canvas).
 
 ## Goal
 

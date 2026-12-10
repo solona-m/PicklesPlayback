@@ -950,5 +950,433 @@
   "Command.XlHelp": {
     "message": "Cue-cumberを開きます。'/pickles play|next|prev|stop' でキューを操作、'/pickles config' で設定を開きます。",
     "description": ""
+  },
+  "Cue.Head": {
+    "message": "ダンス＆VFX",
+    "description": ""
+  },
+  "Cue.SettingsHelp": {
+    "message": "ダンスとVFXが入ったMODにチェックを入れてください。キューの各曲は開始時に、曲と同じ一時設定と再描画でそれらを変更できます。各グループの役割はファイルから推測されます。違っていたら変更してください。",
+    "description": ""
+  },
+  "Cue.NoneTicked": {
+    "message": "ダンス＆VFX MODはまだチェックされていません。",
+    "description": ""
+  },
+  "Cue.NoneFound": {
+    "message": "ダンスやVFXのグループを持つMODは見つかりませんでした。",
+    "description": ""
+  },
+  "Cue.NoFullScan": {
+    "message": "まだチェックしたMODしか読み込んでいません。下のボタンを押すと全MODを調べます。",
+    "description": ""
+  },
+  "Cue.SuggestHint": {
+    "message": "おすすめ：ダンスかVFXのグループを持つ曲MODと、それらのグループを2つ以上持つMOD。",
+    "description": ""
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "すべて表示（あと{0}件）",
+    "description": ""
+  },
+  "Cue.HideOthers": {
+    "message": "表示を減らす",
+    "description": ""
+  },
+  "Cue.Suggested": {
+    "message": "おすすめ",
+    "description": ""
+  },
+  "Cue.Groups.Fmt": {
+    "message": "{0}グループ",
+    "description": ""
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "曲MOD · {0}曲",
+    "description": ""
+  },
+  "Cue.NotInstalled": {
+    "message": "見つかりません",
+    "description": ""
+  },
+  "Cue.RoleDance": {
+    "message": "ダンス",
+    "description": ""
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.RoleLeave": {
+    "message": "変更しない",
+    "description": ""
+  },
+  "Cue.Guessed": {
+    "message": "（推測）",
+    "description": ""
+  },
+  "Cue.OneOption": {
+    "message": "オプション1つ、常にオン",
+    "description": ""
+  },
+  "Cue.HasSongs": {
+    "message": "曲、変更しない",
+    "description": ""
+  },
+  "Cue.Options.Fmt": {
+    "message": "{0}オプション",
+    "description": ""
+  },
+  "Cue.NoOff": {
+    "message": "Offなし",
+    "description": ""
+  },
+  "Cue.PickAny": {
+    "message": "複数選択可",
+    "description": ""
+  },
+  "Cue.Rescan": {
+    "message": "ダンス＆VFX MODを再検索",
+    "description": ""
+  },
+  "Cue.RestoreOnStop": {
+    "message": "セットが止まったら、ダンスとVFXを再生前の状態に戻す",
+    "description": ""
+  },
+  "Cue.RerunEmote": {
+    "message": "ダンスが変わったら、再描画の後に再生時のエモートをもう一度する",
+    "description": ""
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "ダンス＆VFX MODは{0}個までしか選べません。",
+    "description": ""
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "グループの役割は{0}個までしか変更できません。",
+    "description": ""
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "1曲で変更できるダンスとVFXのグループは{0}個までです。",
+    "description": ""
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "1グループで選べるオプションは{0}個までです。",
+    "description": ""
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "キューと保存したキューに入れられるダンスとVFXの変更は合計{0}個までです。先にいくつか削除してください。",
+    "description": ""
+  },
+  "Cue.ProblemModMissing": {
+    "message": "MODがチェックされたダンス＆VFX MODでないか、インストールされていません",
+    "description": ""
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "グループがMODからなくなっています",
+    "description": ""
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "グループが「変更しない」になっています",
+    "description": ""
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "オプションがグループからなくなっています",
+    "description": ""
+  },
+  "Cue.ProblemModOff": {
+    "message": "MODがオフです",
+    "description": ""
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "{0}のダンス＆VFXは変更されませんでした：{1}。",
+    "description": ""
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "{0}のダンス＆VFXは変更されませんでした：{1}。",
+    "description": ""
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "{0}のダンス＆VFXは変更されませんでした：MODがオフです。",
+    "description": ""
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "{0}は変更されませんでした：{1}。",
+    "description": ""
+  },
+  "Cue.NothingToApply": {
+    "message": "この曲で変更するものはありません。",
+    "description": ""
+  },
+  "Cue.BarTitle": {
+    "message": "ダンス＆VFX",
+    "description": ""
+  },
+  "Cue.BarFor.Fmt": {
+    "message": "#{0} {1}用",
+    "description": ""
+  },
+  "Cue.BarSeveral.Fmt": {
+    "message": "{0}曲用",
+    "description": ""
+  },
+  "Cue.BarDance.Fmt": {
+    "message": "ダンス：{0}",
+    "description": ""
+  },
+  "Cue.BarVfx.Fmt": {
+    "message": "VFX変更 {0}件",
+    "description": ""
+  },
+  "Cue.BarNoChanges": {
+    "message": "変更なし（前の曲から引き継ぎ）",
+    "description": ""
+  },
+  "Cue.BarNoTarget": {
+    "message": "キューの曲を選んでください",
+    "description": ""
+  },
+  "Cue.BarTip": {
+    "message": "クリックすると各曲が変更するダンスとVFXを編集できます。",
+    "description": ""
+  },
+  "Cue.Header.Fmt": {
+    "message": "#{0} · {1} のダンス＆VFX",
+    "description": ""
+  },
+  "Cue.HeaderSeveral.Fmt": {
+    "message": "{0}曲のダンス＆VFX",
+    "description": ""
+  },
+  "Cue.HeaderNone": {
+    "message": "ダンス＆VFX",
+    "description": ""
+  },
+  "Cue.PrevTip": {
+    "message": "キューの前の曲",
+    "description": ""
+  },
+  "Cue.NextTip": {
+    "message": "キューの次の曲",
+    "description": ""
+  },
+  "Cue.CollapseTip": {
+    "message": "パネルを閉じる（Esc）",
+    "description": ""
+  },
+  "Cue.DanceTab.Fmt": {
+    "message": "ダンス · {0}",
+    "description": ""
+  },
+  "Cue.VfxTab.Fmt": {
+    "message": "VFX · 変更{0}件",
+    "description": ""
+  },
+  "Cue.SearchHint": {
+    "message": "ダンスや作者を検索",
+    "description": ""
+  },
+  "Cue.NoChange": {
+    "message": "変更なし",
+    "description": ""
+  },
+  "Cue.Keeps.Fmt": {
+    "message": "{0}のまま（#{1}で設定）",
+    "description": ""
+  },
+  "Cue.KeepsAtPlay.Fmt": {
+    "message": "{0}のまま（再生時の状態）",
+    "description": ""
+  },
+  "Cue.Mixed": {
+    "message": "混在",
+    "description": ""
+  },
+  "Cue.NoneValue": {
+    "message": "なし",
+    "description": ""
+  },
+  "Cue.OffValue": {
+    "message": "オフ",
+    "description": ""
+  },
+  "Cue.ModOffValue": {
+    "message": "MODオフ",
+    "description": ""
+  },
+  "Cue.NoOffNote": {
+    "message": "Offオプションなし",
+    "description": ""
+  },
+  "Cue.DragNote": {
+    "message": "曲へドラッグできます",
+    "description": ""
+  },
+  "Cue.PickAnyNote": {
+    "message": "複数選択可",
+    "description": ""
+  },
+  "Cue.NoMatches": {
+    "message": "検索に一致するダンスはありません。",
+    "description": ""
+  },
+  "Cue.NoDanceGroups": {
+    "message": "チェックしたMODにダンスのグループがありません。",
+    "description": ""
+  },
+  "Cue.NoVfxGroups": {
+    "message": "チェックしたMODにVFXのグループがありません。",
+    "description": ""
+  },
+  "Cue.ChipAll.Fmt": {
+    "message": "すべて {0}",
+    "description": ""
+  },
+  "Cue.ChipChanged.Fmt": {
+    "message": "ここで変更 {0}",
+    "description": ""
+  },
+  "Cue.ChipOn.Fmt": {
+    "message": "この曲でオン {0}",
+    "description": ""
+  },
+  "Cue.NoChangeInherited.Fmt": {
+    "message": "変更なし · {0}",
+    "description": ""
+  },
+  "Cue.SetHere": {
+    "message": "ここで設定",
+    "description": ""
+  },
+  "Cue.From.Fmt": {
+    "message": "#{0}から",
+    "description": ""
+  },
+  "Cue.ClearOneTip": {
+    "message": "この曲を「変更なし」に戻す",
+    "description": ""
+  },
+  "Cue.GripTip": {
+    "message": "キューの曲へドラッグ",
+    "description": ""
+  },
+  "Cue.CopyButton": {
+    "message": "コピー",
+    "description": ""
+  },
+  "Cue.PasteButton": {
+    "message": "貼り付け",
+    "description": ""
+  },
+  "Cue.ClearSongButton": {
+    "message": "この曲をクリア",
+    "description": ""
+  },
+  "Cue.ApplyNowButton": {
+    "message": "今すぐ適用",
+    "description": ""
+  },
+  "Cue.CopyTip": {
+    "message": "この曲の変更をコピーします。",
+    "description": ""
+  },
+  "Cue.CopyNeedsOne": {
+    "message": "コピーする曲を1つだけ選んでください。",
+    "description": ""
+  },
+  "Cue.PasteTip": {
+    "message": "選んだすべての曲の変更を、コピーしたものに置き換えます。",
+    "description": ""
+  },
+  "Cue.PasteEmpty": {
+    "message": "まだ何もコピーしていません。",
+    "description": ""
+  },
+  "Cue.ApplyNowTip": {
+    "message": "変更を今すぐ書き込んで再描画します。曲は最初から始まります。",
+    "description": ""
+  },
+  "Cue.ApplyNowPlayingOnly": {
+    "message": "再生中の曲のみ",
+    "description": ""
+  },
+  "Cue.EmptyQueue": {
+    "message": "キューに曲を追加してから曲を選び、ダンスとVFXを設定してください。",
+    "description": ""
+  },
+  "Cue.EmptyNoMods": {
+    "message": "設定で、ダンスとVFXが入ったMODを選んでください。",
+    "description": ""
+  },
+  "Cue.OpenSettingsButton": {
+    "message": "設定を開く",
+    "description": ""
+  },
+  "Cue.QueueHint": {
+    "message": "曲をクリックして編集、またはダンスを曲へドラッグ。CtrlかShiftで複数を編集できます。",
+    "description": ""
+  },
+  "Cue.QueueDragHint": {
+    "message": "曲の上でドロップすると、その曲がこのダンスに変わります。",
+    "description": ""
+  },
+  "Cue.PreviewReplaces.Fmt": {
+    "message": "{0}：{1}（{2}を置き換え）· ドロップで設定",
+    "description": ""
+  },
+  "Cue.Preview.Fmt": {
+    "message": "{0}：{1} · ドロップで設定",
+    "description": ""
+  },
+  "Cue.DanceWord": {
+    "message": "ダンス",
+    "description": ""
+  },
+  "Cue.VfxWord": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.Line.Fmt": {
+    "message": "{0}：{1}",
+    "description": ""
+  },
+  "Cue.LineProblem.Fmt": {
+    "message": "{0}：{1}（{2}）",
+    "description": ""
+  },
+  "Cue.LineTip": {
+    "message": "クリックするとこの曲のダンスとVFXを編集できます。",
+    "description": ""
+  },
+  "Cue.ClearLineTip": {
+    "message": "この変更をクリア",
+    "description": ""
+  },
+  "Cue.ShowChangesCheck": {
+    "message": "変更を表示",
+    "description": ""
+  },
+  "Cue.ShowChangesTip": {
+    "message": "各曲のダンスとVFXの変更を、その下の行に表示します。",
+    "description": ""
+  },
+  "Cue.EditItem": {
+    "message": "ダンス＆VFXを編集…",
+    "description": ""
+  },
+  "Cue.CopyCueItem": {
+    "message": "ダンス＆VFXをコピー",
+    "description": ""
+  },
+  "Cue.PasteCueItem": {
+    "message": "ダンス＆VFXを貼り付け",
+    "description": ""
+  },
+  "Cue.NowPlaying.Fmt": {
+    "message": "ダンス：{0} · VFXオン {1}",
+    "description": ""
+  },
+  "Cue.UpNextDance.Fmt": {
+    "message": "{0} · ダンスが{1}に変わります",
+    "description": ""
   }
 }

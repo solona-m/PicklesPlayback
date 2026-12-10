@@ -950,5 +950,433 @@
   "Command.XlHelp": {
     "message": "Cue-cumber를 엽니다. '/pickles play|next|prev|stop'으로 대기열을 조작하고, '/pickles config'로 설정을 엽니다.",
     "description": ""
+  },
+  "Cue.Head": {
+    "message": "댄스 & VFX",
+    "description": ""
+  },
+  "Cue.SettingsHelp": {
+    "message": "댄스와 VFX가 들어 있는 모드를 체크하세요. 대기열의 각 곡은 시작할 때 곡과 같은 임시 설정과 다시 그리기로 이를 바꿀 수 있습니다. 각 그룹의 역할은 파일을 보고 추측합니다. 틀렸다면 바꾸세요.",
+    "description": ""
+  },
+  "Cue.NoneTicked": {
+    "message": "아직 체크한 댄스 & VFX 모드가 없습니다.",
+    "description": ""
+  },
+  "Cue.NoneFound": {
+    "message": "댄스나 VFX 그룹이 있는 모드를 찾지 못했습니다.",
+    "description": ""
+  },
+  "Cue.NoFullScan": {
+    "message": "지금까지는 체크한 모드만 읽었습니다. 모든 모드를 살펴보려면 아래 버튼을 누르세요.",
+    "description": ""
+  },
+  "Cue.SuggestHint": {
+    "message": "추천: 댄스나 VFX 그룹이 있는 곡 모드, 그리고 그런 그룹이 두 개 이상인 모드.",
+    "description": ""
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "모두 보기 ({0}개 더)",
+    "description": ""
+  },
+  "Cue.HideOthers": {
+    "message": "간단히 보기",
+    "description": ""
+  },
+  "Cue.Suggested": {
+    "message": "추천",
+    "description": ""
+  },
+  "Cue.Groups.Fmt": {
+    "message": "그룹 {0}개",
+    "description": ""
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "곡 모드 · {0}곡",
+    "description": ""
+  },
+  "Cue.NotInstalled": {
+    "message": "찾을 수 없음",
+    "description": ""
+  },
+  "Cue.RoleDance": {
+    "message": "댄스",
+    "description": ""
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.RoleLeave": {
+    "message": "그대로 두기",
+    "description": ""
+  },
+  "Cue.Guessed": {
+    "message": "(추측)",
+    "description": ""
+  },
+  "Cue.OneOption": {
+    "message": "옵션 1개, 항상 켜짐",
+    "description": ""
+  },
+  "Cue.HasSongs": {
+    "message": "곡, 바꾸지 않음",
+    "description": ""
+  },
+  "Cue.Options.Fmt": {
+    "message": "옵션 {0}개",
+    "description": ""
+  },
+  "Cue.NoOff": {
+    "message": "Off 없음",
+    "description": ""
+  },
+  "Cue.PickAny": {
+    "message": "여러 개 선택 가능",
+    "description": ""
+  },
+  "Cue.Rescan": {
+    "message": "댄스 & VFX 모드 다시 찾기",
+    "description": ""
+  },
+  "Cue.RestoreOnStop": {
+    "message": "세트가 멈추면 댄스와 VFX를 재생 전 상태로 되돌리기",
+    "description": ""
+  },
+  "Cue.RerunEmote": {
+    "message": "댄스가 바뀌면 다시 그린 후 재생 시 감정 표현을 다시 실행",
+    "description": ""
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "댄스 & VFX 모드는 최대 {0}개까지 고를 수 있습니다.",
+    "description": ""
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "그룹 역할은 최대 {0}개까지 바꿀 수 있습니다.",
+    "description": ""
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "한 곡은 댄스와 VFX 그룹을 최대 {0}개까지 바꿀 수 있습니다.",
+    "description": ""
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "한 그룹에서 고를 수 있는 옵션은 최대 {0}개입니다.",
+    "description": ""
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "대기열과 저장된 대기열에는 댄스와 VFX 변경을 합쳐서 최대 {0}개까지 넣을 수 있습니다. 먼저 몇 개를 지우세요.",
+    "description": ""
+  },
+  "Cue.ProblemModMissing": {
+    "message": "모드가 체크한 댄스 & VFX 모드가 아니거나 설치되어 있지 않음",
+    "description": ""
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "그룹이 모드에서 사라짐",
+    "description": ""
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "그룹이 그대로 두기로 설정됨",
+    "description": ""
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "옵션이 그룹에서 사라짐",
+    "description": ""
+  },
+  "Cue.ProblemModOff": {
+    "message": "모드가 꺼져 있음",
+    "description": ""
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "{0}의 댄스 & VFX를 바꾸지 못했습니다: {1}.",
+    "description": ""
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "{0}의 댄스 & VFX를 바꾸지 못했습니다: {1}.",
+    "description": ""
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "{0}의 댄스 & VFX를 바꾸지 못했습니다: 모드가 꺼져 있음.",
+    "description": ""
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "{0}을(를) 바꾸지 못했습니다: {1}.",
+    "description": ""
+  },
+  "Cue.NothingToApply": {
+    "message": "이 곡에서 바꿀 것이 없습니다.",
+    "description": ""
+  },
+  "Cue.BarTitle": {
+    "message": "댄스 & VFX",
+    "description": ""
+  },
+  "Cue.BarFor.Fmt": {
+    "message": "대상: #{0} {1}",
+    "description": ""
+  },
+  "Cue.BarSeveral.Fmt": {
+    "message": "대상: {0}곡",
+    "description": ""
+  },
+  "Cue.BarDance.Fmt": {
+    "message": "댄스: {0}",
+    "description": ""
+  },
+  "Cue.BarVfx.Fmt": {
+    "message": "VFX 변경 {0}개",
+    "description": ""
+  },
+  "Cue.BarNoChanges": {
+    "message": "변경 없음 (앞 곡에서 이어받음)",
+    "description": ""
+  },
+  "Cue.BarNoTarget": {
+    "message": "대기열에서 곡을 고르세요",
+    "description": ""
+  },
+  "Cue.BarTip": {
+    "message": "클릭하면 각 곡이 바꾸는 댄스와 VFX를 편집합니다.",
+    "description": ""
+  },
+  "Cue.Header.Fmt": {
+    "message": "#{0} · {1}의 댄스 & VFX",
+    "description": ""
+  },
+  "Cue.HeaderSeveral.Fmt": {
+    "message": "{0}곡의 댄스 & VFX",
+    "description": ""
+  },
+  "Cue.HeaderNone": {
+    "message": "댄스 & VFX",
+    "description": ""
+  },
+  "Cue.PrevTip": {
+    "message": "대기열의 이전 곡",
+    "description": ""
+  },
+  "Cue.NextTip": {
+    "message": "대기열의 다음 곡",
+    "description": ""
+  },
+  "Cue.CollapseTip": {
+    "message": "패널 닫기 (Esc)",
+    "description": ""
+  },
+  "Cue.DanceTab.Fmt": {
+    "message": "댄스 · {0}",
+    "description": ""
+  },
+  "Cue.VfxTab.Fmt": {
+    "message": "VFX · 변경 {0}개",
+    "description": ""
+  },
+  "Cue.SearchHint": {
+    "message": "댄스나 제작자 검색",
+    "description": ""
+  },
+  "Cue.NoChange": {
+    "message": "변경 없음",
+    "description": ""
+  },
+  "Cue.Keeps.Fmt": {
+    "message": "{0} 유지, #{1}에서 설정",
+    "description": ""
+  },
+  "Cue.KeepsAtPlay.Fmt": {
+    "message": "{0} 유지 (재생 시 켜진 것)",
+    "description": ""
+  },
+  "Cue.Mixed": {
+    "message": "혼합",
+    "description": ""
+  },
+  "Cue.NoneValue": {
+    "message": "없음",
+    "description": ""
+  },
+  "Cue.OffValue": {
+    "message": "끔",
+    "description": ""
+  },
+  "Cue.ModOffValue": {
+    "message": "모드 꺼짐",
+    "description": ""
+  },
+  "Cue.NoOffNote": {
+    "message": "Off 옵션 없음",
+    "description": ""
+  },
+  "Cue.DragNote": {
+    "message": "곡으로 끌어다 놓기",
+    "description": ""
+  },
+  "Cue.PickAnyNote": {
+    "message": "여러 개 선택 가능",
+    "description": ""
+  },
+  "Cue.NoMatches": {
+    "message": "검색과 일치하는 댄스가 없습니다.",
+    "description": ""
+  },
+  "Cue.NoDanceGroups": {
+    "message": "체크한 모드에 댄스 그룹이 없습니다.",
+    "description": ""
+  },
+  "Cue.NoVfxGroups": {
+    "message": "체크한 모드에 VFX 그룹이 없습니다.",
+    "description": ""
+  },
+  "Cue.ChipAll.Fmt": {
+    "message": "전체 {0}",
+    "description": ""
+  },
+  "Cue.ChipChanged.Fmt": {
+    "message": "여기서 변경 {0}",
+    "description": ""
+  },
+  "Cue.ChipOn.Fmt": {
+    "message": "이 곡에서 켜짐 {0}",
+    "description": ""
+  },
+  "Cue.NoChangeInherited.Fmt": {
+    "message": "변경 없음 · {0}",
+    "description": ""
+  },
+  "Cue.SetHere": {
+    "message": "여기서 설정",
+    "description": ""
+  },
+  "Cue.From.Fmt": {
+    "message": "#{0}에서",
+    "description": ""
+  },
+  "Cue.ClearOneTip": {
+    "message": "이 곡을 변경 없음으로 되돌리기",
+    "description": ""
+  },
+  "Cue.GripTip": {
+    "message": "대기열의 곡으로 끌어다 놓기",
+    "description": ""
+  },
+  "Cue.CopyButton": {
+    "message": "복사",
+    "description": ""
+  },
+  "Cue.PasteButton": {
+    "message": "붙여넣기",
+    "description": ""
+  },
+  "Cue.ClearSongButton": {
+    "message": "이 곡 비우기",
+    "description": ""
+  },
+  "Cue.ApplyNowButton": {
+    "message": "지금 적용",
+    "description": ""
+  },
+  "Cue.CopyTip": {
+    "message": "이 곡의 변경을 복사합니다.",
+    "description": ""
+  },
+  "Cue.CopyNeedsOne": {
+    "message": "복사할 곡을 하나만 고르세요.",
+    "description": ""
+  },
+  "Cue.PasteTip": {
+    "message": "고른 모든 곡의 변경을 복사한 것으로 바꿉니다.",
+    "description": ""
+  },
+  "Cue.PasteEmpty": {
+    "message": "아직 복사한 것이 없습니다.",
+    "description": ""
+  },
+  "Cue.ApplyNowTip": {
+    "message": "변경을 지금 쓰고 다시 그립니다. 곡이 처음부터 다시 시작됩니다.",
+    "description": ""
+  },
+  "Cue.ApplyNowPlayingOnly": {
+    "message": "재생 중인 곡만",
+    "description": ""
+  },
+  "Cue.EmptyQueue": {
+    "message": "대기열에 곡을 추가한 뒤 곡을 골라 댄스와 VFX를 정하세요.",
+    "description": ""
+  },
+  "Cue.EmptyNoMods": {
+    "message": "설정에서 댄스와 VFX가 들어 있는 모드를 고르세요.",
+    "description": ""
+  },
+  "Cue.OpenSettingsButton": {
+    "message": "설정 열기",
+    "description": ""
+  },
+  "Cue.QueueHint": {
+    "message": "곡을 클릭해 편집하거나 댄스를 곡으로 끌어다 놓으세요. Ctrl이나 Shift로 여러 곡을 편집합니다.",
+    "description": ""
+  },
+  "Cue.QueueDragHint": {
+    "message": "곡 위에 놓으면 그 곡이 이 댄스로 바뀝니다.",
+    "description": ""
+  },
+  "Cue.PreviewReplaces.Fmt": {
+    "message": "{0}: {1} ({2} 대체) · 놓아서 설정",
+    "description": ""
+  },
+  "Cue.Preview.Fmt": {
+    "message": "{0}: {1} · 놓아서 설정",
+    "description": ""
+  },
+  "Cue.DanceWord": {
+    "message": "댄스",
+    "description": ""
+  },
+  "Cue.VfxWord": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.Line.Fmt": {
+    "message": "{0}: {1}",
+    "description": ""
+  },
+  "Cue.LineProblem.Fmt": {
+    "message": "{0}: {1} ({2})",
+    "description": ""
+  },
+  "Cue.LineTip": {
+    "message": "클릭하면 이 곡의 댄스와 VFX를 편집합니다.",
+    "description": ""
+  },
+  "Cue.ClearLineTip": {
+    "message": "이 변경 지우기",
+    "description": ""
+  },
+  "Cue.ShowChangesCheck": {
+    "message": "변경 표시",
+    "description": ""
+  },
+  "Cue.ShowChangesTip": {
+    "message": "각 곡의 댄스와 VFX 변경을 그 아래 줄에 표시합니다.",
+    "description": ""
+  },
+  "Cue.EditItem": {
+    "message": "댄스 & VFX 편집…",
+    "description": ""
+  },
+  "Cue.CopyCueItem": {
+    "message": "댄스 & VFX 복사",
+    "description": ""
+  },
+  "Cue.PasteCueItem": {
+    "message": "댄스 & VFX 붙여넣기",
+    "description": ""
+  },
+  "Cue.NowPlaying.Fmt": {
+    "message": "댄스: {0} · VFX {1}개 켜짐",
+    "description": ""
+  },
+  "Cue.UpNextDance.Fmt": {
+    "message": "{0} · 댄스가 {1}(으)로 바뀜",
+    "description": ""
   }
 }

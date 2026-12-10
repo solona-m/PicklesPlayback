@@ -140,7 +140,7 @@ internal sealed class CueModCatalog
     {
         if (type != GroupType.Single) return null;
         foreach (var o in options)
-            if (string.Equals(o.Name.Trim(), "Off", StringComparison.OrdinalIgnoreCase)) return o.Name;
+            if (string.Equals(o.Name.Trim(), SongGroup.OffName, StringComparison.OrdinalIgnoreCase)) return o.Name;
         foreach (var o in options)
             if (!o.HasFiles) return o.Name;
         return null;

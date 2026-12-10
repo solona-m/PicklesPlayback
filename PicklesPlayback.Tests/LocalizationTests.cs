@@ -54,16 +54,16 @@ public class LocalizationTests
 
     private static HashSet<int> Placeholders(string s) => PlaceholderRx.Matches(s).Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();
 
-    /// <summary>Keys whose translation really is the English word (a unit, a loanword the game uses, a separator).</summary>
+    /// <summary>Keys whose translation really is the English word (a unit, a loanword the game uses such as VFX, a separator or a "{0}: {1}" pair).</summary>
     private static readonly Dictionary<string, string[]> SameAsEnglish = new()
     {
-        ["ja"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm"],
-        ["de"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote"],
-        ["fr"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote"],
-        ["zh"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm"],
-        ["ko"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator"],
-        ["es"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote"],
-        ["ru"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator"],
+        ["ja"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord"],
+        ["de"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
+        ["fr"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Options.Fmt"],
+        ["zh"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord"],
+        ["ko"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
+        ["es"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
+        ["ru"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
     };
 
     // ------------------------------------------------------------------ data
@@ -364,6 +364,7 @@ public class LocalizationTests
     [
         "Messages.cs", "Playback/QueueModel.cs", "Queues/SavedQueueStore.cs", "Playback/SongSwitcher.cs", "Penumbra/IPenumbraControl.cs",
         "Library/MainModResolver.cs", "CommandParser.cs",
+        "Playback/Cue.cs", "Playback/CueApplier.cs", "Library/CueModCatalog.cs",   // [AC-dances-vfx-16]
     ];
 
     private static IEnumerable<(string File, string Src, int From, int To)> ScanTargets()
@@ -611,6 +612,15 @@ public class LocalizationTests
         // Mini player buttons (MiniModeTests).   [AC-shift-select-mini-mode-8]
         Assert.Equal("Mini player: the song, its progress, the play buttons and the next song.", m.MiniTip);
         Assert.Equal("Up next: {0}", m.UpNextFmt);   // [AC-shift-select-mini-mode-10]
+        // Dances & VFX (CueQueueTests, CuePanelTests).   [AC-dances-vfx-16]
+        var c = Strings.Cue;
+        Assert.Equal("Edit dances & VFX…", LabelText(c.EditItem));
+        Assert.Equal("Copy cue", LabelText(c.CopyCueItem));
+        Assert.Equal("Paste cue", LabelText(c.PasteCueItem));
+        Assert.Equal("Apply now", LabelText(c.ApplyNowButton));
+        Assert.Equal("Nothing to change for this song.", c.NothingToApply);
+        Assert.Equal("its mod is off", c.ProblemModOff);
+        Assert.Equal("{0} · dance changes to {1}", c.UpNextDanceFmt);
         Assert.Equal("Close. /pickles opens it again.", m.CloseTip);   // [AC-shift-select-mini-mode-14]
         Assert.Equal("Close every folder. Changing a filter yourself opens the ones with matches again.", m.CollapseFoldersTip);   // [AC-shift-select-mini-mode-16][EDGE-shift-select-mini-mode-64]
         Assert.Equal("Sort the songs in Penumbra's order again (as the mod lists them).", m.PenumbraOrderTip);   // [AC-shift-select-mini-mode-17]

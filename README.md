@@ -122,6 +122,23 @@ full window, ends it (a tour paused by the mini player waits for the full window
   energy. Your values outlive the editor renaming the song and are saved with the other settings. A thin line above
   the queue shows the set's energy in play order, with the playing song marked; songs with no energy leave gaps.
 
+- **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings, under Dances & VFX,
+  tick the mods that hold them: a dance & VFX pack, or a song mod with dance or VFX groups of its own. Cue-cumber
+  suggests mods with such groups but never ticks one for you. Each group's role (Dance, VFX or Leave alone) is guessed
+  from its files, and you can change it.
+  - The **Dances & VFX** bar under the library opens a panel over the library. While it's open, click a queued song
+    to edit it (Ctrl-click or Shift-click for several); with none picked, it edits the next song. Pick a dance on the
+    Dance tab, or set VFX groups on the VFX tab. A song keeps what earlier songs set unless it changes it, like a
+    lighting board: "No change · Red (from #1)" means song #1 turned it Red. Esc or the arrow closes the panel.
+  - Drag a dance or VFX row by its grip onto a queued song to set it there (or on every picked song, when you drop on
+    one of them). Each song's changes show as lines under it; click a line to edit it, or the x to clear it. Show
+    changes, above the queue, swaps the lines for small icons. Right-click a song for Edit dances & VFX, Copy cue and
+    Paste cue.
+  - The changes go in with the song switch, as temporary settings, with the song's redraw. Apply now writes the
+    playing song's changes at once; it redraws you, so the song starts again. When the set stops, dances and VFX go
+    back to how they were before Play, and when the dance changes the On Play emote runs again; both can be turned off
+    in Settings. Saved queues keep their songs' changes.
+
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`. They work with the
 window closed too; autoplay runs only while it's open.
 
@@ -160,6 +177,9 @@ language, which is when Dalamud loads those glyphs.
   unlocked, mounted, in combat, in a cutscene).
 - The Expression shows on your own screen; people synced to you may lose it when they redraw you.
 - If a game error turns emotes off, settings says so; reload the plugin to turn them back on.
+- Dances & VFX changes never turn a song mod on or off, and a change to a song mod that is off is skipped (the queue
+  line says so). A dance group without an Off option can't be turned off, only changed to another dance.
+- Not yet checked in game: whether people synced to you see a dance or VFX change before they re-sync.
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.
 - Your own energy values are lost if an older Cue-cumber build (without energy) saves its settings.

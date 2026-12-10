@@ -950,5 +950,433 @@
   "Command.XlHelp": {
     "message": "Öffnet Cue-cumber. '/pickles play|next|prev|stop' steuern die Warteschlange, '/pickles config' öffnet die Einstellungen.",
     "description": ""
+  },
+  "Cue.Head": {
+    "message": "Tänze & VFX",
+    "description": ""
+  },
+  "Cue.SettingsHelp": {
+    "message": "Hake die Mods an, die deine Tänze und VFX enthalten. Jeder Song in der Warteschlange kann sie beim Start ändern, mit denselben temporären Einstellungen und demselben Neuzeichnen wie der Song. Die Rolle jeder Gruppe wird aus ihren Dateien geraten; ändere sie, wenn sie falsch ist.",
+    "description": ""
+  },
+  "Cue.NoneTicked": {
+    "message": "Noch keine Tanz- & VFX-Mod angehakt.",
+    "description": ""
+  },
+  "Cue.NoneFound": {
+    "message": "Keine Mod mit Tanz- oder VFX-Gruppen gefunden.",
+    "description": ""
+  },
+  "Cue.NoFullScan": {
+    "message": "Bisher wurden nur deine angehakten Mods gelesen. Drück den Button unten, um alle Mods zu durchsuchen.",
+    "description": ""
+  },
+  "Cue.SuggestHint": {
+    "message": "Vorgeschlagen: Song-Mods mit einer Tanz- oder VFX-Gruppe und Mods mit zwei oder mehr.",
+    "description": ""
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "Alle zeigen ({0} weitere)",
+    "description": ""
+  },
+  "Cue.HideOthers": {
+    "message": "Weniger zeigen",
+    "description": ""
+  },
+  "Cue.Suggested": {
+    "message": "vorgeschlagen",
+    "description": ""
+  },
+  "Cue.Groups.Fmt": {
+    "message": "{0} Gruppen",
+    "description": ""
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "Song-Mod · {0} Songs",
+    "description": ""
+  },
+  "Cue.NotInstalled": {
+    "message": "nicht gefunden",
+    "description": ""
+  },
+  "Cue.RoleDance": {
+    "message": "Tanz",
+    "description": ""
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.RoleLeave": {
+    "message": "Nicht ändern",
+    "description": ""
+  },
+  "Cue.Guessed": {
+    "message": "(geraten)",
+    "description": ""
+  },
+  "Cue.OneOption": {
+    "message": "1 Option, immer an",
+    "description": ""
+  },
+  "Cue.HasSongs": {
+    "message": "Songs, nie geändert",
+    "description": ""
+  },
+  "Cue.Options.Fmt": {
+    "message": "{0} Optionen",
+    "description": ""
+  },
+  "Cue.NoOff": {
+    "message": "kein Off",
+    "description": ""
+  },
+  "Cue.PickAny": {
+    "message": "beliebig viele",
+    "description": ""
+  },
+  "Cue.Rescan": {
+    "message": "Tanz- & VFX-Mods neu suchen",
+    "description": ""
+  },
+  "Cue.RestoreOnStop": {
+    "message": "Wenn das Set stoppt, Tänze und VFX wie vor dem Abspielen zurücksetzen",
+    "description": ""
+  },
+  "Cue.RerunEmote": {
+    "message": "Wenn der Tanz wechselt, das Emote bei Abspielen nach dem Neuzeichnen erneut ausführen",
+    "description": ""
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "Wähle höchstens {0} Tanz- & VFX-Mods.",
+    "description": ""
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "Du kannst höchstens {0} Gruppenrollen ändern.",
+    "description": ""
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "Ein Song kann höchstens {0} Tanz- und VFX-Gruppen ändern.",
+    "description": ""
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "In einer Gruppe können höchstens {0} Optionen gewählt sein.",
+    "description": ""
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "Die Warteschlange und deine gespeicherten Warteschlangen können insgesamt höchstens {0} Tanz- und VFX-Änderungen enthalten. Entferne zuerst einige.",
+    "description": ""
+  },
+  "Cue.ProblemModMissing": {
+    "message": "ihre Mod ist keine angehakte Tanz- & VFX-Mod oder nicht installiert",
+    "description": ""
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "ihre Gruppe fehlt in der Mod",
+    "description": ""
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "ihre Gruppe steht auf Nicht ändern",
+    "description": ""
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "ihre Option fehlt in der Gruppe",
+    "description": ""
+  },
+  "Cue.ProblemModOff": {
+    "message": "ihre Mod ist aus",
+    "description": ""
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "Tänze & VFX in {0} nicht geändert: {1}.",
+    "description": ""
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "Tänze & VFX in {0} nicht geändert: {1}.",
+    "description": ""
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "Tänze & VFX in {0} nicht geändert: die Mod ist aus.",
+    "description": ""
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "{0} nicht geändert: {1}.",
+    "description": ""
+  },
+  "Cue.NothingToApply": {
+    "message": "Für diesen Song gibt es nichts zu ändern.",
+    "description": ""
+  },
+  "Cue.BarTitle": {
+    "message": "Tänze & VFX",
+    "description": ""
+  },
+  "Cue.BarFor.Fmt": {
+    "message": "für #{0} {1}",
+    "description": ""
+  },
+  "Cue.BarSeveral.Fmt": {
+    "message": "für {0} Songs",
+    "description": ""
+  },
+  "Cue.BarDance.Fmt": {
+    "message": "Tanz: {0}",
+    "description": ""
+  },
+  "Cue.BarVfx.Fmt": {
+    "message": "{0} VFX-Änderungen",
+    "description": ""
+  },
+  "Cue.BarNoChanges": {
+    "message": "keine Änderungen (übernimmt von früheren Songs)",
+    "description": ""
+  },
+  "Cue.BarNoTarget": {
+    "message": "wähle einen Song in der Warteschlange",
+    "description": ""
+  },
+  "Cue.BarTip": {
+    "message": "Klicken, um die Tänze und VFX zu bearbeiten, die jeder Song ändert.",
+    "description": ""
+  },
+  "Cue.Header.Fmt": {
+    "message": "Tänze & VFX für #{0} · {1}",
+    "description": ""
+  },
+  "Cue.HeaderSeveral.Fmt": {
+    "message": "Tänze & VFX für {0} Songs",
+    "description": ""
+  },
+  "Cue.HeaderNone": {
+    "message": "Tänze & VFX",
+    "description": ""
+  },
+  "Cue.PrevTip": {
+    "message": "Vorheriger Song in der Warteschlange",
+    "description": ""
+  },
+  "Cue.NextTip": {
+    "message": "Nächster Song in der Warteschlange",
+    "description": ""
+  },
+  "Cue.CollapseTip": {
+    "message": "Panel schließen (Esc)",
+    "description": ""
+  },
+  "Cue.DanceTab.Fmt": {
+    "message": "Tanz · {0}",
+    "description": ""
+  },
+  "Cue.VfxTab.Fmt": {
+    "message": "VFX · {0} Änderungen",
+    "description": ""
+  },
+  "Cue.SearchHint": {
+    "message": "Tänze oder Ersteller suchen",
+    "description": ""
+  },
+  "Cue.NoChange": {
+    "message": "Keine Änderung",
+    "description": ""
+  },
+  "Cue.Keeps.Fmt": {
+    "message": "behält {0}, gesetzt bei #{1}",
+    "description": ""
+  },
+  "Cue.KeepsAtPlay.Fmt": {
+    "message": "behält {0} (was beim Abspielen an ist)",
+    "description": ""
+  },
+  "Cue.Mixed": {
+    "message": "Gemischt",
+    "description": ""
+  },
+  "Cue.NoneValue": {
+    "message": "keine",
+    "description": ""
+  },
+  "Cue.OffValue": {
+    "message": "Aus",
+    "description": ""
+  },
+  "Cue.ModOffValue": {
+    "message": "Mod aus",
+    "description": ""
+  },
+  "Cue.NoOffNote": {
+    "message": "keine Option Off",
+    "description": ""
+  },
+  "Cue.DragNote": {
+    "message": "auf einen Song ziehen",
+    "description": ""
+  },
+  "Cue.PickAnyNote": {
+    "message": "beliebig viele",
+    "description": ""
+  },
+  "Cue.NoMatches": {
+    "message": "Kein Tanz passt zu deiner Suche.",
+    "description": ""
+  },
+  "Cue.NoDanceGroups": {
+    "message": "Deine angehakten Mods haben keine Tanzgruppen.",
+    "description": ""
+  },
+  "Cue.NoVfxGroups": {
+    "message": "Deine angehakten Mods haben keine VFX-Gruppen.",
+    "description": ""
+  },
+  "Cue.ChipAll.Fmt": {
+    "message": "Alle {0}",
+    "description": ""
+  },
+  "Cue.ChipChanged.Fmt": {
+    "message": "Hier geändert {0}",
+    "description": ""
+  },
+  "Cue.ChipOn.Fmt": {
+    "message": "An bei diesem Song {0}",
+    "description": ""
+  },
+  "Cue.NoChangeInherited.Fmt": {
+    "message": "Keine Änderung · {0}",
+    "description": ""
+  },
+  "Cue.SetHere": {
+    "message": "hier gesetzt",
+    "description": ""
+  },
+  "Cue.From.Fmt": {
+    "message": "von #{0}",
+    "description": ""
+  },
+  "Cue.ClearOneTip": {
+    "message": "Für diesen Song zurück auf Keine Änderung",
+    "description": ""
+  },
+  "Cue.GripTip": {
+    "message": "Auf einen Song in der Warteschlange ziehen",
+    "description": ""
+  },
+  "Cue.CopyButton": {
+    "message": "Kopieren",
+    "description": ""
+  },
+  "Cue.PasteButton": {
+    "message": "Einfügen",
+    "description": ""
+  },
+  "Cue.ClearSongButton": {
+    "message": "Song leeren",
+    "description": ""
+  },
+  "Cue.ApplyNowButton": {
+    "message": "Jetzt anwenden",
+    "description": ""
+  },
+  "Cue.CopyTip": {
+    "message": "Die Änderungen dieses Songs kopieren.",
+    "description": ""
+  },
+  "Cue.CopyNeedsOne": {
+    "message": "Wähle einen einzelnen Song zum Kopieren.",
+    "description": ""
+  },
+  "Cue.PasteTip": {
+    "message": "Die Änderungen aller gewählten Songs durch die kopierten ersetzen.",
+    "description": ""
+  },
+  "Cue.PasteEmpty": {
+    "message": "Noch nichts kopiert.",
+    "description": ""
+  },
+  "Cue.ApplyNowTip": {
+    "message": "Schreibt die Änderungen jetzt und zeichnet neu. Der Song beginnt von vorn.",
+    "description": ""
+  },
+  "Cue.ApplyNowPlayingOnly": {
+    "message": "nur laufender Song",
+    "description": ""
+  },
+  "Cue.EmptyQueue": {
+    "message": "Füge Songs zur Warteschlange hinzu und wähle dann einen, um ihm Tänze und VFX zu geben.",
+    "description": ""
+  },
+  "Cue.EmptyNoMods": {
+    "message": "Wähle in den Einstellungen die Mods, die deine Tänze und VFX enthalten.",
+    "description": ""
+  },
+  "Cue.OpenSettingsButton": {
+    "message": "Einstellungen öffnen",
+    "description": ""
+  },
+  "Cue.QueueHint": {
+    "message": "Klicke einen Song zum Bearbeiten an oder zieh einen Tanz auf einen Song. Strg oder Umschalt bearbeitet mehrere.",
+    "description": ""
+  },
+  "Cue.QueueDragHint": {
+    "message": "Auf einem Song ablegen, damit er zu diesem Tanz wechselt.",
+    "description": ""
+  },
+  "Cue.PreviewReplaces.Fmt": {
+    "message": "{0}: {1} (ersetzt {2}) · ablegen zum Setzen",
+    "description": ""
+  },
+  "Cue.Preview.Fmt": {
+    "message": "{0}: {1} · ablegen zum Setzen",
+    "description": ""
+  },
+  "Cue.DanceWord": {
+    "message": "Tanz",
+    "description": ""
+  },
+  "Cue.VfxWord": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.Line.Fmt": {
+    "message": "{0}: {1}",
+    "description": ""
+  },
+  "Cue.LineProblem.Fmt": {
+    "message": "{0}: {1} ({2})",
+    "description": ""
+  },
+  "Cue.LineTip": {
+    "message": "Klicken, um die Tänze und VFX dieses Songs zu bearbeiten.",
+    "description": ""
+  },
+  "Cue.ClearLineTip": {
+    "message": "Diese Änderung entfernen",
+    "description": ""
+  },
+  "Cue.ShowChangesCheck": {
+    "message": "Änderungen zeigen",
+    "description": ""
+  },
+  "Cue.ShowChangesTip": {
+    "message": "Die Tanz- und VFX-Änderungen jedes Songs in Zeilen darunter zeigen.",
+    "description": ""
+  },
+  "Cue.EditItem": {
+    "message": "Tänze & VFX bearbeiten…",
+    "description": ""
+  },
+  "Cue.CopyCueItem": {
+    "message": "Tänze & VFX kopieren",
+    "description": ""
+  },
+  "Cue.PasteCueItem": {
+    "message": "Tänze & VFX einfügen",
+    "description": ""
+  },
+  "Cue.NowPlaying.Fmt": {
+    "message": "Tanz: {0} · {1} VFX an",
+    "description": ""
+  },
+  "Cue.UpNextDance.Fmt": {
+    "message": "{0} · Tanz wechselt zu {1}",
+    "description": ""
   }
 }
