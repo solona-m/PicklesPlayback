@@ -34,7 +34,7 @@ internal sealed class SongLibrary
         {
             foreach (var g in mod.Groups)
             {
-                if (!g.Options.Any(o => o.IsSong)) continue;
+                if (g.Type != GroupType.Single || !g.Options.Any(o => o.IsSong)) continue;   // Multi groups never hold songs
                 if (!groups.TryAdd((g.ModDirectory, g.Name), g)) continue; // a repeated group name: Penumbra uses the first
                 groupList.Add(g);
                 foreach (var o in g.Options)

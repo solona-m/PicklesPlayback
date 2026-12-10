@@ -23,6 +23,8 @@ public class PenumbraIpcLabelTests
     [InlineData(PenumbraIpc.LabelGetCurrentModSettingsWithTemp, "Penumbra.GetCurrentModSettingsWithTemp")]    // [AC-penumbra-temp-settings-1]
     [InlineData(PenumbraIpc.LabelSetTemporaryModSettings, "Penumbra.SetTemporaryModSettings.V5")]
     [InlineData(PenumbraIpc.LabelRemoveAllTemporaryModSettings, "Penumbra.RemoveAllTemporaryModSettings.V5")]
+    [InlineData(PenumbraIpc.LabelRemoveTemporaryModSettings, "Penumbra.RemoveTemporaryModSettings.V5")]   // [AC-dances-vfx-13]
+    [InlineData(PenumbraIpc.LabelQueryTemporaryModSettings, "Penumbra.QueryTemporaryModSettings.V5")]     // [AC-dances-vfx-13]
     [InlineData(PenumbraIpc.LabelRedrawObject, "Penumbra.RedrawObject.V5")]
     [InlineData(PenumbraIpc.LabelModAdded, "Penumbra.ModAdded")]
     [InlineData(PenumbraIpc.LabelModDeleted, "Penumbra.ModDeleted")]
@@ -52,7 +54,7 @@ public class PenumbraIpcLabelTests
         Assert.Equal("Int32,Int32,Object", Sig(PenumbraIpc.LabelRedrawObject));
         Assert.Equal("Object,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
         Assert.Equal("String,String,Object", Sig(PenumbraIpc.LabelModMoved));
-        Assert.Equal(18, pi.Gates.Count);
+        Assert.Equal(20, pi.Gates.Count);   // + Query and Remove for dances & VFX [AC-dances-vfx-13]
     }
 
     [Theory] // [AC-playback-plugin-1][EDGE-playback-plugin-2][EDGE-playback-plugin-3]

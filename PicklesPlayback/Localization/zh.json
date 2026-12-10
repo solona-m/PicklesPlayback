@@ -946,5 +946,429 @@
   "Command.XlHelp": {
     "message": "打开 Cue-cumber。“/pickles play|next|prev|stop”控制队列，“/pickles config”打开设置。",
     "description": ""
+  },
+  "Cue.Head": {
+    "message": "舞蹈与 VFX",
+    "description": ""
+  },
+  "Cue.SettingsHelp": {
+    "message": "勾选包含你的舞蹈和 VFX 的模组。队列中的每首歌开始时都可以更改它们，使用与歌曲相同的临时设置和重绘。每个组的作用根据其文件推测；如果推测有误，请更改。",
+    "description": ""
+  },
+  "Cue.NoneTicked": {
+    "message": "尚未勾选舞蹈与 VFX 模组。",
+    "description": ""
+  },
+  "Cue.NoneFound": {
+    "message": "未找到含有舞蹈或 VFX 组的模组。",
+    "description": ""
+  },
+  "Cue.NoFullScan": {
+    "message": "目前只读取了你勾选的模组。按下方按钮可查看所有模组。",
+    "description": ""
+  },
+  "Cue.SuggestHint": {
+    "message": "推荐：含有舞蹈或 VFX 组的歌曲模组，以及含有两个或更多此类组的模组。",
+    "description": ""
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "显示全部（还有 {0} 个）",
+    "description": ""
+  },
+  "Cue.HideOthers": {
+    "message": "收起",
+    "description": ""
+  },
+  "Cue.Suggested": {
+    "message": "推荐",
+    "description": ""
+  },
+  "Cue.Groups.Fmt": {
+    "message": "{0} 个组",
+    "description": ""
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "歌曲模组 · {0} 首歌",
+    "description": ""
+  },
+  "Cue.NotInstalled": {
+    "message": "未找到",
+    "description": ""
+  },
+  "Cue.RoleDance": {
+    "message": "舞蹈",
+    "description": ""
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.RoleLeave": {
+    "message": "不更改",
+    "description": ""
+  },
+  "Cue.Guessed": {
+    "message": "（推测）",
+    "description": ""
+  },
+  "Cue.OneOption": {
+    "message": "1 个选项，始终开启",
+    "description": ""
+  },
+  "Cue.HasSongs": {
+    "message": "歌曲，从不更改",
+    "description": ""
+  },
+  "Cue.Options.Fmt": {
+    "message": "{0} 个选项",
+    "description": ""
+  },
+  "Cue.NoOff": {
+    "message": "无 Off",
+    "description": ""
+  },
+  "Cue.PickAny": {
+    "message": "可多选",
+    "description": ""
+  },
+  "Cue.Rescan": {
+    "message": "重新查找舞蹈与 VFX 模组",
+    "description": ""
+  },
+  "Cue.RerunEmote": {
+    "message": "舞蹈更改时，在重绘后再做一次播放时情感动作",
+    "description": ""
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "最多只能选择 {0} 个舞蹈与 VFX 模组。",
+    "description": ""
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "最多只能更改 {0} 个组的作用。",
+    "description": ""
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "一首歌最多只能更改 {0} 个舞蹈和 VFX 组。",
+    "description": ""
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "一个组最多只能选择 {0} 个选项。",
+    "description": ""
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "队列和已保存的队列中总共最多只能有 {0} 处舞蹈和 VFX 更改。请先清除一些。",
+    "description": ""
+  },
+  "Cue.ProblemModMissing": {
+    "message": "其模组不是已勾选的舞蹈与 VFX 模组，或未安装",
+    "description": ""
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "其组已从模组中消失",
+    "description": ""
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "其组设为不更改",
+    "description": ""
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "其选项已从组中消失",
+    "description": ""
+  },
+  "Cue.ProblemModOff": {
+    "message": "其模组已关闭",
+    "description": ""
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "未更改 {0} 中的舞蹈与 VFX：{1}。",
+    "description": ""
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "未更改 {0} 中的舞蹈与 VFX：{1}。",
+    "description": ""
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "未更改 {0} 中的舞蹈与 VFX：其模组已关闭。",
+    "description": ""
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "未更改 {0}：{1}。",
+    "description": ""
+  },
+  "Cue.NothingToApply": {
+    "message": "这首歌没有需要更改的内容。",
+    "description": ""
+  },
+  "Cue.BarTitle": {
+    "message": "舞蹈与 VFX",
+    "description": ""
+  },
+  "Cue.BarFor.Fmt": {
+    "message": "用于 #{0} {1}",
+    "description": ""
+  },
+  "Cue.BarSeveral.Fmt": {
+    "message": "用于 {0} 首歌",
+    "description": ""
+  },
+  "Cue.BarDance.Fmt": {
+    "message": "舞蹈：{0}",
+    "description": ""
+  },
+  "Cue.BarVfx.Fmt": {
+    "message": "{0} 处 VFX 更改",
+    "description": ""
+  },
+  "Cue.BarNoChanges": {
+    "message": "无更改（沿用之前的歌曲）",
+    "description": ""
+  },
+  "Cue.BarNoTarget": {
+    "message": "请在队列中选择一首歌",
+    "description": ""
+  },
+  "Cue.BarTip": {
+    "message": "点击编辑每首歌更改的舞蹈和 VFX。",
+    "description": ""
+  },
+  "Cue.Header.Fmt": {
+    "message": "#{0} · {1} 的舞蹈与 VFX",
+    "description": ""
+  },
+  "Cue.HeaderSeveral.Fmt": {
+    "message": "{0} 首歌的舞蹈与 VFX",
+    "description": ""
+  },
+  "Cue.HeaderNone": {
+    "message": "舞蹈与 VFX",
+    "description": ""
+  },
+  "Cue.PrevTip": {
+    "message": "队列中的上一首",
+    "description": ""
+  },
+  "Cue.NextTip": {
+    "message": "队列中的下一首",
+    "description": ""
+  },
+  "Cue.CollapseTip": {
+    "message": "关闭面板（Esc）",
+    "description": ""
+  },
+  "Cue.DanceTab.Fmt": {
+    "message": "舞蹈 · {0}",
+    "description": ""
+  },
+  "Cue.VfxTab.Fmt": {
+    "message": "VFX · {0} 处更改",
+    "description": ""
+  },
+  "Cue.SearchHint": {
+    "message": "搜索舞蹈或作者",
+    "description": ""
+  },
+  "Cue.NoChange": {
+    "message": "不更改",
+    "description": ""
+  },
+  "Cue.Keeps.Fmt": {
+    "message": "保持 {0}，在 #{1} 设置",
+    "description": ""
+  },
+  "Cue.KeepsAtPlay.Fmt": {
+    "message": "保持 {0}（播放时的状态）",
+    "description": ""
+  },
+  "Cue.Mixed": {
+    "message": "混合",
+    "description": ""
+  },
+  "Cue.NoneValue": {
+    "message": "无",
+    "description": ""
+  },
+  "Cue.OffValue": {
+    "message": "关闭",
+    "description": ""
+  },
+  "Cue.ModOffValue": {
+    "message": "模组已关闭",
+    "description": ""
+  },
+  "Cue.NoOffNote": {
+    "message": "无 Off 选项",
+    "description": ""
+  },
+  "Cue.DragNote": {
+    "message": "可拖到歌曲上",
+    "description": ""
+  },
+  "Cue.PickAnyNote": {
+    "message": "可多选",
+    "description": ""
+  },
+  "Cue.NoMatches": {
+    "message": "没有符合搜索的舞蹈。",
+    "description": ""
+  },
+  "Cue.NoDanceGroups": {
+    "message": "你勾选的模组没有舞蹈组。",
+    "description": ""
+  },
+  "Cue.NoVfxGroups": {
+    "message": "你勾选的模组没有 VFX 组。",
+    "description": ""
+  },
+  "Cue.ChipAll.Fmt": {
+    "message": "全部 {0}",
+    "description": ""
+  },
+  "Cue.ChipChanged.Fmt": {
+    "message": "在此更改 {0}",
+    "description": ""
+  },
+  "Cue.ChipOn.Fmt": {
+    "message": "此歌开启 {0}",
+    "description": ""
+  },
+  "Cue.NoChangeInherited.Fmt": {
+    "message": "不更改 · {0}",
+    "description": ""
+  },
+  "Cue.SetHere": {
+    "message": "在此设置",
+    "description": ""
+  },
+  "Cue.From.Fmt": {
+    "message": "来自 #{0}",
+    "description": ""
+  },
+  "Cue.ClearOneTip": {
+    "message": "将此歌恢复为不更改",
+    "description": ""
+  },
+  "Cue.GripTip": {
+    "message": "拖到队列中的歌曲上",
+    "description": ""
+  },
+  "Cue.CopyButton": {
+    "message": "复制",
+    "description": ""
+  },
+  "Cue.PasteButton": {
+    "message": "粘贴",
+    "description": ""
+  },
+  "Cue.ClearSongButton": {
+    "message": "清除此歌",
+    "description": ""
+  },
+  "Cue.ApplyNowButton": {
+    "message": "立即应用",
+    "description": ""
+  },
+  "Cue.CopyTip": {
+    "message": "复制这首歌的更改。",
+    "description": ""
+  },
+  "Cue.CopyNeedsOne": {
+    "message": "请只选一首歌来复制。",
+    "description": ""
+  },
+  "Cue.PasteTip": {
+    "message": "用复制的更改替换所有所选歌曲的更改。",
+    "description": ""
+  },
+  "Cue.PasteEmpty": {
+    "message": "尚未复制任何内容。",
+    "description": ""
+  },
+  "Cue.ApplyNowTip": {
+    "message": "立即写入更改并重绘。歌曲会重新开始。",
+    "description": ""
+  },
+  "Cue.ApplyNowPlayingOnly": {
+    "message": "仅限正在播放的歌曲",
+    "description": ""
+  },
+  "Cue.EmptyQueue": {
+    "message": "将歌曲加入队列，然后选择一首为它设置舞蹈和 VFX。",
+    "description": ""
+  },
+  "Cue.EmptyNoMods": {
+    "message": "请在设置中选择包含你的舞蹈和 VFX 的模组。",
+    "description": ""
+  },
+  "Cue.OpenSettingsButton": {
+    "message": "打开设置",
+    "description": ""
+  },
+  "Cue.QueueHint": {
+    "message": "点击歌曲进行编辑，或将舞蹈拖到歌曲上。按住 Ctrl 或 Shift 可编辑多首。",
+    "description": ""
+  },
+  "Cue.QueueDragHint": {
+    "message": "放到歌曲上，使其切换到这个舞蹈。",
+    "description": ""
+  },
+  "Cue.PreviewReplaces.Fmt": {
+    "message": "{0}：{1}（替换 {2}）· 松开即设置",
+    "description": ""
+  },
+  "Cue.Preview.Fmt": {
+    "message": "{0}：{1} · 松开即设置",
+    "description": ""
+  },
+  "Cue.DanceWord": {
+    "message": "舞蹈",
+    "description": ""
+  },
+  "Cue.VfxWord": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.Line.Fmt": {
+    "message": "{0}：{1}",
+    "description": ""
+  },
+  "Cue.LineProblem.Fmt": {
+    "message": "{0}：{1}（{2}）",
+    "description": ""
+  },
+  "Cue.LineTip": {
+    "message": "点击编辑这首歌的舞蹈和 VFX。",
+    "description": ""
+  },
+  "Cue.ClearLineTip": {
+    "message": "清除此更改",
+    "description": ""
+  },
+  "Cue.ShowChangesCheck": {
+    "message": "显示更改",
+    "description": ""
+  },
+  "Cue.ShowChangesTip": {
+    "message": "在每首歌下方的行中显示其舞蹈和 VFX 更改。",
+    "description": ""
+  },
+  "Cue.EditItem": {
+    "message": "编辑舞蹈与 VFX…",
+    "description": ""
+  },
+  "Cue.CopyCueItem": {
+    "message": "复制舞蹈与 VFX",
+    "description": ""
+  },
+  "Cue.PasteCueItem": {
+    "message": "粘贴舞蹈与 VFX",
+    "description": ""
+  },
+  "Cue.NowPlaying.Fmt": {
+    "message": "舞蹈：{0} · {1} 个 VFX 开启",
+    "description": ""
+  },
+  "Cue.UpNextDance.Fmt": {
+    "message": "{0} · 舞蹈改为 {1}",
+    "description": ""
   }
 }

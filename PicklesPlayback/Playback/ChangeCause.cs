@@ -3,7 +3,7 @@ namespace PicklesPlayback.Playback;
 /// <summary>Where a transport command came from: a window button, or a /pickles chat command.</summary>
 public enum CommandSource { None, Window, Chat }
 
-public enum ChangeReason { Play, PlayEntry, Next, Previous, Stop, SongEnded, QueueEnded, Retry, AllFailed }
+public enum ChangeReason { Play, PlayEntry, Next, Previous, Stop, SongEnded, QueueEnded, Retry, AllFailed, ApplyCue }
 
 /// <summary>
 /// What made Cue-cumber change Penumbra, for the log. Threaded from the command (or the automatic event) through the
@@ -33,6 +33,7 @@ internal sealed record ChangeCause(ChangeReason Reason, CommandSource Source = C
         ChangeReason.AllFailed => $"every song failed (chain started by: {Origin?.Describe() ?? "?"})",
         ChangeReason.SongEnded => "song ended (autoplay)",
         ChangeReason.QueueEnded => "queue ran out (autoplay)",
+        ChangeReason.ApplyCue => "Apply now button",
         _ when Source == CommandSource.Chat => Reason switch
         {
             ChangeReason.Next => "/pickles next",

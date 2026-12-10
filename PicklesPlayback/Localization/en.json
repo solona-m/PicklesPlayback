@@ -946,5 +946,429 @@
   "Command.XlHelp": {
     "message": "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
     "description": "Dalamud's /xlhelp entry. Keep the commands verbatim."
+  },
+  "Cue.Head": {
+    "message": "Dances & VFX",
+    "description": "Settings section heading and panel title. 'Dances & VFX' is the feature's name; keep it short."
+  },
+  "Cue.SettingsHelp": {
+    "message": "Tick the mods that hold your dances and VFX. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.",
+    "description": "Help text under the Dances & VFX settings heading."
+  },
+  "Cue.NoneTicked": {
+    "message": "No dance & VFX mod ticked yet.",
+    "description": "Settings: shown when no dance & VFX mod is ticked and none has been found yet."
+  },
+  "Cue.NoneFound": {
+    "message": "No mod with dance or VFX groups found.",
+    "description": "Settings: shown after looking through every mod, when none has dance or VFX groups."
+  },
+  "Cue.NoFullScan": {
+    "message": "Only your ticked mods have been read so far. Press the button below to look through every mod.",
+    "description": "Settings hint: only ticked mods have been read; the button below looks through every mod. 'the button below' is 'Look for dance & VFX mods again'."
+  },
+  "Cue.SuggestHint": {
+    "message": "Suggested: song mods with a dance or VFX group, and mods with two or more.",
+    "description": "Settings hint explaining which mods are tagged 'suggested'."
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "Show all ({0} more)",
+    "description": "Small button that lists the mods not shown. {0} = how many more."
+  },
+  "Cue.HideOthers": {
+    "message": "Show fewer",
+    "description": "Small button that hides the extra mods again."
+  },
+  "Cue.Suggested": {
+    "message": "suggested",
+    "description": "Tag after a mod name in the settings list. Lower case, short."
+  },
+  "Cue.Groups.Fmt": {
+    "message": "{0} groups",
+    "description": "Note after a mod name. {0} = number of groups (option groups of a Penumbra mod)."
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "song mod · {0} songs",
+    "description": "Note after a mod name: the mod also has songs. {0} = number of songs."
+  },
+  "Cue.NotInstalled": {
+    "message": "not found",
+    "description": "Note after a ticked mod's name when Penumbra no longer has it. Lower case, short."
+  },
+  "Cue.RoleDance": {
+    "message": "Dance",
+    "description": "Role of an option group: it holds dances. Short (combo box item)."
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": "Role of an option group: it holds visual effects. Short (combo box item)."
+  },
+  "Cue.RoleLeave": {
+    "message": "Leave alone",
+    "description": "Role of an option group: Cue-cumber never changes it. Short (combo box item)."
+  },
+  "Cue.Guessed": {
+    "message": "(guessed)",
+    "description": "Shown dim after a role that was guessed from the group's files, not chosen."
+  },
+  "Cue.OneOption": {
+    "message": "1 option, always on",
+    "description": "Info after a group with a single option: it can't be changed."
+  },
+  "Cue.HasSongs": {
+    "message": "songs, never changed",
+    "description": "Info after a group that holds songs: dances and VFX never change it."
+  },
+  "Cue.Options.Fmt": {
+    "message": "{0} options",
+    "description": "Info after a group. {0} = number of options."
+  },
+  "Cue.NoOff": {
+    "message": "no Off",
+    "description": "Info after a group that has no Off option. 'Off' is the option name; keep it as in Penumbra mods."
+  },
+  "Cue.PickAny": {
+    "message": "pick any number",
+    "description": "Info after a group where several options can be on at once (checkboxes)."
+  },
+  "Cue.Rescan": {
+    "message": "Look for dance & VFX mods again",
+    "description": "Settings button: read every installed mod again to find dance and VFX mods."
+  },
+  "Cue.RerunEmote": {
+    "message": "When the dance changes, do the On Play emote again after the redraw",
+    "description": "Settings checkbox. 'On Play emote' is the name of the emote set under the On Play heading."
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "Pick at most {0} dance & VFX mods.",
+    "description": "Refusal. {0} = the most mods that can be ticked."
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "You can change at most {0} group roles.",
+    "description": "Refusal. {0} = the most group roles that can be changed from their guess."
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "A song can change at most {0} dance and VFX groups.",
+    "description": "Refusal. {0} = the most dance and VFX groups one song can change."
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "A group can have at most {0} options picked.",
+    "description": "Refusal. {0} = the most options that can be picked in one group."
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "The queue and your saved queues can hold at most {0} dance and VFX changes in total. Clear some first.",
+    "description": "Refusal. {0} = the most dance and VFX changes across the queue and all saved queues."
+  },
+  "Cue.ProblemModMissing": {
+    "message": "its mod isn't a ticked dance & VFX mod, or isn't installed",
+    "description": "Why a song's dance or VFX change is skipped. Lower case: it follows a colon or a dash."
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "its group is gone from the mod",
+    "description": "Why a song's dance or VFX change is skipped. Lower case."
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "its group is set to Leave alone",
+    "description": "Why a song's dance or VFX change is skipped. 'Leave alone' is the role name; use the same words. Lower case."
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "its option is gone from the group",
+    "description": "Why a song's dance or VFX change is skipped. Lower case."
+  },
+  "Cue.ProblemModOff": {
+    "message": "its mod is off",
+    "description": "Why a song's dance or VFX change is skipped: the mod is turned off in Penumbra. Lower case."
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "Dances & VFX in {0} not changed: {1}.",
+    "description": "Warning when a dance & VFX mod's settings couldn't be read at a song switch. {0} = mod name, {1} = Penumbra's reason."
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "Dances & VFX in {0} not changed: {1}.",
+    "description": "Warning when Penumbra refused a dance & VFX change at a song switch. {0} = mod name, {1} = Penumbra's reason."
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "Dances & VFX in {0} not changed: its mod is off.",
+    "description": "Warning when a song's dance & VFX changes are in a song mod that's turned off, so they were not made. {0} = mod name."
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "{0} not changed: {1}.",
+    "description": "Warning for one dance & VFX change that was skipped. {0} = the option group's name, {1} = why (e.g. 'the option is gone')."
+  },
+  "Cue.NothingToApply": {
+    "message": "Nothing to change for this song.",
+    "description": "Status shown when Apply now finds nothing to change for the playing song."
+  },
+  "Cue.BarTitle": {
+    "message": "Dances & VFX",
+    "description": "Dances & VFX panel (under the song library): title of the collapsed bar."
+  },
+  "Cue.BarFor.Fmt": {
+    "message": "for #{0} {1}",
+    "description": "Dances & VFX panel (under the song library): collapsed bar summary start. {0} = queue position, {1} = song name."
+  },
+  "Cue.BarSeveral.Fmt": {
+    "message": "for {0} songs",
+    "description": "Dances & VFX panel (under the song library): collapsed bar summary when several songs are picked. {0} = how many."
+  },
+  "Cue.BarDance.Fmt": {
+    "message": "dance: {0}",
+    "description": "Dances & VFX panel (under the song library): collapsed bar: the song's dance. {0} = dance name."
+  },
+  "Cue.BarVfx.Fmt": {
+    "message": "{0} VFX changes",
+    "description": "Dances & VFX panel (under the song library): collapsed bar: how many VFX groups the song changes. {0} = count."
+  },
+  "Cue.BarNoChanges": {
+    "message": "no changes (inherits from earlier songs)",
+    "description": "Dances & VFX panel (under the song library): collapsed bar when the song changes nothing."
+  },
+  "Cue.BarNoTarget": {
+    "message": "pick a song in the queue",
+    "description": "Dances & VFX panel (under the song library): collapsed bar when no song is picked and nothing is up next."
+  },
+  "Cue.BarTip": {
+    "message": "Click to edit the dances and VFX each song changes.",
+    "description": "Dances & VFX panel (under the song library): tooltip on the collapsed bar."
+  },
+  "Cue.Header.Fmt": {
+    "message": "Dances & VFX for #{0} · {1}",
+    "description": "Dances & VFX panel (under the song library): panel title. {0} = queue position, {1} = song name."
+  },
+  "Cue.HeaderSeveral.Fmt": {
+    "message": "Dances & VFX for {0} songs",
+    "description": "Dances & VFX panel (under the song library): panel title with several songs picked. {0} = how many."
+  },
+  "Cue.HeaderNone": {
+    "message": "Dances & VFX",
+    "description": "Dances & VFX panel (under the song library): panel title with no song to edit."
+  },
+  "Cue.PrevTip": {
+    "message": "Previous song in the queue",
+    "description": "Dances & VFX panel (under the song library): tooltip on the arrow that steps to the previous queue song."
+  },
+  "Cue.NextTip": {
+    "message": "Next song in the queue",
+    "description": "Dances & VFX panel (under the song library): tooltip on the arrow that steps to the next queue song."
+  },
+  "Cue.CollapseTip": {
+    "message": "Close the panel (Esc)",
+    "description": "Dances & VFX panel (under the song library): tooltip on the button that closes the panel."
+  },
+  "Cue.DanceTab.Fmt": {
+    "message": "Dance · {0}",
+    "description": "Dances & VFX panel (under the song library): Dance tab label. {0} = the song's dance, 'No change' or 'Mixed'."
+  },
+  "Cue.VfxTab.Fmt": {
+    "message": "VFX · {0} changes",
+    "description": "Dances & VFX panel (under the song library): VFX tab label. {0} = how many VFX groups the song changes."
+  },
+  "Cue.SearchHint": {
+    "message": "Search dances or creators",
+    "description": "Dances & VFX panel (under the song library): placeholder in the dance search box."
+  },
+  "Cue.NoChange": {
+    "message": "No change",
+    "description": "Dances & VFX panel (under the song library): choice that leaves the dance or VFX as earlier songs set it."
+  },
+  "Cue.Keeps.Fmt": {
+    "message": "keeps {0}, set at #{1}",
+    "description": "Dances & VFX panel (under the song library): next to No change. {0} = dance on, {1} = queue position of the song that set it."
+  },
+  "Cue.KeepsAtPlay.Fmt": {
+    "message": "keeps {0} (what is on at Play)",
+    "description": "Dances & VFX panel (under the song library): next to No change when nothing earlier set it. {0} = dance on."
+  },
+  "Cue.Mixed": {
+    "message": "Mixed",
+    "description": "Dances & VFX panel (under the song library): shown when the picked songs have different values."
+  },
+  "Cue.NoneValue": {
+    "message": "none",
+    "description": "Dances & VFX panel (under the song library): a group with nothing selected."
+  },
+  "Cue.OffValue": {
+    "message": "Off",
+    "description": "Dances & VFX panel (under the song library): the Off value of a group."
+  },
+  "Cue.ModOffValue": {
+    "message": "mod off",
+    "description": "Dances & VFX panel (under the song library): shown for an inherited value when the mod is turned off."
+  },
+  "Cue.NoOffNote": {
+    "message": "no Off option",
+    "description": "Dances & VFX panel (under the song library): dance group heading note: the group has no Off option."
+  },
+  "Cue.DragNote": {
+    "message": "drag one onto a song",
+    "description": "Dances & VFX panel (under the song library): dance group heading note: dances can be dragged onto queue songs."
+  },
+  "Cue.PickAnyNote": {
+    "message": "pick any number",
+    "description": "Dances & VFX panel (under the song library): group heading note: any number of options can be ticked."
+  },
+  "Cue.NoMatches": {
+    "message": "No dance matches your search.",
+    "description": "Dances & VFX panel (under the song library): no dance matches the search."
+  },
+  "Cue.NoDanceGroups": {
+    "message": "Your ticked mods have no dance groups.",
+    "description": "Dances & VFX panel (under the song library): the ticked mods have no dance groups."
+  },
+  "Cue.NoVfxGroups": {
+    "message": "Your ticked mods have no VFX groups.",
+    "description": "Dances & VFX panel (under the song library): the ticked mods have no VFX groups."
+  },
+  "Cue.ChipAll.Fmt": {
+    "message": "All {0}",
+    "description": "Dances & VFX panel (under the song library): VFX filter chip: every group. {0} = count."
+  },
+  "Cue.ChipChanged.Fmt": {
+    "message": "Changed here {0}",
+    "description": "Dances & VFX panel (under the song library): VFX filter chip: groups this song changes. {0} = count."
+  },
+  "Cue.ChipOn.Fmt": {
+    "message": "On at this song {0}",
+    "description": "Dances & VFX panel (under the song library): VFX filter chip: groups that are on at this song. {0} = count."
+  },
+  "Cue.NoChangeInherited.Fmt": {
+    "message": "No change · {0}",
+    "description": "Dances & VFX panel (under the song library): VFX combo when the song leaves a group alone. {0} = the value earlier songs leave."
+  },
+  "Cue.SetHere": {
+    "message": "set here",
+    "description": "Dances & VFX panel (under the song library): VFX row tag: this song sets the group."
+  },
+  "Cue.From.Fmt": {
+    "message": "from #{0}",
+    "description": "Dances & VFX panel (under the song library): VFX row tag: the value comes from an earlier song. {0} = its queue position."
+  },
+  "Cue.ClearOneTip": {
+    "message": "Back to No change for this song",
+    "description": "Dances & VFX panel (under the song library): tooltip on the x that clears one group back to No change."
+  },
+  "Cue.GripTip": {
+    "message": "Drag onto a song in the queue",
+    "description": "Dances & VFX panel (under the song library): tooltip on the drag handle of a dance or VFX row."
+  },
+  "Cue.CopyButton": {
+    "message": "Copy",
+    "description": "Dances & VFX panel (under the song library): footer button: copy the song's changes."
+  },
+  "Cue.PasteButton": {
+    "message": "Paste",
+    "description": "Dances & VFX panel (under the song library): footer button: paste copied changes."
+  },
+  "Cue.ClearSongButton": {
+    "message": "Clear this song",
+    "description": "Dances & VFX panel (under the song library): footer button: remove all of the song's changes."
+  },
+  "Cue.ApplyNowButton": {
+    "message": "Apply now",
+    "description": "Dances & VFX panel (under the song library): footer button: write the playing song's changes now."
+  },
+  "Cue.CopyTip": {
+    "message": "Copy this song's changes.",
+    "description": "Dances & VFX panel (under the song library): tooltip on Copy."
+  },
+  "Cue.CopyNeedsOne": {
+    "message": "Pick one song to copy.",
+    "description": "Dances & VFX panel (under the song library): tooltip on Copy when several songs are picked."
+  },
+  "Cue.PasteTip": {
+    "message": "Replace the changes of every song you picked with the copied ones.",
+    "description": "Dances & VFX panel (under the song library): tooltip on Paste."
+  },
+  "Cue.PasteEmpty": {
+    "message": "Nothing copied yet.",
+    "description": "Dances & VFX panel (under the song library): tooltip on Paste when nothing was copied."
+  },
+  "Cue.ApplyNowTip": {
+    "message": "Writes the changes now and redraws. The song starts again.",
+    "description": "Dances & VFX panel (under the song library): hint for Apply now: it redraws and the song starts again."
+  },
+  "Cue.ApplyNowPlayingOnly": {
+    "message": "playing song only",
+    "description": "Dances & VFX panel (under the song library): hint when Apply now is disabled: it only works on the playing song."
+  },
+  "Cue.EmptyQueue": {
+    "message": "Add songs to the queue, then pick one to give it dances and VFX.",
+    "description": "Dances & VFX panel (under the song library): empty state when the queue has no song to edit."
+  },
+  "Cue.EmptyNoMods": {
+    "message": "Pick the mods that hold your dances and VFX in Settings.",
+    "description": "Dances & VFX panel (under the song library): empty state when no dance & VFX mod is ticked in Settings."
+  },
+  "Cue.OpenSettingsButton": {
+    "message": "Open settings",
+    "description": "Dances & VFX panel (under the song library): button that opens Settings."
+  },
+  "Cue.QueueHint": {
+    "message": "Click a song to edit it, or drag a dance onto a song. Ctrl or Shift edits several.",
+    "description": "Queue: hint above the queue while the Dances & VFX panel is open."
+  },
+  "Cue.QueueDragHint": {
+    "message": "Drop on a song to make it change to this dance.",
+    "description": "Queue: hint while a dance is dragged over the queue."
+  },
+  "Cue.PreviewReplaces.Fmt": {
+    "message": "{0}: {1} (replaces {2}) · drop to set",
+    "description": "Queue: preview line under the song a dance is dragged over. {0} = 'Dance' or 'VFX: group', {1} = new value, {2} = value it replaces."
+  },
+  "Cue.Preview.Fmt": {
+    "message": "{0}: {1} · drop to set",
+    "description": "Queue: preview line under the song a dance is dragged over. {0} = 'Dance' or 'VFX: group', {1} = new value."
+  },
+  "Cue.DanceWord": {
+    "message": "Dance",
+    "description": "Queue: start of a song's dance line, as in 'Dance: name'."
+  },
+  "Cue.VfxWord": {
+    "message": "VFX",
+    "description": "Queue: start of a song's VFX line, as in 'VFX: names'."
+  },
+  "Cue.Line.Fmt": {
+    "message": "{0}: {1}",
+    "description": "A label and its value, as in 'Dance: Maitake' or 'Snow: Heavy'. {0} = label, {1} = value."
+  },
+  "Cue.LineProblem.Fmt": {
+    "message": "{0}: {1} ({2})",
+    "description": "A group, its value and why it can't apply. {0} = group, {1} = value, {2} = reason."
+  },
+  "Cue.LineTip": {
+    "message": "Click to edit this song's dances and VFX.",
+    "description": "Queue: tooltip on a song's dance or VFX line."
+  },
+  "Cue.ClearLineTip": {
+    "message": "Clear this change",
+    "description": "Queue: tooltip on the x that clears a song's dance or VFX line."
+  },
+  "Cue.ShowChangesCheck": {
+    "message": "Show changes",
+    "description": "Queue: checkbox: show each song's dance and VFX changes on lines under it."
+  },
+  "Cue.ShowChangesTip": {
+    "message": "Show each song's dance and VFX changes on lines under it.",
+    "description": "Queue: tooltip on Show changes."
+  },
+  "Cue.EditItem": {
+    "message": "Edit dances & VFX…",
+    "description": "Queue: right-click menu item that opens the Dances & VFX panel on the song."
+  },
+  "Cue.CopyCueItem": {
+    "message": "Copy cue",
+    "description": "Queue: right-click menu item: copy the song's dance & VFX changes."
+  },
+  "Cue.PasteCueItem": {
+    "message": "Paste cue",
+    "description": "Queue: right-click menu item: paste copied dance & VFX changes."
+  },
+  "Cue.NowPlaying.Fmt": {
+    "message": "Dance: {0} · {1} VFX on",
+    "description": "Now playing: the dance on and how many VFX are on. {0} = dance, {1} = count."
+  },
+  "Cue.UpNextDance.Fmt": {
+    "message": "{0} · dance changes to {1}",
+    "description": "Up next line with the next song's new dance. {0} = 'Up next: song', {1} = dance."
   }
 }

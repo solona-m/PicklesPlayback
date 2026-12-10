@@ -946,5 +946,429 @@
   "Command.XlHelp": {
     "message": "Abre Cue-cumber. '/pickles play|next|prev|stop' controla la cola, '/pickles config' abre los ajustes.",
     "description": ""
+  },
+  "Cue.Head": {
+    "message": "Bailes y VFX",
+    "description": ""
+  },
+  "Cue.SettingsHelp": {
+    "message": "Marca los mods que contienen tus bailes y VFX. Cada canción de la cola puede cambiarlos al empezar, con los mismos ajustes temporales y el mismo redibujado que la canción. El papel de cada grupo se deduce de sus archivos; cámbialo si no acierta.",
+    "description": ""
+  },
+  "Cue.NoneTicked": {
+    "message": "Aún no has marcado ningún mod de bailes y VFX.",
+    "description": ""
+  },
+  "Cue.NoneFound": {
+    "message": "No se encontró ningún mod con grupos de bailes o VFX.",
+    "description": ""
+  },
+  "Cue.NoFullScan": {
+    "message": "Por ahora solo se han leído los mods que marcaste. Pulsa el botón de abajo para revisar todos los mods.",
+    "description": ""
+  },
+  "Cue.SuggestHint": {
+    "message": "Sugeridos: mods de canciones con un grupo de bailes o VFX, y mods con dos o más.",
+    "description": ""
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "Ver todos ({0} más)",
+    "description": ""
+  },
+  "Cue.HideOthers": {
+    "message": "Ver menos",
+    "description": ""
+  },
+  "Cue.Suggested": {
+    "message": "sugerido",
+    "description": ""
+  },
+  "Cue.Groups.Fmt": {
+    "message": "{0} grupos",
+    "description": ""
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "mod de canciones · {0} canciones",
+    "description": ""
+  },
+  "Cue.NotInstalled": {
+    "message": "no encontrado",
+    "description": ""
+  },
+  "Cue.RoleDance": {
+    "message": "Baile",
+    "description": ""
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.RoleLeave": {
+    "message": "No tocar",
+    "description": ""
+  },
+  "Cue.Guessed": {
+    "message": "(deducido)",
+    "description": ""
+  },
+  "Cue.OneOption": {
+    "message": "1 opción, siempre activa",
+    "description": ""
+  },
+  "Cue.HasSongs": {
+    "message": "canciones, nunca se cambia",
+    "description": ""
+  },
+  "Cue.Options.Fmt": {
+    "message": "{0} opciones",
+    "description": ""
+  },
+  "Cue.NoOff": {
+    "message": "sin Off",
+    "description": ""
+  },
+  "Cue.PickAny": {
+    "message": "elige las que quieras",
+    "description": ""
+  },
+  "Cue.Rescan": {
+    "message": "Buscar mods de bailes y VFX otra vez",
+    "description": ""
+  },
+  "Cue.RerunEmote": {
+    "message": "Cuando cambie el baile, repetir el emote de Al reproducir tras el redibujado",
+    "description": ""
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "Elige como máximo {0} mods de bailes y VFX.",
+    "description": ""
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "Puedes cambiar como máximo {0} papeles de grupo.",
+    "description": ""
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "Una canción puede cambiar como máximo {0} grupos de bailes y VFX.",
+    "description": ""
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "Un grupo puede tener como máximo {0} opciones elegidas.",
+    "description": ""
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "La cola y tus colas guardadas pueden tener como máximo {0} cambios de bailes y VFX en total. Quita algunos primero.",
+    "description": ""
+  },
+  "Cue.ProblemModMissing": {
+    "message": "su mod no es un mod de bailes y VFX marcado, o no está instalado",
+    "description": ""
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "su grupo ya no está en el mod",
+    "description": ""
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "su grupo está en No tocar",
+    "description": ""
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "su opción ya no está en el grupo",
+    "description": ""
+  },
+  "Cue.ProblemModOff": {
+    "message": "su mod está desactivado",
+    "description": ""
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "Bailes y VFX de {0} sin cambiar: {1}.",
+    "description": ""
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "Bailes y VFX de {0} sin cambiar: {1}.",
+    "description": ""
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "Bailes y VFX de {0} sin cambiar: su mod está desactivado.",
+    "description": ""
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "{0} sin cambiar: {1}.",
+    "description": ""
+  },
+  "Cue.NothingToApply": {
+    "message": "Nada que cambiar para esta canción.",
+    "description": ""
+  },
+  "Cue.BarTitle": {
+    "message": "Bailes y VFX",
+    "description": ""
+  },
+  "Cue.BarFor.Fmt": {
+    "message": "para #{0} {1}",
+    "description": ""
+  },
+  "Cue.BarSeveral.Fmt": {
+    "message": "para {0} canciones",
+    "description": ""
+  },
+  "Cue.BarDance.Fmt": {
+    "message": "baile: {0}",
+    "description": ""
+  },
+  "Cue.BarVfx.Fmt": {
+    "message": "{0} cambios de VFX",
+    "description": ""
+  },
+  "Cue.BarNoChanges": {
+    "message": "sin cambios (hereda de canciones anteriores)",
+    "description": ""
+  },
+  "Cue.BarNoTarget": {
+    "message": "elige una canción de la cola",
+    "description": ""
+  },
+  "Cue.BarTip": {
+    "message": "Haz clic para editar los bailes y VFX que cambia cada canción.",
+    "description": ""
+  },
+  "Cue.Header.Fmt": {
+    "message": "Bailes y VFX de #{0} · {1}",
+    "description": ""
+  },
+  "Cue.HeaderSeveral.Fmt": {
+    "message": "Bailes y VFX de {0} canciones",
+    "description": ""
+  },
+  "Cue.HeaderNone": {
+    "message": "Bailes y VFX",
+    "description": ""
+  },
+  "Cue.PrevTip": {
+    "message": "Canción anterior de la cola",
+    "description": ""
+  },
+  "Cue.NextTip": {
+    "message": "Canción siguiente de la cola",
+    "description": ""
+  },
+  "Cue.CollapseTip": {
+    "message": "Cerrar el panel (Esc)",
+    "description": ""
+  },
+  "Cue.DanceTab.Fmt": {
+    "message": "Baile · {0}",
+    "description": ""
+  },
+  "Cue.VfxTab.Fmt": {
+    "message": "VFX · {0} cambios",
+    "description": ""
+  },
+  "Cue.SearchHint": {
+    "message": "Buscar bailes o creadores",
+    "description": ""
+  },
+  "Cue.NoChange": {
+    "message": "Sin cambio",
+    "description": ""
+  },
+  "Cue.Keeps.Fmt": {
+    "message": "mantiene {0}, puesto en #{1}",
+    "description": ""
+  },
+  "Cue.KeepsAtPlay.Fmt": {
+    "message": "mantiene {0} (lo activo al reproducir)",
+    "description": ""
+  },
+  "Cue.Mixed": {
+    "message": "Mixto",
+    "description": ""
+  },
+  "Cue.NoneValue": {
+    "message": "ninguno",
+    "description": ""
+  },
+  "Cue.OffValue": {
+    "message": "Apagado",
+    "description": ""
+  },
+  "Cue.ModOffValue": {
+    "message": "mod desactivado",
+    "description": ""
+  },
+  "Cue.NoOffNote": {
+    "message": "sin opción Off",
+    "description": ""
+  },
+  "Cue.DragNote": {
+    "message": "arrastra uno a una canción",
+    "description": ""
+  },
+  "Cue.PickAnyNote": {
+    "message": "elige las que quieras",
+    "description": ""
+  },
+  "Cue.NoMatches": {
+    "message": "Ningún baile coincide con tu búsqueda.",
+    "description": ""
+  },
+  "Cue.NoDanceGroups": {
+    "message": "Tus mods marcados no tienen grupos de bailes.",
+    "description": ""
+  },
+  "Cue.NoVfxGroups": {
+    "message": "Tus mods marcados no tienen grupos de VFX.",
+    "description": ""
+  },
+  "Cue.ChipAll.Fmt": {
+    "message": "Todos {0}",
+    "description": ""
+  },
+  "Cue.ChipChanged.Fmt": {
+    "message": "Cambiados aquí {0}",
+    "description": ""
+  },
+  "Cue.ChipOn.Fmt": {
+    "message": "Activos en esta canción {0}",
+    "description": ""
+  },
+  "Cue.NoChangeInherited.Fmt": {
+    "message": "Sin cambio · {0}",
+    "description": ""
+  },
+  "Cue.SetHere": {
+    "message": "puesto aquí",
+    "description": ""
+  },
+  "Cue.From.Fmt": {
+    "message": "de #{0}",
+    "description": ""
+  },
+  "Cue.ClearOneTip": {
+    "message": "Volver a Sin cambio para esta canción",
+    "description": ""
+  },
+  "Cue.GripTip": {
+    "message": "Arrastra a una canción de la cola",
+    "description": ""
+  },
+  "Cue.CopyButton": {
+    "message": "Copiar",
+    "description": ""
+  },
+  "Cue.PasteButton": {
+    "message": "Pegar",
+    "description": ""
+  },
+  "Cue.ClearSongButton": {
+    "message": "Limpiar canción",
+    "description": ""
+  },
+  "Cue.ApplyNowButton": {
+    "message": "Aplicar ya",
+    "description": ""
+  },
+  "Cue.CopyTip": {
+    "message": "Copiar los cambios de esta canción.",
+    "description": ""
+  },
+  "Cue.CopyNeedsOne": {
+    "message": "Elige una sola canción para copiar.",
+    "description": ""
+  },
+  "Cue.PasteTip": {
+    "message": "Reemplazar los cambios de cada canción elegida por los copiados.",
+    "description": ""
+  },
+  "Cue.PasteEmpty": {
+    "message": "Aún no se ha copiado nada.",
+    "description": ""
+  },
+  "Cue.ApplyNowTip": {
+    "message": "Escribe los cambios ya y redibuja. La canción vuelve a empezar.",
+    "description": ""
+  },
+  "Cue.ApplyNowPlayingOnly": {
+    "message": "solo la canción que suena",
+    "description": ""
+  },
+  "Cue.EmptyQueue": {
+    "message": "Añade canciones a la cola y elige una para darle bailes y VFX.",
+    "description": ""
+  },
+  "Cue.EmptyNoMods": {
+    "message": "Elige en Ajustes los mods que contienen tus bailes y VFX.",
+    "description": ""
+  },
+  "Cue.OpenSettingsButton": {
+    "message": "Abrir ajustes",
+    "description": ""
+  },
+  "Cue.QueueHint": {
+    "message": "Haz clic en una canción para editarla, o arrastra un baile a una canción. Ctrl o Mayús edita varias.",
+    "description": ""
+  },
+  "Cue.QueueDragHint": {
+    "message": "Suelta sobre una canción para que cambie a este baile.",
+    "description": ""
+  },
+  "Cue.PreviewReplaces.Fmt": {
+    "message": "{0}: {1} (reemplaza {2}) · suelta para fijar",
+    "description": ""
+  },
+  "Cue.Preview.Fmt": {
+    "message": "{0}: {1} · suelta para fijar",
+    "description": ""
+  },
+  "Cue.DanceWord": {
+    "message": "Baile",
+    "description": ""
+  },
+  "Cue.VfxWord": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.Line.Fmt": {
+    "message": "{0}: {1}",
+    "description": ""
+  },
+  "Cue.LineProblem.Fmt": {
+    "message": "{0}: {1} ({2})",
+    "description": ""
+  },
+  "Cue.LineTip": {
+    "message": "Haz clic para editar los bailes y VFX de esta canción.",
+    "description": ""
+  },
+  "Cue.ClearLineTip": {
+    "message": "Quitar este cambio",
+    "description": ""
+  },
+  "Cue.ShowChangesCheck": {
+    "message": "Ver cambios",
+    "description": ""
+  },
+  "Cue.ShowChangesTip": {
+    "message": "Mostrar los cambios de bailes y VFX de cada canción en líneas debajo de ella.",
+    "description": ""
+  },
+  "Cue.EditItem": {
+    "message": "Editar bailes y VFX…",
+    "description": ""
+  },
+  "Cue.CopyCueItem": {
+    "message": "Copiar bailes y VFX",
+    "description": ""
+  },
+  "Cue.PasteCueItem": {
+    "message": "Pegar bailes y VFX",
+    "description": ""
+  },
+  "Cue.NowPlaying.Fmt": {
+    "message": "Baile: {0} · {1} VFX activos",
+    "description": ""
+  },
+  "Cue.UpNextDance.Fmt": {
+    "message": "{0} · el baile cambia a {1}",
+    "description": ""
   }
 }

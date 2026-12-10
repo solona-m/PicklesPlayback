@@ -115,7 +115,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   saved settings, click the 'temporarily set by Cue-cumber' bar in Penumbra to remove the temporary setting first;
   the next song switch sets it again. Stop, and the queue running out, remove all of Cue-cumber's temporary settings
   in your character's collection (on the song mod, and on any playlist in another song mod it turned off), so the
-  'temporarily set by Cue-cumber' bar goes and your saved settings come back at the redraw. If your saved settings
+  'temporarily set by Cue-cumber' bar goes and your saved settings come back at the redraw. That includes the dances
+  and VFX Cue-cumber set: those mods go back to your saved settings too. If your saved settings
   have a song selected, in the song mod or another song mod, that song plays after Stop's redraw. To keep Stop
   silent, pick Off or disable the mod in your saved settings in Penumbra. Unloading or turning off Cue-cumber removes
   its temporary settings; your own settings come back at your next redraw. Cue-cumber builds before temporary
@@ -128,6 +129,24 @@ full window, ends it (a tour paused by the mini player waits for the full window
   Right-click songs in the library or the queue and pick Energy to set your own value (shown highlighted) or Clear my
   energy. Your values outlive the editor renaming the song and are saved with the other settings. A thin line above
   the queue shows the set's energy in play order, with the playing song marked; songs with no energy leave gaps.
+
+- **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings, under Dances & VFX,
+  tick the mods that hold them: a dance & VFX pack, or a song mod with dance or VFX groups of its own. Cue-cumber
+  suggests mods with such groups but never ticks one for you. Each group's role (Dance, VFX or Leave alone) is guessed
+  from its files, and you can change it.
+  - The **Dances & VFX** bar under the library opens a panel over the library. While it's open, click a queued song
+    to edit it (Ctrl-click or Shift-click for several); with none picked, it edits the next song. Pick a dance on the
+    Dance tab, or set VFX groups on the VFX tab. A song keeps what earlier songs set unless it changes it, like a
+    lighting board: "No change · Red (from #1)" means song #1 turned it Red. Esc closes the panel first (a second
+    Esc closes the window), as does the arrow at its top right.
+  - Drag a dance or VFX row by its grip onto a queued song to set it there (or on every picked song, when you drop on
+    one of them). Each song's changes show as lines under it; click a line to edit it, or the x to clear it. Show
+    changes, above the queue, swaps the lines for small icons. Right-click a song for Edit dances & VFX, Copy cue and
+    Paste cue.
+  - The changes go in with the song switch, as temporary settings, with the song's redraw. Apply now writes the
+    playing song's changes at once; it redraws you, so the song starts again. Stop, and the queue running out, also
+    take dances and VFX back to your saved settings (see Penumbra settings). When the dance changes, the On Play emote
+    runs again; you can turn that off in Settings. Saved queues keep their songs' changes.
 
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`. They work with the
 window closed too; autoplay runs only while it's open.
@@ -165,12 +184,30 @@ language, which is when Dalamud loads those glyphs.
   queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads. Stop pressed
   while the window waits for your character does the same: the song's temporary setting stays, and the song plays
   when your character loads.
+- After a zone change, once your character is back, Stop puts dances and VFX back as they were before Play, without a
+  redraw (a mod you or another plugin set temporarily since is left as is); Cue-cumber's temporary setting can stay on
+  a song mod, or on a mod that had a temporary setting before Play.
+  After logging out, a song ending with the window closed, or Stop while the window waits for your character, dances
+  and VFX stay as the last song set them. Either way, press Play and then Stop, or unload Cue-cumber, to clear them.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
   Emotes are skipped when they can't run (not
   unlocked, mounted, in combat, in a cutscene).
 - The Expression shows on your own screen; people synced to you may lose it when they redraw you.
 - If a game error turns emotes off, settings says so; reload the plugin to turn them back on.
+- Dances & VFX changes never turn a song mod on or off, and a change to a song mod that is off is skipped (the queue
+  line says so). A dance group without an Off option can't be turned off, only changed to another dance.
+- Changes on a mod you untick in Settings stay in the queue but do nothing until you tick it again. Older Cue-cumber
+  builds drop the changes when they save the settings.
+- Two dances fighting over the same animation are only checked among the mods ticked under Dances & VFX: a dance mod
+  you didn't tick can still win.
+- A dance or VFX change replaces a temporary setting you or another plugin had on that mod, as song switches do, and
+  it isn't restored when you press Stop or Cue-cumber unloads.
+- Apply now does nothing when the playing song changes nothing; it says so.
+- Not yet checked in game: whether the redraw alone swaps a dance you're already doing (when Cue-cumber started the
+  On Play emote it runs it again; a dance you started yourself may need starting again), whether VFX pick up the
+  change at the redraw, whether dances and VFX go back at Stop's redraw, and whether people synced to you see a
+  change before they re-sync.
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.
 - Your own energy values are lost if an older Cue-cumber build (without energy) saves its settings.

@@ -52,15 +52,104 @@ public class ModReaderTests : IDisposable
         Assert.False(r.HasSongs);
     }
 
-    [Fact] // [EDGE-playback-plugin-30]
+    [Fact] // [EDGE-playback-plugin-30][AC-dances-vfx-2][EDGE-dances-vfx-44]
     public void MultiCombiningImcGroups_Skipped()
     {
+        // Multi groups are now kept (they hold dances and VFX); Combining and Imc are still skipped.
         mods.V4("Mixed", "Mixed",
             TypedGroup("Multi", "Multi", SongOption("A", "a.scd")),
             TypedGroup("Comb", "Combining", SongOption("B", "b.scd")),
             TypedGroup("Imc", "Imc", SongOption("C", "c.scd")),
             Group("Single", Off(), SongOption("D", "d.scd")));
-        Assert.Equal(new[] { "Single" }, Read("Mixed").Groups.Select(g => g.Name));
+        var r = Read("Mixed");
+        Assert.Equal(new[] { "Multi", "Single" }, r.Groups.Select(g => g.Name));
+        Assert.Equal(new[] { GroupType.Multi, GroupType.Single }, r.Groups.Select(g => g.Type));
+        // A Multi group with .scd options never gives songs.
+        mods.V4("MultiOnly", "MultiOnly", TypedGroup("Multi", "Multi", SongOption("A", "a.scd"), SongOption("B", "b.scd")));
+        var m = Read("MultiOnly");
+        Assert.False(m.HasSongs);
+        Assert.Empty(new SongLibrary(new[] { m }).Songs);
+        Assert.False(m.HasCueGroups);   // songs: never a dance or VFX group
+    }
+
+    [Fact] // [AC-dances-vfx-2]
+    public void ModReader_FileKindsDancePathsFileSwaps_V4AndV3()
+    {
+        string[] groups =
+        {
+            Group("Dances", DanceOption("PA: Run It Down"), SwapOption("Swap Dance")),
+            TypedGroup("VFX", "Multi", VfxOption("Snow"), PlainOption("Tex")),
+        };
+        mods.V4("V4", "V4", groups);
+        mods.V3("V3", "V3", groups);
+        foreach (var dir in new[] { "V4", "V3" })
+        {
+            var r = Read(dir);
+            var dance = r.Groups[0].Options[0];
+            Assert.Equal(FileKinds.Dance, dance.Kinds);
+            Assert.Contains("chara/human/c0101/animation/a0001/bt_common/emote/dance_male_loop.pap", dance.Dances);
+            Assert.Contains("chara/action/emote/dance_male_loop.tmb", dance.Dances);
+            Assert.Empty(dance.GamePaths);
+            var swap = r.Groups[0].Options[1];
+            Assert.Equal(FileKinds.Dance, swap.Kinds);   // FileSwaps keys count
+            Assert.Single(swap.Dances);
+            Assert.Equal(FileKinds.Vfx, r.Groups[1].Options[0].Kinds);
+            Assert.Equal(FileKinds.Other, r.Groups[1].Options[1].Kinds);
+            Assert.Equal(2, r.CueGroupCount);
+            Assert.False(r.HasSongs);
+        }
+    }
+
+    [Fact] // [EDGE-dances-vfx-73]
+    public void ModReader_HasFiles_FilesSwapsManipulations()
+    {
+        mods.V4("H", "H", Group("G", PlainOption("Files"), SwapOption("Swaps"), ManipOption("Manips"), EmptyOption("Empty"), """{ "Name": "Bare" }"""));
+        var o = Read("H").Groups[0].Options;
+        Assert.Equal(new[] { true, true, true, false, false }, o.Select(x => x.HasFiles));
+    }
+
+    [Fact] // [EDGE-dances-vfx-61]
+    public void ModReader_DefaultSettings_SingleTryGetInt32_MultiTryGetUInt64_Bit63Ignored_InvalidFallBack_PicklesFirstOption()
+    {
+        string[] three = { VfxOption("A"), VfxOption("B"), VfxOption("C") };
+        mods.V4("D", "D",
+            DefaultsGroup("S2", "Single", "2", three),
+            DefaultsGroup("SNeg", "Single", "-1", three),
+            DefaultsGroup("SBig", "Single", "7", three),
+            DefaultsGroup("SFrac", "Single", "1.5", three),
+            DefaultsGroup("SStr", "Single", "\"1\"", three),
+            Group("SNone", three),
+            DefaultsGroup("M5", "Multi", "5", three),
+            DefaultsGroup("M63", "Multi", "9223372036854775808", three),
+            DefaultsGroup("MAll", "Multi", "18446744073709551615", three),
+            DefaultsGroup("MNeg", "Multi", "-1", three),
+            DefaultsGroup("MFrac", "Multi", "2.5", three),
+            DefaultsGroup("MStr", "Multi", "\"3\"", three),
+            TypedGroup("MNone", "Multi", three));
+        var d = Read("D").Groups.ToDictionary(g => g.Name, g => g.DefaultOptions!);
+        Assert.Equal(new[] { "C" }, d["S2"]);
+        foreach (var k in new[] { "SNeg", "SBig", "SFrac", "SStr", "SNone" }) Assert.Equal(new[] { "A" }, d[k]);
+        Assert.Equal(new[] { "A", "C" }, d["M5"]);
+        Assert.Empty(d["M63"]);   // bit 63 on a 3-option group: past the options, ignored
+        Assert.Equal(new[] { "A", "B", "C" }, d["MAll"]);
+        foreach (var k in new[] { "MNeg", "MFrac", "MStr", "MNone" }) Assert.Empty(d[k]);
+        // Pickles' shape: Single groups without DefaultSettings default to their first option.
+        mods.V4("P", "P", Group("Dances", DanceOption("Maitake"), DanceOption("Run It Down")), Group("Flame", Off(), VfxOption("Red")));
+        Assert.Equal(new[] { "Maitake" }, Read("P").Groups[0].DefaultOptions);
+        Assert.Equal(new[] { "Off" }, Read("P").Groups[1].DefaultOptions);
+    }
+
+    [Fact] // [EDGE-dances-vfx-31]
+    public void ModReader_BadMultiGroup_SkippedCounted_DancePathsCapped()
+    {
+        var many = string.Join(",", Enumerable.Range(0, 400).Select(i => $"\"chara/x/emote/d{i}.pap\": \"d.pap\""));
+        mods.V4("Big", "Big",
+            """{ "Name": "Bad", "Type": "Multi", "Options": 5 }""",
+            TypedGroup("Many", "Multi", $$"""{ "Name": "Lots", "Files": { {{many}} } }""", VfxOption("V")));
+        var r = Read("Big");
+        Assert.Equal(new[] { "Many" }, r.Groups.Select(g => g.Name));
+        Assert.Single(r.Problems);
+        Assert.Equal(ModReader.MaxDancePaths, r.Groups[0].Options[0].Dances.Count);
     }
 
     [Fact] // [EDGE-playback-plugin-30]

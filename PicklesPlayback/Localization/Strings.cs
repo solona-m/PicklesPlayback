@@ -25,6 +25,7 @@ internal static class Strings
     public static SettingsStrings Settings { get; private set; } = new();
     public static PenumbraStrings Penumbra { get; private set; } = new();
     public static CommandStrings Command { get; private set; } = new();
+    public static CueStrings Cue { get; private set; } = new();
 
     /// <summary>Goes up on every <see cref="Reload"/>: caches that hold text key on it.</summary>
     public static int Generation { get; private set; }
@@ -44,6 +45,7 @@ internal static class Strings
         Settings = new();
         Penumbra = new();
         Command = new();
+        Cue = new();
         Generation++;
         Changed?.Invoke();
     }
@@ -408,4 +410,153 @@ internal sealed class CommandStrings
 {
     public readonly string Help = PicklesLoc.Localize("Command.Help", "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles config: settings");
     public readonly string XlHelp = PicklesLoc.Localize("Command.XlHelp", "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.");
+}
+
+/// <summary>Dances &amp; VFX: the panel, the queue's cue lines, the settings section and the cue messages.</summary>
+internal sealed class CueStrings
+{
+    // Settings
+    public readonly string Head = PicklesLoc.Localize("Cue.Head", "Dances & VFX");
+    public readonly string SettingsHelp = PicklesLoc.Localize("Cue.SettingsHelp", "Tick the mods that hold your dances and VFX. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.");
+    public readonly string NoneTicked = PicklesLoc.Localize("Cue.NoneTicked", "No dance & VFX mod ticked yet.");
+    public readonly string NoneFound = PicklesLoc.Localize("Cue.NoneFound", "No mod with dance or VFX groups found.");
+    public readonly string NoFullScan = PicklesLoc.Localize("Cue.NoFullScan", "Only your ticked mods have been read so far. Press the button below to look through every mod.");
+    public readonly string SuggestHint = PicklesLoc.Localize("Cue.SuggestHint", "Suggested: song mods with a dance or VFX group, and mods with two or more.");
+    public readonly string ShowAllFmt = PicklesLoc.Localize("Cue.ShowAll.Fmt", "Show all ({0} more)");
+    public readonly string HideOthers = PicklesLoc.Localize("Cue.HideOthers", "Show fewer");
+    public readonly string Suggested = PicklesLoc.Localize("Cue.Suggested", "suggested");
+    public readonly string GroupsFmt = PicklesLoc.Localize("Cue.Groups.Fmt", "{0} groups");
+    public readonly string SongModFmt = PicklesLoc.Localize("Cue.SongMod.Fmt", "song mod · {0} songs");
+    public readonly string NotInstalled = PicklesLoc.Localize("Cue.NotInstalled", "not found");
+    public readonly string RoleDance = PicklesLoc.Localize("Cue.RoleDance", "Dance");
+    public readonly string RoleVfx = PicklesLoc.Localize("Cue.RoleVfx", "VFX");
+    public readonly string RoleLeave = PicklesLoc.Localize("Cue.RoleLeave", "Leave alone");
+    public readonly string Guessed = PicklesLoc.Localize("Cue.Guessed", "(guessed)");
+    public readonly string OneOption = PicklesLoc.Localize("Cue.OneOption", "1 option, always on");
+    public readonly string HasSongs = PicklesLoc.Localize("Cue.HasSongs", "songs, never changed");
+    public readonly string OptionsFmt = PicklesLoc.Localize("Cue.Options.Fmt", "{0} options");
+    public readonly string NoOff = PicklesLoc.Localize("Cue.NoOff", "no Off");
+    public readonly string PickAny = PicklesLoc.Localize("Cue.PickAny", "pick any number");
+    public readonly string Rescan = PicklesLoc.Localize("Cue.Rescan", "Look for dance & VFX mods again");
+    public readonly string RerunEmote = PicklesLoc.Localize("Cue.RerunEmote", "When the dance changes, do the On Play emote again after the redraw");
+    public readonly string TooManyCueModsFmt = PicklesLoc.Localize("Cue.TooManyCueMods.Fmt", "Pick at most {0} dance & VFX mods.");
+    public readonly string TooManyRolesFmt = PicklesLoc.Localize("Cue.TooManyRoles.Fmt", "You can change at most {0} group roles.");
+    public readonly string TooManyChangesFmt = PicklesLoc.Localize("Cue.TooManyChanges.Fmt", "A song can change at most {0} dance and VFX groups.");
+    public readonly string TooManyOptionsFmt = PicklesLoc.Localize("Cue.TooManyOptions.Fmt", "A group can have at most {0} options picked.");
+    public readonly string TotalCapFmt = PicklesLoc.Localize("Cue.TotalCap.Fmt", "The queue and your saved queues can hold at most {0} dance and VFX changes in total. Clear some first.");
+
+    // Problems with a change (warnings and tooltips)
+    public readonly string ProblemModMissing = PicklesLoc.Localize("Cue.ProblemModMissing", "its mod isn't a ticked dance & VFX mod, or isn't installed");
+    public readonly string ProblemGroupGone = PicklesLoc.Localize("Cue.ProblemGroupGone", "its group is gone from the mod");
+    public readonly string ProblemLeftAlone = PicklesLoc.Localize("Cue.ProblemLeftAlone", "its group is set to Leave alone");
+    public readonly string ProblemOptionGone = PicklesLoc.Localize("Cue.ProblemOptionGone", "its option is gone from the group");
+    public readonly string ProblemModOff = PicklesLoc.Localize("Cue.ProblemModOff", "its mod is off");
+
+    // Song switch warnings
+    public readonly string ReadFailedFmt = PicklesLoc.Localize("Cue.ReadFailed.Fmt", "Dances & VFX in {0} not changed: {1}.");
+    public readonly string WriteFailedFmt = PicklesLoc.Localize("Cue.WriteFailed.Fmt", "Dances & VFX in {0} not changed: {1}.");
+    public readonly string ModOffFmt = PicklesLoc.Localize("Cue.ModOff.Fmt", "Dances & VFX in {0} not changed: its mod is off.");
+    public readonly string SkippedFmt = PicklesLoc.Localize("Cue.Skipped.Fmt", "{0} not changed: {1}.");
+    public readonly string NothingToApply = PicklesLoc.Localize("Cue.NothingToApply", "Nothing to change for this song.");
+
+    // Dances & VFX panel, queue lines, now playing
+    public readonly string BarTitle = PicklesLoc.Localize("Cue.BarTitle", "Dances & VFX");
+    public readonly string BarForFmt = PicklesLoc.Localize("Cue.BarFor.Fmt", "for #{0} {1}");
+    public readonly string BarSeveralFmt = PicklesLoc.Localize("Cue.BarSeveral.Fmt", "for {0} songs");
+    public readonly string BarDanceFmt = PicklesLoc.Localize("Cue.BarDance.Fmt", "dance: {0}");
+    public readonly string BarVfxFmt = PicklesLoc.Localize("Cue.BarVfx.Fmt", "{0} VFX changes");
+    public readonly string BarNoChanges = PicklesLoc.Localize("Cue.BarNoChanges", "no changes (inherits from earlier songs)");
+    public readonly string BarNoTarget = PicklesLoc.Localize("Cue.BarNoTarget", "pick a song in the queue");
+    public readonly string BarTip = PicklesLoc.Localize("Cue.BarTip", "Click to edit the dances and VFX each song changes.");
+    public readonly string HeaderFmt = PicklesLoc.Localize("Cue.Header.Fmt", "Dances & VFX for #{0} · {1}");
+    public readonly string HeaderSeveralFmt = PicklesLoc.Localize("Cue.HeaderSeveral.Fmt", "Dances & VFX for {0} songs");
+    public readonly string HeaderNone = PicklesLoc.Localize("Cue.HeaderNone", "Dances & VFX");
+    public readonly string PrevTip = PicklesLoc.Localize("Cue.PrevTip", "Previous song in the queue");
+    public readonly string NextTip = PicklesLoc.Localize("Cue.NextTip", "Next song in the queue");
+    public readonly string CollapseTip = PicklesLoc.Localize("Cue.CollapseTip", "Close the panel (Esc)");
+    public readonly string DanceTabFmt = PicklesLoc.Localize("Cue.DanceTab.Fmt", "Dance · {0}");
+    public readonly string VfxTabFmt = PicklesLoc.Localize("Cue.VfxTab.Fmt", "VFX · {0} changes");
+    public readonly string SearchHint = PicklesLoc.Localize("Cue.SearchHint", "Search dances or creators");
+    public readonly string NoChange = PicklesLoc.Localize("Cue.NoChange", "No change");
+    public readonly string KeepsFmt = PicklesLoc.Localize("Cue.Keeps.Fmt", "keeps {0}, set at #{1}");
+    public readonly string KeepsAtPlayFmt = PicklesLoc.Localize("Cue.KeepsAtPlay.Fmt", "keeps {0} (what is on at Play)");
+    public readonly string Mixed = PicklesLoc.Localize("Cue.Mixed", "Mixed");
+    public readonly string NoneValue = PicklesLoc.Localize("Cue.NoneValue", "none");
+    public readonly string OffValue = PicklesLoc.Localize("Cue.OffValue", "Off");
+    public readonly string ModOffValue = PicklesLoc.Localize("Cue.ModOffValue", "mod off");
+    public readonly string NoOffNote = PicklesLoc.Localize("Cue.NoOffNote", "no Off option");
+    public readonly string DragNote = PicklesLoc.Localize("Cue.DragNote", "drag one onto a song");
+    public readonly string PickAnyNote = PicklesLoc.Localize("Cue.PickAnyNote", "pick any number");
+    public readonly string NoMatches = PicklesLoc.Localize("Cue.NoMatches", "No dance matches your search.");
+    public readonly string NoDanceGroups = PicklesLoc.Localize("Cue.NoDanceGroups", "Your ticked mods have no dance groups.");
+    public readonly string NoVfxGroups = PicklesLoc.Localize("Cue.NoVfxGroups", "Your ticked mods have no VFX groups.");
+    public readonly string ChipAllFmt = PicklesLoc.Localize("Cue.ChipAll.Fmt", "All {0}");
+    public readonly string ChipChangedFmt = PicklesLoc.Localize("Cue.ChipChanged.Fmt", "Changed here {0}");
+    public readonly string ChipOnFmt = PicklesLoc.Localize("Cue.ChipOn.Fmt", "On at this song {0}");
+    public readonly string NoChangeInheritedFmt = PicklesLoc.Localize("Cue.NoChangeInherited.Fmt", "No change · {0}");
+    public readonly string SetHere = PicklesLoc.Localize("Cue.SetHere", "set here");
+    public readonly string FromFmt = PicklesLoc.Localize("Cue.From.Fmt", "from #{0}");
+    public readonly string ClearOneTip = PicklesLoc.Localize("Cue.ClearOneTip", "Back to No change for this song");
+    public readonly string GripTip = PicklesLoc.Localize("Cue.GripTip", "Drag onto a song in the queue");
+    public readonly string Copy = PicklesLoc.Localize("Cue.CopyButton", "Copy");
+    public readonly string Paste = PicklesLoc.Localize("Cue.PasteButton", "Paste");
+    public readonly string ClearSong = PicklesLoc.Localize("Cue.ClearSongButton", "Clear this song");
+    public readonly string ApplyNow = PicklesLoc.Localize("Cue.ApplyNowButton", "Apply now");
+    public readonly string CopyTip = PicklesLoc.Localize("Cue.CopyTip", "Copy this song's changes.");
+    public readonly string CopyNeedsOne = PicklesLoc.Localize("Cue.CopyNeedsOne", "Pick one song to copy.");
+    public readonly string PasteTip = PicklesLoc.Localize("Cue.PasteTip", "Replace the changes of every song you picked with the copied ones.");
+    public readonly string PasteEmpty = PicklesLoc.Localize("Cue.PasteEmpty", "Nothing copied yet.");
+    public readonly string ApplyNowTip = PicklesLoc.Localize("Cue.ApplyNowTip", "Writes the changes now and redraws. The song starts again.");
+    public readonly string ApplyNowPlayingOnly = PicklesLoc.Localize("Cue.ApplyNowPlayingOnly", "playing song only");
+    public readonly string EmptyQueue = PicklesLoc.Localize("Cue.EmptyQueue", "Add songs to the queue, then pick one to give it dances and VFX.");
+    public readonly string EmptyNoMods = PicklesLoc.Localize("Cue.EmptyNoMods", "Pick the mods that hold your dances and VFX in Settings.");
+    public readonly string OpenSettings = PicklesLoc.Localize("Cue.OpenSettingsButton", "Open settings");
+    public readonly string QueueHint = PicklesLoc.Localize("Cue.QueueHint", "Click a song to edit it, or drag a dance onto a song. Ctrl or Shift edits several.");
+    public readonly string QueueDragHint = PicklesLoc.Localize("Cue.QueueDragHint", "Drop on a song to make it change to this dance.");
+    public readonly string PreviewReplacesFmt = PicklesLoc.Localize("Cue.PreviewReplaces.Fmt", "{0}: {1} (replaces {2}) · drop to set");
+    public readonly string PreviewFmt = PicklesLoc.Localize("Cue.Preview.Fmt", "{0}: {1} · drop to set");
+    public readonly string DanceWord = PicklesLoc.Localize("Cue.DanceWord", "Dance");
+    public readonly string VfxWord = PicklesLoc.Localize("Cue.VfxWord", "VFX");
+    public readonly string LineFmt = PicklesLoc.Localize("Cue.Line.Fmt", "{0}: {1}");
+    public readonly string LineProblemFmt = PicklesLoc.Localize("Cue.LineProblem.Fmt", "{0}: {1} ({2})");
+    public readonly string LineTip = PicklesLoc.Localize("Cue.LineTip", "Click to edit this song's dances and VFX.");
+    public readonly string ClearLineTip = PicklesLoc.Localize("Cue.ClearLineTip", "Clear this change");
+    public readonly string ShowChanges = PicklesLoc.Localize("Cue.ShowChangesCheck", "Show changes");
+    public readonly string ShowChangesTip = PicklesLoc.Localize("Cue.ShowChangesTip", "Show each song's dance and VFX changes on lines under it.");
+    public readonly string Edit = PicklesLoc.Localize("Cue.EditItem", "Edit dances & VFX…");
+    public readonly string CopyCue = PicklesLoc.Localize("Cue.CopyCueItem", "Copy cue");
+    public readonly string PasteCue = PicklesLoc.Localize("Cue.PasteCueItem", "Paste cue");
+    public readonly string NowPlayingFmt = PicklesLoc.Localize("Cue.NowPlaying.Fmt", "Dance: {0} · {1} VFX on");
+    public readonly string UpNextDanceFmt = PicklesLoc.Localize("Cue.UpNextDance.Fmt", "{0} · dance changes to {1}");
+
+    public readonly string RescanButton;
+    public readonly string RerunEmoteCheck;
+    public readonly string NoChangeRadio;
+    public readonly string NoChangeItem;
+    public readonly string CopyButton;
+    public readonly string PasteButton;
+    public readonly string ClearSongButton;
+    public readonly string ApplyNowButton;
+    public readonly string OpenSettingsButton;
+    public readonly string ShowChangesCheck;
+    public readonly string EditItem;
+    public readonly string CopyCueItem;
+    public readonly string PasteCueItem;
+
+    public CueStrings()
+    {
+        RescanButton = Rescan + "###cuerescan";
+        RerunEmoteCheck = RerunEmote + "###cuererun";
+        NoChangeRadio = NoChange + "###cuenochange";
+        NoChangeItem = NoChange + "###cuenochangeitem";
+        CopyButton = Copy + "###cuecopy";
+        PasteButton = Paste + "###cuepaste";
+        ClearSongButton = ClearSong + "###cueclear";
+        ApplyNowButton = ApplyNow + "###cueapply";
+        OpenSettingsButton = OpenSettings + "###cueopensettings";
+        ShowChangesCheck = ShowChanges + "###cueshow";
+        EditItem = Edit + "###qcueedit";
+        CopyCueItem = CopyCue + "###qcuecopy";
+        PasteCueItem = PasteCue + "###qcuepaste";
+    }
 }

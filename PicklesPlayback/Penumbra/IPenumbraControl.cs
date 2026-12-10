@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PicklesPlayback.Library;
 using PicklesPlayback.Localization;
 
@@ -46,6 +47,34 @@ public readonly record struct IpcResult(int Code)
     public static readonly IpcResult Failed = new(CallFailed);
 }
 
+/// <summary>What <see cref="IPenumbraControl.SetOptionsIfOurs"/> did.</summary>
+public enum TempWrite
+{
+    /// <summary>Cue-cumber's setting was there and the values are written.</summary>
+    Written,
+    /// <summary>No temporary setting on the mod: nothing written, so none is created.</summary>
+    NoneThere,
+    /// <summary>The temporary setting there is someone else's: left alone.</summary>
+    NotOurs,
+    /// <summary>The ownership query failed: nothing written.</summary>
+    QueryFailed,
+    /// <summary>The query found Cue-cumber's setting but the write failed.</summary>
+    WriteFailed,
+}
+
+/// <summary>What removing Cue-cumber's temporary setting on a mod found.</summary>
+public enum TempRemoval
+{
+    /// <summary>Cue-cumber's setting was there and is gone.</summary>
+    Removed,
+    /// <summary>No temporary setting on the mod.</summary>
+    NoneThere,
+    /// <summary>The temporary setting there is someone else's: left alone.</summary>
+    NotOurs,
+    /// <summary>The query or the remove failed.</summary>
+    Failed,
+}
+
 /// <summary>A settings read: the call's result, and the state when it succeeded.</summary>
 public readonly record struct SettingsRead(IpcResult Result, ModState? State)
 {
@@ -78,6 +107,25 @@ public interface IPenumbraControl
     /// priority; the saved collection is never written. Names are passed verbatim.
     /// </summary>
     IpcResult SetOption(Guid collection, string modDirectory, string modName, string group, string option);
+
+    /// <summary>
+    /// Sets several groups at once (and, when <paramref name="enabled"/> isn't null, the enabled state) as one Cue-cumber
+    /// temporary setting that keeps the mod's other groups and priority. A null group value drops the key, so the group
+    /// goes back to its default. The saved collection is never written.
+    /// </summary>
+    IpcResult SetOptions(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled);
+
+    /// <summary>
+    /// Removes the mod's temporary setting only when it's Cue-cumber's: queries first, and leaves another source's
+    /// setting alone (a remove would also clear other unlocked settings). The saved collection is never written.
+    /// </summary>
+    (TempRemoval Outcome, IpcResult Result) RemoveOwnTemporary(Guid collection, string modDirectory, string modName);
+
+    /// <summary>
+    /// Writes values back as <see cref="SetOptions"/> does, only over Cue-cumber's own temporary setting: queries
+    /// first; another source's setting, or none, is left as it is (nothing written).
+    /// </summary>
+    (TempWrite Outcome, IpcResult Result) SetOptionsIfOurs(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled);
 
     /// <summary>
     /// Removes every Cue-cumber temporary setting in the collection (Penumbra's RemoveAllTemporaryModSettings with

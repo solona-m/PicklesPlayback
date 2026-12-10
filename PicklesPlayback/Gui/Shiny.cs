@@ -407,4 +407,92 @@ internal static class Shiny
         ImGui.Dummy(new Vector2(avail, 2 * r + 8));
         return hit;
     }
+
+    // ------------------------------------------------------------------ dances & VFX
+
+    /// <summary>The row colour of the queue song a dance or VFX drag is over.</summary>
+    public static uint DropHighlight(ThemePalette p) => U32(p.Highlight with { W = 0.28f });
+
+    /// <summary>The dance mark: a small figure, drawn (not a glyph). Takes one text line's square.</summary>
+    public static void DanceIcon(Vector4 color)
+    {
+        DrawDance(ImGui.GetCursorScreenPos(), color);
+        ImGui.Dummy(new Vector2(ImGui.GetTextLineHeight(), ImGui.GetTextLineHeight()));
+    }
+
+    /// <summary>The dance mark at a screen position, taking no layout space.</summary>
+    public static void DrawDance(Vector2 pos, Vector4 color)
+    {
+        float h = ImGui.GetTextLineHeight(), u = h / 10f;
+        var dl = ImGui.GetWindowDrawList();
+        uint c = U32(color);
+        var head = pos + new Vector2(5 * u, 2 * u);
+        dl.AddCircleFilled(head, 1.6f * u, c);
+        var hip = pos + new Vector2(5 * u, 6.2f * u);
+        dl.AddLine(head + new Vector2(0, 1.6f * u), hip, c, 1.4f * u);
+        dl.AddLine(pos + new Vector2(2 * u, 3.4f * u), pos + new Vector2(8 * u, 4.6f * u), c, 1.2f * u);   // arms
+        dl.AddLine(hip, pos + new Vector2(3 * u, 9.4f * u), c, 1.3f * u);
+        dl.AddLine(hip, pos + new Vector2(7.6f * u, 8.6f * u), c, 1.3f * u);
+    }
+
+    /// <summary>The VFX mark: a four-point sparkle, drawn. Takes one text line's square.</summary>
+    public static void SparkleIcon(Vector4 color)
+    {
+        DrawSparkle(ImGui.GetCursorScreenPos(), color);
+        ImGui.Dummy(new Vector2(ImGui.GetTextLineHeight(), ImGui.GetTextLineHeight()));
+    }
+
+    /// <summary>The VFX mark at a screen position, taking no layout space.</summary>
+    public static void DrawSparkle(Vector2 pos, Vector4 color)
+    {
+        float h = ImGui.GetTextLineHeight();
+        var c = pos + new Vector2(h / 2, h / 2);
+        float r = h * 0.45f, w = h * 0.12f;
+        var dl = ImGui.GetWindowDrawList();
+        uint ink = U32(color);
+        dl.AddQuadFilled(c + new Vector2(0, -r), c + new Vector2(w, 0), c + new Vector2(0, r), c + new Vector2(-w, 0), ink);
+        dl.AddQuadFilled(c + new Vector2(-r, 0), c + new Vector2(0, -w), c + new Vector2(r, 0), c + new Vector2(0, w), ink);
+    }
+
+    /// <summary>The tree elbow in front of a cue line, drawn (box-drawing glyphs may be missing from the font).</summary>
+    public static void Elbow(Vector4 color)
+    {
+        var pos = ImGui.GetCursorScreenPos();
+        float h = ImGui.GetTextLineHeight();
+        var dl = ImGui.GetWindowDrawList();
+        uint ink = U32(color with { W = color.W * 0.7f });
+        dl.AddLine(pos + new Vector2(h * 0.3f, 0), pos + new Vector2(h * 0.3f, h * 0.55f), ink, 1.2f);
+        dl.AddLine(pos + new Vector2(h * 0.3f, h * 0.55f), pos + new Vector2(h * 0.9f, h * 0.55f), ink, 1.2f);
+        ImGui.Dummy(new Vector2(h, h));
+    }
+
+    /// <summary>A drag grip: two columns of dots, as an item the caller can test with IsItemActive.</summary>
+    public static bool Grip(ThemePalette p, string id)
+    {
+        float h = ImGui.GetFrameHeight();
+        var pos = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton(id, new Vector2(h * 0.6f, h));
+        bool hot = ImGui.IsItemHovered() || ImGui.IsItemActive();
+        uint ink = U32(hot ? p.Highlight : p.TextDim with { W = 0.7f });
+        var dl = ImGui.GetWindowDrawList();
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 2; col++)
+                dl.AddCircleFilled(pos + new Vector2(h * (0.18f + col * 0.24f), h * (0.28f + row * 0.22f)), 1.4f, ink);
+        if (hot) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
+        return hot;
+    }
+
+    /// <summary>The collapsed panel's bar: a fill, a top edge, and its chevron (up when it opens up).</summary>
+    public static void CueBar(ThemePalette p, Vector2 min, Vector2 max, bool hovered, bool open)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilledMultiColor(min, max, U32(p.SurfaceActive), U32(p.SurfaceActive), U32(p.Surface), U32(p.Surface));
+        dl.AddLine(min, new Vector2(max.X, min.Y), U32((hovered ? p.Highlight : p.AccentBright) with { W = 0.8f }), 1.5f);
+        float h = max.Y - min.Y, s = h * 0.14f;
+        var c = new Vector2(max.X - h * 0.5f, min.Y + h * 0.5f);
+        float dir = open ? 1 : -1;
+        uint ink = U32(hovered ? p.Highlight : p.TextDim);
+        dl.AddLine(c + new Vector2(-s, -dir * s * 0.5f), c + new Vector2(0, dir * s * 0.5f), ink, 2);
+        dl.AddLine(c + new Vector2(0, dir * s * 0.5f), c + new Vector2(s, -dir * s * 0.5f), ink, 2);
+    }
 }

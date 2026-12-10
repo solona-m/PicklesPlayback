@@ -542,8 +542,11 @@ public class MiniModeTests
     public void MainWindow_LeavesDalamudTitleBarSettingsAlone()
     {
         var src = Window();
-        foreach (var member in new[] { "IsPinned", "IsClickthrough", "AllowPinning", "AllowClickthrough", "ShowCloseButton", "TitleBarButtons", "RespectCloseHotkey" })
+        foreach (var member in new[] { "IsPinned", "IsClickthrough", "AllowPinning", "AllowClickthrough", "ShowCloseButton", "TitleBarButtons" })
             Assert.DoesNotContain(member, src);
+        // Esc: only the Dances & VFX panel's rule, in the full window; the mini player keeps Dalamud's [EDGE-dances-vfx-56][EDGE-dances-vfx-66]
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(src, "RespectCloseHotkey"));
+        Assert.Contains("RespectCloseHotkey = !(cue.Open && !mini.IsMini);", src);
     }
 
     [Fact] // [AC-shift-select-mini-mode-9][EDGE-shift-select-mini-mode-15]

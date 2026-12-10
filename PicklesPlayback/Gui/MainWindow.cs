@@ -22,6 +22,13 @@ internal sealed class MainWindow : Window
     private float autoMixWidth = 90;
     private readonly LibraryViewModel library;
     private readonly QueueViewModel queue;
+    private readonly CuePanelViewModel cue;
+    private readonly CuePanel cuePanel;
+    private float libraryReserve = 1;    // the songs table leaves the cue bar's height free under it
+    private Guid? cueHover;              // the queue song a dance or VFX drag is over (from last frame's blocks)
+    private Guid? cueDropTarget;         // the same, from this frame's blocks: where a release lands
+    private readonly CueLineCache cueLines = new();
+    private float rowMin;                // the queue row just drawn: its top, for its block
     private readonly ThemePalette p = PickleTheme.Palette;
     private ThemeScope? scope;
     private bool confirmDelete;
@@ -55,6 +62,8 @@ internal sealed class MainWindow : Window
         this.openSettings = openSettings;
         library = new LibraryViewModel(postEdit);
         queue = new QueueViewModel(postEdit, postPlayback);
+        cue = new CuePanelViewModel(postEdit, queue);
+        cuePanel = new CuePanel(p, cue, openSettings);
         tour = new TourViewModel(postEdit);
         SizeConstraints = FullConstraints;
         Size = new Vector2(1100, 680);
@@ -72,6 +81,7 @@ internal sealed class MainWindow : Window
         // background); NoSavedSettings keeps the full size in imgui.ini. Blur would fill the square behind its round corners.
         Flags = mini.IsMini ? ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoBackground : ImGuiWindowFlags.None;
         AllowBackgroundBlur = !mini.IsMini;
+        RespectCloseHotkey = !(cue.Open && !mini.IsMini);   // Esc closes the Dances & VFX panel first
         SizeConstraints = mini.IsMini ? null : FullConstraints;
         ownViewports = (ImGui.GetIO().ConfigFlags & ImGuiConfigFlags.ViewportsEnable) != 0;
         // Each window comes back where it was, on the first frame after a switch. Before Begin, so that frame is drawn
@@ -101,6 +111,7 @@ internal sealed class MainWindow : Window
         Collapsed = false;
         CollapsedCondition = ImGuiCond.Always;
         mini.Maximize(new WindowPlace(windowPos, windowSize, ownViewports), miniWidthLimit);
+        cue.Collapse();   // the tour points at the library
         tour.Start();
     }
 
@@ -109,6 +120,7 @@ internal sealed class MainWindow : Window
         if (!mini.IsMini) tour.WindowClosed();   // a tour paused in the mini player (it can't show there) waits for the full window
         library.CancelDrag();
         queue.CancelDrag();
+        cue.CancelDrag();
     }
 
     public override void Draw()
@@ -119,7 +131,14 @@ internal sealed class MainWindow : Window
         windowPos = ImGui.GetWindowPos();
         var vp = ImGui.GetWindowViewport();
         (workPos, workSize) = (vp.WorkPos, vp.WorkSize);
+        cue.Advance(ImGui.GetIO().DeltaTime);
         if (mini.IsMini) { DrawMini(s); return; }   // the tour waits, at its step, until the full window is back
+        if (CuePanelViewModel.EscCollapses(cue.Open, mini.IsMini, ImGui.IsKeyPressed(ImGuiKey.Escape, false),
+                                           ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows), ImGui.IsAnyItemActive(),
+                                           ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel)))
+            cue.Collapse();
+        if (tour.Active && cue.Open) cue.Collapse();
+        if (cue.Open) library.CancelDrag();   // the library is covered: no drag from it
         Shiny.PickleSkin(p);   // both fill the square window: full window only, or they'd show in the mini panel's corners
         Shiny.WindowGlow(p);
         // the size here, not in PreDraw: Dalamud's own SetNextWindowSize(Size, FirstUseEver) after PreDraw would win
@@ -133,6 +152,7 @@ internal sealed class MainWindow : Window
         ImGui.Spacing();
 
         // a drag left over from frames this window wasn't drawn (UI hidden mid-drag) mustn't drop on return
+        if (ImGui.GetFrameCount() != lastDrawFrame + 1) cue.CancelDrag();
         if (ImGui.GetFrameCount() != lastDrawFrame + 1) { library.CancelDrag(); queue.CancelDrag(); }
         lastDrawFrame = ImGui.GetFrameCount();
         library.ClearDropSlot();
@@ -141,13 +161,22 @@ internal sealed class MainWindow : Window
             ImGui.TableSetupColumn("Library", ImGuiTableColumnFlags.WidthStretch, 0.55f);
             ImGui.TableSetupColumn("Queue", ImGuiTableColumnFlags.WidthStretch, 0.45f);
             ImGui.TableNextColumn();
-            DrawLibrary(s);
+            DrawLibraryColumn(s);
             ImGui.TableNextColumn();
             DrawQueue(s);
             ImGui.EndTable();
         }
         if (library.Dragging) Shiny.DragCard(p, library.DragLabel);
         if (!ImGui.IsMouseDown(ImGuiMouseButton.Left)) library.MouseUp(s.Library, s.Queue, s.LibraryLoaded);
+        if (cue.Dragging is { } held)
+        {
+            Shiny.DragCard(p, held.Label);
+            if (!ImGui.IsMouseDown(ImGuiMouseButton.Left))
+            {
+                if (cueDropTarget is { } target) cue.Drop(s, target);
+                else cue.CancelDrag();   // released off the songs: nothing changes
+            }
+        }
         if (tour.Active) DrawTour();
     }
 
@@ -233,6 +262,8 @@ internal sealed class MainWindow : Window
             if (vm.Bpm != null) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, string.Format(Strings.Main.BpmValueFmt, vm.Bpm)); }
         }
         if (vm.Rest.Length > 0) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, "  " + vm.Rest); }
+        if (s.Cue is { } cv && QueueViewModel.IsActive(s) && CueText.NowPlaying(cv.Catalog, cv.Live) is { } dance)
+            RightText(dance, p.Highlight);
 
         double time = ImGui.GetTime();
         if (vm.ShowBar) Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);
@@ -240,6 +271,7 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.TextDim, vm.TotalText.Length > 0 ? $"{vm.ElapsedText} / {vm.TotalText}" : "");
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, "   " + vm.StateText);
+        if (queue.UpNextText(s) is { } upNext) RightText(upNext, p.TextDim);
         foreach (var w in vm.Warnings.Take(2)) ImGui.TextColored(p.Warn, LibraryViewModel.Safe(w));
 
         // transport under the song info
@@ -264,6 +296,18 @@ internal sealed class MainWindow : Window
         ImGui.Dummy(Vector2.Zero);   // an item after moving the cursor, so the child's bounds come from items
         ImGui.EndChild();
         MarkItem(TourTarget.NowPlaying);
+    }
+
+    /// <summary>Text at the right end of the current line, cut to the room left; the whole text on hover.</summary>
+    private static void RightText(string text, Vector4 color)
+    {
+        ImGui.SameLine();
+        float room = ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X * 2;
+        if (room < ImGui.GetFontSize() * 3) { ImGui.NewLine(); return; }
+        var (shown, cut) = MiniMode.Ellipsize(text, room, t => ImGui.CalcTextSize(t).X);
+        RightAlign(ImGui.CalcTextSize(shown).X);
+        ImGui.TextColored(color, shown);
+        if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(text);
     }
 
     /// <summary>Prev, Play/Stop and Next: the same controls, rules and tooltips in the full window and the mini player.</summary>
@@ -412,6 +456,22 @@ internal sealed class MainWindow : Window
 
     // ------------------------------------------------------------------ library
 
+    /// <summary>
+    /// The library, with the Dances &amp; VFX bar pinned under it. The panel slides up from the bar over the library;
+    /// once it covers the column the library isn't drawn.
+    /// </summary>
+    private void DrawLibraryColumn(ControllerSnapshot s)
+    {
+        var top = ImGui.GetCursorScreenPos();
+        var avail = ImGui.GetContentRegionAvail();
+        float bar = CuePanel.BarHeight();
+        libraryReserve = bar + ImGui.GetStyle().ItemSpacing.Y;
+        if (!cue.FullyOpen) DrawLibrary(s);
+        float height = cue.Height(bar, avail.Y);
+        ImGui.SetCursorScreenPos(new Vector2(top.X, top.Y + avail.Y - height));
+        cuePanel.Draw(s, new Vector2(avail.X, height));
+    }
+
     private void DrawLibrary(ControllerSnapshot s)
     {
         Shiny.SectionHeading(p, Strings.Main.Library);
@@ -512,7 +572,7 @@ internal sealed class MainWindow : Window
         var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable | ImGuiTableFlags.SortTristate | ImGuiTableFlags.Resizable
                     | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.NoBordersInBody
                     | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings;
-        if (!ImGui.BeginTable("##songs", 5, flags, new Vector2(0, -1))) return;
+        if (!ImGui.BeginTable("##songs", 5, flags, new Vector2(0, -libraryReserve))) return;
         ImGui.TableSetupScrollFreeze(0, 1);
         var m = Strings.Main;
         ImGui.TableSetupColumn(m.ColSong, ImGuiTableColumnFlags.WidthStretch, 3f, (uint)SongSort.Name);
@@ -663,6 +723,8 @@ internal sealed class MainWindow : Window
 
     private void DrawQueue(ControllerSnapshot s)
     {
+        queue.Prune(s.Queue);
+        cueDropTarget = null;
         ImGui.TextColored(p.AccentBright, string.Format(Strings.Main.QueueTitleFmt, s.Queue.Count));
         ImGui.SameLine();
         var (totalText, totalTip) = queue.TotalLabel(s);
@@ -705,6 +767,7 @@ internal sealed class MainWindow : Window
         tour.Mark(TourTarget.SavedQueues, savedTop, new Vector2(savedTop.X + savedWidth, ImGui.GetCursorScreenPos().Y));
 
         if (QueueViewModel.MessageText(s) is { } msg) ImGui.TextColored(p.TextDim, msg);
+        DrawCueQueueHeader(s);
 
         var queueTop = ImGui.GetCursorScreenPos();
         Shiny.EnergyLine(p, queue.EnergyLayout(s, ImGui.GetContentRegionAvail().X, EnergyLineHeight), EnergyLineHeight);
@@ -732,9 +795,24 @@ internal sealed class MainWindow : Window
                 if (qsort.SpecsCount > 0) queue.Sort((SongSort)qsort.Specs.ColumnUserID, qsort.Specs.SortDirection == ImGuiSortDirection.Descending);
                 qsort.SpecsDirty = false;
             }
+            queue.BeginBlocks();
+            bool cueDrag = cue.Dragging != null;
+            bool overQueue = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
+            float mouseY = ImGui.GetMousePos().Y;
+            cueHover = cueDrag && overQueue ? QueueViewModel.BlockAt(queue.LastBlocks, mouseY) : null;
             bool transport = QueueViewModel.TransportEnabled(s);
-            for (int i = 0; i < s.Queue.Count; i++) DrawQueueRow(s, s.Queue[i], i, transport);
+            for (int i = 0; i < s.Queue.Count; i++)
+            {
+                DrawQueueRow(s, s.Queue[i], i, transport);
+                DrawCueLines(s, s.Queue[i], i);
+            }
             if (library.Dragging && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) DrawLibraryDrop(bodyTop);
+            if (cueDrag && overQueue)
+            {
+                cueDropTarget = QueueViewModel.BlockAt(queue.Blocks, mouseY);
+                var win = ImGui.GetWindowPos();
+                ImGui.SetScrollY(ImGui.GetScrollY() + QueueViewModel.AutoScrollDelta(mouseY, bodyTop, win.Y + ImGui.GetWindowSize().Y, ImGui.GetFrameHeight(), ImGui.GetIO().DeltaTime));
+            }
             ImGui.EndTable();
             tour.Mark(TourTarget.Queue, queueTop, ImGui.GetItemRectMax());
         }
@@ -755,6 +833,13 @@ internal sealed class MainWindow : Window
         if (ImGui.MenuItem(Strings.Main.FilterCompatibleItem, "", false, noFilter == null)) { library.FilterCompatible(s.Library, row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange); queue.CloseMenu(); }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(noFilter ?? LibraryViewModel.CompatibleHint(row.Bpm, row.Code, row.Energy, s.CompatibleEnergyRange)!);
         if (EnergyMenu(Strings.Main.QueueEnergy, row.EnergyOverridden) is { } pick) { queue.SetEnergy(row, pick.Energy); queue.CloseMenu(); }
+        if (s.Cue is { } cv && !cv.Catalog.IsEmpty)
+        {
+            ImGui.Separator();
+            if (ImGui.MenuItem(Strings.Cue.EditItem)) { cue.OpenOn(row.EntryId, CueTab.Dance); library.CancelDrag(); queue.CloseMenu(); }
+            if (ImGui.MenuItem(Strings.Cue.CopyCueItem)) { cue.CopyRow(row); queue.CloseMenu(); }
+            if (ImGui.MenuItem(Strings.Cue.PasteCueItem, "", false, cue.Clipboard != null)) { cue.PasteOn(queue.ActOn(s.Queue, row.EntryId)); queue.CloseMenu(); }
+        }
         ImGui.EndPopup();
     }
 
@@ -788,13 +873,20 @@ internal sealed class MainWindow : Window
         ImGui.TableNextColumn();
         var color = row.IsCurrent ? p.Highlight : row.Status != EntryStatus.Ok ? p.Warn : row.IsPlayed ? p.TextDim : p.Text;
         if (row.IsCurrent) ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(p.Accent with { W = 0.35f }));
+        if (cueHover == row.EntryId) ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, Shiny.DropHighlight(p));   // a dance held over it
         bool dragged = queue.Dragging == row.EntryId;
+        bool picked = cue.Open && queue.Selection.Contains(row.EntryId);   // the panel's target
         if (dragged) color = color with { W = 0.35f };   // its slot shows as a ghost while it floats
         ImGui.PushStyleColor(ImGuiCol.Text, color);
-        if (ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Name) + "##q", dragged, ImGuiSelectableFlags.AllowDoubleClick)
-            && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && transport && row.Status == EntryStatus.Ok)
-            queue.Play(s, row.EntryId);   // double-click skips to this song
+        bool clicked = ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Name) + "##q", dragged || picked, ImGuiSelectableFlags.AllowDoubleClick);
+        if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+        {
+            if (transport && row.Status == EntryStatus.Ok) queue.Play(s, row.EntryId);   // double-click skips to this song
+        }
+        else if (clicked && cue.Open && queue.Dragging == null) queue.Click(s.Queue, row.EntryId, ImGui.GetIO().KeyCtrl, ImGui.GetIO().KeyShift);
         ImGui.PopStyleColor();
+        rowMin = ImGui.GetItemRectMin().Y;
+        if (!queue.ShowChanges && s.Cue is { } cv && !cv.Catalog.IsEmpty) DrawCueIcons(cueLines.For(row.EntryId, row.Cue, cv));
         if (library.Dragging) queue.RowSpans.Add((ImGui.GetItemRectMin().Y, ImGui.GetItemRectMax().Y));
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) queue.BeginDrag(row.EntryId);
         if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);
@@ -804,7 +896,9 @@ internal sealed class MainWindow : Window
             var win = ImGui.GetWindowPos();
             float x0 = win.X + ImGui.GetWindowContentRegionMin().X, x1 = win.X + ImGui.GetWindowContentRegionMax().X;
             ImGui.PushClipRect(win, win + ImGui.GetWindowSize(), false);   // across every column, not just Song
-            Shiny.DropLine(p, below ? ImGui.GetItemRectMax().Y + 1 : ImGui.GetItemRectMin().Y - 1, x0, x1);
+            // below a song's cue lines too: they move with it
+            float bottom = queue.LastBlocks.FirstOrDefault(b => b.EntryId == row.EntryId) is { EntryId: var bid } last && bid == row.EntryId ? last.Max : ImGui.GetItemRectMax().Y;
+            Shiny.DropLine(p, below ? bottom + 1 : ImGui.GetItemRectMin().Y - 1, x0, x1);
             ImGui.PopClipRect();
         }
         if (queue.Dragging == null && !library.Dragging && ImGui.IsItemHovered())
@@ -855,6 +949,101 @@ internal sealed class MainWindow : Window
         if (QueueViewModel.RemoveBlockedReason(row) is { } why && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip(why);
         ImGui.PopID();
+    }
+
+    // ------------------------------------------------------------------ dances & VFX in the queue
+
+    /// <summary>"Show changes", and while the panel is open the hint (or, while a dance is held, where to drop it).</summary>
+    private void DrawCueQueueHeader(ControllerSnapshot s)
+    {
+        if (s.Cue is not { } cv || cv.Catalog.IsEmpty) return;   // no dance & VFX mods: the queue looks as it always did
+        bool show = queue.ShowChanges;
+        if (ImGui.Checkbox(Strings.Cue.ShowChangesCheck, ref show)) queue.ShowChanges = show;
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.ShowChangesTip);
+        if (!cue.Open) return;
+        ImGui.SameLine();
+        ImGui.TextColored(cue.Dragging != null ? p.Highlight : p.TextDim, cue.Dragging != null ? Strings.Cue.QueueDragHint : Strings.Cue.QueueHint);
+    }
+
+    /// <summary>"Show changes" off: small marks at the end of the song cell instead of the lines.</summary>
+    private void DrawCueIcons(System.Collections.Generic.IReadOnlyList<CueLine> lines)
+    {
+        if (lines.Count == 0) return;
+        float h = ImGui.GetTextLineHeight();
+        var max = ImGui.GetItemRectMax();
+        float x = max.X - lines.Count * (h + 2) - 2;
+        float y = ImGui.GetItemRectMin().Y + (max.Y - ImGui.GetItemRectMin().Y - h) / 2;
+        foreach (var line in lines)
+        {
+            var color = line.Warn ? p.Warn : line.Kind == CueLineKind.Dance ? p.Highlight : p.AccentBright;
+            if (line.Kind == CueLineKind.Dance) Shiny.DrawDance(new Vector2(x, y), color);
+            else Shiny.DrawSparkle(new Vector2(x, y), color);
+            x += h + 2;
+        }
+        if (ImGui.IsItemHovered() && queue.Dragging == null && cue.Dragging == null && !library.Dragging && ImGui.GetMousePos().X >= max.X - lines.Count * (h + 2) - 2)
+            ImGui.SetTooltip(string.Join("\n", lines.Select(l => l.Tooltip)));
+    }
+
+    /// <summary>
+    /// The song's dance and VFX lines, as extra rows of the song (same id scope, not queue entries), and while a dance
+    /// is held over the song, the preview line. Records the song's whole block for drops.
+    /// </summary>
+    private void DrawCueLines(ControllerSnapshot s, QueueRow row, int index)
+    {
+        float blockMax = ImGui.GetItemRectMax().Y;
+        float rowTop = rowMin;
+        var view = s.Cue;
+        bool hover = cueHover == row.EntryId;
+        ImGui.PushID(row.EntryId.GetHashCode());
+        if (view != null && !view.Catalog.IsEmpty && queue.ShowChanges && row.Cue != null)
+        {
+            var lines = cueLines.For(row.EntryId, row.Cue, view);
+            foreach (var line in lines)
+            {
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                if (hover) ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, Shiny.DropHighlight(p));
+                if (row.IsCurrent) ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(p.Accent with { W = 0.2f }));
+                ImGui.PushID(10 + (int)line.Kind);
+                var color = line.Warn ? p.Warn : line.Kind == CueLineKind.Dance ? p.Highlight : p.AccentBright;
+                ImGui.Indent(12);
+                Shiny.Elbow(color);
+                ImGui.SameLine(0, 2);
+                if (line.Kind == CueLineKind.Dance) Shiny.DanceIcon(color);
+                else Shiny.SparkleIcon(color);
+                ImGui.SameLine(0, 4);
+                var (shown, _) = MiniMode.Ellipsize(line.Text, ImGui.GetContentRegionAvail().X, t => ImGui.CalcTextSize(t).X);
+                ImGui.PushStyleColor(ImGuiCol.Text, color);
+                bool open = ImGui.Selectable(LibraryViewModel.Label(shown) + "##line", false);
+                ImGui.PopStyleColor();
+                blockMax = ImGui.GetItemRectMax().Y;
+                if (open && queue.Dragging == null && cue.Dragging == null) { cue.OpenOn(row.EntryId, line.Kind == CueLineKind.Dance ? CueTab.Dance : CueTab.Vfx); library.CancelDrag(); }
+                if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);
+                if (queue.Dragging == null && cue.Dragging == null && !library.Dragging && ImGui.IsItemHovered())
+                    ImGui.SetTooltip(line.Tooltip + "\n" + Strings.Cue.LineTip);
+                ImGui.Unindent(12);
+                ImGui.TableSetColumnIndex(5);
+                if (ImGuiComponents.IconButton(5, FontAwesomeIcon.Times)) cue.ClearLine(row.EntryId, line.Kind, view.Catalog, row.Cue);
+                if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.ClearLineTip);
+                ImGui.PopID();
+            }
+        }
+        if (hover && cue.Preview(s, row.EntryId) is { } preview)
+        {
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, Shiny.DropHighlight(p));
+            ImGui.Indent(12);
+            Shiny.Elbow(p.Highlight);
+            ImGui.SameLine(0, 2);
+            var (shown, _) = MiniMode.Ellipsize(preview, ImGui.GetContentRegionAvail().X, t => ImGui.CalcTextSize(t).X);
+            ImGui.TextColored(p.Highlight, shown);
+            blockMax = ImGui.GetItemRectMax().Y;
+            ImGui.Unindent(12);
+        }
+        ImGui.PopID();
+        queue.Blocks.Add((row.EntryId, rowTop, blockMax));
+        if (library.Dragging && queue.RowSpans.Count > 0) queue.RowSpans[^1] = (queue.RowSpans[^1].Min, blockMax);   // drops land between songs
     }
 
     private void DrawSavedQueues(ControllerSnapshot s)

@@ -18,6 +18,9 @@ public sealed class QueueEntry(Guid entryId, SongKey key)
     public EntryStatus Status { get; internal set; } = EntryStatus.Ok;
     public string? Reason { get; internal set; }
     public bool Playable => Status == EntryStatus.Ok;
+
+    /// <summary>The dances and VFX this song changes when it starts. A new entry has none.</summary>
+    internal Cue Cue { get; set; } = Cue.Empty;
 }
 
 /// <summary>
@@ -188,6 +191,80 @@ internal sealed class QueueModel
 
     public string? Append(IReadOnlyList<SongKey> keys) => Add(keys);
 
+    /// <summary>
+    /// Replaces the queue with saved items and their cues. <paramref name="otherCueChanges"/>: the cue changes kept
+    /// elsewhere (saved queues), checked with these against the total cap; null (the startup restore) skips the check.
+    /// </summary>
+    public string? Replace(IReadOnlyList<QueueItemData> items, int? otherCueChanges)
+    {
+        var valid = items.Where(i => i != null && i.IsValid).ToList();
+        if (valid.Count > MaxEntries) return string.Format(Strings.Queue.CapFmt, MaxEntries);
+        if (otherCueChanges is { } others && others + CueCount(valid) > Configuration.MaxSavedCueChanges)
+            return string.Format(Strings.Cue.TotalCapFmt, Configuration.MaxSavedCueChanges);
+        entries.Clear();
+        foreach (var i in valid) entries.Add(new QueueEntry(Guid.NewGuid(), i.ToKey()) { Cue = Cue.From(i.Cue) });
+        Version++;
+        return null;
+    }
+
+    /// <summary>Adds saved items and their cues at the end, checked against the entry and total cue caps.</summary>
+    public string? Append(IReadOnlyList<QueueItemData> items, int otherCueChanges)
+    {
+        var valid = items.Where(i => i != null && i.IsValid).ToList();
+        if (entries.Count + valid.Count > MaxEntries) return string.Format(Strings.Queue.CapFmt, MaxEntries);
+        if (otherCueChanges + CueChangeCount + CueCount(valid) > Configuration.MaxSavedCueChanges)
+            return string.Format(Strings.Cue.TotalCapFmt, Configuration.MaxSavedCueChanges);
+        if (valid.Count == 0) return null;
+        foreach (var i in valid) entries.Add(new QueueEntry(Guid.NewGuid(), i.ToKey()) { Cue = Cue.From(i.Cue) });
+        Version++;
+        return null;
+    }
+
+    private static int CueCount(IEnumerable<QueueItemData> items) => items.Sum(i => Cue.From(i.Cue).Changes.Count);
+
+    /// <summary>Cue changes across the whole queue.</summary>
+    public int CueChangeCount => entries.Sum(e => e.Cue.Changes.Count);
+
+    /// <summary>Every entry's cue, in queue order (the fold's input).</summary>
+    public IReadOnlyList<Cue> Cues => entries.Select(e => e.Cue).ToList();
+
+    /// <summary>The entries with these ids, in queue order; gone ids are skipped.</summary>
+    public IReadOnlyList<QueueEntry> EntriesOf(IEnumerable<Guid> ids)
+    {
+        var set = ids.ToHashSet();
+        return entries.Where(e => set.Contains(e.EntryId)).ToList();
+    }
+
+    /// <summary>
+    /// Edits the cues of these entries. Refused as a whole (a message) when a cue would pass the per-song caps or the
+    /// queue and <paramref name="otherCueChanges"/> (saved queues) would pass the total. Null = done or nothing to do.
+    /// </summary>
+    public string? EditCue(IReadOnlyList<Guid> ids, CueEdit edit, CueModCatalog catalog, int otherCueChanges)
+    {
+        var targets = EntriesOf(ids);
+        if (targets.Count == 0) return null;
+        if (edit is CueEdit.Set { Change: var set } && set.Options.Count > Configuration.MaxCueOptions)
+            return string.Format(Strings.Cue.TooManyOptionsFmt, Configuration.MaxCueOptions);
+        if (edit is CueEdit.Replace { Cue: var rep } && rep.Changes.Any(c => c.Options.Count > Configuration.MaxCueOptions))
+            return string.Format(Strings.Cue.TooManyOptionsFmt, Configuration.MaxCueOptions);
+        var next = targets.Select(e => edit.ApplyTo(e.Cue, catalog)).ToList();
+        for (int i = 0; i < targets.Count; i++)
+            if (next[i].Changes.Count > Configuration.MaxCueChanges && next[i].Changes.Count > targets[i].Cue.Changes.Count)
+                return string.Format(Strings.Cue.TooManyChangesFmt, Configuration.MaxCueChanges);
+        int before = targets.Sum(e => e.Cue.Changes.Count), after = next.Sum(c => c.Changes.Count);
+        if (after > before && otherCueChanges + CueChangeCount - before + after > Configuration.MaxSavedCueChanges)
+            return string.Format(Strings.Cue.TotalCapFmt, Configuration.MaxSavedCueChanges);
+        bool changed = false;
+        for (int i = 0; i < targets.Count; i++)
+        {
+            if (targets[i].Cue.SameAs(next[i])) continue;
+            targets[i].Cue = next[i];
+            changed = true;
+        }
+        if (changed) Version++;
+        return null;
+    }
+
     /// <summary>The first playable entry after <paramref name="after"/> (from the start when null). No wrap.</summary>
     public QueueEntry? NextPlayable(Guid? after)
     {
@@ -258,7 +335,12 @@ internal sealed class QueueModel
         return (total, unknown);
     }
 
-    public List<QueueItemData> ToData() => entries.Select(e => QueueItemData.From(e.Key)).ToList();
+    public List<QueueItemData> ToData() => entries.Select(e =>
+    {
+        var d = QueueItemData.From(e.Key);
+        d.Cue = e.Cue.ToData();
+        return d;
+    }).ToList();
 
     public static IReadOnlyList<SongKey> KeysOf(IEnumerable<QueueItemData> items) =>
         items.Where(i => i.IsValid).Select(i => i.ToKey()).ToList();

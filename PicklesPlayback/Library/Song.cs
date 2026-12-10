@@ -27,19 +27,47 @@ public enum SongFlag
     NotLoaded = 2,
 }
 
-/// <summary>One option of a Single group as read from disk.</summary>
-internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths)
+/// <summary>Penumbra's group types this plugin reads; Combining, Imc and others are skipped.</summary>
+public enum GroupType { Single, Multi }
+
+/// <summary>What an option's files are, from their game-path extensions.</summary>
+[Flags]
+public enum FileKinds
 {
-    public bool IsSong => GamePaths.Count > 0;
+    None = 0,
+    Song = 1,    // .scd
+    Dance = 2,   // .pap, .tmb
+    Vfx = 4,     // .avfx, .atex, .atch
+    Other = 8,
 }
 
-/// <summary>A Single group of a song mod. <see cref="OffOption"/> is "Off", else the first non-song option, else null.</summary>
-internal sealed record SongGroup(string ModDirectory, string Name, IReadOnlyList<OptionInfo> Options, string? OffOption)
+/// <summary>
+/// One option of a group as read from disk. <see cref="GamePaths"/> holds the .scd paths only (songs);
+/// <see cref="DancePaths"/> the .pap/.tmb ones (dance conflicts). <see cref="HasFiles"/>: the option changes anything
+/// (a non-empty Files or FileSwaps object, or a non-empty Manipulations array).
+/// </summary>
+internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, FileKinds Kinds = FileKinds.None,
+                                  IReadOnlyList<string>? DancePaths = null, bool HasFiles = false)
 {
+    public bool IsSong => GamePaths.Count > 0;
+    public IReadOnlyList<string> Dances => DancePaths ?? Array.Empty<string>();
+}
+
+/// <summary>
+/// A Single or Multi group of a mod. <see cref="OffOption"/> is "Off", else the first non-song option, else null (the
+/// song rule; dances and VFX use the cue catalog's own). <see cref="DefaultOptions"/>: what Penumbra selects when no
+/// setting names the group.
+/// </summary>
+internal sealed record SongGroup(string ModDirectory, string Name, IReadOnlyList<OptionInfo> Options, string? OffOption,
+                                 GroupType Type = GroupType.Single, IReadOnlyList<string>? DefaultOptions = null)
+{
+    /// <summary>The option name mods use for off (a mod's data, never shown as text of ours).</summary>
+    public const string OffName = "Off";
+
     public static string? FindOff(IReadOnlyList<OptionInfo> options)
     {
         foreach (var o in options)
-            if (string.Equals(o.Name.Trim(), "Off", StringComparison.OrdinalIgnoreCase)) return o.Name;
+            if (string.Equals(o.Name.Trim(), OffName, StringComparison.OrdinalIgnoreCase)) return o.Name;
         foreach (var o in options)
             if (!o.IsSong) return o.Name;
         return null;

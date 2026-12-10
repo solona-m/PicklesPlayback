@@ -946,5 +946,429 @@
   "Command.XlHelp": {
     "message": "Открыть Cue-cumber. '/pickles play|next|prev|stop' управляют очередью, '/pickles config' открывает настройки.",
     "description": ""
+  },
+  "Cue.Head": {
+    "message": "Танцы и VFX",
+    "description": ""
+  },
+  "Cue.SettingsHelp": {
+    "message": "Отметь моды с твоими танцами и VFX. Каждая песня в очереди может менять их при старте, с теми же временными настройками и перерисовкой, что и сама песня. Роль каждой группы угадывается по её файлам; измени её, если догадка неверна.",
+    "description": ""
+  },
+  "Cue.NoneTicked": {
+    "message": "Пока не отмечено ни одного мода с танцами и VFX.",
+    "description": ""
+  },
+  "Cue.NoneFound": {
+    "message": "Модов с группами танцев или VFX не найдено.",
+    "description": ""
+  },
+  "Cue.NoFullScan": {
+    "message": "Пока прочитаны только отмеченные моды. Нажми кнопку ниже, чтобы просмотреть все моды.",
+    "description": ""
+  },
+  "Cue.SuggestHint": {
+    "message": "Рекомендуемые: моды с песнями, где есть группа танцев или VFX, и моды, где таких групп две или больше.",
+    "description": ""
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "Показать все (ещё {0})",
+    "description": ""
+  },
+  "Cue.HideOthers": {
+    "message": "Показать меньше",
+    "description": ""
+  },
+  "Cue.Suggested": {
+    "message": "рекомендуется",
+    "description": ""
+  },
+  "Cue.Groups.Fmt": {
+    "message": "групп: {0}",
+    "description": ""
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "мод с песнями · песен: {0}",
+    "description": ""
+  },
+  "Cue.NotInstalled": {
+    "message": "не найден",
+    "description": ""
+  },
+  "Cue.RoleDance": {
+    "message": "Танец",
+    "description": ""
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.RoleLeave": {
+    "message": "Не трогать",
+    "description": ""
+  },
+  "Cue.Guessed": {
+    "message": "(угадано)",
+    "description": ""
+  },
+  "Cue.OneOption": {
+    "message": "1 вариант, всегда включён",
+    "description": ""
+  },
+  "Cue.HasSongs": {
+    "message": "песни, не меняется",
+    "description": ""
+  },
+  "Cue.Options.Fmt": {
+    "message": "вариантов: {0}",
+    "description": ""
+  },
+  "Cue.NoOff": {
+    "message": "нет Off",
+    "description": ""
+  },
+  "Cue.PickAny": {
+    "message": "любое количество",
+    "description": ""
+  },
+  "Cue.Rescan": {
+    "message": "Искать моды с танцами и VFX снова",
+    "description": ""
+  },
+  "Cue.RerunEmote": {
+    "message": "При смене танца повторять эмоцию «При запуске» после перерисовки",
+    "description": ""
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "Максимум модов с танцами и VFX: {0}.",
+    "description": ""
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "Максимум изменённых ролей групп: {0}.",
+    "description": ""
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "Максимум групп танцев и VFX, которые меняет одна песня: {0}.",
+    "description": ""
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "Максимум выбранных вариантов в одной группе: {0}.",
+    "description": ""
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "Максимум изменений танцев и VFX в очереди и сохранённых очередях вместе: {0}. Сначала удали часть.",
+    "description": ""
+  },
+  "Cue.ProblemModMissing": {
+    "message": "её мод не отмечен как мод с танцами и VFX или не установлен",
+    "description": ""
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "её группы больше нет в моде",
+    "description": ""
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "её группа стоит на «Не трогать»",
+    "description": ""
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "её варианта больше нет в группе",
+    "description": ""
+  },
+  "Cue.ProblemModOff": {
+    "message": "её мод выключен",
+    "description": ""
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "Танцы и VFX в {0} не изменены: {1}.",
+    "description": ""
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "Танцы и VFX в {0} не изменены: {1}.",
+    "description": ""
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "Танцы и VFX в {0} не изменены: мод выключен.",
+    "description": ""
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "{0} не изменено: {1}.",
+    "description": ""
+  },
+  "Cue.NothingToApply": {
+    "message": "Для этой песни нечего менять.",
+    "description": ""
+  },
+  "Cue.BarTitle": {
+    "message": "Танцы и VFX",
+    "description": ""
+  },
+  "Cue.BarFor.Fmt": {
+    "message": "для #{0} {1}",
+    "description": ""
+  },
+  "Cue.BarSeveral.Fmt": {
+    "message": "для песен: {0}",
+    "description": ""
+  },
+  "Cue.BarDance.Fmt": {
+    "message": "танец: {0}",
+    "description": ""
+  },
+  "Cue.BarVfx.Fmt": {
+    "message": "изменений VFX: {0}",
+    "description": ""
+  },
+  "Cue.BarNoChanges": {
+    "message": "без изменений (наследует от прошлых песен)",
+    "description": ""
+  },
+  "Cue.BarNoTarget": {
+    "message": "выбери песню в очереди",
+    "description": ""
+  },
+  "Cue.BarTip": {
+    "message": "Нажми, чтобы изменить танцы и VFX, которые меняет каждая песня.",
+    "description": ""
+  },
+  "Cue.Header.Fmt": {
+    "message": "Танцы и VFX для #{0} · {1}",
+    "description": ""
+  },
+  "Cue.HeaderSeveral.Fmt": {
+    "message": "Танцы и VFX для песен: {0}",
+    "description": ""
+  },
+  "Cue.HeaderNone": {
+    "message": "Танцы и VFX",
+    "description": ""
+  },
+  "Cue.PrevTip": {
+    "message": "Предыдущая песня в очереди",
+    "description": ""
+  },
+  "Cue.NextTip": {
+    "message": "Следующая песня в очереди",
+    "description": ""
+  },
+  "Cue.CollapseTip": {
+    "message": "Закрыть панель (Esc)",
+    "description": ""
+  },
+  "Cue.DanceTab.Fmt": {
+    "message": "Танец · {0}",
+    "description": ""
+  },
+  "Cue.VfxTab.Fmt": {
+    "message": "VFX · изменений: {0}",
+    "description": ""
+  },
+  "Cue.SearchHint": {
+    "message": "Поиск танцев или авторов",
+    "description": ""
+  },
+  "Cue.NoChange": {
+    "message": "Без изменений",
+    "description": ""
+  },
+  "Cue.Keeps.Fmt": {
+    "message": "остаётся {0}, задано в #{1}",
+    "description": ""
+  },
+  "Cue.KeepsAtPlay.Fmt": {
+    "message": "остаётся {0} (как при запуске)",
+    "description": ""
+  },
+  "Cue.Mixed": {
+    "message": "Разное",
+    "description": ""
+  },
+  "Cue.NoneValue": {
+    "message": "нет",
+    "description": ""
+  },
+  "Cue.OffValue": {
+    "message": "Выкл.",
+    "description": ""
+  },
+  "Cue.ModOffValue": {
+    "message": "мод выключен",
+    "description": ""
+  },
+  "Cue.NoOffNote": {
+    "message": "нет варианта Off",
+    "description": ""
+  },
+  "Cue.DragNote": {
+    "message": "перетащи на песню",
+    "description": ""
+  },
+  "Cue.PickAnyNote": {
+    "message": "любое количество",
+    "description": ""
+  },
+  "Cue.NoMatches": {
+    "message": "Ни один танец не подходит под поиск.",
+    "description": ""
+  },
+  "Cue.NoDanceGroups": {
+    "message": "В отмеченных модах нет групп танцев.",
+    "description": ""
+  },
+  "Cue.NoVfxGroups": {
+    "message": "В отмеченных модах нет групп VFX.",
+    "description": ""
+  },
+  "Cue.ChipAll.Fmt": {
+    "message": "Все {0}",
+    "description": ""
+  },
+  "Cue.ChipChanged.Fmt": {
+    "message": "Изменено здесь {0}",
+    "description": ""
+  },
+  "Cue.ChipOn.Fmt": {
+    "message": "Вкл. в этой песне {0}",
+    "description": ""
+  },
+  "Cue.NoChangeInherited.Fmt": {
+    "message": "Без изменений · {0}",
+    "description": ""
+  },
+  "Cue.SetHere": {
+    "message": "задано здесь",
+    "description": ""
+  },
+  "Cue.From.Fmt": {
+    "message": "из #{0}",
+    "description": ""
+  },
+  "Cue.ClearOneTip": {
+    "message": "Вернуть «Без изменений» для этой песни",
+    "description": ""
+  },
+  "Cue.GripTip": {
+    "message": "Перетащи на песню в очереди",
+    "description": ""
+  },
+  "Cue.CopyButton": {
+    "message": "Копировать",
+    "description": ""
+  },
+  "Cue.PasteButton": {
+    "message": "Вставить",
+    "description": ""
+  },
+  "Cue.ClearSongButton": {
+    "message": "Очистить песню",
+    "description": ""
+  },
+  "Cue.ApplyNowButton": {
+    "message": "Применить",
+    "description": ""
+  },
+  "Cue.CopyTip": {
+    "message": "Скопировать изменения этой песни.",
+    "description": ""
+  },
+  "Cue.CopyNeedsOne": {
+    "message": "Выбери одну песню для копирования.",
+    "description": ""
+  },
+  "Cue.PasteTip": {
+    "message": "Заменить изменения всех выбранных песен скопированными.",
+    "description": ""
+  },
+  "Cue.PasteEmpty": {
+    "message": "Пока ничего не скопировано.",
+    "description": ""
+  },
+  "Cue.ApplyNowTip": {
+    "message": "Записывает изменения сейчас и перерисовывает. Песня начнётся заново.",
+    "description": ""
+  },
+  "Cue.ApplyNowPlayingOnly": {
+    "message": "только играющая песня",
+    "description": ""
+  },
+  "Cue.EmptyQueue": {
+    "message": "Добавь песни в очередь, затем выбери одну, чтобы задать ей танцы и VFX.",
+    "description": ""
+  },
+  "Cue.EmptyNoMods": {
+    "message": "Выбери в настройках моды с твоими танцами и VFX.",
+    "description": ""
+  },
+  "Cue.OpenSettingsButton": {
+    "message": "Открыть настройки",
+    "description": ""
+  },
+  "Cue.QueueHint": {
+    "message": "Нажми на песню, чтобы её изменить, или перетащи танец на песню. Ctrl или Shift — несколько сразу.",
+    "description": ""
+  },
+  "Cue.QueueDragHint": {
+    "message": "Отпусти на песне, чтобы она переключилась на этот танец.",
+    "description": ""
+  },
+  "Cue.PreviewReplaces.Fmt": {
+    "message": "{0}: {1} (вместо {2}) · отпусти, чтобы задать",
+    "description": ""
+  },
+  "Cue.Preview.Fmt": {
+    "message": "{0}: {1} · отпусти, чтобы задать",
+    "description": ""
+  },
+  "Cue.DanceWord": {
+    "message": "Танец",
+    "description": ""
+  },
+  "Cue.VfxWord": {
+    "message": "VFX",
+    "description": ""
+  },
+  "Cue.Line.Fmt": {
+    "message": "{0}: {1}",
+    "description": ""
+  },
+  "Cue.LineProblem.Fmt": {
+    "message": "{0}: {1} ({2})",
+    "description": ""
+  },
+  "Cue.LineTip": {
+    "message": "Нажми, чтобы изменить танцы и VFX этой песни.",
+    "description": ""
+  },
+  "Cue.ClearLineTip": {
+    "message": "Убрать это изменение",
+    "description": ""
+  },
+  "Cue.ShowChangesCheck": {
+    "message": "Показать изменения",
+    "description": ""
+  },
+  "Cue.ShowChangesTip": {
+    "message": "Показывать изменения танцев и VFX каждой песни строками под ней.",
+    "description": ""
+  },
+  "Cue.EditItem": {
+    "message": "Изменить танцы и VFX…",
+    "description": ""
+  },
+  "Cue.CopyCueItem": {
+    "message": "Копировать танцы и VFX",
+    "description": ""
+  },
+  "Cue.PasteCueItem": {
+    "message": "Вставить танцы и VFX",
+    "description": ""
+  },
+  "Cue.NowPlaying.Fmt": {
+    "message": "Танец: {0} · VFX вкл.: {1}",
+    "description": ""
+  },
+  "Cue.UpNextDance.Fmt": {
+    "message": "{0} · танец сменится на {1}",
+    "description": ""
   }
 }

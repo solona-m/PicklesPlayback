@@ -29,6 +29,8 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     public const string LabelGetCurrentModSettingsWithTemp = "Penumbra.GetCurrentModSettingsWithTemp";
     public const string LabelSetTemporaryModSettings = "Penumbra.SetTemporaryModSettings.V5";
     public const string LabelRemoveAllTemporaryModSettings = "Penumbra.RemoveAllTemporaryModSettings.V5";
+    public const string LabelRemoveTemporaryModSettings = "Penumbra.RemoveTemporaryModSettings.V5";
+    public const string LabelQueryTemporaryModSettings = "Penumbra.QueryTemporaryModSettings.V5";
     public const string LabelRedrawObject = "Penumbra.RedrawObject.V5";
     public const string LabelModAdded = "Penumbra.ModAdded";
     public const string LabelModDeleted = "Penumbra.ModDeleted";
@@ -75,6 +77,10 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     // (collection, modDirectory, modName, (inherit, enabled, priority, options), source, key) -> code. Types exactly as Penumbra.Api's.
     private readonly ICallGateSubscriber<Guid, string, string, (bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>), string, int, int> setTemporaryModSettings;
     private readonly ICallGateSubscriber<Guid, int, int> removeAllTemporaryModSettings;
+    // (collection, modDirectory, modName, key) -> code
+    private readonly ICallGateSubscriber<Guid, string, string, int, int> removeTemporaryModSettings;
+    // (collection, modDirectory, modName, key) -> (code, (forceInherit, enabled, priority, options)?, source)
+    private readonly ICallGateSubscriber<Guid, string, string, int, (int, (bool, bool, int, Dictionary<string, List<string>>)?, string)> queryTemporaryModSettings;
     // Collections holding a Cue-cumber temporary setting this session. Framework thread only.
     private readonly HashSet<Guid> written = new();
     private readonly ICallGateSubscriber<int, int, object> redrawObject;
@@ -115,6 +121,8 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         getCurrentModSettings = pi.GetIpcSubscriber<Guid, string, string, bool, bool, int, (int, (bool, int, Dictionary<string, List<string>>, bool, bool)?)>(LabelGetCurrentModSettingsWithTemp);
         setTemporaryModSettings = pi.GetIpcSubscriber<Guid, string, string, (bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>), string, int, int>(LabelSetTemporaryModSettings);
         removeAllTemporaryModSettings = pi.GetIpcSubscriber<Guid, int, int>(LabelRemoveAllTemporaryModSettings);
+        removeTemporaryModSettings = pi.GetIpcSubscriber<Guid, string, string, int, int>(LabelRemoveTemporaryModSettings);
+        queryTemporaryModSettings = pi.GetIpcSubscriber<Guid, string, string, int, (int, (bool, bool, int, Dictionary<string, List<string>>)?, string)>(LabelQueryTemporaryModSettings);
         redrawObject = pi.GetIpcSubscriber<int, int, object>(LabelRedrawObject);
         modAdded = pi.GetIpcSubscriber<string, object>(LabelModAdded);
         modDeleted = pi.GetIpcSubscriber<string, object>(LabelModDeleted);
@@ -238,7 +246,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
             if (settings is not { } s) return SettingsRead.Of(null);
             var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             foreach (var (group, options) in s.Item3) selected[group] = options;
-            return SettingsRead.Of(new ModState(s.Item1, selected));
+            return SettingsRead.Of(new ModState(s.Item1, selected, s.Item5));
         }
         catch (Exception e)
         {
@@ -252,6 +260,55 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
 
     public IpcResult SetOption(Guid collection, string modDirectory, string modName, string group, string option) =>
         WriteTemporary(collection, modDirectory, modName, s => s.WithOption(group, option));
+
+    public IpcResult SetOptions(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled) =>
+        WriteTemporary(collection, modDirectory, modName, s =>
+        {
+            var next = s.WithOptions(groups);
+            return enabled is { } e ? next.WithEnabled(e) : next;
+        });
+
+    public (TempRemoval Outcome, IpcResult Result) RemoveOwnTemporary(Guid collection, string modDirectory, string modName)
+    {
+        var outcome = TempRemoval.Failed;
+        var result = Call("RemoveTemporaryModSettings", collection, () =>
+        {
+            var (code, settings, source) = queryTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, TemporaryKey);
+            if (code is not (0 or 1)) return code;
+            if (settings == null) { outcome = TempRemoval.NoneThere; return code; }
+            if (!string.Equals(source, TemporarySource, StringComparison.Ordinal)) { outcome = TempRemoval.NotOurs; return code; }
+            int removed = removeTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, TemporaryKey);
+            if (removed is 0 or 1) outcome = TempRemoval.Removed;
+            return removed;
+        });
+        if (!result.Ok)
+        {
+            outcome = TempRemoval.Failed;
+            if (result.Code != IpcResult.CallFailed) log.Info($"[Pickles] RemoveTemporaryModSettings failed: code {result.Code}.");
+        }
+        return (outcome, result);
+    }
+
+    public (TempWrite Outcome, IpcResult Result) SetOptionsIfOurs(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled)
+    {
+        var outcome = TempWrite.Written;
+        var query = Call("QueryTemporaryModSettings", collection, () =>
+        {
+            var (code, settings, source) = queryTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, TemporaryKey);
+            if (code is not (0 or 1)) return code;
+            if (settings == null) outcome = TempWrite.NoneThere;
+            else if (!string.Equals(source, TemporarySource, StringComparison.Ordinal)) outcome = TempWrite.NotOurs;
+            return code;
+        });
+        if (!query.Ok)
+        {
+            if (query.Code != IpcResult.CallFailed) log.Info($"[Pickles] QueryTemporaryModSettings failed: code {query.Code}.");
+            return (TempWrite.QueryFailed, query);
+        }
+        if (outcome != TempWrite.Written) return (outcome, query);
+        var result = SetOptions(collection, modDirectory, modName, groups, enabled);
+        return (result.Ok ? TempWrite.Written : TempWrite.WriteFailed, result);
+    }
 
     // Re-reads the full settings in effect (temporary included) and writes them back with one change as Cue-cumber's
     // temporary setting: a temporary setting replaces the whole mod, and the saved collection is never touched.

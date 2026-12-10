@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using PicklesPlayback.Library;
+using PicklesPlayback.Localization;
+using PicklesPlayback.Playback;
+
+namespace PicklesPlayback.Gui;
+
+internal enum CueLineKind { Dance, Vfx }
+
+/// <summary>One indented line under a queue song: its text, the full list for the tooltip, and whether a change can't apply.</summary>
+internal sealed record CueLine(CueLineKind Kind, string Text, string Tooltip, bool Warn);
+
+/// <summary>Each queue song's lines, rebuilt only when its cue, the cue view or the language changes.</summary>
+internal sealed class CueLineCache
+{
+    private readonly Dictionary<Guid, (Cue? Cue, int Version, int Generation, IReadOnlyList<CueLine> Lines)> lines = new();
+
+    public IReadOnlyList<CueLine> For(Guid entryId, Cue? cue, CueView view)
+    {
+        if (lines.TryGetValue(entryId, out var c) && ReferenceEquals(c.Cue, cue) && c.Version == view.Version && c.Generation == Strings.Generation) return c.Lines;
+        if (lines.Count > 4 * QueueModel.MaxEntries) lines.Clear();   // entries come and go: never grows without bound
+        var built = CueText.Lines(cue, view.Catalog, view.Live);
+        lines[entryId] = (cue, view.Version, Strings.Generation, built);
+        return built;
+    }
+}
+
+/// <summary>The words for cues: the queue's lines, Now playing, and Up next's dance. Names go through <see cref="LibraryViewModel.Safe"/>.</summary>
+internal static class CueText
+{
+    /// <summary>A group's value as words: its options, or "none" for a Multi group with nothing on.</summary>
+    public static string Value(IReadOnlyList<string> options) =>
+        options.Count == 0 ? Strings.Cue.NoneValue : LibraryViewModel.Safe(string.Join(", ", options));
+
+    /// <summary>
+    /// The lines under a song: one for its dance changes, one for its VFX changes, in that order; none when it has no cue.
+    /// A change whose group isn't a Dance group of a ticked mod (gone, left alone) goes on the VFX line, marked.
+    /// <paramref name="live"/>: the values now, so a song mod that's off marks its changes.
+    /// </summary>
+    public static IReadOnlyList<CueLine> Lines(Cue? cue, CueModCatalog catalog, CueValues? live)
+    {
+        if (cue == null || cue.IsEmpty) return Array.Empty<CueLine>();
+        var parts = new Dictionary<CueLineKind, (List<string> Values, List<string> Tips, bool Warn)>
+        {
+            [CueLineKind.Dance] = (new List<string>(), new List<string>(), false),
+            [CueLineKind.Vfx] = (new List<string>(), new List<string>(), false),
+        };
+        foreach (var c in cue.Changes)
+        {
+            var kind = catalog.Find(c.Mod, c.Group)?.Role == CueRole.Dance ? CueLineKind.Dance : CueLineKind.Vfx;
+            var problem = CueFolding.Validate(c, catalog, live);
+            string value = Value(c.Options);
+            string group = LibraryViewModel.Safe(c.Group);
+            var (values, tips, warn) = parts[kind];
+            values.Add(value);
+            tips.Add(problem == CueProblem.None ? string.Format(Strings.Cue.LineFmt, group, value)
+                                                : string.Format(Strings.Cue.LineProblemFmt, group, value, CueFolding.Describe(problem)));
+            parts[kind] = (values, tips, warn || problem != CueProblem.None);
+        }
+        var lines = new List<CueLine>();
+        foreach (var kind in new[] { CueLineKind.Dance, CueLineKind.Vfx })
+        {
+            var (values, tips, warn) = parts[kind];
+            if (values.Count == 0) continue;
+            string word = kind == CueLineKind.Dance ? Strings.Cue.DanceWord : Strings.Cue.VfxWord;
+            lines.Add(new CueLine(kind, string.Format(Strings.Cue.LineFmt, word, string.Join(" · ", values)), string.Join("\n", tips), warn));
+        }
+        return lines;
+    }
+
+    /// <summary>The dance options on now (every enabled Dance group that selects files), or null when none.</summary>
+    public static string? DanceOn(CueModCatalog catalog, CueValues live)
+    {
+        var on = new List<string>();
+        foreach (var g in catalog.DanceGroups)
+        {
+            if (!live.IsEnabled(g.Mod) || live.Get(g.Mod, g.Name) is not { } v || !g.SelectsFiles(v)) continue;
+            on.AddRange(v.Where(o => g.Option(o)?.HasFiles == true));
+        }
+        return on.Count == 0 ? null : LibraryViewModel.Safe(string.Join(", ", on));
+    }
+
+    /// <summary>How many VFX groups have something on now.</summary>
+    public static int VfxOn(CueModCatalog catalog, CueValues live) =>
+        catalog.VfxGroups.Count(g => live.IsEnabled(g.Mod) && live.Get(g.Mod, g.Name) is { } v && g.SelectsFiles(v));
+
+    /// <summary>"Dance: X · N VFX on" from the values on now; null with no ticked mods or nothing on at all.</summary>
+    public static string? NowPlaying(CueModCatalog catalog, CueValues live)
+    {
+        if (catalog.IsEmpty) return null;
+        string? dance = DanceOn(catalog, live);
+        int vfx = VfxOn(catalog, live);
+        if (dance == null && vfx == 0) return null;
+        return string.Format(Strings.Cue.NowPlayingFmt, dance ?? Strings.Cue.NoneValue, vfx);
+    }
+
+    /// <summary>
+    /// The dance a song's cue picks (a valid Dance change that selects files), when it differs from what's on now;
+    /// null otherwise. For Up next's "· dance changes to …".
+    /// </summary>
+    public static string? DanceChangeTo(Cue? cue, CueModCatalog catalog, CueValues live)
+    {
+        if (cue == null || cue.IsEmpty || catalog.IsEmpty) return null;
+        foreach (var c in cue.Changes)
+        {
+            var g = catalog.Find(c.Mod, c.Group);
+            if (g?.Role != CueRole.Dance || CueFolding.Validate(c, catalog, live) != CueProblem.None || !g.SelectsFiles(c.Options)) continue;
+            var now = live.IsEnabled(c.Mod) ? live.Get(c.Mod, c.Group) : null;
+            if (now != null && CueValues.SameOptions(now, c.Options)) continue;
+            return LibraryViewModel.Safe(string.Join(", ", c.Options.Where(o => g.Option(o)?.HasFiles == true)));
+        }
+        return null;
+    }
+}

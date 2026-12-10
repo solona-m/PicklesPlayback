@@ -30,6 +30,9 @@ internal sealed record PlaybackSnapshot(
         new(PlaybackState.Idle, null, null, null, false, TimeSpan.Zero, null, null, false, null, Array.Empty<string>());
 }
 
+/// <summary>What Apply now did: wrote and will redraw, found nothing to change, had every write refused, or the song isn't playing.</summary>
+internal enum ApplyNowResult { Applied, NothingToChange, Failed, NotPlaying }
+
 /// <summary>
 /// The queue's state machine. Pure: Penumbra, time and the character come in through interfaces, and it runs only on
 /// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
@@ -49,6 +52,13 @@ internal sealed class PlaybackEngine
     private readonly IGameState game;
     private readonly Func<TimeSpan> delay;
     private readonly Func<bool> windowOpen;   // read live in TickCore only, never cached
+    private readonly CueApplier? cues;        // dances & VFX: written after each song switch, put back at Stop
+    private readonly Func<string, bool> isSongMod;
+    private bool pendingDanceChange;         // the switch (or Apply now) changed a dance: the emote re-runs after its redraw
+    private bool danceChanged;               // taken by the controller on the redraw frame
+    private bool cueRedrawPending;           // Apply now wrote: redraw next frame, and the song restarts
+    private bool cueRedrawn;                 // taken by the controller on that redraw's frame
+    private ChangeCause? cueCause;
 
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
@@ -76,8 +86,11 @@ internal sealed class PlaybackEngine
     public string? Message { get; private set; }
 
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
-                          IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null)
+                          IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null,
+                          CueApplier? cues = null)
     {
+        this.cues = cues;
+        isSongMod = dir => library().Songs.Any(s => s.Key.ModDirectory == dir);
         changeLog = new PenumbraChangeLog(log ?? NullLog.Instance);
         this.queue = queue;
         this.library = library;
@@ -130,6 +143,42 @@ internal sealed class PlaybackEngine
         bool started = songStarted;
         songStarted = false;
         return started;
+    }
+
+    /// <summary>True once, on the redraw frame of a switch (or Apply now) whose cue changed a dance.</summary>
+    public bool TakeDanceChange()
+    {
+        bool changed = danceChanged;
+        danceChanged = false;
+        return changed;
+    }
+
+    /// <summary>True once, on the frame of the redraw Apply now asked for (the song restarts; the expression runs again).</summary>
+    public bool TakeCueRedraw()
+    {
+        bool r = cueRedrawn;
+        cueRedrawn = false;
+        return r;
+    }
+
+    /// <summary>
+    /// Apply now: writes the playing entry's dances &amp; VFX at once. Applied: something was written; the redraw comes
+    /// next and the song restarts. Failed: every write or read was refused (the warnings say why). NothingToChange:
+    /// nothing differs. NotPlaying: not the playing entry. Only Applied redraws.
+    /// </summary>
+    public ApplyNowResult ApplyCueNow(Guid entryId)
+    {
+        if (cues == null || State != PlaybackState.Playing || CurrentEntryId != entryId || CurrentSong is not { } song) return ApplyNowResult.NotPlaying;
+        var cause = new ChangeCause(ChangeReason.ApplyCue, CommandSource.Window);
+        var r = cues.Apply(queue, entryId);
+        changeLog.Cued(cause, song, r, chainNoOffLogged);
+        if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
+        if (!r.Wrote)   // a refusal is in the warnings
+            return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
+        pendingDanceChange |= r.DanceChanged;
+        cueRedrawPending = true;
+        cueCause = cause;
+        return ApplyNowResult.Applied;
     }
 
     /// <summary>True once, on the frame autoplay ran out of playable songs with the window open: act as if Stop was pressed.</summary>
@@ -243,7 +292,10 @@ internal sealed class PlaybackEngine
         switch (target)
         {
             case Target.IdleNoIpc:
+                cueRedrawPending = false;
+                var restoreWarnings = RestoreCues(cause);   // Stop from Interrupted: dances & VFX back, no redraw
                 GoIdle(null);
+                warnings = restoreWarnings;
                 break;
             case Target.Silence:
                 if (State == PlaybackState.Switching && stopping) return; // unchanged target
@@ -275,6 +327,7 @@ internal sealed class PlaybackEngine
     private void Attempt(Guid entryId, AttemptKind kind, ChangeCause cause)
     {
         attemptedThisFrame = true;
+        cueRedrawPending = false;
         var entry = queue.Find(entryId);
         if (entry == null) { Message = Messages.EntryStale; return; }
 
@@ -308,6 +361,15 @@ internal sealed class PlaybackEngine
             redrawAt = clock.Now + (kind == AttemptKind.Auto ? delay() : TimeSpan.Zero); // only autoplay waits
             warnings = result.Warnings;
             Message = null;
+            pendingDanceChange = false;
+            if (cues != null)
+            {
+                // Dances & VFX in the same switch, before the one redraw.
+                var cr = cues.Apply(queue, entryId);
+                changeLog.Cued(cause, song!, cr, chainNoOffLogged);
+                if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
+                pendingDanceChange = cr.DanceChanged;
+            }
             return;
         }
         if (!result.EntryProblem)
@@ -387,20 +449,40 @@ internal sealed class PlaybackEngine
         var song = CurrentSong;
         if (song == null) { GoIdle(message); return; }
         attemptedThisFrame = true;
+        cueRedrawPending = false;
         FlushHeld();
         var r = switcher.Silence();
         changeLog.Silenced(cause, song, r);
+        IReadOnlyList<string> restoreWarnings;
+        if (r.Ok) { cues?.SavedSettingsBack(); restoreWarnings = Array.Empty<string>(); }   // the silence removed every Cue-cumber temporary setting
+        else restoreWarnings = RestoreCues(cause);   // refused: put back what can be, mod by mod
         if (r.Ok) switchCause = cause;
         if (!r.Ok)
         {
             GoIdle(r.Error);
+            warnings = restoreWarnings;
             return;
         }
         stopping = true;
         State = PlaybackState.Switching;
         redrawAt = clock.Now + (auto ? delay() : TimeSpan.Zero);
-        warnings = Array.Empty<string>();
+        warnings = restoreWarnings;
         Message = message;
+    }
+
+    /// <summary>
+    /// The Stops that remove nothing (from Interrupted, or after a refused silence): dances &amp; VFX back as before Play,
+    /// mod by mod, while Penumbra is available (the applier checks the collection; otherwise the baseline is kept for
+    /// the next Stop). Another source's temporary setting is skipped. With an empty baseline, or Penumbra not
+    /// available: no IPC.
+    /// </summary>
+    private IReadOnlyList<string> RestoreCues(ChangeCause cause)
+    {
+        if (cues == null || cues.Baseline.Count == 0) return Array.Empty<string>();
+        if (penumbra.Status != PenumbraStatus.Available) return Array.Empty<string>();   // kept for the next Stop that can
+        var r = cues.Restore(isSongMod);
+        changeLog.Restored(cause, r);
+        return r.Warnings;   // a refused restore stays in the baseline: the next Stop tries again
     }
 
     private void GoIdle(string? message)
@@ -468,13 +550,28 @@ internal sealed class PlaybackEngine
             if (!game.PlayerPresent) return; // held until the character is back
             bool redrawn = penumbra.Redraw();
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
-            if (stopping) { GoIdle(Message); return; }
+            if (stopping) { var kept = warnings; GoIdle(Message); warnings = kept; return; }   // a refused restore stays shown
             playStarted |= playArmed;
             playArmed = false;
             songStarted = true;
+            danceChanged = pendingDanceChange;
+            pendingDanceChange = false;
             State = PlaybackState.Playing;
             startedAt = clock.Now;
             if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;
+            return;
+        }
+
+        if (cueRedrawPending && State == PlaybackState.Playing && !switchedThisFrame && game.PlayerPresent)
+        {
+            // Apply now's redraw: the dances & VFX take effect and the song starts again, so its end is timed from here.
+            cueRedrawPending = false;
+            bool ok = penumbra.Redraw();
+            changeLog.Redraw(cueCause, CurrentSong, ok, cue: true);
+            startedAt = clock.Now;
+            cueRedrawn = true;
+            danceChanged = pendingDanceChange;
+            pendingDanceChange = false;
             return;
         }
 
@@ -496,7 +593,7 @@ internal sealed class PlaybackEngine
 
     private void Interrupt(string message)
     {
-        if (stopping) { GoIdle(message); return; } // it was going silent anyway
+        if (stopping) { var kept = warnings; GoIdle(message); warnings = kept; return; } // it was going silent anyway
         State = PlaybackState.Interrupted;
         stopping = false;
         retryAfter = null;

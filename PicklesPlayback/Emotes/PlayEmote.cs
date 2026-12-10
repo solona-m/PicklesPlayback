@@ -44,6 +44,19 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         redrawAt = clock.Now;
     }
 
+    /// <summary>
+    /// A song's dances &amp; VFX changed the dance: run the emote Cue-cumber started again after the redraw, so the new
+    /// dance file is used. Only while that emote is still running, and never on a Play from stop (OnPlayStarted runs
+    /// then). Keeps the played id, so Stop still hands it over if the re-run doesn't start.
+    /// </summary>
+    public void OnDanceChanged(Configuration config)
+    {
+        if (Off || !config.CueRerunEmote || playedId is not { } id || pendingId != null) return;
+        if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing) || !doing) return;
+        pendingId = id;
+        redrawAt = clock.Now;
+    }
+
     public void Cancel() => pendingId = null;
 
     /// <summary>Playback went idle or silent without a Stop (the window closed at a song's end, or a command ran past the
