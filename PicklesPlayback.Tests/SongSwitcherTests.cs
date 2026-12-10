@@ -47,7 +47,7 @@ public class SongSwitcherTests
             new PenumbraWrite(PenumbraWriteKind.SetOption, C, "N", "X", "Off", IpcResult.Success),
             new PenumbraWrite(PenumbraWriteKind.SetOption, C, "M", "A", "a1", IpcResult.Success),
         }, r.Writes);
-        Assert.Equal(pen.Calls.Count(c => c.StartsWith("Enable ") || c.StartsWith("Set ")), r.Writes.Count);
+        Assert.Equal(pen.WriteCalls, r.Writes.Count);
         Assert.Equal(new[] { ("M", "NoOff") }, r.NoOffGroups);
         Assert.Equal(SwitchStage.None, r.FailedAt);
 
@@ -69,17 +69,17 @@ public class SongSwitcherTests
         var pen4 = new FakePenumbra { Lookup = CollectionLookup.NoCharacter };
         Assert.Equal(SwitchStage.Collection, new SongSwitcher(pen4).Select(Song("M", "A", "a1"), Lib).FailedAt);
 
-        // Silence: one Off write; none when the mod is already off; NoOffOption named.
+        // Silence: one removal of Cue-cumber's temporary settings, recorded with its code ([AC-stop-removes-temp-1]).
         var pen5 = new FakePenumbra();
-        pen5.Mods["M"] = new ModState(true, Sel(("A", "a1")));
-        Assert.Equal(new PenumbraWrite(PenumbraWriteKind.SetOption, C, "M", "A", "Off", IpcResult.Success),
-                     Assert.Single(new SongSwitcher(pen5).Silence(Song("M", "A", "a1"), Lib).Writes));
+        pen5.Mods["M"] = new ModState(false, Sel(("A", "Off")));
+        new SongSwitcher(pen5).Select(Song("M", "A", "a1"), Lib);
+        Assert.Equal(new PenumbraWrite(PenumbraWriteKind.RemoveTemporary, C, "", null, null, IpcResult.Success),
+                     Assert.Single(new SongSwitcher(pen5).Silence().Writes));
+        Assert.Equal("Off", pen5.Selected("M", "A"));
         var pen6 = new FakePenumbra();
-        pen6.Mods["M"] = new ModState(false, Sel(("A", "a1")));
-        var silent = new SongSwitcher(pen6).Silence(Song("M", "A", "a1"), Lib);
+        var silent = new SongSwitcher(pen6).Silence();
         Assert.True(silent.Ok);
-        Assert.Empty(silent.Writes);
-        Assert.Equal(SwitchStage.NoOffOption, new SongSwitcher(pen6).Silence(Song("M", "NoOff", "n1"), Lib).FailedAt);
+        Assert.Equal(1, Assert.Single(silent.Writes).Result.Code);   // nothing of Cue-cumber's to remove
     }
 
     [Fact] // [EDGE-playback-plugin-19]
@@ -122,14 +122,17 @@ public class SongSwitcherTests
         Assert.DoesNotContain(pen.Calls, c => c.StartsWith("Set M/NoOff"));
     }
 
-    [Fact] // [EDGE-playback-plugin-18]
-    public void Silence_NoOff_MessageNoIpc()
+    [Fact] // [AC-stop-removes-temp-3]
+    public void Silence_NoOff_Restores()
     {
         var pen = new FakePenumbra();
-        var r = new SongSwitcher(pen).Silence(Song("M", "NoOff", "n1"), Lib);
-        Assert.False(r.Ok);
-        Assert.Equal(Messages.NoOffOption, r.Error);
-        Assert.Empty(pen.Calls);
+        pen.Mods["M"] = new ModState(false, Sel(("NoOff", "n1")));
+        var sw = new SongSwitcher(pen);
+        sw.Select(Song("M", "NoOff", "n1"), Lib);
+        int from = pen.Calls.Count;
+        var r = sw.Silence();
+        Assert.True(r.Ok);
+        Assert.Equal(new[] { "Collection", "Restore" }, pen.Calls.Skip(from));
     }
 
     [Fact] // [EDGE-playback-plugin-7]

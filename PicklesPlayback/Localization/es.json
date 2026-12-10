@@ -59,10 +59,6 @@
     "message": "No está cargado en Penumbra, recarga el mod.",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "Esta lista no tiene la opción Off, así que la canción no se puede silenciar desde aquí.",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "No se puede reproducir nada de la cola.",
     "description": ""
@@ -1037,10 +1033,6 @@
   },
   "Cue.Rescan": {
     "message": "Buscar mods de bailes y VFX otra vez",
-    "description": ""
-  },
-  "Cue.RestoreOnStop": {
-    "message": "Al detener la sesión, devolver los bailes y VFX a como estaban antes de Reproducir",
     "description": ""
   },
   "Cue.RerunEmote": {

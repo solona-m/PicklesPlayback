@@ -59,10 +59,6 @@
     "message": "Penumbra에 로드되지 않았습니다. 모드를 다시 로드하세요.",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "이 플레이리스트에는 Off 옵션이 없어 여기서 곡을 끌 수 없습니다.",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "대기열에 재생할 수 있는 곡이 없습니다.",
     "description": ""
@@ -1037,10 +1033,6 @@
   },
   "Cue.Rescan": {
     "message": "댄스 & VFX 모드 다시 찾기",
-    "description": ""
-  },
-  "Cue.RestoreOnStop": {
-    "message": "세트가 멈추면 댄스와 VFX를 재생 전 상태로 되돌리기",
     "description": ""
   },
   "Cue.RerunEmote": {

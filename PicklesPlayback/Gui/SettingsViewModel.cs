@@ -78,7 +78,6 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     public void PickRole(CueGroup g, CueRole role) =>
         post(new EditCommand.SetCueRole(g.Mod, g.Name, role == g.Guess ? null : role));
 
-    public void ToggleCueRestore(ControllerSnapshot s) => post(new EditCommand.SetCueRestoreOnStop(!s.Cues.RestoreOnStop));
 
     public void ToggleCueRerun(ControllerSnapshot s) => post(new EditCommand.SetCueRerunEmote(!s.Cues.RerunEmote));
 

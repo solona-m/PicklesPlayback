@@ -68,7 +68,6 @@ internal sealed class MessageStrings
     public readonly string EntryStale = PicklesLoc.Localize("Messages.EntryStale", "This song is no longer in the mod.");
     public readonly string DuplicateName = PicklesLoc.Localize("Messages.DuplicateName", "Duplicate name in playlist, only the first can play (rename in the editor).");
     public readonly string NotLoaded = PicklesLoc.Localize("Messages.NotLoaded", "Not loaded in Penumbra, reload the mod.");
-    public readonly string NoOffOption = PicklesLoc.Localize("Messages.NoOffOption", "This playlist has no Off option, so the song can't be silenced from here.");
     public readonly string NothingPlayable = PicklesLoc.Localize("Messages.NothingPlayable", "Nothing in the queue can be played.");
     public readonly string AllFailed = PicklesLoc.Localize("Messages.AllFailed", "No song in the queue could be selected in Penumbra.");
     public readonly string PenumbraStopped = PicklesLoc.Localize("Messages.PenumbraStopped", "Penumbra stopped. Press Play to restart the song.");
@@ -439,7 +438,6 @@ internal sealed class CueStrings
     public readonly string NoOff = PicklesLoc.Localize("Cue.NoOff", "no Off");
     public readonly string PickAny = PicklesLoc.Localize("Cue.PickAny", "pick any number");
     public readonly string Rescan = PicklesLoc.Localize("Cue.Rescan", "Look for dance & VFX mods again");
-    public readonly string RestoreOnStop = PicklesLoc.Localize("Cue.RestoreOnStop", "When the set stops, put dances and VFX back as they were before Play");
     public readonly string RerunEmote = PicklesLoc.Localize("Cue.RerunEmote", "When the dance changes, do the On Play emote again after the redraw");
     public readonly string TooManyCueModsFmt = PicklesLoc.Localize("Cue.TooManyCueMods.Fmt", "Pick at most {0} dance & VFX mods.");
     public readonly string TooManyRolesFmt = PicklesLoc.Localize("Cue.TooManyRoles.Fmt", "You can change at most {0} group roles.");
@@ -532,7 +530,6 @@ internal sealed class CueStrings
     public readonly string UpNextDanceFmt = PicklesLoc.Localize("Cue.UpNextDance.Fmt", "{0} · dance changes to {1}");
 
     public readonly string RescanButton;
-    public readonly string RestoreOnStopCheck;
     public readonly string RerunEmoteCheck;
     public readonly string NoChangeRadio;
     public readonly string NoChangeItem;
@@ -549,7 +546,6 @@ internal sealed class CueStrings
     public CueStrings()
     {
         RescanButton = Rescan + "###cuerescan";
-        RestoreOnStopCheck = RestoreOnStop + "###cuerestore";
         RerunEmoteCheck = RerunEmote + "###cuererun";
         NoChangeRadio = NoChange + "###cuenochange";
         NoChangeItem = NoChange + "###cuenochangeitem";

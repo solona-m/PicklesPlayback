@@ -153,8 +153,6 @@ internal sealed class SettingsWindow : Window
         }
         if (ImGui.Button(Strings.Cue.RescanButton)) vm.Rescan(full: true);
         Wrapped(p.TextDim, cues.FullScanDone ? Strings.Cue.SuggestHint : Strings.Cue.NoFullScan);
-        bool restore = cues.RestoreOnStop;
-        if (ImGui.Checkbox(Strings.Cue.RestoreOnStopCheck, ref restore)) vm.ToggleCueRestore(s);
         bool rerun = cues.RerunEmote;
         if (ImGui.Checkbox(Strings.Cue.RerunEmoteCheck, ref rerun)) vm.ToggleCueRerun(s);
     }

@@ -59,7 +59,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     public void Cancel() => pendingId = null;
 
-    /// <summary>Playback went idle or to Off without a Stop (the window closed at a song's end, or a command ran past the
+    /// <summary>Playback went idle or silent without a Stop (the window closed at a song's end, or a command ran past the
     /// queue's end): a later Stop must not end the DJ's own emote.</summary>
     public void ForgetPlayed() => playedId = null;
 

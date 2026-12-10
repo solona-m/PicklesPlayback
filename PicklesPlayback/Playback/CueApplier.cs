@@ -228,21 +228,35 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             if (!song && !b.Temporary)
             {
                 var (outcome, res) = penumbra.RemoveOwnTemporary(coll.Id, b.ModDirectory, b.ModName);
-                writes.Add(new PenumbraWrite(PenumbraWriteKind.RemoveTemporary, coll.Id, b.ModDirectory, null, null, res) { Removal = outcome });
+                writes.Add(new PenumbraWrite(PenumbraWriteKind.RemoveOwnTemporary, coll.Id, b.ModDirectory, null, null, res) { Removal = outcome });
                 if (outcome is TempRemoval.Removed or TempRemoval.NoneThere) continue;
                 if (outcome == TempRemoval.NotOurs) { skipped.Add(new CueSkip(CueSkipKind.NotOurs, b.ModDirectory)); continue; }
                 var fallback = b.Touched.ToDictionary(g => g, g => b.ValueOf(g), StringComparer.Ordinal);
-                var fr = penumbra.SetOptions(coll.Id, b.ModDirectory, b.ModName, fallback, b.HadState && b.Enabled);
-                writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, b.ModDirectory, null, null, fr)
-                           { Groups = fallback, Enabled = b.HadState && b.Enabled, Fallback = true });
-                if (!fr.Ok) { failed.Add(b.ModDirectory); warnings.Add(string.Format(Strings.Cue.WriteFailedFmt, b.ModName, fr.Message)); }
+                WriteBack(b, fallback, b.HadState && b.Enabled, fallback: true);
                 continue;
             }
             var groups = b.Touched.ToDictionary(g => g, g => b.ValueOf(g), StringComparer.Ordinal);
-            bool? enabled = song ? null : b.HadState && b.Enabled;
-            var r = penumbra.SetOptions(coll.Id, b.ModDirectory, b.ModName, groups, enabled);
-            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, b.ModDirectory, null, null, r) { Groups = groups, Enabled = enabled, Restore = true });
-            if (!r.Ok) { failed.Add(b.ModDirectory); warnings.Add(string.Format(Strings.Cue.WriteFailedFmt, b.ModName, r.Message)); }
+            WriteBack(b, groups, song ? null : b.HadState && b.Enabled, fallback: false);
+        }
+
+        // Only over Cue-cumber's own setting: one the player or another plugin put there since is left alone, and
+        // where none is left (reloaded, or the bar clicked) none is created.
+        void WriteBack(CueBaselineMod b, Dictionary<string, IReadOnlyList<string>?> groups, bool? enabled, bool fallback)
+        {
+            var (outcome, r) = penumbra.SetOptionsIfOurs(coll.Id, b.ModDirectory, b.ModName, groups, enabled);
+            switch (outcome)
+            {
+                case TempWrite.NotOurs: skipped.Add(new CueSkip(CueSkipKind.NotOurs, b.ModDirectory)); return;
+                case TempWrite.NoneThere: return;
+                case TempWrite.QueryFailed: break;   // no write was made: the warning alone
+                default:
+                    writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, b.ModDirectory, null, null, r)
+                               { Groups = groups, Enabled = enabled, Restore = !fallback, Fallback = fallback });
+                    if (r.Ok) return;
+                    break;
+            }
+            failed.Add(b.ModDirectory);
+            warnings.Add(string.Format(Strings.Cue.WriteFailedFmt, b.ModName, r.Message));
         }
         if (failed.Count == 0) DropBaseline();
         else
@@ -254,7 +268,18 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         return new CueResult(writes, warnings, [], skipped, false, writes.Any(w => w.Result.Ok));
     }
 
-    /// <summary>Forgets the baseline without writing (restore off at Stop).</summary>
+    /// <summary>
+    /// Stop's silence removed every Cue-cumber temporary setting, so the saved settings are back: nothing to write.
+    /// Forgets the baseline and re-reads the panel's values. No IPC at all with an empty baseline.
+    /// </summary>
+    public void SavedSettingsBack()
+    {
+        if (baseline.Count == 0) return;
+        DropBaseline();
+        RefreshLive();
+    }
+
+    /// <summary>Forgets the baseline without writing.</summary>
     public void DropBaseline()
     {
         if (baseline.Count == 0) return;

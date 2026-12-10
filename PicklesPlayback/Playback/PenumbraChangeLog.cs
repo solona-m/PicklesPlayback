@@ -9,7 +9,8 @@ namespace PicklesPlayback.Playback;
 /// <summary>
 /// Every song change Cue-cumber makes to Penumbra, and what caused it, as Information (accepted) or Warning (refused,
 /// not made) lines, so they reach dalamud.log at Dalamud's default level and so Save logs; the engine only calls in. The
-/// writes are Cue-cumber temporary settings in the character's collection, never the saved settings. The two cleanup
+/// writes are Cue-cumber temporary settings in the character's collection, never the saved settings; Stop and the
+/// queue running out log the removal of all of them. The two cleanup
 /// lines (unload, and a previous collection after a collection change) are written by PenumbraIpc, which does the
 /// cleanup. Never a collection ID or name, and every line has its paths stripped. Deliberately outside the localization
 /// scan: this is diagnostic text.
@@ -47,12 +48,8 @@ internal sealed class PenumbraChangeLog(ILogSink log)
     {
         string trigger = cause.Describe();
         foreach (var w in r.Writes) Write(w, trigger);
-        if (r.FailedAt == SwitchStage.NoOffOption)
-            Warning($"{Prefix} change for \"{song.Key.OptionName}\" not made: the playlist has no Off option. Trigger: {trigger}.");
-        else if (r.FailedAt == SwitchStage.Collection)
+        if (r.FailedAt == SwitchStage.Collection)
             Switched(cause, song, r with { Writes = [] }, new HashSet<(string, string)>());
-        else if (r.Ok && r.Writes.Count == 0)
-            Info($"{Prefix} change: none needed to silence \"{song.Key.OptionName}\", mod \"{song.Key.ModDirectory}\" is already off. Trigger: {trigger}.");
     }
 
     /// <summary>A song's dances &amp; VFX writes, after its switch. <paramref name="noOffLogged"/>: as for songs, once per chain.</summary>
@@ -130,7 +127,7 @@ internal sealed class PenumbraChangeLog(ILogSink log)
 
     private void Write(PenumbraWrite w, string trigger)
     {
-        if (w.Kind == PenumbraWriteKind.RemoveTemporary)
+        if (w.Kind == PenumbraWriteKind.RemoveOwnTemporary)
         {
             if (w.Removal == TempRemoval.NotOurs) return;   // logged by Restored as "left as is"
             string found = w.Removal == TempRemoval.NoneThere ? " (none was there)" : "";
@@ -142,12 +139,14 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         string what = w.Kind switch
         {
             PenumbraWriteKind.EnableMod => $"enable mod \"{w.ModDirectory}\"",
+            PenumbraWriteKind.RemoveTemporary => "remove Cue-cumber's temporary settings",
             PenumbraWriteKind.SetOptions => $"mod \"{w.ModDirectory}\"{(w.Enabled is { } e ? e ? " turned on," : " turned off," : "")} groups "
                 + string.Join("; ", (w.Groups ?? new Dictionary<string, IReadOnlyList<string>?>()).Select(g => $"\"{g.Key}\" -> {Value(g.Value)}"))
                 + (w.Fallback ? " (fallback)" : w.Restore ? " (back as before Play)" : ""),
             _ => $"mod \"{w.ModDirectory}\" group \"{w.Group}\" -> \"{w.Option}\"",
         };
-        string line = $"{Prefix} change: {what} in the character's collection (temporary). Trigger: {trigger}. Result: {(w.Result.Ok ? "OK" : "failed")} ({Code(w.Result.Code)}).";
+        string where = w.Kind == PenumbraWriteKind.RemoveTemporary ? "" : " (temporary)";
+        string line = $"{Prefix} change: {what} in the character's collection{where}. Trigger: {trigger}. Result: {(w.Result.Ok ? "OK" : "failed")} ({Code(w.Result.Code)}).";
         if (w.Result.Ok) Info(line);
         else Warning(line);
     }

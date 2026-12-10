@@ -271,9 +271,6 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<CueModData> CueMods { get; set; } = [];
 
-    /// <summary>Stop and the end of the queue put the dances and VFX back as they were before Play.</summary>
-    public bool CueRestoreOnStop { get; set; } = true;
-
     /// <summary>A song that changes the dance runs the On Play emote again after its redraw.</summary>
     public bool CueRerunEmote { get; set; } = true;
 
@@ -288,7 +285,7 @@ public sealed class Configuration : IPluginConfiguration
             EnergyOverridesDropped = true;
         }
         else if (error.Path?.StartsWith(nameof(CueMods), StringComparison.Ordinal) == true
-                 || error.Path is nameof(CueRestoreOnStop) or nameof(CueRerunEmote))   // a bad toggle keeps its default
+                 || error.Path is nameof(CueRerunEmote))   // a bad toggle keeps its default
         {
             error.Handled = true;
             CueModsDropped = true;

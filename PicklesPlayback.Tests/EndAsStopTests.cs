@@ -14,7 +14,7 @@ public class EndAsStopTests
     private const ushort StepDance = 101, Bow = 7;
     private static readonly Cmd PlayCmd = new Cmd.Play(), NextCmd = new Cmd.Next(), StopCmd = new Cmd.Stop();
 
-    private static bool IsWrite(string call) => call.StartsWith("Set ") || call.StartsWith("Enable ") || call == "Redraw";
+    private static bool IsWrite(string call) => FakePenumbra.IsPenumbraWrite(call) || call == "Redraw";
     private static List<string> Writes(FakePenumbra pen, int mark) => pen.Calls.Skip(mark).Where(IsWrite).ToList();
     private static IEnumerable<string> Debug(ControllerRig r) => r.Log.Lines.Where(l => l.Level == "Debug").Select(l => l.Text);
     private static string Line(ushort id, string reason) => $"[Pickles] Stop emote {id} skipped: {reason}.";
@@ -86,12 +86,13 @@ public class EndAsStopTests
 
     // ------------------------------------------------------------------ engine
 
-    [Fact] // [AC-end-as-stop-1]
-    public void Engine_LastSongEnds_OffAtOnce_RedrawNextFrame_IdleNoMessage()
+    [Fact] // [AC-end-as-stop-1][AC-stop-removes-temp-2]
+    public void Engine_LastSongEnds_RestoresAtOnce_RedrawNextFrame_IdleNoMessage()
     {
         var r = Playing(A);
         var a = r.Queue.Entries[0].EntryId;
         r.Wait(60);
+        Assert.Single(r.Pen.Calls, c => c == "Restore");
         Assert.Equal("Off", r.Selected);
         Assert.True(r.Engine.Stopping);
         Assert.Equal(1, r.Pen.Redraws);
@@ -153,8 +154,8 @@ public class EndAsStopTests
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
     }
 
-    [Fact] // [EDGE-end-as-stop-3]
-    public void Engine_QueueEnd_NoOffOption_IdleWithMessage_FlagStillRaised()
+    [Fact] // [EDGE-end-as-stop-3][AC-stop-removes-temp-3]
+    public void Engine_QueueEnd_NoOffOption_RestoresAndRedraws_FlagRaised()
     {
         var r = new EngineRig(S(A));
         r.Library = Lib(Mod("M", G("M", "P", S(A), S("other (00:01:00)"))));
@@ -162,24 +163,25 @@ public class EndAsStopTests
         r.Frame(PlayCmd);
         r.Frame();
         int redraws = r.Pen.Redraws;
-        UntilIdle(r);   // never Stopping: no Off to select
-        Assert.Equal(Messages.NoOffOption, r.Engine.Message);
-        Assert.Equal(redraws, r.Pen.Redraws);
+        UntilIdle(r);   // no Off option needed: the temporary settings are removed
+        Assert.Null(r.Engine.Message);
+        Assert.Single(r.Pen.Calls, c => c == "Restore");
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.True(r.Engine.TakeQueueEnd());
     }
 
     [Fact] // [EDGE-end-as-stop-4]
-    public void Engine_StopOnSongEndFrame_OneOff_NoQueueEndFlag()
+    public void Engine_StopOnSongEndFrame_OneRestore_NoQueueEndFlag()
     {
         var r = Playing(A);
         r.Wait(59.75);
         r.Clock.Advance(0.25);
         r.Frame(StopCmd);   // the song's end frame: Stop applies first
-        Assert.Single(r.Pen.Calls, c => c == "Set M/P=Off");
+        Assert.Single(r.Pen.Calls, c => c == "Restore");   // [EDGE-stop-removes-temp-13]
         Assert.False(r.Engine.TakeQueueEnd());
         r.Frame();
         Assert.Equal(2, r.Pen.Redraws);
-        Assert.Single(r.Pen.Calls, c => c == "Set M/P=Off");
+        Assert.Single(r.Pen.Calls, c => c == "Restore");
     }
 
     [Fact] // [EDGE-end-as-stop-9]
@@ -200,7 +202,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-11]
-    public void Engine_NextOnLast_OffAtOnce_NoQueueEndFlag()
+    public void Engine_NextOnLast_RestoresAtOnce_NoQueueEndFlag()
     {
         var r = Playing(A);
         r.Frame(NextCmd);
@@ -231,7 +233,7 @@ public class EndAsStopTests
     // ------------------------------------------------------------------ controller
 
     [Fact] // [AC-end-as-stop-2]
-    public void Controller_QueueRunsOutWhileDancing_BowOneSecondAfterOffRedraw_NoLocalStop()
+    public void Controller_QueueRunsOutWhileDancing_BowOneSecondAfterSilenceRedraw_NoLocalStop()
     {
         using var r = Dancing();
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
@@ -241,7 +243,7 @@ public class EndAsStopTests
         Assert.Equal(isDoing + 1, r.Emote.IsDoingCalls);   // checked at the queue's end, before the redraw
         Assert.Equal(redraws, r.Pen.Redraws);
         r.Update();
-        Assert.Equal(redraws + 1, r.Pen.Redraws);   // the Off redraw, next frame
+        Assert.Equal(redraws + 1, r.Pen.Redraws);   // the silence redraw, next frame
         r.Wait(0.75);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
         r.Wait(0.5);
@@ -269,7 +271,7 @@ public class EndAsStopTests
     {
         using var r = Dancing(setup: x => x.Emote.UnlockedFor = id => id != Bow);
         UntilQueueEnd(r);
-        r.Update();   // the Off redraw
+        r.Update();   // the silence redraw
         Assert.Empty(r.Emote.Stopped);
         r.Wait(1.25);
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
@@ -278,7 +280,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [AC-end-as-stop-4]
-    public void Controller_AutoplayChainAllFail_BowAfterOffRedraw_MessageAllFailed()
+    public void Controller_AutoplayChainAllFail_BowAfterSilenceRedraw_MessageAllFailed()
     {
         using var r = Dancing(new[] { A, B });
         r.Pen.FailSetOption[B] = 5;
@@ -310,7 +312,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-2]
-    public void Controller_QueueEnd_HeldOffRedraw_BowOneSecondAfterItHappens()
+    public void Controller_QueueEnd_HeldSilenceRedraw_BowOneSecondAfterItHappens()
     {
         using var r = Dancing();
         UntilQueueEnd(r);
@@ -329,13 +331,14 @@ public class EndAsStopTests
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
     }
 
-    [Fact] // [EDGE-end-as-stop-3]
+    [Fact] // [EDGE-end-as-stop-3][AC-stop-removes-temp-3]
     public void Controller_QueueEnd_NoOffOption_BowStillRuns()
     {
         using var r = Dancing(setup: x => x.Mods.V4("Muzik", "Muzik Mod",
             Group("Love", SongOption(A, "a.scd"), SongOption(B, "b.scd"))));
-        UntilIdle(r);   // never Stopping: no Off to select
-        Assert.Equal(Messages.NoOffOption, r.Snap.Playback.Message);
+        UntilIdle(r);   // no Off option needed: the temporary settings are removed
+        Assert.Null(r.Snap.Playback.Message);
+        Assert.Contains("Restore", r.Pen.Calls);
         r.Wait(1.25);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
     }
@@ -350,7 +353,7 @@ public class EndAsStopTests
         r.Update();   // the song's end frame, with the Stop
         r.Wait(5);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
-        Assert.Single(r.Pen.Calls, c => c == "Set Muzik/Love=Off");
+        Assert.Single(r.Pen.Calls, c => c == "Restore");   // [EDGE-stop-removes-temp-13]
         Assert.Empty(r.Emote.Stopped);
     }
 
@@ -359,7 +362,7 @@ public class EndAsStopTests
     {
         using var r = Dancing();
         UntilQueueEnd(r);
-        r.Update();   // the Off redraw
+        r.Update();   // the silence redraw
         r.Wait(0.5);
         int mark = r.Pen.Calls.Count;
         r.Controller.Post(StopCmd);
@@ -435,7 +438,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-9]
-    public void Controller_AutoplayRetryAtEnd_ClosedBeforeRetry_NoOff_NoBow()
+    public void Controller_AutoplayRetryAtEnd_ClosedBeforeRetry_NoRemoval_NoBow()
     {
         using var r = Dancing(new[] { A, B });
         r.Pen.FailSetOption[B] = 5;
@@ -450,7 +453,7 @@ public class EndAsStopTests
         Assert.Empty(r.Emote.Stopped);
     }
 
-    [Fact] // [EDGE-end-as-stop-10]
+    [Fact] // [EDGE-end-as-stop-10][AC-stop-removes-temp-2] the On Stop emote is for Stop and the queue running out only
     public void Controller_CommandChainAllFailed_NoBow()
     {
         using var r = Dancing(new[] { A, B, C });
@@ -481,10 +484,10 @@ public class EndAsStopTests
     public void Readme_QueueEndActsAsStop()
     {
         var readme = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
-        Assert.Contains("When the queue runs out, it acts as if you pressed Stop: Off is picked and redrawn at once, with no autoplay delay, and the On Stop emote runs.", readme);
+        Assert.Contains("When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop emote runs.", readme);
         Assert.Contains("when you press Stop, or the queue runs out, while still doing the On Play emote", readme);
         Assert.Contains("only autoplay waits; the end of the queue switches at once, like Stop", readme);
-        Assert.Contains("with no next song, no Off and no On Stop emote.", readme);
+        Assert.Contains("with no next song, no automatic stop and no On Stop emote.", readme);
         Assert.Contains("keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop)", readme);
     }
 }

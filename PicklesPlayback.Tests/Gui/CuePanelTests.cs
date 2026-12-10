@@ -33,7 +33,7 @@ internal sealed class CueGuiRig
     public static QueueRow Row(string name, Cue? cue, bool current = false) =>
         new(Guid.NewGuid(), new SongKey("Muzik", "Love", name), name, "", name, TimeSpan.FromMinutes(3), null, EntryStatus.Ok, null, current, false, Cue: cue);
 
-    public CueView View(bool empty = false) => new(empty ? CueModCatalog.Empty : Catalog, Array.Empty<CueModChoice>(), true, true, true, Version,
+    public CueView View(bool empty = false) => new(empty ? CueModCatalog.Empty : Catalog, Array.Empty<CueModChoice>(), true, true, Version,
                                                    Live, Live, new HashSet<(string, string)>());
 
     public ControllerSnapshot Snap(bool emptyCatalog = false) => ControllerSnapshot.Initial with

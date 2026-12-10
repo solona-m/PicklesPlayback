@@ -38,7 +38,8 @@ internal enum ApplyNowResult { Applied, NothingToChange, Failed, NotPlaying }
 /// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
 /// <see cref="Tick"/> handles redraws, song ends and interruptions. At most one Select attempt happens per frame, and
 /// a manual command redraws on the next frame; only autoplay (song end, retry) waits the switch delay. The queue running
-/// out acts as Stop: Off redraws on the next frame and the controller runs the On Stop emote. Autoplay runs
+/// out acts as Stop: Cue-cumber's temporary settings are removed, the redraw comes on the next frame and the controller
+/// runs the On Stop emote. Autoplay runs
 /// only while the DJ's window is open: with it closed, a song's end changes nothing in Penumbra and the queue stops.
 /// </summary>
 internal sealed class PlaybackEngine
@@ -52,7 +53,6 @@ internal sealed class PlaybackEngine
     private readonly Func<TimeSpan> delay;
     private readonly Func<bool> windowOpen;   // read live in TickCore only, never cached
     private readonly CueApplier? cues;        // dances & VFX: written after each song switch, put back at Stop
-    private readonly Func<bool> restoreOnStop;
     private readonly Func<string, bool> isSongMod;
     private bool pendingDanceChange;         // the switch (or Apply now) changed a dance: the emote re-runs after its redraw
     private bool danceChanged;               // taken by the controller on the redraw frame
@@ -87,10 +87,9 @@ internal sealed class PlaybackEngine
 
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
                           IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null,
-                          CueApplier? cues = null, Func<bool>? restoreOnStop = null)
+                          CueApplier? cues = null)
     {
         this.cues = cues;
-        this.restoreOnStop = restoreOnStop ?? (() => true);
         isSongMod = dir => library().Songs.Any(s => s.Key.ModDirectory == dir);
         changeLog = new PenumbraChangeLog(log ?? NullLog.Instance);
         this.queue = queue;
@@ -438,7 +437,7 @@ internal sealed class PlaybackEngine
         else GoIdle(Messages.AllFailed);
     }
 
-    /// <summary>Autoplay ran out of songs: Off at once, as Stop does, and a flag for the controller's On Stop emote.</summary>
+    /// <summary>Autoplay ran out of songs: the settings are removed at once, as Stop does, and a flag for the controller's On Stop emote.</summary>
     private void EndOfQueue(string? message, ChangeCause cause)
     {
         queueEnded = true;
@@ -452,9 +451,11 @@ internal sealed class PlaybackEngine
         attemptedThisFrame = true;
         cueRedrawPending = false;
         FlushHeld();
-        var r = switcher.Silence(song, library());
+        var r = switcher.Silence();
         changeLog.Silenced(cause, song, r);
-        var restoreWarnings = RestoreCues(cause);   // after the song's Off (the song mod may also be a cue mod); before the Off redraw
+        IReadOnlyList<string> restoreWarnings;
+        if (r.Ok) { cues?.SavedSettingsBack(); restoreWarnings = Array.Empty<string>(); }   // the silence removed every Cue-cumber temporary setting
+        else restoreWarnings = RestoreCues(cause);   // refused: put back what can be, mod by mod
         if (r.Ok) switchCause = cause;
         if (!r.Ok)
         {
@@ -470,13 +471,13 @@ internal sealed class PlaybackEngine
     }
 
     /// <summary>
-    /// Stop or the queue's end: dances &amp; VFX back as before Play, while Penumbra is available (the applier checks the
-    /// collection). With restore off the baseline is just forgotten. Nothing written: no IPC at all.
+    /// The Stops that remove nothing (from Interrupted, or after a refused silence): dances &amp; VFX back as before Play,
+    /// mod by mod, while Penumbra is available (the applier checks the collection; otherwise the baseline is kept for
+    /// the next Stop). Another source's temporary setting is skipped. Nothing written: no IPC at all.
     /// </summary>
     private IReadOnlyList<string> RestoreCues(ChangeCause cause)
     {
         if (cues == null || cues.Baseline.Count == 0) return Array.Empty<string>();
-        if (!restoreOnStop()) { cues.DropBaseline(); return Array.Empty<string>(); }
         if (penumbra.Status != PenumbraStatus.Available) return Array.Empty<string>();   // kept for the next Stop that can
         var r = cues.Restore(isSongMod);
         changeLog.Restored(cause, r);

@@ -25,16 +25,18 @@ public class CueStopTests
         return r;
     }
 
-    [Fact] // [AC-dances-vfx-13]
-    public void Stop_RestoresPreviousState_InSilenceSwitch_AndQueueEnd()
+    [Fact] // [AC-dances-vfx-13][EDGE-dances-vfx-74]
+    public void Stop_SilenceRemovesCueTemps_NoPerModRestore_AndQueueEnd()
     {
         using (var r = Played())
         {
             int m = r.Mark();
             r.Do(new Cmd.Stop());
             var calls = r.Since(m);
-            int off = calls.IndexOf("Set Muzik/Love=Off"), remove = calls.IndexOf("Remove Pickles"), redraw = calls.IndexOf("Redraw");
-            Assert.True(off >= 0 && off < remove && remove < redraw, string.Join(" | ", calls));
+            int restore = calls.IndexOf("Restore"), redraw = calls.IndexOf("Redraw");
+            Assert.True(restore >= 0 && restore < redraw, string.Join(" | ", calls));
+            Assert.DoesNotContain("Remove Pickles", calls);   // the collection-wide removal already took it
+            Assert.Empty(r.CueWrites(m));
             Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
             Assert.False(r.Pen.Mods["Pickles"]!.Temporary);
             Assert.Empty(r.Snap.Cues.Touched);
@@ -46,29 +48,13 @@ public class CueStopTests
             int m = r.Mark();
             r.R.Wait(62);   // the last song ends: the queue ends and goes silent
             Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
-            Assert.Contains("Remove Pickles", r.Since(m));
+            Assert.Contains("Restore", r.Since(m));
+            Assert.DoesNotContain("Remove Pickles", r.Since(m));
             Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
         }
     }
 
-    [Fact] // [EDGE-dances-vfx-14]
-    public void Stop_RestoreOff_DropsBaseline()
-    {
-        using var r = Played(x => x.R.Config.CueRestoreOnStop = false);
-        int m = r.Mark();
-        r.Do(new Cmd.Stop());
-        Assert.DoesNotContain("Remove Pickles", r.Since(m));
-        Assert.Empty(r.CueWrites(m));
-        Assert.Equal("Red", r.Sel("Pickles", "Flamethrower"));
-        Assert.Empty(r.Snap.Cues.Touched);   // forgotten: the next set recaptures
-        r.R.Config.CueRestoreOnStop = true;
-        r.Cue(0, Set("Pickles", "Flamethrower", "Blue"));
-        r.Play(0);
-        r.Do(new Cmd.Stop());
-        Assert.Equal("Red", r.Sel("Pickles", "Flamethrower"));   // the recaptured baseline
-    }
-
-    [Fact] // [EDGE-dances-vfx-13]
+    [Fact] // [EDGE-dances-vfx-13][EDGE-dances-vfx-76]
     public void Stop_NotReady_OrWindowClosedSongEnd_NoRestore_BaselineKept()
     {
         using (var r = Played())
@@ -77,8 +63,10 @@ public class CueStopTests
             r.R.Clock.Advance(PlaybackController.RefreshInterval.TotalSeconds);
             r.R.Update();
             int m = r.Mark();
-            r.Do(new Cmd.Stop());
+            r.Do(new Cmd.Stop());   // the silence fails at the collection: nothing removed, so nothing forgotten
             Assert.DoesNotContain("Remove Pickles", r.Since(m));
+            Assert.DoesNotContain("Restore", r.Since(m));
+            Assert.Empty(r.CueWrites(m));
             Assert.NotEmpty(r.Snap.Cues.Touched);
             r.Pen.Lookup = CollectionLookup.Found(FakePenumbra.Collection);
             r.R.Clock.Advance(PlaybackController.RefreshInterval.TotalSeconds);
@@ -86,7 +74,10 @@ public class CueStopTests
             r.Play(1);
             m = r.Mark();
             r.Do(new Cmd.Stop());
-            Assert.Contains("Remove Pickles", r.Since(m));
+            Assert.Contains("Restore", r.Since(m));   // the silence's removal drops the kept baseline without writes
+            Assert.DoesNotContain("Remove Pickles", r.Since(m));
+            Assert.Empty(r.CueWrites(m));
+            Assert.Empty(r.Snap.Cues.Touched);
             Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));   // the values from before the first set
         }
         using (var r = Played())
@@ -98,15 +89,16 @@ public class CueStopTests
             r.R.Wait(62);
             Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
             Assert.DoesNotContain("Remove Pickles", r.Since(m));
+            Assert.DoesNotContain("Restore", r.Since(m));
             Assert.NotEmpty(r.Snap.Cues.Touched);
         }
     }
 
     [Fact] // [EDGE-dances-vfx-57]
-    public void Stop_SilenceFailsNoOff_RestoreRuns_NoRedraw()
+    public void Stop_SilenceRefused_PerModRestoreRuns_NoRedraw()
     {
         using var r = Played();
-        r.Pen.FailSetOption["Off"] = 19;
+        r.Pen.FailRestore = 19;
         int m = r.Mark();
         r.Do(new Cmd.Stop());
         Assert.Contains("Remove Pickles", r.Since(m));
@@ -129,6 +121,7 @@ public class CueStopTests
         int m = r.Mark();
         r.Do(new Cmd.Stop());
         Assert.Contains("Remove Pickles", r.Since(m));
+        Assert.DoesNotContain("Restore", r.Since(m));   // no collection-wide removal on this stop
         Assert.DoesNotContain("Redraw", r.Since(m));
         Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
     }
@@ -152,7 +145,7 @@ public class CueStopTests
         Assert.NotEmpty(r.Snap.Cues.Touched);
     }
 
-    [Fact] // [EDGE-dances-vfx-63]
+    [Fact] // [EDGE-dances-vfx-63][EDGE-dances-vfx-74] SavedSettingsBack with an empty baseline: no IPC either
     public void Restore_EmptyBaseline_ZeroIpc_InterruptedStopPinKept()
     {
         using var r = new CueRig();
@@ -174,22 +167,89 @@ public class CueStopTests
         Assert.DoesNotContain(r.Since(m), c => c.StartsWith("Set", StringComparison.Ordinal) || c.StartsWith("Remove", StringComparison.Ordinal) || c == "Redraw");
     }
 
-    [Fact] // [EDGE-dances-vfx-15]
-    public void Stop_TemporaryAtBaseline_WritesValues()
+    [Fact] // [EDGE-dances-vfx-15][EDGE-dances-vfx-74]
+    public void Stop_TemporaryAtBaseline_SilenceOk_NoWriteBack()
     {
         var temp = new ModState(true, new Dictionary<string, IReadOnlyList<string>> { ["Dances"] = new[] { "NoiraXIV: Maitake" }, ["Flamethrower"] = new[] { "Blue" } }, true);
         using var r = Played(pickles: temp);
         int m = r.Mark();
         r.Do(new Cmd.Stop());
+        Assert.Contains("Restore", r.Since(m));
+        Assert.DoesNotContain("Remove Pickles", r.Since(m));
+        Assert.Empty(r.CueWrites(m));   // writing it back would only put a Cue-cumber setting back
+        Assert.Empty(r.Snap.Cues.Touched);
+    }
+
+    [Fact] // [EDGE-dances-vfx-15]
+    public void Stop_TemporaryAtBaseline_SilenceRefused_WritesValues()
+    {
+        var temp = new ModState(true, new Dictionary<string, IReadOnlyList<string>> { ["Dances"] = new[] { "NoiraXIV: Maitake" }, ["Flamethrower"] = new[] { "Blue" } }, true);
+        using var r = Played(pickles: temp);
+        r.Pen.FailRestore = 19;
+        int m = r.Mark();
+        r.Do(new Cmd.Stop());
         Assert.DoesNotContain("Remove Pickles", r.Since(m));
         Assert.Equal("SetOptions Pickles Flamethrower=Blue enabled=True", Assert.Single(r.CueWrites(m)));
+        Assert.True(r.Since(m).IndexOf("Query Pickles") < r.Since(m).FindIndex(c => c.StartsWith("SetOptions Pickles", StringComparison.Ordinal)));
         Assert.Contains(r.R.Log.Lines, l => l.Text.Contains("(back as before Play)"));
     }
 
+    [Fact] // [AC-dances-vfx-13][EDGE-dances-vfx-80]
+    public void PerModRestore_WriteBack_OtherSourceTookOver_LeftAlone()
+    {
+        // Refused silence: a mod with a temporary setting at baseline, which another source has replaced since.
+        var temp = new ModState(true, new Dictionary<string, IReadOnlyList<string>> { ["Dances"] = new[] { "NoiraXIV: Maitake" }, ["Flamethrower"] = new[] { "Blue" } }, true);
+        using (var r = Played(pickles: temp))
+        {
+            r.Pen.FailRestore = 19;
+            r.Pen.TempSource["Pickles"] = "Other";
+            int m = r.Mark();
+            r.Do(new Cmd.Stop());
+            Assert.Contains("Query Pickles", r.Since(m));
+            Assert.Empty(r.CueWrites(m));
+            Assert.Equal("Other", r.Pen.TempSource["Pickles"]);
+            Assert.Single(r.R.Log.Lines, l => l.Text.Contains("mod \"Pickles\" left as is: its temporary setting isn't Cue-cumber's"));
+            Assert.Empty(r.Snap.Cues.Touched);
+        }
+        // Stop from Interrupted: a song mod that's also a cue mod, which the player set temporarily themselves.
+        using (var r = new CueRig(mixed: true))
+        {
+            r.Cue(0, Set("Mixed", "VFX Options", "Lasers"));
+            r.Play(0);
+            r.Pen.NextStatus = PenumbraStatus.ModsDisabled;
+            r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+            r.R.Update();
+            r.Pen.NextStatus = PenumbraStatus.Available;
+            r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+            r.R.Update();
+            r.Pen.TempSource["Mixed"] = "Penumbra";
+            int m = r.Mark();
+            r.Do(new Cmd.Stop());
+            Assert.Contains("Query Mixed", r.Since(m));
+            Assert.DoesNotContain(r.Since(m), c => c.StartsWith("SetOptions Mixed", StringComparison.Ordinal));
+            Assert.Equal("Penumbra", r.Pen.TempSource["Mixed"]);
+        }
+    }
+
+    [Fact] // [EDGE-dances-vfx-80]
+    public void PerModRestore_OwnershipQueryFails_WarnsAndKeepsBaseline()
+    {
+        var temp = new ModState(true, new Dictionary<string, IReadOnlyList<string>> { ["Dances"] = new[] { "NoiraXIV: Maitake" }, ["Flamethrower"] = new[] { "Blue" } }, true);
+        using var r = Played(pickles: temp);
+        r.Pen.FailRestore = 19;
+        r.Pen.QueryFails.Add("Pickles");
+        int m = r.Mark();
+        r.Do(new Cmd.Stop());
+        Assert.Empty(r.CueWrites(m));   // no write without knowing whose setting it is
+        Assert.Contains(r.Snap.Playback.Warnings, w => w.Contains("Pickles"));
+        Assert.NotEmpty(r.Snap.Cues.Touched);
+    }
+
     [Fact] // [EDGE-dances-vfx-48]
-    public void Stop_NotOurs_SkippedAndLogged()
+    public void Stop_SilenceRefused_NotOurs_SkippedAndLogged()
     {
         using var r = Played();
+        r.Pen.FailRestore = 19;
         r.Pen.RemovalOverride["Pickles"] = TempRemoval.NotOurs;
         int m = r.Mark();
         r.Do(new Cmd.Stop());
@@ -199,21 +259,61 @@ public class CueStopTests
     }
 
     [Fact] // [EDGE-dances-vfx-49][EDGE-dances-vfx-69]
-    public void Stop_RemoveFails_FallbackValues_LineSaysFallback()
+    public void Stop_SilenceRefused_RemoveFails_FallbackValues_LineSaysFallback()
     {
         using var r = Played();
+        r.Pen.FailRestore = 19;
         r.Pen.RemovalOverride["Pickles"] = TempRemoval.Failed;
         int m = r.Mark();
         r.Do(new Cmd.Stop());
         Assert.Equal("SetOptions Pickles Flamethrower=Off enabled=True", Assert.Single(r.CueWrites(m)));
+        var calls = r.Since(m);
+        Assert.True(calls.IndexOf("Query Pickles") >= 0 && calls.IndexOf("Query Pickles") < calls.FindIndex(c => c.StartsWith("SetOptions Pickles", StringComparison.Ordinal)));
         Assert.Contains(r.R.Log.Lines, l => l.Text.Contains("groups \"Flamethrower\" -> \"Off\" (fallback)"));
         Assert.Contains(r.R.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("remove Cue-cumber's temporary setting on mod \"Pickles\""));
     }
 
-    [Fact] // [AC-dances-vfx-13][EDGE-dances-vfx-49]
-    public void Stop_RestoreRefused_WarnsAndKeepsBaseline_NextStopRetries()
+    [Fact] // [EDGE-dances-vfx-80][EDGE-dances-vfx-49]
+    public void PerModRestore_FallbackQueryFails_NoWrite_WarnsAndKeepsBaseline()
     {
         using var r = Played();
+        r.Pen.FailRestore = 19;
+        r.Pen.RemovalOverride["Pickles"] = TempRemoval.Failed;
+        r.Pen.QueryFails.Add("Pickles");
+        int m = r.Mark();
+        r.Do(new Cmd.Stop());
+        Assert.Empty(r.CueWrites(m));
+        Assert.Contains(r.Snap.Playback.Warnings, w => w.Contains("Pickles"));
+        Assert.NotEmpty(r.Snap.Cues.Touched);
+        Assert.DoesNotContain(r.R.Log.Lines, l => l.Text.Contains("(fallback)"));
+    }
+
+    [Fact] // [EDGE-dances-vfx-81]
+    public void PerModRestore_NoTempLeft_NoWrite_NoNewSetting()
+    {
+        var temp = new ModState(true, new Dictionary<string, IReadOnlyList<string>> { ["Dances"] = new[] { "NoiraXIV: Maitake" }, ["Flamethrower"] = new[] { "Blue" } }, true);
+        using var r = new CueRig(mixed: true, pickles: temp);
+        r.Cue(0, Set("Pickles", "Flamethrower", "Red"), Set("Mixed", "VFX Options", "Lasers"));
+        r.Play(0);
+        r.Pen.FailRestore = 19;   // a Stop that removes nothing
+        r.Pen.TempSource.Remove("Pickles");   // the player clicked the bar
+        r.Pen.ForgetSongWrite("Mixed");       // Penumbra reloaded the mod
+        int m = r.Mark();
+        r.Do(new Cmd.Stop());
+        var calls = r.Since(m);
+        Assert.Contains("Query Pickles", calls);
+        Assert.Contains("Query Mixed", calls);
+        Assert.Empty(r.CueWrites(m));
+        Assert.Empty(r.Snap.Cues.Touched);
+        Assert.False(r.Pen.TempSource.ContainsKey("Pickles"));
+        Assert.False(r.Pen.TempSource.ContainsKey("Mixed"));
+    }
+
+    [Fact] // [AC-dances-vfx-13][EDGE-dances-vfx-49][EDGE-dances-vfx-76][EDGE-dances-vfx-79]
+    public void Stop_RestoreRefused_WarnsAndKeepsBaseline_NextStopSilenceClears()
+    {
+        using var r = Played();
+        r.Pen.FailRestore = 19;
         r.Pen.RemovalOverride["Pickles"] = TempRemoval.Failed;
         r.Pen.FailSetOptions["Pickles"] = 2;
         r.Do(new Cmd.Stop());
@@ -222,15 +322,20 @@ public class CueStopTests
         Assert.NotEmpty(r.Snap.Playback.Warnings);   // the DJ sees it
         Assert.Contains(r.Snap.Playback.Warnings, w => w.Contains("Pickles"));
         Assert.NotEmpty(r.Snap.Cues.Touched);   // kept: what was there before Play isn't forgotten
-        // Penumbra answers again: the next Play and Stop put back the value from before the first Play, not the leftover Red.
+        // Penumbra answers again: the next Play and Stop take it back to the saved value, not the leftover Red.
+        r.Pen.FailRestore = null;
         r.Pen.RemovalOverride.Clear();
         r.Pen.FailSetOptions.Clear();
         r.Play(0);
+        Assert.Empty(r.Snap.Playback.Warnings);   // the refusal's warning lasts until the next Play
         int m = r.Mark();
         r.Do(new Cmd.Stop());
-        Assert.Contains("Remove Pickles", r.Since(m));
+        Assert.Contains("Restore", r.Since(m));
+        Assert.DoesNotContain("Remove Pickles", r.Since(m));
+        Assert.Empty(r.CueWrites(m));
         Assert.Empty(r.Snap.Cues.Touched);
         Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
+        Assert.Empty(r.Snap.Playback.Warnings);
     }
 
     [Fact] // [EDGE-dances-vfx-16]
@@ -250,14 +355,123 @@ public class CueStopTests
     [Fact] // [EDGE-dances-vfx-43]
     public void Stop_UntickedCueModMidSet_StillRestored()
     {
-        using var r = Played();
-        r.C.Post(new Edit.SetCueMods(Array.Empty<string>()));
-        r.R.Update(3);
-        Assert.True(r.Snap.Cues.Catalog.IsEmpty);
+        using (var r = Played())
+        {
+            r.C.Post(new Edit.SetCueMods(Array.Empty<string>()));
+            r.R.Update(3);
+            Assert.True(r.Snap.Cues.Catalog.IsEmpty);
+            int m = r.Mark();
+            r.Do(new Cmd.Stop());
+            Assert.Contains("Restore", r.Since(m));
+            Assert.DoesNotContain("Remove Pickles", r.Since(m));
+            Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
+            Assert.Empty(r.Snap.Cues.Touched);
+        }
+        using (var r = Played())   // Stop from Interrupted: the per-mod restore still covers it
+        {
+            r.C.Post(new Edit.SetCueMods(Array.Empty<string>()));
+            r.R.Update(3);
+            r.Pen.NextStatus = PenumbraStatus.ModsDisabled;
+            r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+            r.R.Update();
+            r.Pen.NextStatus = PenumbraStatus.Available;
+            r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+            r.R.Update();
+            Assert.Equal(PlaybackState.Interrupted, r.C.Engine.State);
+            int m = r.Mark();
+            r.Do(new Cmd.Stop());
+            Assert.Contains("Remove Pickles", r.Since(m));
+            Assert.DoesNotContain("Restore", r.Since(m));
+            Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
+        }
+    }
+
+    [Fact] // [EDGE-dances-vfx-74]
+    public void Stop_SilenceOk_SavedSettingsBack_NoPerModCalls_AllBaselineKinds()
+    {
+        var temp = new ModState(true, new Dictionary<string, IReadOnlyList<string>> { ["Dances"] = new[] { "NoiraXIV: Maitake" }, ["Flamethrower"] = new[] { "Blue" } }, true);
+        using var r = new CueRig(mixed: true, pickles: temp);
+        r.Cue(0, Set("Pickles", "Flamethrower", "Red"), Set("Mixed", "VFX Options", "Lasers"));   // a temporary-at-baseline mod and a song mod
+        r.Play(0);
+        Assert.Contains(r.Snap.Cues.Touched, t => t.Mod == "Mixed");
+        int version = r.Snap.Cues.Version;
         int m = r.Mark();
         r.Do(new Cmd.Stop());
-        Assert.Contains("Remove Pickles", r.Since(m));
+        var calls = r.Since(m);
+        Assert.Equal(new[] { "Restore" }, calls.Where(FakePenumbra.IsPenumbraWrite));
+        Assert.DoesNotContain(calls, c => c.StartsWith("Remove ", StringComparison.Ordinal) || c.StartsWith("SetOptions ", StringComparison.Ordinal));
+        Assert.Empty(r.Snap.Cues.Touched);
+        Assert.NotEqual(version, r.Snap.Cues.Version);
+        Assert.True(calls.LastIndexOf("Read Pickles") > calls.IndexOf("Restore"));   // the panel's values read again
+    }
+
+    [Theory] // [AC-dances-vfx-13][EDGE-dances-vfx-77]
+    [InlineData("Stop")]
+    [InlineData("NextOnLast")]
+    [InlineData("QueueEnd")]
+    [InlineData("AllFailed")]
+    public void SilenceTriggers_NonEmptyBaseline_NoPerModWrites_BaselineForgotten(string trigger)
+    {
+        using var r = new CueRig();
+        int at = trigger is "Stop" or "AllFailed" ? 0 : 2;
+        r.Cue(at, Set("Pickles", "Flamethrower", "Red"));
+        r.Play(at);
+        Assert.NotEmpty(r.Snap.Cues.Touched);
+        int m = r.Mark();
+        switch (trigger)
+        {
+            case "Stop": r.Do(new Cmd.Stop()); break;
+            case "NextOnLast": r.Do(new Cmd.Next()); break;
+            case "QueueEnd": r.R.Wait(62); break;
+            case "AllFailed":
+                r.Pen.FailSetOption[CueRig.Songs[1]] = 5;
+                r.Pen.FailSetOption[CueRig.Songs[2]] = 5;
+                r.Do(new Cmd.Next());
+                r.R.Wait(5);
+                Assert.Equal(Messages.AllFailed, r.Snap.Playback.Message);
+                break;
+        }
+        r.R.Update(2);
+        var calls = r.Since(m);
+        Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
+        Assert.Contains("Restore", calls);
+        Assert.DoesNotContain(calls, c => c.StartsWith("Remove ", StringComparison.Ordinal) || c.StartsWith("SetOptions ", StringComparison.Ordinal));
+        Assert.Empty(r.Snap.Cues.Touched);
         Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
+    }
+
+    [Fact] // [EDGE-dances-vfx-78]
+    public void Stop_FromInterrupted_NoCharacter_ZeroWrites_BaselineKept()
+    {
+        using var r = Played();
+        r.Pen.NextStatus = PenumbraStatus.ModsDisabled;
+        r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+        r.R.Update();
+        r.Pen.NextStatus = PenumbraStatus.Available;
+        r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+        r.R.Update();
+        Assert.Equal(PlaybackState.Interrupted, r.C.Engine.State);
+        r.Pen.Lookup = CollectionLookup.NoCharacter;   // logged out
+        int m = r.Mark();
+        r.Do(new Cmd.Stop());
+        Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
+        Assert.DoesNotContain(r.Since(m), FakePenumbra.IsPenumbraWrite);
+        Assert.DoesNotContain(r.Since(m), c => c.StartsWith("Remove ", StringComparison.Ordinal) || c.StartsWith("SetOptions ", StringComparison.Ordinal));
+        Assert.NotEmpty(r.Snap.Cues.Touched);   // dances & VFX stay as the last song set them (README Limits)
+        Assert.Equal("Red", r.Sel("Pickles", "Flamethrower"));
+    }
+
+    [Fact] // [EDGE-dances-vfx-75]
+    public void Stop_OtherSourceTempAfterOurWrite_Untouched()
+    {
+        using var r = Played();
+        r.Pen.TempSource["Pickles"] = "Other";   // another plugin set it after Cue-cumber's write
+        var before = r.Pen.Mods["Pickles"];
+        int m = r.Mark();
+        r.Do(new Cmd.Stop());
+        Assert.DoesNotContain("Remove Pickles", r.Since(m));
+        Assert.Empty(r.CueWrites(m));
+        Assert.Same(before, r.Pen.Mods["Pickles"]);
     }
 
     [Fact] // [EDGE-dances-vfx-35]
@@ -391,6 +605,18 @@ public class CueStopTests
         Assert.Contains(lines, l => l.Contains("mod \"Pickles\" groups \"Dances\" -> \"PA: Run It Down\"; \"Flamethrower\" -> \"Red\"")
                                     && l.Contains("Trigger: Play"));
         Assert.Contains(lines, l => l.Contains("cue change for \"a (00:01:00)\" skipped: group \"Lasers\" in mod \"Pickles\": the group is gone"));
+        Assert.Contains(lines, l => l.Contains("remove Cue-cumber's temporary settings in the character's collection"));   // Stop's one removal
+        Assert.DoesNotContain(lines, l => l.Contains("on mod \"Pickles\""));   // no per-mod restore after it
+        // A set ending in a Stop from Interrupted: the per-mod restore's line.
+        r.Play(0);
+        r.Pen.NextStatus = PenumbraStatus.ModsDisabled;
+        r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+        r.R.Update();
+        r.Pen.NextStatus = PenumbraStatus.Available;
+        r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+        r.R.Update();
+        r.Do(new Cmd.Stop());
+        lines = r.R.Log.Lines.Select(l => l.Text).ToList();
         Assert.Contains(lines, l => l.Contains("remove Cue-cumber's temporary setting on mod \"Pickles\"") && l.Contains("Result: OK"));
         Assert.All(lines, l => Assert.DoesNotContain(FakePenumbra.Collection.ToString(), l, StringComparison.OrdinalIgnoreCase));
         Assert.All(lines, l => Assert.DoesNotContain(r.R.Mods.Root, l, StringComparison.OrdinalIgnoreCase));

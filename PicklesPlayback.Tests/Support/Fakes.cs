@@ -28,7 +28,8 @@ internal sealed class FakeLog : ILogSink
 
 /// <summary>
 /// An in-memory Penumbra: holds per-mod settings, applies set calls to them, records every call, and can be scripted
-/// to fail. Option names are matched ordinally, like Penumbra.
+/// to fail. Option names are matched ordinally, like Penumbra. Writes are temporary: each mod's state before the first
+/// one is kept, and RestoreSavedSettings brings it back.
 /// </summary>
 internal sealed class FakePenumbra : IPenumbraService
 {
@@ -109,6 +110,7 @@ internal sealed class FakePenumbra : IPenumbraService
     {
         Calls.Add($"Enable {modDirectory}");
         if (FailEnable.TryGetValue(modDirectory, out int code)) return new IpcResult(code);
+        savedBefore.TryAdd(modDirectory, Mods.TryGetValue(modDirectory, out var before) ? before : null);
         var cur = Mods.TryGetValue(modDirectory, out var s) && s != null ? s.Selected : new Dictionary<string, IReadOnlyList<string>>();
         Mods[modDirectory] = new ModState(true, cur);
         return IpcResult.Success;
@@ -118,6 +120,7 @@ internal sealed class FakePenumbra : IPenumbraService
     {
         Calls.Add($"Set {modDirectory}/{group}={option}");
         if (FailSetOption.TryGetValue(option, out int code)) return new IpcResult(code);
+        savedBefore.TryAdd(modDirectory, Mods.TryGetValue(modDirectory, out var before) ? before : null);
         var cur = Mods.TryGetValue(modDirectory, out var s) && s != null
             ? new Dictionary<string, IReadOnlyList<string>>(s.Selected)
             : new Dictionary<string, IReadOnlyList<string>>();
@@ -167,11 +170,68 @@ internal sealed class FakePenumbra : IPenumbraService
         return (TempRemoval.Removed, IpcResult.Success);
     }
 
+    /// <summary>SetOptionsIfOurs: the ownership query fails for these mods (otherwise NotOurs when TempSource isn't Cue-cumber).</summary>
+    public HashSet<string> QueryFails { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Penumbra dropped Cue-cumber's song setting on the mod (a reload): no temporary setting left.</summary>
+    public void ForgetSongWrite(string modDirectory) { savedBefore.Remove(modDirectory); TempSource.Remove(modDirectory); }
+
+    public (TempWrite Outcome, IpcResult Result) SetOptionsIfOurs(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled)
+    {
+        Calls.Add($"Query {modDirectory}");
+        if (QueryFails.Contains(modDirectory)) return (TempWrite.QueryFailed, IpcResult.Failed);
+        if (TempSource.TryGetValue(modDirectory, out var source))
+        {
+            if (source != "Cue-cumber") return (TempWrite.NotOurs, IpcResult.Success);
+        }
+        else if (!savedBefore.ContainsKey(modDirectory)) return (TempWrite.NoneThere, IpcResult.Success);   // no song write either
+        var r = SetOptions(collection, modDirectory, modName, groups, enabled);
+        return (r.Ok ? TempWrite.Written : TempWrite.WriteFailed, r);
+    }
+
     public bool Redraw()
     {
         Calls.Add("Redraw");
         return RedrawOk;
     }
+
+    // Each mod's state before Cue-cumber's first write: the saved layer a removal brings back.
+    private readonly Dictionary<string, ModState?> savedBefore = new(StringComparer.Ordinal);
+    public int? FailRestore { get; set; }
+    public IReadOnlyCollection<string> TemporaryMods => savedBefore.Keys;
+
+    public IpcResult RestoreSavedSettings(Guid collection)
+    {
+        Calls.Add("Restore");
+        if (FailRestore is int code) return new IpcResult(code);
+        // Every Cue-cumber temporary setting goes, the dances & VFX ones too; another source's stays.
+        var ours = TempSource.Where(t => t.Value == "Cue-cumber").Select(t => t.Key).ToList();
+        bool any = savedBefore.Count > 0 || ours.Count > 0;
+        foreach (var dir in ours)
+        {
+            if (!savedBefore.ContainsKey(dir))
+            {
+                var saved = SavedMods.GetValueOrDefault(dir);
+                if (saved == null) Mods.Remove(dir); else Mods[dir] = saved;
+            }
+            TempSource.Remove(dir);
+            SavedMods.Remove(dir);
+        }
+        DropTemporary();
+        return new IpcResult(any ? 0 : 1);
+    }
+
+    /// <summary>The saved layer back without a call: Penumbra dropping the temporary settings itself.</summary>
+    public void DropTemporary()
+    {
+        foreach (var (dir, saved) in savedBefore)
+            if (saved == null) Mods.Remove(dir); else Mods[dir] = saved;
+        savedBefore.Clear();
+    }
+
+    /// <summary>A call that changes Penumbra: every "no write" check counts these, so a stray removal can't slip by.</summary>
+    public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call == "Restore";
+    public int WriteCalls => Calls.Count(IsPenumbraWrite);
 
     public string? Selected(string mod, string group) => Mods.TryGetValue(mod, out var s) ? s?.SelectedIn(group) : null;
 }

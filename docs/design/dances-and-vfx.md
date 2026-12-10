@@ -110,8 +110,9 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
 4. The one existing redraw covers songs, dances and VFX.
 5. If the dance changed and the On Play emote is running, run the emote again about 1 s after the redraw (before the
    Expression), so the new `.pap` is used. Setting, on by default.
-6. **Stop / end of queue**: put every cue group back to what it was at Play (default on). Cue-cumber's temporary
-   setting on a cue mod that isn't also a song mod is simply removed. Off: leave them as the last song set them.
+6. **Stop / end of queue**: Stop removes every Cue-cumber temporary setting (the song's and the cues'), so the cue
+   mods go back to the saved settings at its redraw. Only a Stop that doesn't remove (from Interrupted, or a refused
+   removal) puts each cue group back mod by mod, as it was at Play.
 
 Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
 in Cue-cumber: the saved collection is never written.
@@ -121,7 +122,8 @@ in Cue-cumber: the saved collection is never written.
 - Opt-in cue mods with suggestions, not auto-detecting every mod (about 30 single-song dance mods would be noise).
 - Cues are changes that carry forward, not full snapshots per song.
 - The panel covers only the library column. The queue stays visible as the target picker.
-- Stop restores the pre-Play state by default.
+- Stop takes dances and VFX back to the saved settings. (A "leave them as the last song set them" toggle was dropped
+  when Stop began removing all of Cue-cumber's temporary settings: it could no longer keep them.)
 - Re-run the On Play emote on a dance change by default.
 
 ## Open questions (need an in-game check)

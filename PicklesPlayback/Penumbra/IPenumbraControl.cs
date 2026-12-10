@@ -47,6 +47,21 @@ public readonly record struct IpcResult(int Code)
     public static readonly IpcResult Failed = new(CallFailed);
 }
 
+/// <summary>What <see cref="IPenumbraControl.SetOptionsIfOurs"/> did.</summary>
+public enum TempWrite
+{
+    /// <summary>Cue-cumber's setting was there and the values are written.</summary>
+    Written,
+    /// <summary>No temporary setting on the mod: nothing written, so none is created.</summary>
+    NoneThere,
+    /// <summary>The temporary setting there is someone else's: left alone.</summary>
+    NotOurs,
+    /// <summary>The ownership query failed: nothing written.</summary>
+    QueryFailed,
+    /// <summary>The query found Cue-cumber's setting but the write failed.</summary>
+    WriteFailed,
+}
+
 /// <summary>What removing Cue-cumber's temporary setting on a mod found.</summary>
 public enum TempRemoval
 {
@@ -105,6 +120,19 @@ public interface IPenumbraControl
     /// setting alone (a remove would also clear other unlocked settings). The saved collection is never written.
     /// </summary>
     (TempRemoval Outcome, IpcResult Result) RemoveOwnTemporary(Guid collection, string modDirectory, string modName);
+
+    /// <summary>
+    /// Writes values back as <see cref="SetOptions"/> does, only over Cue-cumber's own temporary setting: queries
+    /// first; another source's setting, or none, is left as it is (nothing written).
+    /// </summary>
+    (TempWrite Outcome, IpcResult Result) SetOptionsIfOurs(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled);
+
+    /// <summary>
+    /// Removes every Cue-cumber temporary setting in the collection (Penumbra's RemoveAllTemporaryModSettings with
+    /// Cue-cumber's key): the song mod's and any playlist it turned off. The player's and other plugins' temporary
+    /// settings stay. The saved settings apply again at the next redraw. Code 1: there were none.
+    /// </summary>
+    IpcResult RestoreSavedSettings(Guid collection);
 
     /// <summary>RedrawObject(0, Redraw). False if the call failed.</summary>
     bool Redraw();

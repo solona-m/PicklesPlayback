@@ -21,7 +21,6 @@ internal static class Messages
     public static string EntryStale => Strings.Msg.EntryStale;
     public static string DuplicateName => Strings.Msg.DuplicateName;
     public static string NotLoaded => Strings.Msg.NotLoaded;
-    public static string NoOffOption => Strings.Msg.NoOffOption;
     public static string NothingPlayable => Strings.Msg.NothingPlayable;
     public static string AllFailed => Strings.Msg.AllFailed;
     public static string PenumbraStopped => Strings.Msg.PenumbraStopped;

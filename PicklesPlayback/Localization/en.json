@@ -59,10 +59,6 @@
     "message": "Not loaded in Penumbra, reload the mod.",
     "description": "Queue row warning."
   },
-  "Messages.NoOffOption": {
-    "message": "This playlist has no Off option, so the song can't be silenced from here.",
-    "description": "Warning. 'Off' is the literal option name in the mod: keep 'Off' verbatim."
-  },
   "Messages.NothingPlayable": {
     "message": "Nothing in the queue can be played.",
     "description": "Status or warning line."
@@ -1038,10 +1034,6 @@
   "Cue.Rescan": {
     "message": "Look for dance & VFX mods again",
     "description": "Settings button: read every installed mod again to find dance and VFX mods."
-  },
-  "Cue.RestoreOnStop": {
-    "message": "When the set stops, put dances and VFX back as they were before Play",
-    "description": "Settings checkbox."
   },
   "Cue.RerunEmote": {
     "message": "When the dance changes, do the On Play emote again after the redraw",

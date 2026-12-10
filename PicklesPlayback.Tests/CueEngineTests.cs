@@ -100,7 +100,7 @@ public class CueEngineTests
     }
 
     [Fact] // [EDGE-dances-vfx-9]
-    public void Apply_DisabledCueMod_EnabledByValueWithFiles_RestoreRemoves()
+    public void Apply_DisabledCueMod_EnabledByValueWithFiles_StopSilenceRemoves()
     {
         using var r = new CueRig(pickles: new ModState(false, new Dictionary<string, IReadOnlyList<string>>()));
         r.Pen.Mods.Remove("Pickles");   // no settings in the collection: disabled
@@ -110,8 +110,9 @@ public class CueEngineTests
         Assert.Equal("SetOptions Pickles Flamethrower=Red enabled=True", Assert.Single(r.CueWrites(m)));
         m = r.Mark();
         r.Do(new Cmd.Stop());
-        Assert.Contains("Remove Pickles", r.Since(m));
-        Assert.Null(r.Pen.Mods["Pickles"]);   // back to no settings
+        Assert.Contains("Restore", r.Since(m));   // Stop's collection-wide removal
+        Assert.DoesNotContain("Remove Pickles", r.Since(m));
+        Assert.Null(r.Pen.Mods.GetValueOrDefault("Pickles"));   // back to no settings
         Assert.Empty(r.CueWrites(m));
     }
 

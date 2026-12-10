@@ -59,10 +59,6 @@
     "message": "Nicht in Penumbra geladen, lade die Mod neu.",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "Diese Playlist hat keine Option Off, daher kann der Song von hier nicht stummgeschaltet werden.",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "Nichts in der Warteschlange kann abgespielt werden.",
     "description": ""
@@ -1037,10 +1033,6 @@
   },
   "Cue.Rescan": {
     "message": "Tanz- & VFX-Mods neu suchen",
-    "description": ""
-  },
-  "Cue.RestoreOnStop": {
-    "message": "Wenn das Set stoppt, Tänze und VFX wie vor dem Abspielen zurücksetzen",
     "description": ""
   },
   "Cue.RerunEmote": {

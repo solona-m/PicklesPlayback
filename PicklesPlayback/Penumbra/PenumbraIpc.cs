@@ -242,7 +242,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         {
             var (code, settings) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false, false, TemporaryKey);
             if (code is not (0 or 1)) return new SettingsRead(new IpcResult(code), null);
-            LeaveOtherCollections(collection);   // e.g. Stop finding the new collection already silent: nothing is written there
+            LeaveOtherCollections(collection);   // e.g. a Select that fails after reading in the new collection: nothing is written there
             if (settings is not { } s) return SettingsRead.Of(null);
             var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             foreach (var (group, options) in s.Item3) selected[group] = options;
@@ -289,6 +289,27 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         return (outcome, result);
     }
 
+    public (TempWrite Outcome, IpcResult Result) SetOptionsIfOurs(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled)
+    {
+        var outcome = TempWrite.Written;
+        var query = Call("QueryTemporaryModSettings", collection, () =>
+        {
+            var (code, settings, source) = queryTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, TemporaryKey);
+            if (code is not (0 or 1)) return code;
+            if (settings == null) outcome = TempWrite.NoneThere;
+            else if (!string.Equals(source, TemporarySource, StringComparison.Ordinal)) outcome = TempWrite.NotOurs;
+            return code;
+        });
+        if (!query.Ok)
+        {
+            if (query.Code != IpcResult.CallFailed) log.Info($"[Pickles] QueryTemporaryModSettings failed: code {query.Code}.");
+            return (TempWrite.QueryFailed, query);
+        }
+        if (outcome != TempWrite.Written) return (outcome, query);
+        var result = SetOptions(collection, modDirectory, modName, groups, enabled);
+        return (result.Ok ? TempWrite.Written : TempWrite.WriteFailed, result);
+    }
+
     // Re-reads the full settings in effect (temporary included) and writes them back with one change as Cue-cumber's
     // temporary setting: a temporary setting replaces the whole mod, and the saved collection is never touched.
     private IpcResult WriteTemporary(Guid collection, string modDirectory, string modName, Func<TemporarySettings, TemporarySettings> change)
@@ -302,6 +323,17 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         });
         if (result.Ok) Track(collection);
         return result;
+    }
+
+    public IpcResult RestoreSavedSettings(Guid collection)
+    {
+        var result = Call("RemoveAllTemporaryModSettings", collection, () => removeAllTemporaryModSettings.InvokeFunc(collection, TemporaryKey));
+        if (result.Ok)
+        {
+            LeaveOtherCollections(collection);
+            written.Remove(collection);
+        }
+        return result;   // refused or thrown: still tracked, so unload tries again
     }
 
     private void Track(Guid collection)

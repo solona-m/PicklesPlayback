@@ -32,10 +32,10 @@ internal sealed record CueModChoice(string Directory, string Name, bool Ticked, 
 /// written; <see cref="Initial"/>: the fold's starting values (touched groups at their baseline, the rest from Live);
 /// <see cref="Touched"/>: groups written this set. <see cref="Version"/> goes up on any change.
 /// </summary>
-internal sealed record CueView(CueModCatalog Catalog, IReadOnlyList<CueModChoice> Choices, bool FullScanDone, bool RestoreOnStop,
+internal sealed record CueView(CueModCatalog Catalog, IReadOnlyList<CueModChoice> Choices, bool FullScanDone,
                                bool RerunEmote, int Version, CueValues Live, CueValues Initial, IReadOnlySet<(string Mod, string Group)> Touched)
 {
-    public static readonly CueView Empty = new(CueModCatalog.Empty, Array.Empty<CueModChoice>(), false, true, true, 0, CueValues.Empty,
+    public static readonly CueView Empty = new(CueModCatalog.Empty, Array.Empty<CueModChoice>(), false, true, 0, CueValues.Empty,
                                                CueValues.Empty, new HashSet<(string, string)>());
 }
 
@@ -171,7 +171,7 @@ internal sealed class PlaybackController : IDisposable
         cues = new CueApplier(penumbra, () => cueCatalog);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
-                                    windowOpen, log, cues, () => config.CueRestoreOnStop);   // the DJ's window is open; while false only commands change Penumbra
+                                    windowOpen, log, cues);   // the DJ's window is open; while false only commands change Penumbra
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
@@ -194,7 +194,7 @@ internal sealed class PlaybackController : IDisposable
         DrainEdits();
         DrainCommands();
         Engine.Tick();
-        // The queue ran out: as for Stop, hand the On Play emote to the On Stop emote before the Off redraw.
+        // The queue ran out: as for Stop, hand the On Play emote to the On Stop emote before the silence redraw.
         // Keep this right after Engine.Tick(), before the emote ticks and ForgetPlayed below: run after ForgetPlayed,
         // the dance would already be forgotten and the queue's end would neither bow nor end it.
         if (Engine.TakeQueueEnd()) stopEmote.OnStop(playEmote.OnStop(), config);
@@ -536,12 +536,6 @@ internal sealed class PlaybackController : IDisposable
                 return SetCueMods(cm.ModDirectories);
             case EditCommand.SetCueRole cr:
                 return SetCueRole(cr.ModDirectory, cr.GroupName, cr.Role);
-            case EditCommand.SetCueRestoreOnStop cro:
-                if (cro.Enabled == config.CueRestoreOnStop) return null;
-                config.CueRestoreOnStop = cro.Enabled;
-                dirty = true;
-                cueVersion++;
-                return null;
             case EditCommand.SetCueRerunEmote cre:
                 if (cre.Enabled == config.CueRerunEmote) return null;
                 config.CueRerunEmote = cre.Enabled;
@@ -760,7 +754,7 @@ internal sealed class PlaybackController : IDisposable
         var stamp = (cueVersion, cues.Version, library, lastFull != null, libraryLoaded && scan == null && !scanPending);
         if (cueView != null && cueViewStamp == stamp) return cueView;
         cueViewStamp = stamp;
-        return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRestoreOnStop, config.CueRerunEmote,
+        return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRerunEmote,
                                      cueVersion * 100003 + cues.Version, cues.Live, cues.PanelInitial(), cues.Touched);
     }
 

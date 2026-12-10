@@ -59,10 +59,6 @@
     "message": "Pas chargé dans Penumbra, recharge le mod.",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "Cette playlist n'a pas d'option Off, le morceau ne peut donc pas être coupé d'ici.",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "Aucun morceau de la file ne peut être joué.",
     "description": ""
@@ -1037,10 +1033,6 @@
   },
   "Cue.Rescan": {
     "message": "Rechercher à nouveau les mods de danses & VFX",
-    "description": ""
-  },
-  "Cue.RestoreOnStop": {
-    "message": "À l'arrêt du set, remettre les danses et VFX comme avant la lecture",
     "description": ""
   },
   "Cue.RerunEmote": {

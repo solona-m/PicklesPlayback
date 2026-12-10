@@ -103,7 +103,7 @@ public class PlaybackEngineTests
     }
 
     [Fact] // [EDGE-playback-plugin-14][EDGE-playback-plugin-138][EDGE-end-as-stop-10]
-    public void CommandChainAllFailed_OffStillWaitsDelay()
+    public void CommandChainAllFailed_SilenceStillWaitsDelay()
     {
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
@@ -118,7 +118,7 @@ public class PlaybackEngineTests
         Assert.Equal(Messages.AllFailed, r.Engine.Message);
         int redraws = r.Pen.Redraws;
         r.Wait(1.5);
-        Assert.Equal(redraws, r.Pen.Redraws);   // the Off switch waits the autoplay delay
+        Assert.Equal(redraws, r.Pen.Redraws);   // the removal's redraw waits the autoplay delay
         r.Wait(0.75);
         Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
@@ -197,7 +197,7 @@ public class PlaybackEngineTests
         Assert.Equal("Off", r.Selected);
         Assert.True(r.Engine.Snapshot().Stopping);
         Assert.Equal(1, r.Pen.Redraws);
-        r.Frame();   // no clock advance: the Off redraw comes on the next frame, not after the delay
+        r.Frame();   // no clock advance: the silence redraw comes on the next frame, not after the delay
         Assert.Equal(2, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
     }
@@ -325,9 +325,9 @@ public class PlaybackEngineTests
         r.Frame();
         r.Wait(60); // autoplay to b, redraw due in 2 s
         r.Wait(1);
-        int sets = r.SetCalls;
+        int writes = r.Pen.WriteCalls;
         r.Frame(new Cmd.Play(ids[1]));
-        Assert.Equal(sets, r.SetCalls);
+        Assert.Equal(writes, r.Pen.WriteCalls);
         r.Wait(0.75);
         Assert.Equal(1, r.Pen.Redraws);
         r.Wait(0.25);
@@ -347,7 +347,7 @@ public class PlaybackEngineTests
         Assert.Equal(PlaybackState.Switching, r.Engine.State);
     }
 
-    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56]
+    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56][EDGE-stop-removes-temp-18][AC-stop-removes-temp-1]
     public void StopThenNextSameFrame_SelectsNext_NoSilence()
     {
         var r = EngineRig.Abc();
@@ -356,11 +356,11 @@ public class PlaybackEngineTests
         r.Wait(5);
         r.Frame(StopCmd, NextCmd);
         Assert.Equal(ids[1], r.Engine.CurrentEntryId);
-        Assert.DoesNotContain("Set M/P=Off", r.Pen.Calls.Skip(1));
+        Assert.DoesNotContain("Restore", r.Pen.Calls);
         Assert.Equal("b (00:01:00)", r.Selected);
     }
 
-    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56]
+    [Fact] // [AC-playback-plugin-7][EDGE-playback-plugin-56][EDGE-stop-removes-temp-18][AC-stop-removes-temp-1]
     public void NextThenStopSameFrame_SilenceOnly()
     {
         var r = EngineRig.Abc();
@@ -369,6 +369,7 @@ public class PlaybackEngineTests
         r.Wait(5);
         r.Frame(NextCmd, StopCmd);
         Assert.Equal("Off", r.Selected);
+        Assert.Single(r.Pen.Calls, c => c == "Restore");
         Assert.DoesNotContain("Set M/P=b (00:01:00)", r.Pen.Calls);
     }
 
@@ -523,6 +524,7 @@ public class PlaybackEngineTests
         Assert.Equal(3, r.SetCalls);
         r.Wait(10, step: 1);
         Assert.Equal(3, r.SetCalls);
+        Assert.DoesNotContain("Restore", r.Pen.Calls);   // Play from Idle that fails goes idle without a removal
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
         Assert.Equal(Messages.AllFailed, r.Engine.Message);
         Assert.All(r.Queue.Entries, e => Assert.Equal(EntryStatus.Failed, e.Status));
@@ -554,6 +556,7 @@ public class PlaybackEngineTests
         r.Frame(new Cmd.Play(ids[0]));
         r.Wait(3);
         Assert.Equal(1, r.SetCalls);
+        Assert.DoesNotContain("Restore", r.Pen.Calls);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
         Assert.Contains("song option", r.Engine.Message);
     }
@@ -660,19 +663,22 @@ public class PlaybackEngineTests
         Assert.Equal(TimeSpan.FromSeconds(2), s.RedrawIn);
     }
 
-    [Fact] // [EDGE-playback-plugin-18]
-    public void StopOnGroupWithoutOff_MessageNoIpc()
+    [Fact] // [AC-stop-removes-temp-3]
+    public void StopOnGroupWithoutOff_RestoresAndRedraws()
     {
         var r = new EngineRig(S("a (00:01:00)"));
         r.Library = SongLibraryTests.Lib(Mod("M", G("M", "P", S("a (00:01:00)"), S("other (00:01:00)"))));
         r.AddAll("a (00:01:00)");
         r.Frame(PlayCmd);
         r.Wait(3);
-        int calls = r.Pen.Calls.Count;
+        int calls = r.Pen.Calls.Count, redraws = r.Pen.Redraws;
         r.Frame(StopCmd);
-        Assert.Equal(calls, r.Pen.Calls.Count);
+        Assert.Equal(new[] { "Collection", "Restore" }, r.Pen.Calls.Skip(calls));
+        Assert.Equal(redraws, r.Pen.Redraws);   // the redraw comes on the next frame
+        r.Frame();
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
-        Assert.Equal(Messages.NoOffOption, r.Engine.Message);
+        Assert.Null(r.Engine.Message);
     }
 
     // [AC-playback-plugin-7][EDGE-playback-plugin-47] the transition table, one row per state x command
@@ -713,7 +719,7 @@ public class PlaybackEngineTests
         r.Engine.ApplyFrame(new[] { cmd });
         Assert.Equal(expectedState, r.Engine.State.ToString());
         if (expectedIndex >= 0) Assert.Equal(ids[expectedIndex], r.Engine.CurrentEntryId);
-        if (start == "Interrupted" && command == "Stop") Assert.Equal(callsBefore, r.Pen.Calls.Count);
+        if (start == "Interrupted" && command == "Stop") Assert.Equal(callsBefore, r.Pen.Calls.Count);   // [EDGE-stop-removes-temp-10] no Restore either
     }
 
     [Fact] // [AC-playback-plugin-12]
@@ -735,9 +741,9 @@ public class PlaybackEngineTests
         r.Wait(60);
         Assert.Equal(PlaybackState.Interrupted, r.Engine.State);
         Assert.Equal(EntryStatus.Ok, r.Queue.Find(ids[1])!.Status);
-        int sets = r.SetCalls;
+        int writes = r.Pen.WriteCalls;
         r.Wait(30);
-        Assert.Equal(sets, r.SetCalls);
+        Assert.Equal(writes, r.Pen.WriteCalls);
         Assert.NotNull(r.Engine.Message);
     }
 }

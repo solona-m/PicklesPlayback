@@ -37,7 +37,6 @@ public class CueConfigTests
         Assert.Null(warning);
         Assert.False(hold);
         Assert.Empty(c.CueMods);
-        Assert.True(c.CueRestoreOnStop);
         Assert.True(c.CueRerunEmote);
         Assert.Null(c.CurrentQueue[0].Cue);
         Assert.Equal("b", c.SavedQueues[0].Items[0].OptionName);
@@ -100,7 +99,6 @@ public class CueConfigTests
     }
 
     [Theory] // [EDGE-dances-vfx-1]
-    [InlineData("CueRestoreOnStop")]
     [InlineData("CueRerunEmote")]
     public void Config_Load_BadCueToggle_KeepsDefaultAndEverythingElse(string key)
     {
@@ -112,9 +110,26 @@ public class CueConfigTests
         var back = Configuration.Load(() => Parse(o.ToString()), () => copies++, out var warning, out _);
         Assert.Equal(7f, back.SwitchDelaySeconds);
         Assert.Equal("Maitake", back.CurrentQueue[0].Cue![0].Options[0]);
-        Assert.True(back.CueRestoreOnStop && back.CueRerunEmote);
+        Assert.True(back.CueRerunEmote);
         Assert.Equal(1, copies);
         Assert.NotNull(warning);
+    }
+
+    [Theory] // [EDGE-dances-vfx-14]
+    [InlineData("false")]
+    [InlineData("true")]
+    [InlineData("\"yes\"")]
+    public void Config_Load_RetiredCueRestoreOnStop_IgnoredNoWarningNotWritten(string value)
+    {
+        var c = new Configuration { SwitchDelaySeconds = 7f };
+        var o = JObject.Parse(Json(c));
+        o["CueRestoreOnStop"] = JToken.Parse(value);   // written by a development build of this feature
+        int copies = 0;
+        var back = Configuration.Load(() => Parse(o.ToString()), () => copies++, out var warning, out _);
+        Assert.Null(warning);
+        Assert.Equal(0, copies);
+        Assert.Equal(7f, back.SwitchDelaySeconds);
+        Assert.DoesNotContain("CueRestoreOnStop", Json(back));
     }
 
     [Theory] // [EDGE-dances-vfx-2]

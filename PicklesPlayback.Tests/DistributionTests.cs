@@ -114,19 +114,21 @@ public class ReadmeTests
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
     }
 
-    [Fact] // [AC-dances-vfx-16]
+    [Fact] // [AC-dances-vfx-16][EDGE-dances-vfx-78]
     public void Readme_DocumentsDancesAndVfx()
     {
         string r = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
         foreach (var s in new[] { "**Dances & VFX**", "never ticks one for you", "Dance, VFX or Leave alone", "No change · Red (from #1)",
                                   "Esc closes the panel first", "Drag a dance or VFX row by its grip", "Show changes", "Copy cue", "Paste cue",
-                                  "as temporary settings", "Apply now", "the song starts again", "back to how they were before Play",
+                                  "as temporary settings", "Apply now", "the song starts again", "take dances and VFX back to your saved settings", "That includes the dances and VFX Cue-cumber set",
                                   "Saved queues keep their songs' changes",
                                   "never turn a song mod on or off", "without an Off option", "stay in the queue but do nothing",
-                                  "builds before this one drop the changes", "only checked among the mods ticked",
-                                  "replaces a temporary setting you or another plugin had on that mod", "Apply now does nothing",
+                                  "Older Cue-cumber builds drop the changes", "only checked among the mods ticked",
+                                  "replaces a temporary setting you or another plugin had on that mod", "isn't restored when you press Stop or Cue-cumber unloads", "once your character is back, Stop puts dances and VFX back as they were before Play, without a redraw", "Stop while the window waits for your character, dances and VFX stay as the last song set them", "whether dances and VFX go back at Stop's redraw", "Apply now does nothing",
                                   "Not yet checked in game", "people synced to you" })
             Assert.Contains(s, r);
+        foreach (var s in new[] { "both can be turned off", "When the set stops, dances and VFX go back to how they were before Play" })
+            Assert.DoesNotContain(s, r);   // the retired restore-on-Stop setting
     }
 
     [Fact] // [AC-cue-cumber-main-channel-5]

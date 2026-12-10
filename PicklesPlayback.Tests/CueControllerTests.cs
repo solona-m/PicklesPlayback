@@ -65,10 +65,8 @@ public class CueControllerTests
         Assert.Equal(new[] { "Pickles" }, r.Config.CueMods.Select(m => m.ModDirectory));
 
         // Toggles.
-        r.Controller.Post(new Edit.SetCueRestoreOnStop(false));
         r.Controller.Post(new Edit.SetCueRerunEmote(false));
         r.Update();
-        Assert.False(r.Config.CueRestoreOnStop);
         Assert.False(r.Snap.Cues.RerunEmote);
 
         // An Edited event for a ticked cue mod schedules a re-read.
@@ -106,14 +104,25 @@ public class CueControllerTests
         Assert.Equal(new Edit.SetCueRole("Pickles", "Idle", CueRole.Dance), posted[2]);
         Assert.Equal(new Edit.SetCueRole("Pickles", "Idle", null), posted[3]);   // the guess again: override cleared
 
-        vm.ToggleCueRestore(snap);
         vm.ToggleCueRerun(snap);
         vm.Rescan(true);
-        Assert.Equal(new Edit[] { new Edit.SetCueRestoreOnStop(false), new Edit.SetCueRerunEmote(false), new Edit.Rescan(true) }, posted.Skip(4));
+        Assert.Equal(new Edit[] { new Edit.SetCueRerunEmote(false), new Edit.Rescan(true) }, posted.Skip(4));
 
         var opts = new[] { new CueOption("A", Array.Empty<string>(), true), new CueOption("B", Array.Empty<string>(), true) };
         Assert.Equal("1 option, always on", SettingsViewModel.CueGroupInfo(g with { Locked = true, Options = opts.Take(1).ToList() }));
         Assert.Equal("2 options · no Off", SettingsViewModel.CueGroupInfo(g with { Role = CueRole.Dance, Options = opts }));
         Assert.Equal("2 options · pick any number", SettingsViewModel.CueGroupInfo(g with { Type = GroupType.Multi, Role = CueRole.Vfx, Options = opts }));
+    }
+
+    [Fact] // [EDGE-dances-vfx-14]
+    public void SettingsSource_NoRestoreOnStopCheckbox()
+    {
+        string root = PlayEmoteTests.SourceRoot();
+        string settings = File.ReadAllText(Path.Combine(root, "Gui", "SettingsWindow.cs"));
+        Assert.DoesNotContain("cuerestore", settings);
+        Assert.DoesNotContain("RestoreOnStop", settings);
+        Assert.Contains("RerunEmoteCheck", settings);   // the one Dances & VFX checkbox left
+        foreach (var json in Directory.GetFiles(Path.Combine(root, "Localization"), "*.json"))
+            Assert.DoesNotContain("Cue.RestoreOnStop", File.ReadAllText(json));
     }
 }

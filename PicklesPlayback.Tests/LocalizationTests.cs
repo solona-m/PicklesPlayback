@@ -290,7 +290,7 @@ public class LocalizationTests
         foreach (var (key, e) in Load(Source))
             foreach (var rx in Brands)
                 if (rx.IsMatch(e.Message) && !rx.IsMatch(tr[key].Message)) problems.Add($"  {key}: lost {rx}");
-        foreach (var key in new[] { "Messages.NoOffOption", "Messages.GroupHasNoOff.Fmt" })
+        foreach (var key in new[] { "Messages.GroupHasNoOff.Fmt" })
             if (!Latin("Off").IsMatch(tr[key].Message)) problems.Add($"  {key}: lost the option name Off");
         Assert.True(problems.Count == 0, $"[{lang}]\n" + string.Join("\n", problems));
     }
