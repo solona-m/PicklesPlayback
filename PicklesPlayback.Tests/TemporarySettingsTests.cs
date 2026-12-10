@@ -95,8 +95,8 @@ public class TemporarySettingsTests
         Assert.False(sim.Saved[(C1, "M")].Enabled);
     }
 
-    [Fact] // [AC-penumbra-temp-settings-4]
-    public void Ipc_StopAfterPlay_SeesOwnTemporary_WritesOff()
+    [Fact] // [AC-stop-removes-temp-1] (was AC-penumbra-temp-settings-4: Stop no longer writes a temporary Off)
+    public void Ipc_StopAfterPlay_RemovesOwnTemporary_NoWrite()
     {
         var sim = new PenumbraTempSim();
         sim.Save("M", false, 0, ("A", "Off"), ("B", "Off"));
@@ -105,11 +105,11 @@ public class TemporarySettingsTests
         var sw = new SongSwitcher(ipc);
         Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
         int before = sim.Writes().Count();
-        var r = sw.Silence(Song("M", "A", "a1"), Lib);
+        var r = sw.Silence();
         Assert.True(r.Ok);
-        Assert.Single(r.Writes);   // not "already silent": the read includes our own temporary setting
-        Assert.Equal(before + 1, sim.Writes().Count());
-        Assert.Equal(new[] { "Off" }, sim.Temps[(C1, "M")].Settings.Options["A"]);
+        Assert.Equal(PenumbraWriteKind.RemoveTemporary, Assert.Single(r.Writes).Kind);
+        Assert.Equal(before, sim.Writes().Count());
+        Assert.False(sim.Temps.ContainsKey((C1, "M")));
     }
 
     [Fact] // [AC-penumbra-temp-settings-2][AC-penumbra-temp-settings-4]
@@ -416,10 +416,10 @@ public class TemporarySettingsTests
         sim.PlayerEdit("M", "C", "c1");   // Penumbra's UI edits our entry in place
         var t = sim.Temps[(C1, "M")];
         Assert.Equal((PenumbraIpc.TemporaryKey, "Cue-cumber"), (t.Lock, t.Source));
-        Assert.True(sw.Silence(Song("M", "A", "a1"), Lib).Ok);
+        Assert.True(sw.Select(Song("M", "A", "a2"), Lib).Ok);   // [EDGE-stop-removes-temp-7]
         var last = sim.Writes().Last().Wire.Options;   // the next write builds on the player's edit
         Assert.Equal(new[] { "c1" }, last["C"]);
-        Assert.Equal(new[] { "Off" }, last["A"]);
+        Assert.Equal(new[] { "a2" }, last["A"]);
         ipc.RemoveTemporarySettings();
         Assert.False(sim.Temps.ContainsKey((C1, "M")));
         Assert.Equal(saved, sim.SavedState());
@@ -438,10 +438,11 @@ public class TemporarySettingsTests
         using var ipc = sim.Ipc();
         var sw = new SongSwitcher(ipc);
         Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
-        Assert.True(sw.Silence(Song("M", "A", "a1"), Lib).Ok);
-        Assert.Equal(saved, sim.SavedState());
-        Assert.Equal("True/0/A=Off;B=Off;C=c1", sim.Temps[(C1, "M")].Settings.Describe());
+        Assert.Equal("True/0/A=a1;B=Off;C=c1", sim.Temps[(C1, "M")].Settings.Describe());
         Assert.Equal("True/0/Extra=e1;X=Off", sim.Temps[(C1, "N")].Settings.Describe());
+        Assert.True(sw.Silence().Ok);
+        Assert.Equal(saved, sim.SavedState());
+        Assert.Empty(sim.Temps);   // Stop removes all of them ([AC-stop-removes-temp-1])
         var allowed = new[] { PenumbraIpc.LabelGetCollectionForObject, PenumbraIpc.LabelGetCurrentModSettingsWithTemp,
                               PenumbraIpc.LabelSetTemporaryModSettings, PenumbraIpc.LabelRemoveAllTemporaryModSettings };
         Assert.All(sim.Gate.Invocations, i => Assert.Contains(i.Label, allowed));
@@ -491,10 +492,12 @@ public class TemporarySettingsTests
         var sw = new SongSwitcher(ipc);
         sw.Select(Song("M", "A", "a1"), Lib);
         sim.DropTemporary("M");
+        sim.DropTemporary("N");
         int writes = sim.Writes().Count();
-        var silence = sw.Silence(Song("M", "A", "a1"), Lib);
+        var silence = sw.Silence();
         Assert.True(silence.Ok);
-        Assert.Equal(writes, sim.Writes().Count());   // the saved state is disabled: already silent
+        Assert.Equal(1, Assert.Single(silence.Writes).Result.Code);   // nothing of Cue-cumber's left to remove
+        Assert.Equal(writes, sim.Writes().Count());
         Assert.True(sw.Select(Song("M", "A", "a2"), Lib).Ok);
         Assert.Equal("True/0/A=a2", sim.Temps[(C1, "M")].Settings.Describe());
     }
@@ -521,7 +524,7 @@ public class TemporarySettingsTests
         Assert.All(sim.Gate.Invocations, i => Assert.Equal(PenumbraIpc.LabelGetCollectionForObject, i.Label));
     }
 
-    [Fact] // [AC-penumbra-temp-settings-7] QA: Stop in a new collection that is already silent writes nothing, so the read cleans up
+    [Fact] // [AC-penumbra-temp-settings-7][EDGE-stop-removes-temp-4]
     public void Switcher_OverIpc_StopAfterCollectionChange_RemovesFromOld()
     {
         var sim = new PenumbraTempSim();
@@ -532,9 +535,12 @@ public class TemporarySettingsTests
         Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
         Assert.True(sim.Temps.ContainsKey((C1, "M")));
         sim.PlayerCollection = C2;
-        var r = sw.Silence(Song("M", "A", "a1"), Lib);
+        int from = sim.Gate.Invocations.Count;
+        var r = sw.Silence();
         Assert.True(r.Ok);
-        Assert.Empty(r.Writes);   // already silent in C2
+        Assert.Equal(1, Assert.Single(r.Writes).Result.Code);   // nothing of ours in C2
+        var removes = sim.Gate.Invocations.Skip(from).Where(i => i.Label == PenumbraIpc.LabelRemoveAllTemporaryModSettings).Select(i => (Guid)i.Args[0]!);
+        Assert.Equal(new[] { C2, C1 }, removes);
         Assert.False(sim.Temps.ContainsKey((C1, "M")));
         Assert.Contains(sim.Log.Lines, l => l.Text.Contains("Trigger: collection changed. Result: OK."));
         int calls = sim.Gate.Invocations.Count;
@@ -551,8 +557,9 @@ public class TemporarySettingsTests
         using var ipc = sim.Ipc();
         var sw = new SongSwitcher(ipc);
         Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
-        Assert.True(sw.Silence(Song("M", "A", "a1"), Lib).Ok);
-        Assert.Equal("True/0/A=Off", sim.Temps[(C1, "M")].Settings.Describe());
+        Assert.Equal("True/0/A=a1", sim.Temps[(C1, "M")].Settings.Describe());
+        Assert.True(sw.Silence().Ok);
+        Assert.False(sim.Temps.ContainsKey((C1, "M")));
         var allowed = new[] { PenumbraIpc.LabelGetCollectionForObject, PenumbraIpc.LabelGetCurrentModSettingsWithTemp,
                               PenumbraIpc.LabelSetTemporaryModSettings, PenumbraIpc.LabelRemoveAllTemporaryModSettings };
         ipc.RemoveTemporarySettings();
@@ -584,21 +591,21 @@ public class TemporarySettingsTests
         Assert.Contains("penumbra.RemoveTemporarySettings", src[run..end]);
     }
 
-    [Fact] // [AC-penumbra-temp-settings-10][AC-penumbra-temp-settings-5]
+    [Fact] // [AC-penumbra-temp-settings-10][AC-penumbra-temp-settings-5] (narrowed: edits also end at Stop) [AC-stop-removes-temp-9]
     public void Readme_TemporarySettings()
     {
         var readme = Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
         foreach (var s in new[]
         {
             "Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection is never changed.",
-            "With Penumbra's mods tab on your character's collection, the mod shows as temporarily set by Cue-cumber.",
-            "Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when Cue-cumber unloads.",
-            "Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it.",
+            "While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as temporarily set by Cue-cumber.",
+            "Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or when Cue-cumber unloads.",
+            "Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it; Stop leaves it in place.",
             "To change your saved settings, click the 'temporarily set by Cue-cumber' bar in Penumbra to remove the temporary setting first; the next song switch sets it again.",
             "Unloading or turning off Cue-cumber removes its temporary settings; your own settings come back at your next redraw.",
-            "Cue-cumber builds before this one enabled the mod and changed the song in your saved collection; those changes stay until you change them in Penumbra.",
+            "Cue-cumber builds before temporary settings enabled the mod and changed the song in your saved collection, so a song may still be selected there; those changes stay until you change them in Penumbra.",
             "Penumbra drops temporary settings when it reloads a mod",
-            "A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when Cue-cumber unloads.",
+            "A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when you press Stop or Cue-cumber unloads.",
         })
             Assert.Contains(s, readme);
         Assert.DoesNotContain("installed and enabled in your character's collection", readme);

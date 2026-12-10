@@ -35,7 +35,8 @@ internal sealed record PlaybackSnapshot(
 /// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
 /// <see cref="Tick"/> handles redraws, song ends and interruptions. At most one Select attempt happens per frame, and
 /// a manual command redraws on the next frame; only autoplay (song end, retry) waits the switch delay. The queue running
-/// out acts as Stop: Off redraws on the next frame and the controller runs the On Stop emote. Autoplay runs
+/// out acts as Stop: Cue-cumber's temporary settings are removed, the redraw comes on the next frame and the controller
+/// runs the On Stop emote. Autoplay runs
 /// only while the DJ's window is open: with it closed, a song's end changes nothing in Penumbra and the queue stops.
 /// </summary>
 internal sealed class PlaybackEngine
@@ -374,7 +375,7 @@ internal sealed class PlaybackEngine
         else GoIdle(Messages.AllFailed);
     }
 
-    /// <summary>Autoplay ran out of songs: Off at once, as Stop does, and a flag for the controller's On Stop emote.</summary>
+    /// <summary>Autoplay ran out of songs: the settings are removed at once, as Stop does, and a flag for the controller's On Stop emote.</summary>
     private void EndOfQueue(string? message, ChangeCause cause)
     {
         queueEnded = true;
@@ -387,7 +388,7 @@ internal sealed class PlaybackEngine
         if (song == null) { GoIdle(message); return; }
         attemptedThisFrame = true;
         FlushHeld();
-        var r = switcher.Silence(song, library());
+        var r = switcher.Silence();
         changeLog.Silenced(cause, song, r);
         if (r.Ok) switchCause = cause;
         if (!r.Ok)

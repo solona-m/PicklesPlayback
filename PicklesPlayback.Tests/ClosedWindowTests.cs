@@ -16,7 +16,7 @@ public class ClosedWindowTests
     private const string A = "a (00:01:00)", B = "b (00:01:00)", C = "c (00:01:00)", D = "d (00:01:00)";
     private static readonly Cmd PlayCmd = new Cmd.Play(), NextCmd = new Cmd.Next(), PrevCmd = new Cmd.Previous(), StopCmd = new Cmd.Stop();
 
-    private static bool IsWrite(string call) => call.StartsWith("Set ") || call.StartsWith("Enable ") || call == "Redraw";
+    private static bool IsWrite(string call) => FakePenumbra.IsPenumbraWrite(call) || call == "Redraw";
 
     private static List<string> Writes(FakePenumbra pen, int mark) => pen.Calls.Skip(mark).Where(IsWrite).ToList();
 

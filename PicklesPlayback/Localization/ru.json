@@ -59,10 +59,6 @@
     "message": "Не загружено в Penumbra, перезагрузи мод.",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "В этом плейлисте нет варианта Off, поэтому отсюда песню не заглушить.",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "В очереди нечего играть.",
     "description": ""

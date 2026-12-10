@@ -66,7 +66,6 @@ internal sealed class MessageStrings
     public readonly string EntryStale = PicklesLoc.Localize("Messages.EntryStale", "This song is no longer in the mod.");
     public readonly string DuplicateName = PicklesLoc.Localize("Messages.DuplicateName", "Duplicate name in playlist, only the first can play (rename in the editor).");
     public readonly string NotLoaded = PicklesLoc.Localize("Messages.NotLoaded", "Not loaded in Penumbra, reload the mod.");
-    public readonly string NoOffOption = PicklesLoc.Localize("Messages.NoOffOption", "This playlist has no Off option, so the song can't be silenced from here.");
     public readonly string NothingPlayable = PicklesLoc.Localize("Messages.NothingPlayable", "Nothing in the queue can be played.");
     public readonly string AllFailed = PicklesLoc.Localize("Messages.AllFailed", "No song in the queue could be selected in Penumbra.");
     public readonly string PenumbraStopped = PicklesLoc.Localize("Messages.PenumbraStopped", "Penumbra stopped. Press Play to restart the song.");

@@ -72,14 +72,15 @@ full window, ends it (a tour paused by the mini player waits for the full window
   so a saved queue can't replace a set mid-song; Append works any time.
 - **Now playing** (top): the song, its key and BPM, and a progress bar. The round button under the song plays, or
   stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
-  once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws. When the queue runs
-  out, it acts as if you pressed Stop: Off is picked and redrawn at once, with no autoplay delay, and the On Stop emote
-  runs.
+  once. Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and
+  redraws, so your saved settings come back (see Penumbra settings). When the queue runs out, it acts as if you pressed
+  Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop
+  emote runs.
   The button beside Settings switches to a mini player: the song with its key and BPM, its progress bar, the play
   buttons, and an "Up next" line with the next song, on a borderless rounded panel. Drag any empty part of it to
   move it. Its maximize button brings back the full window at its old size; its close button closes it (Esc can close
   it too), and `/pickles` brings it back. While it's closed, autoplay stops: the song that's on plays out and stays
-  selected, with no next song, no Off and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
+  selected, with no next song, no Stop and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches
   at once, like Stop), the On Play and On Stop
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
@@ -106,14 +107,20 @@ full window, ends it (a tour paused by the mini player waits for the full window
   each redraw, whether Penumbra accepted it) and what caused it (a button, a chat command, autoplay, a retry) is
   logged at the default level, so it is always in the saved file.
 - **Penumbra settings**: Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection
-  is never changed. With Penumbra's mods tab on your character's collection, the mod shows as temporarily set by
-  Cue-cumber. Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary
-  setting: they aren't saved, and they end when Cue-cumber unloads. Penumbra's right-click Disable Temporarily makes a
-  temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it. To
-  change your saved settings, click the 'temporarily set by Cue-cumber' bar in Penumbra to remove the temporary
-  setting first; the next song switch sets it again. Unloading or turning off Cue-cumber removes its temporary
-  settings; your own settings come back at your next redraw. Cue-cumber builds before this one enabled the mod and
-  changed the song in your saved collection; those changes stay until you change them in Penumbra.
+  is never changed. While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as
+  temporarily set by Cue-cumber. Changes you make in that mod's settings in Penumbra while it shows this go into
+  Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or
+  when Cue-cumber unloads. Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead,
+  which stays until Penumbra restarts or the next song switch replaces it; Stop leaves it in place. To change your
+  saved settings, click the 'temporarily set by Cue-cumber' bar in Penumbra to remove the temporary setting first;
+  the next song switch sets it again. Stop, and the queue running out, remove all of Cue-cumber's temporary settings
+  in your character's collection (on the song mod, and on any playlist in another song mod it turned off), so the
+  'temporarily set by Cue-cumber' bar goes and your saved settings come back at the redraw. If your saved settings
+  have a song selected, in the song mod or another song mod, that song plays after Stop's redraw. To keep Stop
+  silent, pick Off or disable the mod in your saved settings in Penumbra. Unloading or turning off Cue-cumber removes
+  its temporary settings; your own settings come back at your next redraw. Cue-cumber builds before temporary
+  settings enabled the mod and changed the song in your saved collection, so a song may still be selected there;
+  those changes stay until you change them in Penumbra.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your
@@ -153,7 +160,9 @@ language, which is when Dalamud loads those glyphs.
 - Penumbra drops temporary settings when it reloads a mod, so editing a playlist mid-song can change what plays; the
   next song switch puts it right.
 - A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when
-  Cue-cumber unloads.
+  you press Stop or Cue-cumber unloads.
+- After a zone change, logging out, or a song ending while the window is closed, `/pickles stop` only stops the
+  queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
   Emotes are skipped when they can't run (not

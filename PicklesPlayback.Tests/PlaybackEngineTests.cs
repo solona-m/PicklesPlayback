@@ -102,7 +102,7 @@ public class PlaybackEngineTests
         Assert.Equal(Messages.AllFailed, r.Engine.Message);
     }
 
-    [Fact] // [EDGE-playback-plugin-14][EDGE-playback-plugin-138][EDGE-end-as-stop-10]
+    [Fact] // [EDGE-playback-plugin-14][EDGE-playback-plugin-138][EDGE-end-as-stop-10][EDGE-stop-removes-temp-16]
     public void CommandChainAllFailed_OffStillWaitsDelay()
     {
         var r = EngineRig.Abc();
@@ -325,9 +325,9 @@ public class PlaybackEngineTests
         r.Frame();
         r.Wait(60); // autoplay to b, redraw due in 2 s
         r.Wait(1);
-        int sets = r.SetCalls;
+        int writes = r.Pen.WriteCalls;
         r.Frame(new Cmd.Play(ids[1]));
-        Assert.Equal(sets, r.SetCalls);
+        Assert.Equal(writes, r.Pen.WriteCalls);
         r.Wait(0.75);
         Assert.Equal(1, r.Pen.Redraws);
         r.Wait(0.25);
@@ -660,19 +660,22 @@ public class PlaybackEngineTests
         Assert.Equal(TimeSpan.FromSeconds(2), s.RedrawIn);
     }
 
-    [Fact] // [EDGE-playback-plugin-18]
-    public void StopOnGroupWithoutOff_MessageNoIpc()
+    [Fact] // [AC-stop-removes-temp-3]
+    public void StopOnGroupWithoutOff_RestoresAndRedraws()
     {
         var r = new EngineRig(S("a (00:01:00)"));
         r.Library = SongLibraryTests.Lib(Mod("M", G("M", "P", S("a (00:01:00)"), S("other (00:01:00)"))));
         r.AddAll("a (00:01:00)");
         r.Frame(PlayCmd);
         r.Wait(3);
-        int calls = r.Pen.Calls.Count;
+        int calls = r.Pen.Calls.Count, redraws = r.Pen.Redraws;
         r.Frame(StopCmd);
-        Assert.Equal(calls, r.Pen.Calls.Count);
+        Assert.Equal(new[] { "Collection", "Restore" }, r.Pen.Calls.Skip(calls));
+        Assert.Equal(redraws, r.Pen.Redraws);   // the redraw comes on the next frame
+        r.Frame();
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
-        Assert.Equal(Messages.NoOffOption, r.Engine.Message);
+        Assert.Null(r.Engine.Message);
     }
 
     // [AC-playback-plugin-7][EDGE-playback-plugin-47] the transition table, one row per state x command
@@ -735,9 +738,9 @@ public class PlaybackEngineTests
         r.Wait(60);
         Assert.Equal(PlaybackState.Interrupted, r.Engine.State);
         Assert.Equal(EntryStatus.Ok, r.Queue.Find(ids[1])!.Status);
-        int sets = r.SetCalls;
+        int writes = r.Pen.WriteCalls;
         r.Wait(30);
-        Assert.Equal(sets, r.SetCalls);
+        Assert.Equal(writes, r.Pen.WriteCalls);
         Assert.NotNull(r.Engine.Message);
     }
 }

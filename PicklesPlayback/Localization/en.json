@@ -59,10 +59,6 @@
     "message": "Not loaded in Penumbra, reload the mod.",
     "description": "Queue row warning."
   },
-  "Messages.NoOffOption": {
-    "message": "This playlist has no Off option, so the song can't be silenced from here.",
-    "description": "Warning. 'Off' is the literal option name in the mod: keep 'Off' verbatim."
-  },
   "Messages.NothingPlayable": {
     "message": "Nothing in the queue can be played.",
     "description": "Status or warning line."

@@ -59,10 +59,6 @@
     "message": "No está cargado en Penumbra, recarga el mod.",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "Esta lista no tiene la opción Off, así que la canción no se puede silenciar desde aquí.",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "No se puede reproducir nada de la cola.",
     "description": ""

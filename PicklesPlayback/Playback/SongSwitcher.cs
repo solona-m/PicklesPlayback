@@ -26,12 +26,12 @@ public sealed record SwitchResult(bool Ok, string? Error, IReadOnlyList<string> 
     public IpcResult FailedResult { get; init; }
 }
 
-public enum PenumbraWriteKind { EnableMod, SetOption }
+public enum PenumbraWriteKind { EnableMod, SetOption, RemoveTemporary }
 
 /// <param name="Collection">For tests only: the change log never writes a collection ID.</param>
 public sealed record PenumbraWrite(PenumbraWriteKind Kind, Guid Collection, string ModDirectory, string? Group, string? Option, IpcResult Result);
 
-public enum SwitchStage { None, NoOffOption, Collection, SettingsRead, Write }
+public enum SwitchStage { None, Collection, SettingsRead, Write }
 
 /// <summary>Turns "play this song" into Penumbra calls, in the one order the plan fixes (Decision 6, steps 1-7).</summary>
 internal sealed class SongSwitcher(IPenumbraControl penumbra)
@@ -83,18 +83,13 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
         return set.Ok ? Done(SwitchResult.Success(warnings)) : Done(SwitchResult.Fail(set.Message, set.IsEntryProblem), SwitchStage.Write, set);
     }
 
-    /// <summary>Sets the song's group to its Off option (steps 1, 2, then the Off call).</summary>
-    public SwitchResult Silence(Song song, SongLibrary library)
+    /// <summary>Removes Cue-cumber's temporary settings in the character's collection, so the saved settings apply at the next redraw.</summary>
+    public SwitchResult Silence()
     {
-        string? off = library.GroupOf(song.Key)?.OffOption;
-        if (off == null) return SwitchResult.Fail(Messages.NoOffOption, false) with { FailedAt = SwitchStage.NoOffOption };
-
         var coll = penumbra.PlayerCollection();
         if (!coll.Ok) return CollectionFailure(coll) with { FailedAt = SwitchStage.Collection };
-        var own = penumbra.CurrentSettings(coll.Id, song.Key.ModDirectory, song.ModName);
-        if (own.Result.Ok && own.State is not { Enabled: true }) return SwitchResult.Success(Array.Empty<string>()); // already silent
-        var r = penumbra.SetOption(coll.Id, song.Key.ModDirectory, song.ModName, song.Key.GroupName, off);
-        PenumbraWrite[] writes = [new(PenumbraWriteKind.SetOption, coll.Id, song.Key.ModDirectory, song.Key.GroupName, off, r)];
+        var r = penumbra.RestoreSavedSettings(coll.Id);
+        PenumbraWrite[] writes = [new(PenumbraWriteKind.RemoveTemporary, coll.Id, "", null, null, r)];
         return r.Ok ? SwitchResult.Success(Array.Empty<string>()) with { Writes = writes }
                     : SwitchResult.Fail(r.Message, false) with { Writes = writes, FailedAt = SwitchStage.Write, FailedResult = r };
     }

@@ -216,7 +216,7 @@ public class PlaybackControllerTests
         r.Start();
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
         Assert.Single(r.Snap.Queue);
-        Assert.DoesNotContain(r.Pen.Calls, c => c.StartsWith("Set"));
+        Assert.DoesNotContain(r.Pen.Calls, FakePenumbra.IsPenumbraWrite);
     }
 
     [Fact] // [AC-playback-plugin-10][EDGE-playback-plugin-28]
@@ -498,7 +498,7 @@ public class PlaybackControllerTests
         r.Add("a (00:01:00)");
         r.Controller.Post(new Cmd.Play());
         r.Update();
-        Assert.DoesNotContain(r.Pen.Calls, c => c.StartsWith("Set"));
+        Assert.DoesNotContain(r.Pen.Calls, FakePenumbra.IsPenumbraWrite);
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
     }
 
@@ -653,11 +653,11 @@ public class PlaybackControllerTests
         r.Add("a (00:01:00)", "b (00:01:00)");
         r.Controller.Post(new Cmd.Play());
         r.Wait(5);
-        int writes = r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable") || c == "Redraw");
+        int writes = r.Pen.Calls.Count(c => FakePenumbra.IsPenumbraWrite(c) || c == "Redraw");
         WithSongsAdded(r);
         r.Watcher.Changed = true;
         r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
-        Assert.Equal(writes, r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable") || c == "Redraw"));
+        Assert.Equal(writes, r.Pen.Calls.Count(c => FakePenumbra.IsPenumbraWrite(c) || c == "Redraw"));
         Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
     }
 
@@ -729,7 +729,7 @@ public class PlaybackControllerTests
             int redraws = penumbraLines.Count(l => l.Text.StartsWith("[Pickles] Penumbra redraw", StringComparison.Ordinal));
             int writes = penumbraLines.Count(l => l.Text.StartsWith("[Pickles] Penumbra change:", StringComparison.Ordinal) && l.Text.Contains("Result:"));
             Assert.Equal(4, redraws);   // 3 song starts + the silence
-            Assert.Equal(r.Pen.Calls.Count(c => c.StartsWith("Enable ") || c.StartsWith("Set ")), writes);
+            Assert.Equal(r.Pen.WriteCalls, writes);   // [AC-stop-removes-temp-8] Restore included
             Assert.Equal(redraws + writes, penumbraLines.Count);   // nothing else
         }
         else Assert.Empty(penumbraLines);
@@ -749,7 +749,7 @@ public class PlaybackControllerTests
         r.Controller.Post(new Cmd.Play());
         r.Update(2);
         r.Wait(60); // a ends: autoplay to b waits the 5 s delay
-        int writes = r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable"));
+        int writes = r.Pen.WriteCalls;
         r.Wait(0.5);
         WithSongsAdded(r);
         r.Pen.EditedMods.Add("Muzik");
@@ -760,7 +760,7 @@ public class PlaybackControllerTests
         r.Wait(1.75);
         Assert.Equal(2, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Playing, r.Snap.Playback.State);
-        Assert.Equal(writes, r.Pen.Calls.Count(c => c.StartsWith("Set") || c.StartsWith("Enable")));
+        Assert.Equal(writes, r.Pen.WriteCalls);
     }
 
     [Fact] // [AC-playback-plugin-14][EDGE-playback-plugin-66]

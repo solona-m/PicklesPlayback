@@ -59,10 +59,6 @@
     "message": "未在 Penumbra 中加载，请重新加载模组。",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "此播放列表没有 Off 选项，因此无法在这里让歌曲静音。",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "队列中没有可播放的歌曲。",
     "description": ""

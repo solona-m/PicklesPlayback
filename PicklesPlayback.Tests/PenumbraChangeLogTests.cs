@@ -25,7 +25,7 @@ public class PenumbraChangeLogTests
     private static List<(string Level, string Text)> Redraws(FakeLog log, int from = 0) =>
         PenLines(log, from).Where(l => l.Text.StartsWith(Prefix + " redraw", StringComparison.Ordinal)).ToList();
 
-    private static int WriteCalls(FakePenumbra pen, int from = 0) => pen.Calls.Skip(from).Count(c => c.StartsWith("Enable ") || c.StartsWith("Set "));
+    private static int WriteCalls(FakePenumbra pen, int from = 0) => pen.Calls.Skip(from).Count(FakePenumbra.IsPenumbraWrite);
 
     private static string[] Songs(int n) => Enumerable.Range(0, n).Select(i => $"s{i:00} (00:01:00)").ToArray();
 
@@ -135,14 +135,13 @@ public class PenumbraChangeLogTests
         var natural = Playing(A);
         Until(natural, () => natural.Engine.State == PlaybackState.Idle);
         var w = Assert.Single(Writes(natural.Log));
-        Assert.Contains("group \"P\" -> \"Off\"", w.Text);
-        Assert.Contains("Trigger: queue ran out (autoplay).", w.Text);
+        Assert.Contains("remove Cue-cumber's temporary settings in the character's collection. Trigger: queue ran out (autoplay). Result: OK (0 success).", w.Text);   // [AC-stop-removes-temp-8]
         Assert.Contains("Trigger: queue ran out (autoplay).", Assert.Single(Redraws(natural.Log)).Text);
 
         var next = Playing(A);
         next.Frame(NextCmd);
         var w2 = Assert.Single(Writes(next.Log));
-        Assert.Contains("group \"P\" -> \"Off\"", w2.Text);
+        Assert.Contains("remove Cue-cumber's temporary settings", w2.Text);
         Assert.Contains("Trigger: Next button.", w2.Text);
     }
 
@@ -184,7 +183,7 @@ public class PenumbraChangeLogTests
         var lines = PenLines(r.Log);
         Assert.Equal(10, lines.Count(l => l.Level == "Warning" && l.Text.Contains("failed (5 option missing)")));
         int summary = lines.FindIndex(l => l.Text.Contains("2 more failed song attempts not logged. Trigger: song ended (autoplay)."));
-        int silence = lines.FindIndex(l => l.Text.Contains("group \"P\" -> \"Off\"") && l.Text.Contains("Trigger: every song failed (chain started by: song ended (autoplay))."));
+        int silence = lines.FindIndex(l => l.Text.Contains("remove Cue-cumber's temporary settings") && l.Text.Contains("Trigger: every song failed (chain started by: song ended (autoplay))."));
         Assert.True(summary >= 0 && silence > summary, string.Join("\n", lines.Select(l => l.Text)));
     }
 
@@ -281,16 +280,17 @@ public class PenumbraChangeLogTests
         Assert.Contains("not made: reading mod \"M\" settings failed (3 mod missing). Trigger: Play on a queue row.", line.Text);
     }
 
-    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-31]
-    public void SilenceReadFailure_StillWritesAndLogsWrite()
+    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-31][AC-stop-removes-temp-8]
+    public void Stop_NoSettingsRead_LogsRemoval()
     {
         var r = Playing(A, B);
-        r.Pen.FailRead["M"] = 2;
+        r.Pen.FailRead["M"] = 2;   // Stop doesn't read, so a failing read changes nothing
+        int from = r.Pen.Calls.Count;
         r.Frame(StopCmd);
+        Assert.DoesNotContain(r.Pen.Calls.Skip(from), c => c.StartsWith("Read "));
         Assert.DoesNotContain(PenLines(r.Log), l => l.Text.Contains("settings failed"));
         var w = Assert.Single(Writes(r.Log));
-        Assert.Contains("group \"P\" -> \"Off\"", w.Text);
-        Assert.Contains("Trigger: Stop button.", w.Text);
+        Assert.Equal("[Pickles] Penumbra change: remove Cue-cumber's temporary settings in the character's collection. Trigger: Stop button. Result: OK (0 success).", w.Text);
     }
 
     [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-11]
@@ -306,7 +306,7 @@ public class PenumbraChangeLogTests
         Assert.Contains("enable mod \"M\" in the character's collection (temporary). Trigger: Play button. Result: failed (2 collection missing).", w.Text);   // [AC-penumbra-temp-settings-9]
         Assert.Equal("19 locked by another plugin", PenumbraChangeLog.Code(19));
         Assert.Equal("20 temporary settings impossible", PenumbraChangeLog.Code(20));
-        Assert.DoesNotContain(r.Pen.Calls, c => c.StartsWith("Set "));
+        Assert.DoesNotContain(r.Pen.Calls, c => c.StartsWith("Set ") || c == "Restore");   // only the refused Enable
     }
 
     [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-12]
@@ -342,8 +342,8 @@ public class PenumbraChangeLogTests
         Assert.Contains(Writes(r.Log), l => l.Text.Contains($"-> \"{A}\""));
     }
 
-    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-8]
-    public void StopWithoutOffOption_WarnsNotMade()
+    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-8][AC-stop-removes-temp-8]
+    public void StopWithoutOffOption_LogsRemoval()
     {
         var r = EngineRig.Abc();
         r.Library = Lib(Mod("M", G("M", "P", S(A), S(B))));
@@ -353,9 +353,10 @@ public class PenumbraChangeLogTests
         r.Frame();
         int mark = r.Log.Lines.Count;
         r.Frame(StopCmd);
-        var line = Assert.Single(PenLines(r.Log, mark));
-        Assert.Equal("Warning", line.Level);
-        Assert.Contains($"change for \"{A}\" not made: the playlist has no Off option. Trigger: Stop button.", line.Text);
+        var line = PenLines(r.Log, mark).First();
+        Assert.Equal("Info", line.Level);
+        Assert.Contains("remove Cue-cumber's temporary settings in the character's collection. Trigger: Stop button. Result: OK (0 success).", line.Text);
+        Assert.DoesNotContain(PenLines(r.Log, mark), l => l.Text.Contains("no Off option"));
     }
 
     [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-18]
@@ -591,7 +592,7 @@ public class PenumbraChangeLogTests
         r.Frame(NextCmd, StopCmd);
         Until(r, () => r.Engine.State == PlaybackState.Idle);
         var lines = PenLines(r.Log);
-        Assert.Contains(Writes(r.Log), l => l.Text.Contains("-> \"Off\"") && l.Text.Contains("Trigger: Next button."));
+        Assert.Contains(Writes(r.Log), l => l.Text.Contains("remove Cue-cumber's temporary settings") && l.Text.Contains("Trigger: Next button."));
         Assert.Contains(Redraws(r.Log), l => l.Text.Contains("redraw (silence). Trigger: Next button."));
         Assert.DoesNotContain(lines, l => l.Text.Contains("Stop button"));
     }
@@ -658,7 +659,7 @@ public class PenumbraChangeLogTests
         r.Start();
         r.Wait(12);
         Assert.Equal(2, r.Snap.Queue.Count);
-        Assert.DoesNotContain(r.Pen.Calls, c => c.StartsWith("Enable ") || c.StartsWith("Set ") || c == "Redraw");
+        Assert.DoesNotContain(r.Pen.Calls, c => FakePenumbra.IsPenumbraWrite(c) || c == "Redraw");
         Assert.DoesNotContain(r.Log.Lines, l => l.Text.StartsWith(Prefix + " change") || l.Text.StartsWith(Prefix + " redraw"));
     }
 
@@ -679,7 +680,7 @@ public class PenumbraChangeLogTests
             r.Update(3);
         }
         r.Wait(6);
-        Assert.DoesNotContain(r.Pen.Calls, c => c.StartsWith("Enable ") || c.StartsWith("Set ") || c == "Redraw");
+        Assert.DoesNotContain(r.Pen.Calls, c => FakePenumbra.IsPenumbraWrite(c) || c == "Redraw");
         Assert.DoesNotContain(r.Log.Lines, l => l.Text.StartsWith(Prefix + " change") || l.Text.StartsWith(Prefix + " redraw"));
     }
 
@@ -694,17 +695,19 @@ public class PenumbraChangeLogTests
         Assert.Empty(PenLines(r.Log));
     }
 
-    [Fact] // [EDGE-penumbra-change-log-7]
-    public void SilenceAlreadyOff_LogsNoneNeeded_ThenRedraw()
+    [Fact] // [EDGE-penumbra-change-log-7][AC-stop-removes-temp-6][EDGE-stop-removes-temp-1][AC-stop-removes-temp-8]
+    public void StopNothingToRemove_LogsNothingChanged_ThenRedraw()
     {
         var r = Playing(A, B);
-        r.Pen.Mods["M"] = new ModState(false, Sel(("P", A)));
+        r.Pen.DropTemporary();   // Penumbra dropped Cue-cumber's settings already
+        int mark = r.Log.Lines.Count;
         r.Frame(StopCmd);
         Until(r, () => r.Engine.State == PlaybackState.Idle);
-        var lines = PenLines(r.Log);
+        var lines = PenLines(r.Log, mark);
         Assert.Equal(2, lines.Count);
         Assert.Equal("Info", lines[0].Level);
-        Assert.Contains($"none needed to silence \"{A}\", mod \"M\" is already off. Trigger: Stop button.", lines[0].Text);
+        Assert.Contains("remove Cue-cumber's temporary settings in the character's collection. Trigger: Stop button. Result: OK (1 nothing changed).", lines[0].Text);
+        Assert.DoesNotContain("none needed", lines[0].Text);
         Assert.Contains("redraw (silence). Trigger: Stop button. Result: OK.", lines[1].Text);
     }
 
@@ -722,7 +725,7 @@ public class PenumbraChangeLogTests
         int calls = r.Pen.Calls.Count, lines = r.Log.Lines.Count;
         r.Controller.Post(new Cmd.Play());
         r.Update(3);
-        Assert.Equal(0, r.Pen.Calls.Skip(calls).Count(c => c.StartsWith("Enable ") || c.StartsWith("Set ") || c == "Redraw"));
+        Assert.Equal(0, r.Pen.Calls.Skip(calls).Count(c => FakePenumbra.IsPenumbraWrite(c) || c == "Redraw"));
         Assert.DoesNotContain(r.Log.Lines.Skip(lines), l => l.Text.StartsWith(Prefix + " change") || l.Text.StartsWith(Prefix + " redraw"));
     }
 
