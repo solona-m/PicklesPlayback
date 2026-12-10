@@ -299,6 +299,7 @@ public sealed class Configuration : IPluginConfiguration
     [JsonIgnore]
     internal bool EnergyOverridesDropped { get; private set; }
 
+    /// <summary>Dance &amp; VFX settings (the mod list, or a malformed toggle) couldn't be read and were dropped or reset.</summary>
     [JsonIgnore]
     internal bool CueModsDropped { get; private set; }
 

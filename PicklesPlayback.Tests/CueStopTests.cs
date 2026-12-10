@@ -133,6 +133,25 @@ public class CueStopTests
         Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
     }
 
+    [Fact] // [EDGE-dances-vfx-58][EDGE-dances-vfx-49]
+    public void Stop_FromInterrupted_RestoreRefused_WarningShown()
+    {
+        using var r = Played();
+        r.Pen.NextStatus = PenumbraStatus.ModsDisabled;
+        r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+        r.R.Update();
+        r.Pen.NextStatus = PenumbraStatus.Available;
+        r.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+        r.R.Update();
+        Assert.Equal(PlaybackState.Interrupted, r.C.Engine.State);
+        r.Pen.RemovalOverride["Pickles"] = TempRemoval.Failed;
+        r.Pen.FailSetOptions["Pickles"] = 2;
+        r.Do(new Cmd.Stop());
+        Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
+        Assert.Contains(r.Snap.Playback.Warnings, w => w.Contains("Pickles"));
+        Assert.NotEmpty(r.Snap.Cues.Touched);
+    }
+
     [Fact] // [EDGE-dances-vfx-63]
     public void Restore_EmptyBaseline_ZeroIpc_InterruptedStopPinKept()
     {
@@ -198,6 +217,8 @@ public class CueStopTests
         r.Pen.RemovalOverride["Pickles"] = TempRemoval.Failed;
         r.Pen.FailSetOptions["Pickles"] = 2;
         r.Do(new Cmd.Stop());
+        r.R.Update(2);
+        Assert.Equal(PlaybackState.Idle, r.C.Engine.State);   // still shown after the stop's redraw went idle
         Assert.NotEmpty(r.Snap.Playback.Warnings);   // the DJ sees it
         Assert.Contains(r.Snap.Playback.Warnings, w => w.Contains("Pickles"));
         Assert.NotEmpty(r.Snap.Cues.Touched);   // kept: what was there before Play isn't forgotten
