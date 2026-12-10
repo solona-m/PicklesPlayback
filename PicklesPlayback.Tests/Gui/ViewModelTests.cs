@@ -225,6 +225,22 @@ public class LibraryViewModelTests
 
 public class QueueViewModelTests
 {
+    [Fact] // [AC-penumbra-change-log-1]
+    public void ViewModel_TransportCommandsAreWindowSourced()
+    {
+        var posted = new List<PlaybackCommand>();
+        var vm = new QueueViewModel(_ => { }, posted.Add);
+        var s = ControllerSnapshot.Initial with { Queue = new[] { Row() }, Status = PenumbraStatus.Available, Collection = CollectionState.Ok };
+        Assert.True(s.TransportEnabled);
+        vm.Play(s);
+        vm.Play(s, s.Queue[0].EntryId);
+        vm.Next(s);
+        vm.Previous(s);
+        vm.Stop();
+        Assert.Equal(5, posted.Count);
+        Assert.All(posted, c => Assert.Equal(CommandSource.Window, c.Source));
+    }
+
     [Fact] // [AC-playback-plugin-4][AC-playback-plugin-19][EDGE-playback-plugin-110]
     public void DragAndDrop_OneMoveToTarget_SameRowOrNoTargetPostsNothing()
     {

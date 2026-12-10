@@ -18,10 +18,10 @@ public static class CommandParser
     public static CommandAction Parse(string? args) => (args ?? "").Trim().ToLowerInvariant() switch
     {
         "" => new CommandAction(CommandKind.ToggleWindow),
-        "play" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Play(null)),
-        "next" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Next()),
-        "prev" or "previous" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Previous()),
-        "stop" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Stop()),
+        "play" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Play(null) { Source = CommandSource.Chat }),
+        "next" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Next { Source = CommandSource.Chat }),
+        "prev" or "previous" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Previous { Source = CommandSource.Chat }),
+        "stop" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Stop { Source = CommandSource.Chat }),
         "config" or "settings" => new CommandAction(CommandKind.OpenSettings),
         _ => new CommandAction(CommandKind.Help),
     };

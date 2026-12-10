@@ -99,6 +99,36 @@ public class PenumbraIpcAvailabilityTests
         Assert.DoesNotContain(log.Lines, l => l.Level is "Warning" or "Error");
     }
 
+    [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-19]
+    public void PenumbraIpc_WriteThrow_LogsInfoWithExceptionType()
+    {
+        var pi = new GateRecorder { Throw = true };
+        var log = new FakeLog();
+        using var ipc = new PenumbraIpc(pi.Create(), log);
+        Assert.Equal(IpcResult.CallFailed, ipc.SetOption(Guid.NewGuid(), "M", "M", "G", "o").Code);
+        Assert.Equal(IpcResult.CallFailed, ipc.SetModEnabled(Guid.NewGuid(), "M", "M").Code);
+        Assert.False(ipc.Redraw());
+        foreach (var name in new[] { "TrySetModSetting", "TrySetMod", "RedrawObject" })
+            Assert.Contains(log.Lines, l => l.Level == "Info" && l.Text.StartsWith($"[Pickles] {name} failed: ") && l.Text.Contains("InvalidOperationException"));
+        Assert.DoesNotContain(log.Lines, l => l.Level is "Warning" or "Error");
+    }
+
+    [Fact] // [AC-penumbra-change-log-7][EDGE-penumbra-change-log-33]
+    public void PenumbraIpc_WriteThrow_RedactsCollectionGuid()
+    {
+        var pi = new GateRecorder { Throw = true, ThrowMessage = (label, args) => $"bad {args![0]} / {((Guid)args[0]!).ToString("N").ToUpperInvariant()}" };
+        var log = new FakeLog();
+        using var ipc = new PenumbraIpc(pi.Create(), log);
+        var id = Guid.NewGuid();
+        ipc.SetOption(id, "M", "M", "G", "o");
+        ipc.SetModEnabled(id, "M", "M");
+        var lines = log.Lines.Where(l => l.Text.Contains("TrySetMod")).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.All(lines, l => Assert.Contains("<collection>", l.Text));
+        foreach (var form in new[] { id.ToString("D"), id.ToString("N") })
+            Assert.DoesNotContain(log.Lines, l => l.Text.Contains(form, StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact] // [AC-playback-plugin-1][AC-playback-plugin-14][EDGE-playback-plugin-48][EDGE-playback-plugin-90][EDGE-playback-plugin-92]
     public void Events_SetFlags_TakenOnce()
     {
@@ -186,6 +216,8 @@ public class PenumbraIpcAvailabilityTests
 internal sealed class GateRecorder
 {
     public bool Throw { get; set; }
+    /// <summary>With Throw: the exception message from the gate label and the call's arguments (default "IPC not ready").</summary>
+    public Func<string, object?[]?, string>? ThrowMessage { get; set; }
     public List<string> Calls { get; } = new();
     public Dictionary<string, Type[]> Gates { get; } = new();
     public Dictionary<string, List<Delegate>> Handlers { get; } = new();
@@ -236,7 +268,7 @@ internal sealed class GateRecorder
                 case "Unsubscribe":
                     return null;
                 default:
-                    if (Owner.Throw) throw new InvalidOperationException("IPC not ready: " + Label);
+                    if (Owner.Throw) throw new InvalidOperationException(Owner.ThrowMessage?.Invoke(Label, args) ?? "IPC not ready: " + Label);
                     throw new NotSupportedException("gate invoked in a test that expects none");
             }
         }

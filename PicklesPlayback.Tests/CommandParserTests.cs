@@ -21,9 +21,18 @@ public class CommandParserTests
     [Fact] // [AC-playback-plugin-5]
     public void Transport_MapsToSameCommandsAsButtons()
     {
-        Assert.Equal(new PlaybackCommand.Play(null), CommandParser.Parse("play").Command);
+        Assert.Equal(new PlaybackCommand.Play(null) { Source = CommandSource.Chat }, CommandParser.Parse("play").Command);
         Assert.IsType<PlaybackCommand.Next>(CommandParser.Parse("next").Command);
         Assert.IsType<PlaybackCommand.Previous>(CommandParser.Parse("prev").Command);
         Assert.IsType<PlaybackCommand.Stop>(CommandParser.Parse("stop").Command);
+    }
+
+    [Fact] // [AC-penumbra-change-log-1]
+    public void CommandParser_TransportCommandsAreChatSourced()
+    {
+        foreach (var word in new[] { "play", "next", "prev", "previous", "stop" })
+            Assert.Equal(CommandSource.Chat, CommandParser.Parse(word).Command!.Source);
+        Assert.Null(CommandParser.Parse("").Command);
+        Assert.Null(CommandParser.Parse("help").Command);
     }
 }

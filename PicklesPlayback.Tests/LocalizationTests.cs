@@ -386,9 +386,12 @@ public class LocalizationTests
         yield return ("Plugin.cs", plugin, c, plugin.IndexOf(';', c));
     }
 
-    [Fact] // [AC-localization-9][EDGE-localization-25]
+    [Fact] // [AC-localization-9][EDGE-localization-25][AC-penumbra-change-log-7][EDGE-penumbra-change-log-25]
     public void NoHardCodedEnglishLiterals()
     {
+        // The Penumbra change log's English is diagnostic text, deliberately outside the scan.
+        Assert.DoesNotContain("Playback/PenumbraChangeLog.cs", ScannedFiles);
+        Assert.DoesNotContain("Playback/ChangeCause.cs", ScannedFiles);
         // Self-check on synthetic snippets: these are caught...
         foreach (var bad in new[]
                  {
