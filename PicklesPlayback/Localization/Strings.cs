@@ -443,6 +443,16 @@ internal sealed class CueStrings
     public readonly string RerunEmote = PicklesLoc.Localize("Cue.RerunEmote", "When the dance changes, do the On Play emote again after the redraw");
     public readonly string TooManyCueModsFmt = PicklesLoc.Localize("Cue.TooManyCueMods.Fmt", "Pick at most {0} dance & VFX mods.");
     public readonly string TooManyRolesFmt = PicklesLoc.Localize("Cue.TooManyRoles.Fmt", "You can change at most {0} group roles.");
+    public readonly string TooManyChangesFmt = PicklesLoc.Localize("Cue.TooManyChanges.Fmt", "A song can change at most {0} dance and VFX groups.");
+    public readonly string TooManyOptionsFmt = PicklesLoc.Localize("Cue.TooManyOptions.Fmt", "A group can have at most {0} options picked.");
+    public readonly string TotalCapFmt = PicklesLoc.Localize("Cue.TotalCap.Fmt", "The queue and your saved queues can hold at most {0} dance and VFX changes in total. Clear some first.");
+
+    // Problems with a change (warnings and tooltips)
+    public readonly string ProblemModMissing = PicklesLoc.Localize("Cue.ProblemModMissing", "its mod isn't a ticked dance & VFX mod, or isn't installed");
+    public readonly string ProblemGroupGone = PicklesLoc.Localize("Cue.ProblemGroupGone", "its group is gone from the mod");
+    public readonly string ProblemLeftAlone = PicklesLoc.Localize("Cue.ProblemLeftAlone", "its group is set to Leave alone");
+    public readonly string ProblemOptionGone = PicklesLoc.Localize("Cue.ProblemOptionGone", "its option is gone from the group");
+    public readonly string ProblemModOff = PicklesLoc.Localize("Cue.ProblemModOff", "its mod is off");
 
     public readonly string RescanButton;
     public readonly string RestoreOnStopCheck;

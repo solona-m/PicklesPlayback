@@ -15,7 +15,7 @@ namespace PicklesPlayback.Playback;
 
 internal sealed record QueueRow(Guid EntryId, SongKey Key, string Primary, string Rest, string Name, TimeSpan? Length, string? Code,
                                 EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed, int? Bpm = null,
-                                int? Energy = null, bool EnergyOverridden = false);
+                                int? Energy = null, bool EnergyOverridden = false, Cue? Cue = null);
 
 /// <summary>A found song mod for the settings checklist.</summary>
 internal sealed record SongModChoice(string Directory, string Name, int Songs, bool Selected, bool Missing);
@@ -153,7 +153,7 @@ internal sealed class PlaybackController : IDisposable
         this.scanFunc = scanFunc ?? ((r, l, o, c) => SongModScanner.ScanAsync(r, l, o, c));
         store = new SavedQueueStore(config, utcNow ?? (() => DateTime.UtcNow));
         overrides = EnergyOverrides.From(config.EnergyOverrides ?? []);
-        Queue.Replace(QueueModel.KeysOf(config.CurrentQueue));
+        Queue.Replace(config.CurrentQueue, otherCueChanges: null);   // the startup restore keeps an over-cap queue as read
         var player = emotePlayer ?? new NullEmotePlayer();
         var catalog = emotes ?? EmoteCatalog.Empty;
         var emoteGuard = new EmoteGuard(player, log);   // one game error turns off all three emotes
@@ -492,14 +492,14 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.LoadQueue l:
                 if (Engine.IsActive) return Strings.Queue.StopFirst;
                 if (store.Find(l.Name) is not { } toLoad) return string.Format(Strings.Queue.NoSavedFmt, l.Name);
-                var loadErr = Queue.Replace(QueueModel.KeysOf(toLoad.Items));
+                var loadErr = Queue.Replace(toLoad.Items, SavedCueChanges());   // counted without the queue it replaces
                 if (loadErr != null) return loadErr;
                 Engine.ForgetCurrent();
                 Revalidate();
                 return string.Format(Strings.Queue.LoadedFmt, toLoad.Name);
             case EditCommand.AppendQueue ap:
                 if (store.Find(ap.Name) is not { } toAppend) return string.Format(Strings.Queue.NoSavedFmt, ap.Name);
-                var appendErr = Queue.Append(QueueModel.KeysOf(toAppend.Items));
+                var appendErr = Queue.Append(toAppend.Items, SavedCueChanges());
                 if (appendErr == null) Revalidate();
                 return appendErr;
             case EditCommand.DeleteSavedQueue d:
@@ -512,6 +512,8 @@ internal sealed class PlaybackController : IDisposable
                 config.SwitchDelaySeconds = value;
                 dirty = true;
                 return null;
+            case EditCommand.EditCue ec:
+                return Queue.EditCue(ec.EntryIds, ec.Edit, cueCatalog, SavedCueChanges());
             case EditCommand.SetCueMods cm:
                 return SetCueMods(cm.ModDirectories);
             case EditCommand.SetCueRole cr:
@@ -640,6 +642,9 @@ internal sealed class PlaybackController : IDisposable
     // ------------------------------------------------------------------ dance & VFX mods
 
     private IEnumerable<string> CueModDirs() => (config.CueMods ?? []).Select(m => m.ModDirectory);
+
+    /// <summary>Cue changes in the saved queues (the current queue's are counted by the queue itself).</summary>
+    private int SavedCueChanges() => config.SavedQueues.Sum(q => q.Items.Sum(i => i.Cue?.Count ?? 0));
 
     /// <summary>Keeps the reads of ticked cue mods from a scan; a full scan or a not-found also forgets one that's gone.</summary>
     private void TakeCueReads(ScanResult result)
@@ -800,7 +805,7 @@ internal sealed class PlaybackController : IDisposable
             bool current = e.EntryId == pb.CurrentEntryId;
             bool played = markerIndex >= 0 && (i < markerIndex || (i == markerIndex && pb.CurrentEntryId == null));
             list.Add(new QueueRow(e.EntryId, e.Key, parsed.Primary, parsed.Rest, parsed.Base, parsed.Length, parsed.CamelotCode, e.Status, e.Reason,
-                                  current, played, parsed.Bpm, own ?? parsed.Energy, own != null));
+                                  current, played, parsed.Bpm, own ?? parsed.Energy, own != null, e.Cue.IsEmpty ? null : e.Cue));
         }
         return list;
     }

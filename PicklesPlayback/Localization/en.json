@@ -1054,5 +1054,37 @@
   "Cue.TooManyRoles.Fmt": {
     "message": "You can change at most {0} group roles.",
     "description": "Refusal. {0} = the most group roles that can be changed from their guess."
+  },
+  "Cue.TooManyChanges.Fmt": {
+    "message": "A song can change at most {0} dance and VFX groups.",
+    "description": "Refusal. {0} = the most dance and VFX groups one song can change."
+  },
+  "Cue.TooManyOptions.Fmt": {
+    "message": "A group can have at most {0} options picked.",
+    "description": "Refusal. {0} = the most options that can be picked in one group."
+  },
+  "Cue.TotalCap.Fmt": {
+    "message": "The queue and your saved queues can hold at most {0} dance and VFX changes in total. Clear some first.",
+    "description": "Refusal. {0} = the most dance and VFX changes across the queue and all saved queues."
+  },
+  "Cue.ProblemModMissing": {
+    "message": "its mod isn't a ticked dance & VFX mod, or isn't installed",
+    "description": "Why a song's dance or VFX change is skipped. Lower case: it follows a colon or a dash."
+  },
+  "Cue.ProblemGroupGone": {
+    "message": "its group is gone from the mod",
+    "description": "Why a song's dance or VFX change is skipped. Lower case."
+  },
+  "Cue.ProblemLeftAlone": {
+    "message": "its group is set to Leave alone",
+    "description": "Why a song's dance or VFX change is skipped. 'Leave alone' is the role name; use the same words. Lower case."
+  },
+  "Cue.ProblemOptionGone": {
+    "message": "its option is gone from the group",
+    "description": "Why a song's dance or VFX change is skipped. Lower case."
+  },
+  "Cue.ProblemModOff": {
+    "message": "its mod is off",
+    "description": "Why a song's dance or VFX change is skipped: the mod is turned off in Penumbra. Lower case."
   }
 }

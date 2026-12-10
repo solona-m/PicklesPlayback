@@ -40,8 +40,16 @@ internal sealed class SavedQueueStore(Configuration config, Func<DateTime> utcNo
         int total = config.SavedEntryCount - (existing?.Items.Count ?? 0) + items.Count;
         if (total > Configuration.MaxSavedEntries)
             return string.Format(Strings.Queue.TooManySongsFmt, Configuration.MaxSavedEntries);
+        int cues = items.Sum(i => i.Cue?.Count ?? 0);
+        if (cues > 0 && config.CueChangeCount - (existing?.Items.Sum(i => i.Cue?.Count ?? 0) ?? 0) + cues > Configuration.MaxSavedCueChanges)
+            return string.Format(Strings.Cue.TotalCapFmt, Configuration.MaxSavedCueChanges);
 
-        var copy = items.Select(i => new QueueItemData { ModDirectory = i.ModDirectory, GroupName = i.GroupName, OptionName = i.OptionName }).ToList();
+        // A deep copy: the saved queue never shares a list with the current queue.
+        var copy = items.Select(i => new QueueItemData
+        {
+            ModDirectory = i.ModDirectory, GroupName = i.GroupName, OptionName = i.OptionName,
+            Cue = i.Cue is { Count: > 0 } c ? c.Select(x => new CueItemData { ModDirectory = x.ModDirectory, GroupName = x.GroupName, Options = x.Options.ToList() }).ToList() : null,
+        }).ToList();
         if (existing != null)
         {
             existing.Items = copy;
