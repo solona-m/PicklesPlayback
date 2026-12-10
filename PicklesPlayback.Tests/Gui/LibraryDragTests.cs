@@ -399,7 +399,9 @@ public class LibraryDragTests
         int drop = queueDraw.IndexOf("if (library.Dragging && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) DrawLibraryDrop(bodyTop);", StringComparison.Ordinal);
         int end = queueDraw.IndexOf("ImGui.EndTable();", begin, StringComparison.Ordinal);
         Assert.True(begin >= 0 && headers > begin && top > headers && drop > top && end > drop, "drop target inside the queue table");
-        Assert.Single(Regex.Matches(src, @"IsWindowHovered\(([^)]*)\)").Cast<Match>(), m => m.Groups[1].Value == "ImGuiHoveredFlags.AllowWhenBlockedByActiveItem");
+        // The library drop, and the dances & VFX drop (the same hover test, held in overQueue) [AC-dances-vfx-8]
+        Assert.Equal(2, Regex.Matches(src, @"IsWindowHovered\(([^)]*)\)").Cast<Match>().Count(m => m.Groups[1].Value == "ImGuiHoveredFlags.AllowWhenBlockedByActiveItem"));
+        Assert.Contains("bool overQueue = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);", queueDraw);
         var d = Method(src, "private void DrawLibraryDrop(float bodyTop)");
         Assert.Contains("library.HoverSlot(slot);", d);
         Assert.Contains("Shiny.DropLine(p, QueueViewModel.DropLineY(", d);

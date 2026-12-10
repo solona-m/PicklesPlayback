@@ -92,6 +92,79 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         entryId is { } id ? s.Queue.FirstOrDefault(r => r.EntryId == id) : null;
     public static string? RemoveBlockedReason(QueueRow row) => CanRemove(row) ? null : Messages.PlayingCantBeRemoved;
 
+    // ---- selection (only while the Dances & VFX panel is open)
+
+    private readonly HashSet<Guid> selection = new();
+    private Guid? anchor;
+
+    /// <summary>The queue rows picked for the Dances &amp; VFX panel. Empty: the panel edits the next song to play.</summary>
+    public IReadOnlySet<Guid> Selection => selection;
+
+    /// <summary>A click on a queue row while the panel is open: select it alone, Ctrl toggles it, Shift selects the range from the last click.</summary>
+    public void Click(IReadOnlyList<QueueRow> rows, Guid id, bool ctrl, bool shift)
+    {
+        int at = IndexOf(rows, id);
+        if (at < 0) return;
+        if (shift && anchor is { } a && IndexOf(rows, a) is var from && from >= 0)
+        {
+            if (!ctrl) selection.Clear();
+            for (int i = Math.Min(from, at); i <= Math.Max(from, at); i++) selection.Add(rows[i].EntryId);
+            return;   // the anchor stays, so the range can be changed
+        }
+        if (ctrl) { if (!selection.Remove(id)) selection.Add(id); }
+        else { selection.Clear(); selection.Add(id); }
+        anchor = id;
+    }
+
+    public void SelectOnly(Guid id)
+    {
+        selection.Clear();
+        selection.Add(id);
+        anchor = id;
+    }
+
+    public void ClearSelection()
+    {
+        selection.Clear();
+        anchor = null;
+    }
+
+    /// <summary>Drops entries that left the queue (removed, or the queue replaced).</summary>
+    public void Prune(IReadOnlyList<QueueRow> rows)
+    {
+        if (selection.Count == 0 && anchor == null) return;
+        var ids = rows.Select(r => r.EntryId).ToHashSet();
+        selection.RemoveWhere(id => !ids.Contains(id));
+        if (anchor is { } a && !ids.Contains(a)) anchor = null;
+    }
+
+    /// <summary>The rows a menu action acts on: every selected row when the clicked one is selected, else the clicked one.</summary>
+    public IReadOnlyList<Guid> ActOn(IReadOnlyList<QueueRow> rows, Guid clicked) =>
+        selection.Contains(clicked) ? rows.Where(r => selection.Contains(r.EntryId)).Select(r => r.EntryId).ToList() : new[] { clicked };
+
+    /// <summary>Lines under each song for its dance &amp; VFX changes (on), or small icons after the name (off). Session only.</summary>
+    public bool ShowChanges { get; set; } = true;
+
+    // ---- song blocks: a song row plus its cue lines, one target for drops
+
+    /// <summary>This frame's blocks (filled while drawing) and last frame's (read before the rows draw).</summary>
+    public List<(Guid EntryId, float Min, float Max)> Blocks { get; private set; } = new();
+    public List<(Guid EntryId, float Min, float Max)> LastBlocks { get; private set; } = new();
+
+    public void BeginBlocks()
+    {
+        (LastBlocks, Blocks) = (Blocks, LastBlocks);
+        Blocks.Clear();
+    }
+
+    /// <summary>The block under the pointer, or null between or outside them.</summary>
+    public static Guid? BlockAt(IReadOnlyList<(Guid EntryId, float Min, float Max)> blocks, float y)
+    {
+        foreach (var b in blocks)
+            if (y >= b.Min && y <= b.Max) return b.EntryId;
+        return null;
+    }
+
     // ---- library songs dropped into the queue
 
     /// <summary>Queue row spans this frame, filled only while a library drag is on.</summary>
@@ -280,15 +353,23 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         return -1;
     }
 
-    private (IReadOnlyList<QueueRow>? Rows, (PlaybackState, bool, Guid?, Guid?, int) At, string? Text) upNextFor;
+    private (IReadOnlyList<QueueRow>? Rows, (PlaybackState, bool, Guid?, Guid?, int, int) At, string? Text) upNextFor;
 
-    /// <summary>"Up next: song" for the mini player, or null; formatted once per row list, playback position and language.</summary>
+    /// <summary>
+    /// "Up next: song" for the full window and the mini player, plus "· dance changes to …" when its cue picks another
+    /// dance; null at the end of the set. Formatted once per row list, playback position, cue view and language.
+    /// </summary>
     public string? UpNextText(ControllerSnapshot s)
     {
         var pb = s.Playback;
-        var at = (pb.State, pb.Stopping, pb.CurrentEntryId, pb.LastPlayedEntryId, Strings.Generation);
+        var at = (pb.State, pb.Stopping, pb.CurrentEntryId, pb.LastPlayedEntryId, Strings.Generation, s.Cue?.Version ?? -1);
         if (ReferenceEquals(upNextFor.Rows, s.Queue) && upNextFor.At == at) return upNextFor.Text;
-        string? text = UpNext(s) is { } row ? string.Format(Strings.Main.UpNextFmt, row.Primary.Length > 0 ? row.Primary : row.Name) : null;
+        string? text = null;
+        if (UpNext(s) is { } row)
+        {
+            text = string.Format(Strings.Main.UpNextFmt, row.Primary.Length > 0 ? row.Primary : row.Name);
+            if (s.Cue is { } cv && CueText.DanceChangeTo(row.Cue, cv.Catalog, cv.Live) is { } dance) text = string.Format(Strings.Cue.UpNextDanceFmt, text, dance);
+        }
         upNextFor = (s.Queue, at, text);
         return text;
     }
