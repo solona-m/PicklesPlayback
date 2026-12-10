@@ -163,6 +163,10 @@ internal sealed class PlaybackController : IDisposable
         DrainEdits();
         DrainCommands();
         Engine.Tick();
+        // The queue ran out: as for Stop, hand the On Play emote to the On Stop emote before the Off redraw.
+        // Keep this right after Engine.Tick(), before the emote ticks and ForgetPlayed below: run after ForgetPlayed,
+        // the dance would already be forgotten and the queue's end would neither bow nor end it.
+        if (Engine.TakeQueueEnd()) stopEmote.OnStop(playEmote.OnStop(), config);
         bool songStart = Engine.TakeSongStart();
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
         if (songStart) expressionEmote.OnSongStarted(config);

@@ -108,8 +108,8 @@ public class QaRegressionTests
         Assert.Equal(0, vm.SelectedShown(lib));
     }
 
-    [Fact] // [AC-playback-plugin-29]
-    public void StopDuringEndOfQueueSilence_DoesNotEndEmote()
+    [Fact] // [AC-playback-plugin-29][EDGE-end-as-stop-4]
+    public void StopDuringEndOfQueueSilence_NoSecondStop()
     {
         using var r = new ControllerRig();
         r.Start();
@@ -119,14 +119,15 @@ public class QaRegressionTests
         r.Update(2);
         r.Wait(2);
         Assert.Single(r.Emote.Played);
-        r.Wait(58.1);   // a ends; the Off switch waits the autoplay delay
+        r.Wait(58);   // a ends: the queue ran out, Off is selected and its redraw is due next frame
         Assert.True(r.Snap.Playback.Stopping);
         r.Controller.Post(new Cmd.Stop());
         r.Update();
+        r.Wait(5);   // past the Off redraw, the Stop emote's settle and its give-up
+        Assert.Equal(new ushort[] { 101, 7 }, r.Emote.Played);   // one Bow, for the queue's end
         Assert.Empty(r.Emote.Stopped);
-        r.Wait(5);   // past the silence redraw, the Stop emote's settle and its give-up [AC-stop-emote-4]
-        Assert.DoesNotContain((ushort)7, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Single(r.Pen.Calls, c => c == "Set Muzik/Love=Off");
+        Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
     }
 
     [Theory] // [AC-playback-plugin-2][AC-playback-plugin-19]

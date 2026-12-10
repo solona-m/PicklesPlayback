@@ -72,20 +72,23 @@ full window, ends it (a tour paused by the mini player waits for the full window
   so a saved queue can't replace a set mid-song; Append works any time.
 - **Now playing** (top): the song, its key and BPM, and a progress bar. The round button under the song plays, or
   stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
-  once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws.
+  once. Stop works even while Penumbra isn't ready; it picks the playlist's Off option and redraws. When the queue runs
+  out, it acts as if you pressed Stop: Off is picked and redrawn at once, with no autoplay delay, and the On Stop emote
+  runs.
   The button beside Settings switches to a mini player: the song with its key and BPM, its progress bar, the play
   buttons, and an "Up next" line with the next song, on a borderless rounded panel. Drag any empty part of it to
   move it. Its maximize button brings back the full window at its old size; its close button closes it (Esc can close
   it too), and `/pickles` brings it back. While it's closed, autoplay stops: the song that's on plays out and stays
-  selected, with no next song and no Off. The mini player and the full window each come back where you left them, for the session.
-- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits), the On Play and On Stop
+  selected, with no next song, no Off and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
+- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches at once,
+  like Stop), the On Play and On Stop
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
   either side setting (0 to 9, 3 by default; 0 shows only the same energy), and which
   mods are your song mods. With one or two song mods installed they're picked for you.
 - **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
-  stopped; it replaces any emote you're doing, and Stop ends it (see On Stop). Untick it in Settings to turn it off.
-- **On Stop**: when you press Stop while still doing the On Play emote, a short emote (Bow by default) runs about a
+  stopped; it replaces any emote you're doing, and Stop or the end of the queue ends it (see On Stop). Untick it in Settings to turn it off.
+- **On Stop**: when you press Stop, or the queue runs out, while still doing the On Play emote, a short emote (Bow by default) runs about a
   second after the redraw, which ends the dance for people synced to you too. It's a normal emote, so people near you
   see it, and its chat text, as when you type it. Pick a short emote: a looping one keeps you dancing. If it's
   unticked in Settings, or can't run within 2 seconds (not unlocked, mounted, in combat, in a cutscene), Stop ends the
@@ -138,7 +141,8 @@ language, which is when Dalamud loads those glyphs.
   Look for song mods again.
 - Editing a playlist while one of its songs plays can change what Penumbra plays; the next song switch puts it right.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
-  keep dancing after Stop when the On Stop emote is off or can't run. Emotes are skipped when they can't run (not
+  keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
+  Emotes are skipped when they can't run (not
   unlocked, mounted, in combat, in a cutscene).
 - The Expression shows on your own screen; people synced to you may lose it when they redraw you.
 - If a game error turns emotes off, settings says so; reload the plugin to turn them back on.

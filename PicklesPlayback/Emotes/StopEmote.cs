@@ -5,7 +5,7 @@ using PicklesPlayback.Playback;
 namespace PicklesPlayback.Emotes;
 
 /// <summary>
-/// The emote done when Stop is pressed while the character is still in the On Play emote Cue-cumber started. It runs
+/// The emote done when Stop is pressed, or the queue runs out (which acts as Stop), while the character is still in the On Play emote Cue-cumber started. It runs
 /// through the game, so people synced to the DJ see the dance end too; ending the loop locally only changes the DJ's own
 /// screen. Waits 1 s after the Stop redraw, gives up 2 s after it, and falls back to the local stop when it can't run.
 /// None of its methods throw.
@@ -34,7 +34,7 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     public bool Pending => pending != null;
 
-    /// <summary>The DJ pressed Stop; <paramref name="loopId"/> is the On Play emote we started, or null.</summary>
+    /// <summary>The DJ pressed Stop, or the queue ran out; <paramref name="loopId"/> is the On Play emote we started, or null.</summary>
     public void OnStop(ushort? loopId, Configuration config)
     {
         if (loopId is not { } loop || guard.Off) return;

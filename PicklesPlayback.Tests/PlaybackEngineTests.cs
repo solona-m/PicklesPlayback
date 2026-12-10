@@ -80,8 +80,8 @@ public class PlaybackEngineTests
         Assert.Equal(1, r.Pen.Redraws);
     }
 
-    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-14][EDGE-playback-plugin-138]
-    public void AllFailedWhilePlaying_SilenceWaitsDelay()
+    [Fact] // [AC-playback-plugin-5][EDGE-playback-plugin-14][EDGE-playback-plugin-138][AC-end-as-stop-4]
+    public void AllFailedWhilePlaying_AutoplayChain_OffRedrawsNextFrame()
     {
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
@@ -90,11 +90,36 @@ public class PlaybackEngineTests
         Assert.Equal(1, r.Pen.Redraws);
         r.Pen.FailSetOption["b (00:01:00)"] = 5;
         r.Pen.FailSetOption["c (00:01:00)"] = 5;
-        r.Wait(60);   // a ends; b and c fail
-        r.Wait(1);
-        Assert.Equal(1, r.Pen.Redraws);   // the Off switch waits the autoplay delay
-        r.Wait(2);
+        for (int i = 0; i < 2000 && !r.Engine.Stopping; i++) { r.Clock.Advance(0.25); r.Frame(); }   // a ends; b and c fail
+        Assert.True(r.Engine.Stopping);
+        Assert.True(r.Engine.TakeQueueEnd());   // autoplay ran out: acts as Stop
+        Assert.Equal(Messages.AllFailed, r.Engine.Message);
+        Assert.Equal(1, r.Pen.Redraws);
+        r.Frame();   // no clock advance
         Assert.Equal(2, r.Pen.Redraws);
+        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        Assert.Equal(Messages.AllFailed, r.Engine.Message);
+    }
+
+    [Fact] // [EDGE-playback-plugin-14][EDGE-playback-plugin-138][EDGE-end-as-stop-10]
+    public void CommandChainAllFailed_OffStillWaitsDelay()
+    {
+        var r = EngineRig.Abc();
+        r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
+        r.Frame(PlayCmd);
+        r.Frame();
+        r.Pen.FailSetOption["b (00:01:00)"] = 5;
+        r.Pen.FailSetOption["c (00:01:00)"] = 5;
+        r.Frame(NextCmd);   // a command chain: b fails, its retry c fails
+        for (int i = 0; i < 2000 && !r.Engine.Stopping; i++) { r.Clock.Advance(0.25); r.Frame(); }
+        Assert.True(r.Engine.Stopping);
+        Assert.False(r.Engine.TakeQueueEnd());
+        Assert.Equal(Messages.AllFailed, r.Engine.Message);
+        int redraws = r.Pen.Redraws;
+        r.Wait(1.5);
+        Assert.Equal(redraws, r.Pen.Redraws);   // the Off switch waits the autoplay delay
+        r.Wait(0.75);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
     }
 
@@ -160,18 +185,20 @@ public class PlaybackEngineTests
         Assert.Equal(2, r.Pen.Redraws);
     }
 
-    [Fact] // [AC-playback-plugin-6][EDGE-playback-plugin-22]
-    public void LastSongEnds_SilencesThenRedraws_Idle()
+    [Fact] // [AC-playback-plugin-6][EDGE-playback-plugin-22][AC-end-as-stop-1]
+    public void LastSongEnds_SilencesAndRedrawsNextFrame_Idle()
     {
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)");
         r.Frame(PlayCmd);
-        r.Wait(62);
+        r.Frame();   // playing from t = 0
+        r.Wait(60);   // a ends: Off at once, as Stop does
         Assert.Equal("Off", r.Selected);
         Assert.True(r.Engine.Snapshot().Stopping);
-        r.Wait(2);
-        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        Assert.Equal(1, r.Pen.Redraws);
+        r.Frame();   // no clock advance: the Off redraw comes on the next frame, not after the delay
         Assert.Equal(2, r.Pen.Redraws);
+        Assert.Equal(PlaybackState.Idle, r.Engine.State);
     }
 
     [Fact] // [EDGE-playback-plugin-22]
