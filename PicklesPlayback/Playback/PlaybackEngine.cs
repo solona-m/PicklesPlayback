@@ -34,7 +34,8 @@ internal sealed record PlaybackSnapshot(
 /// The queue's state machine. Pure: Penumbra, time and the character come in through interfaces, and it runs only on
 /// the framework thread. Each frame, <see cref="ApplyFrame"/> folds every posted command into one target, then
 /// <see cref="Tick"/> handles redraws, song ends and interruptions. At most one Select attempt happens per frame, and
-/// a manual command redraws on the next frame; only autoplay (song end, retry) waits the switch delay. Autoplay runs
+/// a manual command redraws on the next frame; only autoplay (song end, retry) waits the switch delay. The queue running
+/// out acts as Stop: Off redraws on the next frame and the controller runs the On Stop emote. Autoplay runs
 /// only while the DJ's window is open: with it closed, a song's end changes nothing in Penumbra and the queue stops.
 /// </summary>
 internal sealed class PlaybackEngine
@@ -55,6 +56,7 @@ internal sealed class PlaybackEngine
     private bool songStarted;              // any song start's redraw (for the expression), not silence
     private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
     private int failureStreak;
+    private bool queueEnded;             // autoplay ran out of songs this frame: the controller treats it as Stop
     private bool chainFromCommand;       // the current attempt chain began with a command (its retries run even with the window closed)
     private IReadOnlyList<string> warnings = Array.Empty<string>();
 
@@ -127,6 +129,14 @@ internal sealed class PlaybackEngine
         bool started = songStarted;
         songStarted = false;
         return started;
+    }
+
+    /// <summary>True once, on the frame autoplay ran out of playable songs with the window open: act as if Stop was pressed.</summary>
+    public bool TakeQueueEnd()
+    {
+        bool ended = queueEnded;
+        queueEnded = false;
+        return ended;
     }
 
     private bool ArmableNow => (State == PlaybackState.Switching && !stopping) || retryAfter != null;
@@ -355,8 +365,20 @@ internal sealed class PlaybackEngine
         retryAfter = null;
         failureStreak = 0;
         FlushHeld();
-        if (IsActive && CurrentSong != null) StartSilence(Messages.AllFailed, auto: true, ChangeCause.AllFailedOf(chainCause ?? new ChangeCause(ChangeReason.Play)));
+        if (IsActive && CurrentSong != null)
+        {
+            var cause = ChangeCause.AllFailedOf(chainCause ?? new ChangeCause(ChangeReason.Play));
+            if (chainFromCommand) StartSilence(Messages.AllFailed, auto: true, cause);   // a command's retries: unchanged
+            else EndOfQueue(Messages.AllFailed, cause);                               // autoplay found nothing playable: the queue ran out
+        }
         else GoIdle(Messages.AllFailed);
+    }
+
+    /// <summary>Autoplay ran out of songs: Off at once, as Stop does, and a flag for the controller's On Stop emote.</summary>
+    private void EndOfQueue(string? message, ChangeCause cause)
+    {
+        queueEnded = true;
+        StartSilence(message, auto: false, cause);
     }
 
     private void StartSilence(string? message, bool auto, ChangeCause cause)
@@ -467,7 +489,7 @@ internal sealed class PlaybackEngine
                 BeginChain(ended);
                 Attempt(next.EntryId, AttemptKind.Auto, ended);
             }
-            else StartSilence(null, auto: true, new ChangeCause(ChangeReason.QueueEnded));
+            else EndOfQueue(null, new ChangeCause(ChangeReason.QueueEnded));
         }
     }
 

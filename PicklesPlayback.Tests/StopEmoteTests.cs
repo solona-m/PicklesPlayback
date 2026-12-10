@@ -463,22 +463,24 @@ public class StopEmoteTests
         Assert.Contains("[Pickles] Stop emote 7 skipped: not dancing at Stop.", Debug(r));
     }
 
-    [Fact] // [AC-stop-emote-4]
-    public void Controller_QueueRanOutThenStop_NoBow()
+    [Fact] // [AC-stop-emote-4][EDGE-end-as-stop-5]
+    public void Controller_QueueRanOut_BowOnce_LaterStopDoesNothing()
     {
         using var r = new ControllerRig();
         r.Start();
         r.Add("a (00:01:00)");
         r.Controller.Post(PlayCmd);
         r.Wait(2);
-        r.Wait(65);   // the queue runs out: silence, then idle
+        r.Wait(65);   // the queue runs out: acts as Stop, so the Bow ends the dance
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
-        int calls = r.Emote.IsDoingCalls + r.Emote.StopIfDoingCalls;
+        Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
+        Assert.Empty(r.Emote.Stopped);
+        int calls = r.Emote.IsDoingCalls + r.Emote.StopIfDoingCalls + r.Emote.PlayCalls;
         r.Controller.Post(new Cmd.Stop());
         r.Wait(4);
-        Assert.Equal(new[] { StepDance }, r.Emote.Played);
+        Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
         Assert.Empty(r.Emote.Stopped);
-        Assert.Equal(calls, r.Emote.IsDoingCalls + r.Emote.StopIfDoingCalls);
+        Assert.Equal(calls, r.Emote.IsDoingCalls + r.Emote.StopIfDoingCalls + r.Emote.PlayCalls);
     }
 
     [Fact] // [AC-stop-emote-5][EDGE-stop-emote-1]

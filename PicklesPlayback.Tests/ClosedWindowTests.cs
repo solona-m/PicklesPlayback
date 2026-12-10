@@ -206,17 +206,38 @@ public class ClosedWindowTests
         Assert.Equal((PlaybackState.Idle, B), (r.Engine.State, r.Selected));
     }
 
-    [Fact] // [EDGE-closed-no-switch-3]
-    public void Engine_ClosedDuringStopDelay_RedrawCompletes_Idle_NoMoreSets()
+    [Fact] // [EDGE-closed-no-switch-3][EDGE-end-as-stop-8]
+    public void Engine_ClosedBetweenQueueEndAndRedraw_RedrawCompletes_Idle_NoMoreSets()
     {
         var r = Playing(A);
-        r.Wait(60.25);   // the queue ran out: Off is selected, waiting the delay
+        r.Wait(60);   // the queue ran out: Off is selected, its redraw is due next frame
         Assert.True(r.Engine.Stopping);
+        r.WindowOpen = false;
+        int mark = r.Pen.Calls.Count;
+        r.Frame();   // no clock advance: the redraw completes on the next frame
+        Assert.Equal(new[] { "Redraw" }, Writes(r.Pen, mark));
+        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        mark = r.Pen.Calls.Count;
+        r.Wait(30);
+        Assert.Empty(Writes(r.Pen, mark));
+    }
+
+    [Fact] // [EDGE-closed-no-switch-3][EDGE-end-as-stop-10]
+    public void Engine_ClosedDuringCommandChainOffDelay_RedrawCompletes_Idle_NoMoreSets()
+    {
+        var r = Playing(A, B, C);
+        r.Pen.FailSetOption[B] = 5;
+        r.Pen.FailSetOption[C] = 5;
+        r.Frame(NextCmd);
+        int redraws = r.Pen.Redraws;
+        for (int i = 0; i < 2000 && !r.Engine.Stopping; i++) { r.Clock.Advance(0.25); r.Frame(); }
+        Assert.True(r.Engine.Stopping);
+        Assert.Equal(redraws, r.Pen.Redraws);   // the Off waits the 2 s delay
         r.WindowOpen = false;
         int mark = r.Pen.Calls.Count;
         r.Wait(3);
         Assert.Equal(new[] { "Redraw" }, Writes(r.Pen, mark));
-        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        Assert.Equal((PlaybackState.Idle, Messages.AllFailed), (r.Engine.State, r.Engine.Message));
         mark = r.Pen.Calls.Count;
         r.Wait(30);
         Assert.Empty(Writes(r.Pen, mark));
