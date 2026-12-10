@@ -130,6 +130,7 @@ public sealed class Plugin : IDalamudPlugin
         ShutdownSequence.Run(
             controller.CancelScan,
             () => Framework.Update -= OnUpdate,
+            penumbra.RemoveTemporarySettings,
             () => { penumbra.Dispose(); controller.Dispose(); },
             () =>
             {

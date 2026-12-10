@@ -7,7 +7,7 @@ waits a moment (2 seconds by default), and redraws your character so the new son
 ## Requirements
 
 - FFXIV with Dalamud (API 15).
-- Penumbra, with your DJ mod installed and enabled in your character's collection.
+- Penumbra, with your DJ mod installed (Cue-cumber turns it on for you, temporarily).
 - Song names in the editor's format, which gives the plugin each song's length:
   `Title - Artist (124 BPM) [8B C] (00:03:04)`. Songs without a length still play, but won't move on by themselves:
   press Next.
@@ -105,6 +105,14 @@ full window, ends it (a tour paused by the mini player waits for the full window
   log level, in /xldev, is Debug or lower. Every change Cue-cumber makes to Penumbra (the mod, playlist and song set,
   each redraw, whether Penumbra accepted it) and what caused it (a button, a chat command, autoplay, a retry) is
   logged at the default level, so it is always in the saved file.
+- **Penumbra settings**: Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection is
+  never changed. With Penumbra's mods tab on your character's collection, the mod shows as temporarily set by
+  Cue-cumber. Changes you make to that mod in Penumbra while it shows this go into Cue-cumber's temporary setting:
+  they aren't saved, and they end when Cue-cumber unloads. To change your saved settings, click the 'temporarily set
+  by Cue-cumber' bar in Penumbra to remove the temporary setting first; the next song switch sets it again. Unloading
+  or turning off Cue-cumber removes its temporary settings; your own settings come back at your next redraw.
+  Cue-cumber builds before this one enabled the mod and changed the song in your saved collection; those changes stay
+  until you change them in Penumbra.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your
@@ -132,7 +140,7 @@ language, which is when Dalamud loads those glyphs.
 
 - No pause or seek. The progress bar shows where the song is; it can't be dragged.
 - Song length comes from the name only (the plugin doesn't read the audio).
-- If you change the song in Penumbra yourself, or a temporary setting overrides it, the plugin doesn't know.
+- If you change the song in Penumbra yourself, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.
 - Zone changes and logging out stop auto-advance; press Play to restart the song.
 - While the window is closed (Esc can close it too), Cue-cumber changes no songs on its own: when a song ends it stays
@@ -141,7 +149,10 @@ language, which is when Dalamud loads those glyphs.
 - Only the main DJ mod is followed for changes: the Pickles Playlist Editor's mod when it's set and installed,
   otherwise your song mod with the most songs. Other song mods are re-read along with it, or when you press
   Look for song mods again.
-- Editing a playlist while one of its songs plays can change what Penumbra plays; the next song switch puts it right.
+- Penumbra drops temporary settings when it reloads a mod, so editing a playlist mid-song can change what plays; the
+  next song switch puts it right.
+- A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when
+  Cue-cumber unloads.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
   Emotes are skipped when they can't run (not

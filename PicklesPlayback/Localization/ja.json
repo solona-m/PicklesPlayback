@@ -927,6 +927,10 @@
     "message": "Penumbraが終了処理中です",
     "description": ""
   },
+  "Penumbra.Locked": {
+    "message": "別のプラグインがPenumbraでこのModの設定をロックしています",
+    "description": "Reason shown when a song switch is refused. No final period."
+  },
   "Penumbra.Error.Fmt": {
     "message": "Penumbraエラー {0}",
     "description": ""

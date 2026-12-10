@@ -927,6 +927,10 @@
     "message": "Penumbra is shutting down",
     "description": "Reason. No final period."
   },
+  "Penumbra.Locked": {
+    "message": "Another plugin has locked this mod's settings in Penumbra",
+    "description": "Reason shown when a song switch is refused. No final period."
+  },
   "Penumbra.Error.Fmt": {
     "message": "Penumbra error {0}",
     "description": "Reason. {0} = error code."

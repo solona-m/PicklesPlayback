@@ -8,7 +8,8 @@ namespace PicklesPlayback.Playback;
 /// <summary>
 /// Every change Cue-cumber makes to Penumbra, and what caused it, as Information (accepted) or Warning (refused, not made)
 /// lines, so they reach dalamud.log at Dalamud's default level and so Save logs. All the English and every level choice
-/// live here; the engine only calls in. Never a collection ID or name (the writes all go to the character's collection),
+/// live here; the engine only calls in. Writes are Cue-cumber temporary settings in the character's collection, never the
+/// saved settings. Never a collection ID or name,
 /// and every line has its paths stripped. Deliberately outside the localization scan: this is diagnostic text.
 /// </summary>
 internal sealed class PenumbraChangeLog(ILogSink log)
@@ -83,6 +84,8 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         4 => "4 group missing",
         5 => "5 option missing",
         17 => "17 Penumbra shutting down",
+        19 => "19 locked by another plugin",
+        20 => "20 temporary settings impossible",
         _ => "code " + code,
     };
 
@@ -91,7 +94,7 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         string what = w.Kind == PenumbraWriteKind.EnableMod
             ? $"enable mod \"{w.ModDirectory}\""
             : $"mod \"{w.ModDirectory}\" group \"{w.Group}\" -> \"{w.Option}\"";
-        string line = $"{Prefix} change: {what} in the character's collection. Trigger: {trigger}. Result: {(w.Result.Ok ? "OK" : "failed")} ({Code(w.Result.Code)}).";
+        string line = $"{Prefix} change: {what} in the character's collection (temporary). Trigger: {trigger}. Result: {(w.Result.Ok ? "OK" : "failed")} ({Code(w.Result.Code)}).";
         if (w.Result.Ok) Info(line);
         else Warning(line);
     }

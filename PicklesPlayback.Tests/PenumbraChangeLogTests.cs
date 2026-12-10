@@ -303,7 +303,9 @@ public class PenumbraChangeLogTests
         r.Frame(PlayCmd);
         var w = Assert.Single(Writes(r.Log));
         Assert.Equal("Warning", w.Level);
-        Assert.Contains("enable mod \"M\" in the character's collection. Trigger: Play button. Result: failed (2 collection missing).", w.Text);
+        Assert.Contains("enable mod \"M\" in the character's collection (temporary). Trigger: Play button. Result: failed (2 collection missing).", w.Text);   // [AC-penumbra-temp-settings-9]
+        Assert.Equal("19 locked by another plugin", PenumbraChangeLog.Code(19));
+        Assert.Equal("20 temporary settings impossible", PenumbraChangeLog.Code(20));
         Assert.DoesNotContain(r.Pen.Calls, c => c.StartsWith("Set "));
     }
 

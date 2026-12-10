@@ -927,6 +927,10 @@
     "message": "Penumbra가 종료되는 중",
     "description": ""
   },
+  "Penumbra.Locked": {
+    "message": "다른 플러그인이 Penumbra에서 이 모드의 설정을 잠갔습니다",
+    "description": "Reason shown when a song switch is refused. No final period."
+  },
   "Penumbra.Error.Fmt": {
     "message": "Penumbra 오류 {0}",
     "description": ""

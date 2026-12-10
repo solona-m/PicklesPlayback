@@ -927,6 +927,10 @@
     "message": "Penumbra 正在关闭",
     "description": ""
   },
+  "Penumbra.Locked": {
+    "message": "另一个插件已在 Penumbra 中锁定了此模组的设置",
+    "description": "Reason shown when a song switch is refused. No final period."
+  },
   "Penumbra.Error.Fmt": {
     "message": "Penumbra 错误 {0}",
     "description": ""

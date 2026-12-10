@@ -5,14 +5,15 @@ using PicklesPlayback.Logging;
 namespace PicklesPlayback;
 
 /// <summary>
-/// The plugin's dispose order: cancel the scan (bounded wait), stop updates, release Penumbra, unhook the UI, remove
-/// the command and windows, then write any pending config. No Penumbra writes; a failing step doesn't stop the rest.
+/// The plugin's dispose order: cancel the scan (bounded wait), stop updates, remove Cue-cumber's own temporary settings
+/// in Penumbra (its only Penumbra write here, and no redraw), release Penumbra, unhook the UI, remove the command and
+/// windows, then write any pending config. A failing step doesn't stop the rest.
 /// </summary>
 internal static class ShutdownSequence
 {
     public static readonly TimeSpan ScanWait = TimeSpan.FromSeconds(2);
 
-    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action disposePenumbra, Action unhookUi,
+    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action removeTemporarySettings, Action disposePenumbra, Action unhookUi,
                            Action removeCommand, Action removeWindows, Action flushConfig, ILogSink log, TimeSpan? scanWait = null)
     {
         Step("scan", () =>
@@ -22,6 +23,7 @@ internal static class ShutdownSequence
             catch (AggregateException) { /* cancelled or failed: stopped either way */ }
         }, log);
         Step("updates", stopUpdates, log);
+        Step("Penumbra temporary settings", removeTemporarySettings, log);
         Step("Penumbra", disposePenumbra, log);
         Step("UI", unhookUi, log);
         Step("command", removeCommand, log);
