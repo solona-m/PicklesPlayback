@@ -16,7 +16,7 @@ public class ClosedWindowTests
     private const string A = "a (00:01:00)", B = "b (00:01:00)", C = "c (00:01:00)", D = "d (00:01:00)";
     private static readonly Cmd PlayCmd = new Cmd.Play(), NextCmd = new Cmd.Next(), PrevCmd = new Cmd.Previous(), StopCmd = new Cmd.Stop();
 
-    private static bool IsWrite(string call) => call.StartsWith("Set ") || call.StartsWith("Enable ") || call == "Redraw";
+    private static bool IsWrite(string call) => FakePenumbra.IsPenumbraWrite(call) || call == "Redraw";
 
     private static List<string> Writes(FakePenumbra pen, int mark) => pen.Calls.Skip(mark).Where(IsWrite).ToList();
 
@@ -61,7 +61,7 @@ public class ClosedWindowTests
     }
 
     [Fact] // [AC-closed-no-switch-2][EDGE-closed-no-switch-4]
-    public void Engine_Closed_LastSongEnds_NoOff()
+    public void Engine_Closed_LastSongEnds_NoRemoval()
     {
         var r = Playing(A);
         r.WindowOpen = false;
@@ -156,15 +156,21 @@ public class ClosedWindowTests
         Assert.Equal(PlaybackState.Playing, r.Engine.State);
     }
 
-    [Fact] // [EDGE-closed-no-switch-6]
-    public void Engine_CommandRetry_WhileClosed_AllFail_EndsInOff()
+    [Fact] // [EDGE-closed-no-switch-6][EDGE-stop-removes-temp-16]
+    public void Engine_CommandRetry_WhileClosed_AllFail_EndsInRestore()
     {
         var r = Playing(A, B, C);
         r.WindowOpen = false;
         r.Pen.FailSetOption[B] = 5;
         r.Pen.FailSetOption[C] = 5;
         r.Frame(NextCmd);
+        for (int i = 0; i < 400 && !r.Engine.Stopping; i++) { r.Clock.Advance(0.25); r.Frame(); }
+        Assert.Single(r.Pen.Calls, c => c == "Restore");
+        int redraws = r.Pen.Redraws;
+        r.Wait(1.5);
+        Assert.Equal(redraws, r.Pen.Redraws);   // the redraw waits the autoplay delay
         r.Wait(8);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Equal("Off", r.Selected);   // as with the window open
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
     }
@@ -256,7 +262,7 @@ public class ClosedWindowTests
         r.WindowOpen = false;
         int mark = r.Pen.Calls.Count;
         r.Wait(5);
-        Assert.Empty(Writes(r.Pen, mark));   // no d, no Off, no redraw
+        Assert.Empty(Writes(r.Pen, mark));   // no d, no removal, no redraw
         Assert.Equal((PlaybackState.Idle, Messages.StoppedWhileClosed), (r.Engine.State, r.Engine.Message));
     }
 

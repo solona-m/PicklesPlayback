@@ -59,10 +59,6 @@
     "message": "Penumbraに読み込まれていません。MODを再読み込みしてください。",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "このプレイリストにはOffオプションがないため、ここから曲を止めることはできません。",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "キューに再生できる曲がありません。",
     "description": ""

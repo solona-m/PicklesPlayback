@@ -79,6 +79,13 @@ public interface IPenumbraControl
     /// </summary>
     IpcResult SetOption(Guid collection, string modDirectory, string modName, string group, string option);
 
+    /// <summary>
+    /// Removes every Cue-cumber temporary setting in the collection (Penumbra's RemoveAllTemporaryModSettings with
+    /// Cue-cumber's key): the song mod's and any playlist it turned off. The player's and other plugins' temporary
+    /// settings stay. The saved settings apply again at the next redraw. Code 1: there were none.
+    /// </summary>
+    IpcResult RestoreSavedSettings(Guid collection);
+
     /// <summary>RedrawObject(0, Redraw). False if the call failed.</summary>
     bool Redraw();
 }

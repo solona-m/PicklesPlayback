@@ -71,7 +71,7 @@ internal sealed class SongLibrary
         return (null, null);
     }
 
-    /// <summary>Song groups with no Off option and no non-song option: they can't be silenced.</summary>
+    /// <summary>Song groups with no Off option and no non-song option: a song switch can't turn them off as a conflict.</summary>
     public IReadOnlyList<SongGroup> GroupsWithoutOff => Groups.Where(g => g.OffOption == null).ToList();
 
     /// <summary>

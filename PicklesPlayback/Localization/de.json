@@ -59,10 +59,6 @@
     "message": "Nicht in Penumbra geladen, lade die Mod neu.",
     "description": ""
   },
-  "Messages.NoOffOption": {
-    "message": "Diese Playlist hat keine Option Off, daher kann der Song von hier nicht stummgeschaltet werden.",
-    "description": ""
-  },
   "Messages.NothingPlayable": {
     "message": "Nichts in der Warteschlange kann abgespielt werden.",
     "description": ""
