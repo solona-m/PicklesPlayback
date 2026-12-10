@@ -163,7 +163,8 @@ language, which is when Dalamud loads those glyphs.
   you press Stop or Cue-cumber unloads.
 - After a zone change, logging out, or a song ending while the window is closed, `/pickles stop` only stops the
   queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads. Stop pressed
-  while the window waits for your character fails the same way, and the song plays when your character loads.
+  while the window waits for your character does the same: the song's temporary setting stays, and the song plays
+  when your character loads.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
   Emotes are skipped when they can't run (not
