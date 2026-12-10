@@ -521,6 +521,27 @@ public class TemporarySettingsTests
         Assert.All(sim.Gate.Invocations, i => Assert.Equal(PenumbraIpc.LabelGetCollectionForObject, i.Label));
     }
 
+    [Fact] // [AC-penumbra-temp-settings-7] QA: Stop in a new collection that is already silent writes nothing, so the read cleans up
+    public void Switcher_OverIpc_StopAfterCollectionChange_RemovesFromOld()
+    {
+        var sim = new PenumbraTempSim();
+        sim.SaveIn(C1, "M", false, 0, ("A", "Off"));
+        sim.SaveIn(C2, "M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        var sw = new SongSwitcher(ipc);
+        Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
+        Assert.True(sim.Temps.ContainsKey((C1, "M")));
+        sim.PlayerCollection = C2;
+        var r = sw.Silence(Song("M", "A", "a1"), Lib);
+        Assert.True(r.Ok);
+        Assert.Empty(r.Writes);   // already silent in C2
+        Assert.False(sim.Temps.ContainsKey((C1, "M")));
+        Assert.Contains(sim.Log.Lines, l => l.Text.Contains("Trigger: collection changed. Result: OK."));
+        int calls = sim.Gate.Invocations.Count;
+        ipc.RemoveTemporarySettings();   // nothing left anywhere
+        Assert.Equal(calls, sim.Gate.Invocations.Count);
+    }
+
     [Fact] // [EDGE-penumbra-temp-settings-18]
     public void Switcher_OverIpc_OldBuildSavedState_NeverWritten()
     {
@@ -571,7 +592,8 @@ public class TemporarySettingsTests
         {
             "Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection is never changed.",
             "With Penumbra's mods tab on your character's collection, the mod shows as temporarily set by Cue-cumber.",
-            "Changes you make to that mod in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when Cue-cumber unloads.",
+            "Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when Cue-cumber unloads.",
+            "Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it.",
             "To change your saved settings, click the 'temporarily set by Cue-cumber' bar in Penumbra to remove the temporary setting first; the next song switch sets it again.",
             "Unloading or turning off Cue-cumber removes its temporary settings; your own settings come back at your next redraw.",
             "Cue-cumber builds before this one enabled the mod and changed the song in your saved collection; those changes stay until you change them in Penumbra.",

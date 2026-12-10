@@ -929,7 +929,7 @@
   },
   "Penumbra.Locked": {
     "message": "Другой плагин заблокировал настройки этого мода в Penumbra",
-    "description": "Reason shown when a song switch is refused. No final period."
+    "description": ""
   },
   "Penumbra.Error.Fmt": {
     "message": "Ошибка Penumbra {0}",

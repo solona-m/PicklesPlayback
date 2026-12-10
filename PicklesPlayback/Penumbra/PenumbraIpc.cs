@@ -234,6 +234,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         {
             var (code, settings) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false, false, TemporaryKey);
             if (code is not (0 or 1)) return new SettingsRead(new IpcResult(code), null);
+            LeaveOtherCollections(collection);   // e.g. Stop finding the new collection already silent: nothing is written there
             if (settings is not { } s) return SettingsRead.Of(null);
             var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             foreach (var (group, options) in s.Item3) selected[group] = options;
@@ -267,16 +268,23 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         return result;
     }
 
-    // A write landed in this collection: Cue-cumber's settings in any other one are from a previous collection.
     private void Track(Guid collection)
     {
+        LeaveOtherCollections(collection);
+        written.Add(collection);
+    }
+
+    // Penumbra answered for this collection, so it is the character's now: Cue-cumber's settings in any other one are
+    // from a previous collection and are removed.
+    private void LeaveOtherCollections(Guid collection)
+    {
+        if (written.Count == 0 || (written.Count == 1 && written.Contains(collection))) return;
         foreach (var old in written.Where(c => c != collection).ToList())
         {
             int code = RemoveAll(old);
             log.Info($"[Pickles] Penumbra change: remove Cue-cumber's temporary settings in the character's previous collection. Trigger: collection changed. Result: {(code is 0 or 1 ? "OK" : $"failed (code {code})")}.");
             written.Remove(old);   // not retried
         }
-        written.Add(collection);
     }
 
     /// <summary>

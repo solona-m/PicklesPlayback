@@ -928,8 +928,8 @@
     "description": ""
   },
   "Penumbra.Locked": {
-    "message": "別のプラグインがPenumbraでこのModの設定をロックしています",
-    "description": "Reason shown when a song switch is refused. No final period."
+    "message": "別のプラグインがPenumbraでこのMODの設定をロックしています",
+    "description": ""
   },
   "Penumbra.Error.Fmt": {
     "message": "Penumbraエラー {0}",

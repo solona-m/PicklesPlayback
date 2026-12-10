@@ -107,8 +107,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   logged at the default level, so it is always in the saved file.
 - **Penumbra settings**: Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection is
   never changed. With Penumbra's mods tab on your character's collection, the mod shows as temporarily set by
-  Cue-cumber. Changes you make to that mod in Penumbra while it shows this go into Cue-cumber's temporary setting:
-  they aren't saved, and they end when Cue-cumber unloads. To change your saved settings, click the 'temporarily set
+  Cue-cumber. Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary
+  setting: they aren't saved, and they end when Cue-cumber unloads. Penumbra's right-click Disable Temporarily makes a
+  temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it. To change your saved settings, click the 'temporarily set
   by Cue-cumber' bar in Penumbra to remove the temporary setting first; the next song switch sets it again. Unloading
   or turning off Cue-cumber removes its temporary settings; your own settings come back at your next redraw.
   Cue-cumber builds before this one enabled the mod and changed the song in your saved collection; those changes stay
