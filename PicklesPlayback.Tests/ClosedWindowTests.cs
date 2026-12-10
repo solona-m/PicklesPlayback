@@ -214,7 +214,7 @@ public class ClosedWindowTests
         Assert.True(r.Engine.Stopping);
         r.WindowOpen = false;
         int mark = r.Pen.Calls.Count;
-        r.Wait(3);
+        r.Frame();   // no clock advance: the redraw completes on the next frame
         Assert.Equal(new[] { "Redraw" }, Writes(r.Pen, mark));
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
         mark = r.Pen.Calls.Count;

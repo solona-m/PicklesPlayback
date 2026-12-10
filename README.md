@@ -80,8 +80,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   move it. Its maximize button brings back the full window at its old size; its close button closes it (Esc can close
   it too), and `/pickles` brings it back. While it's closed, autoplay stops: the song that's on plays out and stays
   selected, with no next song, no Off and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
-- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches at once,
-  like Stop), the On Play and On Stop
+- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches
+  at once, like Stop), the On Play and On Stop
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
   either side setting (0 to 9, 3 by default; 0 shows only the same energy), and which

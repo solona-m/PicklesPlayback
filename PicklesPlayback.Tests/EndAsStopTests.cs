@@ -220,6 +220,7 @@ public class EndAsStopTests
         Assert.True(s.Stopping);
         Assert.Equal(TimeSpan.Zero, s.RedrawIn);
         Assert.Null(s.Message);
+        Assert.Null(s.Song);
         r.Frame();
         s = r.Engine.Snapshot();
         Assert.Equal(PlaybackState.Idle, s.State);
@@ -273,7 +274,7 @@ public class EndAsStopTests
         r.Wait(1.25);
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
-        Assert.Contains(Debug(r), l => l.StartsWith($"[Pickles] Stop emote {Bow}") && l.Contains("unlocked"));
+        Assert.Contains(Line(Bow, "not unlocked"), Debug(r));
     }
 
     [Fact] // [AC-end-as-stop-4]
@@ -379,7 +380,7 @@ public class EndAsStopTests
         r.Wait(4);
         Assert.Equal(new[] { StepDance, StepDance }, r.Emote.Played);
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
-        Assert.Contains(Debug(r), l => l.StartsWith($"[Pickles] Stop emote {Bow}") && l.Contains("resumed"));
+        Assert.Contains(Line(Bow, "playback resumed"), Debug(r));
     }
 
     [Fact] // [EDGE-end-as-stop-6]
@@ -391,9 +392,10 @@ public class EndAsStopTests
         r.Wait(0.5);
         r.Controller.Post(NextCmd);   // from Idle: plays the first song again
         r.Wait(4);
+        Assert.Equal((PlaybackState.Playing, A), (r.Snap.Playback.State, r.Pen.Selected("Muzik", "Love")));
         Assert.DoesNotContain(Bow, r.Emote.Played);
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
-        Assert.Contains(Debug(r), l => l.StartsWith($"[Pickles] Stop emote {Bow}") && l.Contains("resumed"));
+        Assert.Contains(Line(Bow, "playback resumed"), Debug(r));
     }
 
     [Fact] // [EDGE-end-as-stop-7]
