@@ -193,6 +193,39 @@ public class CueTempSimTests
         Assert.Equal(saved, r.Sim.SavedState());
     }
 
+    [Fact] // [EDGE-dances-vfx-80]
+    public void CueTempSim_PerModRestore_OtherSourceLockedTemp_QueryFails_NoWrite_BaselineKept()
+    {
+        using var r = new Rig(s => s.Save("Pickles", true, 0, ("Dances", "NoiraXIV: Maitake"), ("Flamethrower", "Off")));
+        string saved = r.Sim.SavedState();
+        r.Cue(0, Set("Pickles", "Flamethrower", "Red"));
+        r.Apply(0);
+        r.Sim.TempOf("Pickles", 7, "Other", true, ("Flamethrower", "Blue"));   // locked by another plugin
+        var theirs = r.Sim.Temps[(C1, "Pickles")];
+        int sets = r.Sim.Calls(PenumbraIpc.LabelSetTemporaryModSettings).Count();
+        var res = r.Restore();
+        Assert.Equal(theirs, r.Sim.Temps[(C1, "Pickles")]);
+        Assert.Equal(sets, r.Sim.Calls(PenumbraIpc.LabelSetTemporaryModSettings).Count());
+        Assert.Contains(res.Warnings, w => w.Contains("Pickles"));
+        Assert.NotEmpty(r.Cues.Touched);   // kept for a later Stop
+        Assert.Equal(saved, r.Sim.SavedState());
+    }
+
+    [Fact] // [EDGE-dances-vfx-80]
+    public void CueTempSim_PerModRestore_OursThere_WriteRefused_WarnsAndKeepsBaseline()
+    {
+        using var r = new Rig(s => s.Save("Mixed", true, 0, ("Songs", "Off")));
+        Assert.True(r.Switcher.Select(Song("m1"), Lib).Ok);
+        r.Cue(0, Set("Mixed", "VFX Options", "Lasers"));
+        r.Apply(0);
+        var ours = r.Sim.Temps[(C1, "Mixed")];
+        r.Sim.Codes[PenumbraIpc.LabelSetTemporaryModSettings] = 19;   // the query says ours, the write is refused
+        var res = r.Restore();
+        Assert.Equal(ours, r.Sim.Temps[(C1, "Mixed")]);
+        Assert.Contains(res.Warnings, w => w.Contains("other dj mod"));
+        Assert.NotEmpty(r.Cues.Touched);
+    }
+
     [Fact] // [EDGE-dances-vfx-59]
     public void CueTempSim_ModDisabledAtPlay_NonOffValue_OneWriteThenNoneOn2ndAnd3rd_NoRerun()
     {

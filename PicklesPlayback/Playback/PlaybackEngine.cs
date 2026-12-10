@@ -473,7 +473,8 @@ internal sealed class PlaybackEngine
     /// <summary>
     /// The Stops that remove nothing (from Interrupted, or after a refused silence): dances &amp; VFX back as before Play,
     /// mod by mod, while Penumbra is available (the applier checks the collection; otherwise the baseline is kept for
-    /// the next Stop). Another source's temporary setting is skipped. Nothing written: no IPC at all.
+    /// the next Stop). Another source's temporary setting is skipped. With an empty baseline, or Penumbra not
+    /// available: no IPC.
     /// </summary>
     private IReadOnlyList<string> RestoreCues(ChangeCause cause)
     {

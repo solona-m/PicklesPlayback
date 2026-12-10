@@ -63,7 +63,7 @@ internal sealed class PenumbraChangeLog(ILogSink log)
                 Info($"{Prefix} change for \"{song.Key.OptionName}\" not made: group \"{g.Group}\" in mod \"{g.ModDirectory}\" has no Off option, left as is. Trigger: {trigger}.");
     }
 
-    /// <summary>Stop or the queue's end putting dances &amp; VFX back as they were before Play.</summary>
+    /// <summary>A Stop that removes nothing (from Interrupted, or after a refused silence) putting dances &amp; VFX back as they were before Play, mod by mod.</summary>
     public void Restored(ChangeCause cause, CueResult r)
     {
         string trigger = cause.Describe();
