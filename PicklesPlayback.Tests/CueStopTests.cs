@@ -289,6 +289,13 @@ public class CueStopTests
         Assert.DoesNotContain("Redraw", r.Since(m));
         Assert.NotEqual(Messages.NothingToApply, r.Snap.EditMessage);
         Assert.NotEmpty(r.Snap.Playback.Warnings);
+        // A failed read: no write was tried, but it isn't "nothing to change" either.
+        r.Pen.FailSetOptions.Clear();
+        r.Pen.FailRead["Pickles"] = 2;
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(2);
+        Assert.DoesNotContain("Redraw", r.Since(m));
+        Assert.NotEqual(Messages.NothingToApply, r.Snap.EditMessage);
     }
 
     [Fact] // [EDGE-dances-vfx-65]

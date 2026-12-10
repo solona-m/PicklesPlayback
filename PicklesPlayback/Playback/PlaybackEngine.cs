@@ -163,8 +163,9 @@ internal sealed class PlaybackEngine
     }
 
     /// <summary>
-    /// Apply now: writes the playing entry's dances &amp; VFX at once. True when something was written; the redraw then
-    /// comes next frame and the song restarts. False (nothing written, no redraw) when nothing differs.
+    /// Apply now: writes the playing entry's dances &amp; VFX at once. Applied: something was written; the redraw comes
+    /// next and the song restarts. Failed: every write or read was refused (the warnings say why). NothingToChange:
+    /// nothing differs. NotPlaying: not the playing entry. Only Applied redraws.
     /// </summary>
     public ApplyNowResult ApplyCueNow(Guid entryId)
     {
@@ -173,7 +174,8 @@ internal sealed class PlaybackEngine
         var r = cues.Apply(queue, entryId);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
-        if (!r.Wrote) return r.Writes.Count == 0 ? ApplyNowResult.NothingToChange : ApplyNowResult.Failed;   // a refusal is in the warnings
+        if (!r.Wrote)   // a refusal is in the warnings
+            return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
         pendingDanceChange |= r.DanceChanged;
         cueRedrawPending = true;
         cueCause = cause;
