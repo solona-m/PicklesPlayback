@@ -438,7 +438,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-9]
-    public void Controller_AutoplayRetryAtEnd_ClosedBeforeRetry_NoOff_NoBow()
+    public void Controller_AutoplayRetryAtEnd_ClosedBeforeRetry_NoRemoval_NoBow()
     {
         using var r = Dancing(new[] { A, B });
         r.Pen.FailSetOption[B] = 5;

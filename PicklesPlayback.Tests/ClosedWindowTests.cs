@@ -61,7 +61,7 @@ public class ClosedWindowTests
     }
 
     [Fact] // [AC-closed-no-switch-2][EDGE-closed-no-switch-4]
-    public void Engine_Closed_LastSongEnds_NoOff()
+    public void Engine_Closed_LastSongEnds_NoRemoval()
     {
         var r = Playing(A);
         r.WindowOpen = false;

@@ -103,7 +103,7 @@ public class PlaybackEngineTests
     }
 
     [Fact] // [EDGE-playback-plugin-14][EDGE-playback-plugin-138][EDGE-end-as-stop-10]
-    public void CommandChainAllFailed_OffStillWaitsDelay()
+    public void CommandChainAllFailed_SilenceStillWaitsDelay()
     {
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
