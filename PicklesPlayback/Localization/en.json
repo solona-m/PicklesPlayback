@@ -950,5 +950,109 @@
   "Command.XlHelp": {
     "message": "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
     "description": "Dalamud's /xlhelp entry. Keep the commands verbatim."
+  },
+  "Cue.Head": {
+    "message": "Dances & VFX",
+    "description": "Settings section heading and panel title. 'Dances & VFX' is the feature's name; keep it short."
+  },
+  "Cue.SettingsHelp": {
+    "message": "Tick the mods that hold your dances and VFX. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.",
+    "description": "Help text under the Dances & VFX settings heading."
+  },
+  "Cue.NoneTicked": {
+    "message": "No dance & VFX mod ticked yet.",
+    "description": "Settings: shown when no dance & VFX mod is ticked and none has been found yet."
+  },
+  "Cue.NoneFound": {
+    "message": "No mod with dance or VFX groups found.",
+    "description": "Settings: shown after looking through every mod, when none has dance or VFX groups."
+  },
+  "Cue.NoFullScan": {
+    "message": "Only your ticked mods have been read so far. Press the button below to look through every mod.",
+    "description": "Settings hint: only ticked mods have been read; the button below looks through every mod. 'the button below' is 'Look for dance & VFX mods again'."
+  },
+  "Cue.SuggestHint": {
+    "message": "Suggested: song mods with a dance or VFX group, and mods with two or more.",
+    "description": "Settings hint explaining which mods are tagged 'suggested'."
+  },
+  "Cue.ShowAll.Fmt": {
+    "message": "Show all ({0} more)",
+    "description": "Small button that lists the mods not shown. {0} = how many more."
+  },
+  "Cue.HideOthers": {
+    "message": "Show fewer",
+    "description": "Small button that hides the extra mods again."
+  },
+  "Cue.Suggested": {
+    "message": "suggested",
+    "description": "Tag after a mod name in the settings list. Lower case, short."
+  },
+  "Cue.Groups.Fmt": {
+    "message": "{0} groups",
+    "description": "Note after a mod name. {0} = number of groups (option groups of a Penumbra mod)."
+  },
+  "Cue.SongMod.Fmt": {
+    "message": "song mod · {0} songs",
+    "description": "Note after a mod name: the mod also has songs. {0} = number of songs."
+  },
+  "Cue.NotInstalled": {
+    "message": "not found",
+    "description": "Note after a ticked mod's name when Penumbra no longer has it. Lower case, short."
+  },
+  "Cue.RoleDance": {
+    "message": "Dance",
+    "description": "Role of an option group: it holds dances. Short (combo box item)."
+  },
+  "Cue.RoleVfx": {
+    "message": "VFX",
+    "description": "Role of an option group: it holds visual effects. Short (combo box item)."
+  },
+  "Cue.RoleLeave": {
+    "message": "Leave alone",
+    "description": "Role of an option group: Cue-cumber never changes it. Short (combo box item)."
+  },
+  "Cue.Guessed": {
+    "message": "(guessed)",
+    "description": "Shown dim after a role that was guessed from the group's files, not chosen."
+  },
+  "Cue.OneOption": {
+    "message": "1 option, always on",
+    "description": "Info after a group with a single option: it can't be changed."
+  },
+  "Cue.HasSongs": {
+    "message": "songs, never changed",
+    "description": "Info after a group that holds songs: dances and VFX never change it."
+  },
+  "Cue.Options.Fmt": {
+    "message": "{0} options",
+    "description": "Info after a group. {0} = number of options."
+  },
+  "Cue.NoOff": {
+    "message": "no Off",
+    "description": "Info after a group that has no Off option. 'Off' is the option name; keep it as in Penumbra mods."
+  },
+  "Cue.PickAny": {
+    "message": "pick any number",
+    "description": "Info after a group where several options can be on at once (checkboxes)."
+  },
+  "Cue.Rescan": {
+    "message": "Look for dance & VFX mods again",
+    "description": "Settings button: read every installed mod again to find dance and VFX mods."
+  },
+  "Cue.RestoreOnStop": {
+    "message": "When the set stops, put dances and VFX back as they were before Play",
+    "description": "Settings checkbox."
+  },
+  "Cue.RerunEmote": {
+    "message": "When the dance changes, do the On Play emote again after the redraw",
+    "description": "Settings checkbox. 'On Play emote' is the name of the emote set under the On Play heading."
+  },
+  "Cue.TooManyCueMods.Fmt": {
+    "message": "Pick at most {0} dance & VFX mods.",
+    "description": "Refusal. {0} = the most mods that can be ticked."
+  },
+  "Cue.TooManyRoles.Fmt": {
+    "message": "You can change at most {0} group roles.",
+    "description": "Refusal. {0} = the most group roles that can be changed from their guess."
   }
 }

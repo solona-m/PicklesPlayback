@@ -41,7 +41,30 @@ internal sealed class ModFixtures : IDisposable
     public static string TypedGroup(string name, string type, params string[] optionsJson) =>
         $$"""{ "Name": {{Q(name)}}, "Type": "{{type}}", "Options": [ {{string.Join(",", optionsJson)}} ] }""";
 
+    /// <summary>A group with a DefaultSettings value written verbatim (a number, or anything else for the bad cases).</summary>
+    public static string DefaultsGroup(string name, string type, string defaultSettings, params string[] optionsJson) =>
+        $$"""{ "Name": {{Q(name)}}, "Type": "{{type}}", "DefaultSettings": {{defaultSettings}}, "Options": [ {{string.Join(",", optionsJson)}} ] }""";
+
     public static string Off() => """{ "Name": "Off" }""";
+
+    /// <summary>A dance: replaces the dance .pap and .tmb, as Pickles' Dances options do.</summary>
+    public static string DanceOption(string name, string pap = "chara/human/c0101/animation/a0001/bt_common/emote/dance_male_loop.pap") =>
+        $$"""{ "Name": {{Q(name)}}, "Files": { {{Q(pap)}}: "d.pap", "chara/action/emote/dance_male_loop.tmb": "d.tmb" } }""";
+
+    public static string VfxOption(string name, string avfx = "vfx/common/eff/bpmloop.avfx") =>
+        $$"""{ "Name": {{Q(name)}}, "Files": { {{Q(avfx)}}: "v.avfx", "vfx/common/texture/x.atex": "x.atex" } }""";
+
+    /// <summary>An option that only swaps a game path for another (FileSwaps, no Files).</summary>
+    public static string SwapOption(string name, string from = "chara/human/c0101/animation/a0001/bt_common/emote/dance_male_loop.pap") =>
+        $$"""{ "Name": {{Q(name)}}, "FileSwaps": { {{Q(from)}}: "chara/human/c0101/animation/a0001/bt_common/emote/other.pap" } }""";
+
+    /// <summary>An option whose only content is a Manipulations array.</summary>
+    public static string ManipOption(string name) =>
+        $$"""{ "Name": {{Q(name)}}, "Files": {}, "FileSwaps": {}, "Manipulations": [ { "Type": "Imc", "Manipulation": {} } ] }""";
+
+    /// <summary>An option with all three empty: changes nothing.</summary>
+    public static string EmptyOption(string name) =>
+        $$"""{ "Name": {{Q(name)}}, "Files": {}, "FileSwaps": {}, "Manipulations": [] }""";
 
     public static string SongOption(string name, string file, string gamePath = "sound/bpmsolona.scd") =>
         $$"""{ "Name": {{Q(name)}}, "Files": { {{Q(gamePath)}}: {{Q(file)}} } }""";

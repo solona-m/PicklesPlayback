@@ -11,12 +11,21 @@ namespace PicklesPlayback.Library;
 internal sealed record ModReadResult(string ModDirectory, string ModName, bool Found, IReadOnlyList<SongGroup> Groups,
                                      IReadOnlyList<string> Problems)
 {
-    public bool HasSongs => Groups.Any(g => g.Options.Any(o => o.IsSong));
+    public bool HasSongs => Groups.Any(g => g.Type == GroupType.Single && g.Options.Any(o => o.IsSong));
+
+    /// <summary>A group that could be a dance or VFX group: no songs, two or more options, dance or VFX files.</summary>
+    public static bool IsCueGroup(SongGroup g) =>
+        g.Options.Count >= 2 && !g.Options.Any(o => (o.Kinds & FileKinds.Song) != 0)
+        && g.Options.Any(o => (o.Kinds & (FileKinds.Dance | FileKinds.Vfx)) != 0);
+
+    public int CueGroupCount => Groups.Count(IsCueGroup);
+    public bool HasCueGroups => CueGroupCount > 0;
 }
 
 /// <summary>
 /// Reads a Penumbra mod's groups from disk: v4 keeps them in meta.json's Groups, v3 in group_*.json files. Files are
-/// untrusted: size-capped, depth-limited, and any bad file is skipped and counted. Only Single groups are kept.
+/// untrusted: size-capped, depth-limited, and any bad file is skipped and counted. Single and Multi groups are kept
+/// (songs come from Single groups only; Multi ones can hold dances and VFX).
 /// Nothing but cancellation escapes <see cref="Read"/>.
 /// </summary>
 internal static class ModReader
@@ -155,7 +164,10 @@ internal static class ModReader
             return;
         }
         string type = group.TryGetProperty("Type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
-        if (!string.Equals(type, "Single", StringComparison.OrdinalIgnoreCase)) return;
+        GroupType kind;
+        if (string.Equals(type, "Single", StringComparison.OrdinalIgnoreCase)) kind = GroupType.Single;
+        else if (string.Equals(type, "Multi", StringComparison.OrdinalIgnoreCase)) kind = GroupType.Multi;
+        else return;   // Combining, Imc and anything newer: not songs, dances or VFX this plugin can set
 
         var options = new List<OptionInfo>();
         if (group.TryGetProperty("Options", out var opts))
@@ -165,14 +177,67 @@ internal static class ModReader
             {
                 if (o.ValueKind != JsonValueKind.Object || !o.TryGetProperty("Name", out var on) || on.ValueKind != JsonValueKind.String)
                     continue;
-                var paths = new List<string>();
-                if (o.TryGetProperty("Files", out var files) && files.ValueKind == JsonValueKind.Object)
-                    foreach (var f in files.EnumerateObject())
-                        if (f.Name.EndsWith(".scd", StringComparison.OrdinalIgnoreCase)) paths.Add(f.Name.ToLowerInvariant());
-                options.Add(new OptionInfo(on.GetString() ?? "", paths));
+                options.Add(ReadOption(o, on.GetString() ?? ""));
             }
         }
         string groupName = nameEl.GetString()!;
-        groups.Add(new SongGroup(modDir, groupName, options, SongGroup.FindOff(options)));
+        var defaults = DefaultsOf(group, kind, options);
+        groups.Add(new SongGroup(modDir, groupName, options, SongGroup.FindOff(options), kind, defaults));
+    }
+
+    /// <summary>The most dance paths kept per option (conflict checks only need a few).</summary>
+    public const int MaxDancePaths = 256;
+
+    // Files and FileSwaps keys are game paths: .scd are songs (GamePaths), .pap/.tmb dances, .avfx/.atex/.atch VFX.
+    private static OptionInfo ReadOption(JsonElement o, string name)
+    {
+        var songs = new List<string>();
+        var dances = new List<string>();
+        var kinds = FileKinds.None;
+        bool hasFiles = false;
+        foreach (var key in new[] { "Files", "FileSwaps" })
+        {
+            if (!o.TryGetProperty(key, out var map) || map.ValueKind != JsonValueKind.Object) continue;
+            foreach (var f in map.EnumerateObject())
+            {
+                hasFiles = true;
+                string path = f.Name;
+                if (path.EndsWith(".scd", StringComparison.OrdinalIgnoreCase))
+                {
+                    kinds |= FileKinds.Song;
+                    if (key == "Files") songs.Add(path.ToLowerInvariant());   // songs come from Files only, as before
+                }
+                else if (path.EndsWith(".pap", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".tmb", StringComparison.OrdinalIgnoreCase))
+                {
+                    kinds |= FileKinds.Dance;
+                    if (dances.Count < MaxDancePaths) dances.Add(path.ToLowerInvariant());
+                }
+                else if (path.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".atex", StringComparison.OrdinalIgnoreCase)
+                         || path.EndsWith(".atch", StringComparison.OrdinalIgnoreCase))
+                    kinds |= FileKinds.Vfx;
+                else kinds |= FileKinds.Other;
+            }
+        }
+        if (o.TryGetProperty("Manipulations", out var manips) && manips.ValueKind == JsonValueKind.Array && manips.GetArrayLength() > 0)
+            hasFiles = true;
+        return new OptionInfo(name, songs, kinds, dances, hasFiles);
+    }
+
+    // DefaultSettings: a Single group's option index (anything else is the first option), a Multi group's bit mask
+    // (bits past the options are ignored; anything unreadable is none). What Penumbra selects when no setting names it.
+    private static IReadOnlyList<string> DefaultsOf(JsonElement group, GroupType kind, List<OptionInfo> options)
+    {
+        group.TryGetProperty("DefaultSettings", out var d);
+        if (kind == GroupType.Single)
+        {
+            if (options.Count == 0) return Array.Empty<string>();
+            int index = d.ValueKind == JsonValueKind.Number && d.TryGetInt32(out int i) && i >= 0 && i < options.Count ? i : 0;
+            return new[] { options[index].Name };
+        }
+        if (d.ValueKind != JsonValueKind.Number || !d.TryGetUInt64(out ulong mask)) return Array.Empty<string>();
+        var picked = new List<string>();
+        for (int b = 0; b < options.Count && b < 64; b++)
+            if ((mask & (1UL << b)) != 0) picked.Add(options[b].Name);
+        return picked;
     }
 }

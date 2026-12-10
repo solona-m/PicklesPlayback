@@ -6,6 +6,7 @@ using Dalamud.Interface.Windowing;
 using Dalamud.Interface.Utility.Raii;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui.Theme;
+using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Localization;
@@ -123,6 +124,71 @@ internal sealed class SettingsWindow : Window
         ImGui.EndCombo();
     }
 
+    private Vector4 RoleColor(CueRole r) => r switch { CueRole.Dance => p.Highlight, CueRole.Vfx => p.AccentBright, _ => p.TextDim };
+
+    // Dances & VFX: ticked mods with their groups' role combos, suggested ones (tagged, never ticked for the DJ), the rest on request.
+    private void DrawCueMods(ControllerSnapshot s)
+    {
+        var cues = s.Cues;
+        Shiny.SectionHeading(p, Strings.Cue.Head);
+        Wrapped(p.TextDim, Strings.Cue.SettingsHelp);
+        var (shown, hidden) = SettingsViewModel.CueChecklist(cues.Choices, vm.ShowAllCueMods);
+        if (cues.Choices.Count == 0) ImGui.TextColored(p.TextDim, s.Scanning ? Strings.Settings.LookingForSongMods : cues.FullScanDone ? Strings.Cue.NoneFound : Strings.Cue.NoneTicked);
+        for (int i = 0; i < shown.Count; i++)
+        {
+            var m = shown[i];
+            ImGui.PushID("cuemod" + i);
+            bool on = m.Ticked;
+            if (ImGui.Checkbox(LibraryViewModel.Label(LibraryViewModel.Safe(m.Name)) + "###tick", ref on)) vm.ToggleCueMod(s, m.Directory);
+            ImGui.SameLine();
+            ImGui.TextColored(m.Missing ? p.Warn : p.TextDim, SettingsViewModel.CueModNote(m));
+            if (m.Ticked) DrawCueGroups(m);
+            ImGui.PopID();
+        }
+        if (SettingsViewModel.CueModMessage(s) is { } refused) Wrapped(p.Warn, refused);
+        if (hidden > 0 || vm.ShowAllCueMods)
+        {
+            if (ImGui.SmallButton((vm.ShowAllCueMods ? Strings.Cue.HideOthers : string.Format(Strings.Cue.ShowAllFmt, hidden)) + "###cueshowall"))
+                vm.ShowAllCueMods = !vm.ShowAllCueMods;
+        }
+        if (ImGui.Button(Strings.Cue.RescanButton)) vm.Rescan(full: true);
+        Wrapped(p.TextDim, cues.FullScanDone ? Strings.Cue.SuggestHint : Strings.Cue.NoFullScan);
+        bool restore = cues.RestoreOnStop;
+        if (ImGui.Checkbox(Strings.Cue.RestoreOnStopCheck, ref restore)) vm.ToggleCueRestore(s);
+        bool rerun = cues.RerunEmote;
+        if (ImGui.Checkbox(Strings.Cue.RerunEmoteCheck, ref rerun)) vm.ToggleCueRerun(s);
+    }
+
+    private void DrawCueGroups(CueModChoice m)
+    {
+        ImGui.Indent();
+        float comboWidth = ImGui.CalcTextSize(Strings.Cue.RoleLeave).X + ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X * 2 + 8;
+        for (int g = 0; g < m.Groups.Count; g++)
+        {
+            var group = m.Groups[g];
+            ImGui.PushID(g);
+            ImGui.SetNextItemWidth(comboWidth);
+            using (ImRaii.Disabled(group.Locked))
+            {
+                ImGui.PushStyleColor(ImGuiCol.Text, RoleColor(group.Role));
+                bool open = ImGui.BeginCombo("###role" + g, SettingsViewModel.RoleName(group.Role));
+                ImGui.PopStyleColor();
+                if (open)
+                {
+                    foreach (var r in new[] { CueRole.Dance, CueRole.Vfx, CueRole.LeaveAlone })
+                        if (ImGui.Selectable(SettingsViewModel.RoleName(r) + "###r" + (int)r, group.Role == r)) vm.PickRole(group, r);
+                    ImGui.EndCombo();
+                }
+            }
+            ImGui.SameLine();
+            ImGui.TextUnformatted(LibraryViewModel.Safe(group.Name));
+            ImGui.SameLine();
+            ImGui.TextColored(p.TextDim, SettingsViewModel.CueGroupInfo(group) + (group.Guessed && !group.Locked ? " " + Strings.Cue.Guessed : ""));
+            ImGui.PopID();
+        }
+        ImGui.Unindent();
+    }
+
     public override void Draw()
     {
         var s = snapshot();
@@ -174,6 +240,9 @@ internal sealed class SettingsWindow : Window
             ImGui.SameLine();
             ImGui.TextColored(p.Warn, string.Format(Strings.Settings.ScanProblemsFmt, s.ScanProblems));
         }
+
+        ImGui.Spacing();
+        DrawCueMods(s);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, Messages.TourHelpHeading);

@@ -46,10 +46,10 @@ public class LocalizationSwitchTests
                     .Select(f => (Key: h.Name + "." + f.Name, Value: (string)f.GetValue(o)!));
         }).ToDictionary(x => x.Key, x => x.Value);
 
-    [Fact] // [AC-localization-1]
+    [Fact] // [AC-localization-1][AC-dances-vfx-16] (the Cue holder makes ten)
     public void HolderList_CoversAllNine()
     {
-        Assert.Equal(new[] { "Command", "Library", "Main", "Msg", "NowPlaying", "Penumbra", "Queue", "Settings", "Tour" }, Holders.Select(h => h.Name).Order());
+        Assert.Equal(new[] { "Command", "Cue", "Library", "Main", "Msg", "NowPlaying", "Penumbra", "Queue", "Settings", "Tour" }, Holders.Select(h => h.Name).Order());
     }
 
     [Theory] // [AC-localization-1]

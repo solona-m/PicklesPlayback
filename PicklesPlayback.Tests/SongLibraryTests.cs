@@ -114,4 +114,16 @@ public class SongLibraryTests
         Assert.NotSame(checkedOnce, loaded);
         Assert.All(loaded.Songs, x => Assert.False(x.Flags.HasFlag(SongFlag.NotLoaded)));
     }
+
+    [Fact] // [AC-dances-vfx-2]
+    public void SongLibrary_IgnoresMultiGroups_SongCountsUnchanged()
+    {
+        var single = G("M", "Love", OffOpt(), S("a"), S("b"));
+        var multi = new SongGroup("M", "Mega", new[] { S("c"), S("d") }, null, GroupType.Multi);
+        var lib = Lib(Mod("M", single, multi));
+        Assert.Equal(new[] { "a", "b" }, lib.Songs.Select(x => x.Key.OptionName));
+        Assert.Equal(new[] { "Love" }, lib.Groups.Select(g => g.Name));
+        Assert.True(Mod("M", single, multi).HasSongs);
+        Assert.False(Mod("M", multi).HasSongs);
+    }
 }

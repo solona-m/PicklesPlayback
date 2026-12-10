@@ -17,12 +17,146 @@ public sealed class QueueItemData
     public string GroupName { get; set; } = "";
     public string OptionName { get; set; } = "";
 
+    /// <summary>The dances and VFX this song changes (only the groups it changes); null or absent when none.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore, ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<CueItemData>? Cue { get; set; }
+
+    public bool ShouldSerializeCue() => Cue is { Count: > 0 };
+
     [JsonIgnore]
     public bool IsValid => !string.IsNullOrEmpty(ModDirectory) && !string.IsNullOrEmpty(GroupName) && !string.IsNullOrEmpty(OptionName);
+
+    /// <summary>This item's cue couldn't be read and was dropped (the song itself is kept).</summary>
+    [JsonIgnore]
+    internal bool CueDropped { get; private set; }
 
     public SongKey ToKey() => new(ModDirectory, GroupName, OptionName);
 
     public static QueueItemData From(SongKey k) => new() { ModDirectory = k.ModDirectory, GroupName = k.GroupName, OptionName = k.OptionName };
+
+    private static readonly System.Text.RegularExpressions.Regex CuePath = new(@"\.Cue($|[\[.])", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // Only an error at or under this item's Cue: the cue is dropped, the song stays. Newtonsoft reuses one error context
+    // on the way up, so the path (not the member, which is the innermost one) says where it happened.
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error)
+    {
+        if (error.Path == null || !CuePath.IsMatch(error.Path)) return;
+        error.Handled = true;
+        Cue = null;
+        CueDropped = true;
+    }
+}
+
+/// <summary>One change a song makes: a group of a dance &amp; VFX mod set to these options (Multi: 0..n, none = Off).</summary>
+[Serializable]
+public sealed class CueItemData
+{
+    [JsonIgnore]
+    public string ModDirectory { get; set; } = "";
+
+    [JsonIgnore]
+    public string GroupName { get; set; } = "";
+
+    [JsonIgnore]
+    public List<string> Options { get; set; } = [];
+
+    // Read as tokens: Newtonsoft can't recover from an object or a list where text was expected, so a hand-edited
+    // {} would otherwise fail the whole settings file. Anything but text (or a list of text) leaves the change broken.
+    [JsonProperty(nameof(ModDirectory))]
+    private JToken? ModDirectoryJson { get => ModDirectory; set => ModDirectory = CueJson.Text(value, ref broken); }
+
+    [JsonProperty(nameof(GroupName))]
+    private JToken? GroupNameJson { get => GroupName; set => GroupName = CueJson.Text(value, ref broken); }
+
+    [JsonProperty(nameof(Options))]
+    private JToken? OptionsJson { get => new JArray(Options ?? []); set => Options = CueJson.TextList(value, ref broken); }
+
+    private bool broken;
+
+    [JsonIgnore]
+    internal bool Broken => broken;
+
+    /// <summary>No option count cap here: Clamp keeps over-cap lists as read (edits are capped).</summary>
+    [JsonIgnore]
+    public bool IsValid => !Broken && !string.IsNullOrEmpty(ModDirectory) && !string.IsNullOrEmpty(GroupName)
+                           && Options != null && Options.All(o => !string.IsNullOrEmpty(o));
+
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error)
+    {
+        error.Handled = true;
+        broken = true;
+    }
+}
+
+internal static class CueJson
+{
+    public static string Text(JToken? t, ref bool broken)
+    {
+        if (t is { Type: JTokenType.String }) return t.Value<string>() ?? "";
+        broken = true;
+        return "";
+    }
+
+    public static List<string> TextList(JToken? t, ref bool broken)
+    {
+        if (t is not JArray a) { broken = true; return []; }
+        var list = new List<string>(a.Count);
+        foreach (var item in a) list.Add(Text(item, ref broken));
+        return list;
+    }
+}
+
+/// <summary>A ticked dance &amp; VFX mod and the DJ's role overrides for its groups.</summary>
+[Serializable]
+public sealed class CueModData
+{
+    [JsonIgnore]
+    public string ModDirectory { get; set; } = "";
+
+    [JsonProperty(nameof(ModDirectory))]
+    private JToken? ModDirectoryJson { get => ModDirectory; set => ModDirectory = CueJson.Text(value, ref broken); }
+
+    private bool broken;
+
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<CueRoleData> Roles { get; set; } = [];
+
+    [JsonIgnore]
+    internal bool Broken => broken;
+
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error)
+    {
+        error.Handled = true;
+        broken = true;
+    }
+}
+
+[Serializable]
+public sealed class CueRoleData
+{
+    [JsonIgnore]
+    public string GroupName { get; set; } = "";
+
+    [JsonProperty(nameof(GroupName))]
+    private JToken? GroupNameJson { get => GroupName; set => GroupName = CueJson.Text(value, ref broken); }
+
+    private bool broken;
+
+    [JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+    public CueRole Role { get; set; }
+
+    [JsonIgnore]
+    internal bool Broken => broken;
+
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error)
+    {
+        error.Handled = true;
+        broken = true;
+    }
 }
 
 /// <summary>The DJ's own energy for a song, keyed by its parsed base so it survives the editor renaming the option.</summary>
@@ -78,6 +212,11 @@ public sealed class Configuration : IPluginConfiguration
     public const int MaxSavedQueues = 200;
     public const int MaxSavedEntries = 20000;
     public const int MaxEnergyOverrides = 20000;
+    public const int MaxCueMods = 16;
+    public const int MaxCueChanges = 64;
+    public const int MaxCueOptions = 64;          // Penumbra's option mask is 64 bits; checked on edits only
+    public const int MaxCueRoleOverrides = 4000;
+    public const int MaxSavedCueChanges = 50000;  // across the current queue and every saved queue; DJ actions only
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -128,18 +267,52 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<EnergyOverrideData> EnergyOverrides { get; set; } = [];
 
-    // A malformed override list is dropped on its own; any other bad setting still fails the load as before.
+    /// <summary>The dance &amp; VFX mods the DJ ticked, in order, with their role overrides.</summary>
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<CueModData> CueMods { get; set; } = [];
+
+    /// <summary>Stop and the end of the queue put the dances and VFX back as they were before Play.</summary>
+    public bool CueRestoreOnStop { get; set; } = true;
+
+    /// <summary>A song that changes the dance runs the On Play emote again after its redraw.</summary>
+    public bool CueRerunEmote { get; set; } = true;
+
+    // A malformed override list or dance &amp; VFX mod list is dropped on its own; any other bad setting still fails the
+    // load as before. Bad cues are handled per item (QueueItemData), so one can't drop a whole queue.
     [OnError]
     internal void OnError(StreamingContext _, ErrorContext error)
     {
-        if (error.Path?.StartsWith(nameof(EnergyOverrides), StringComparison.Ordinal) != true) return;
-        error.Handled = true;
-        EnergyOverridesDropped = true;
+        if (error.Path?.StartsWith(nameof(EnergyOverrides), StringComparison.Ordinal) == true)
+        {
+            error.Handled = true;
+            EnergyOverridesDropped = true;
+        }
+        else if (error.Path?.StartsWith(nameof(CueMods), StringComparison.Ordinal) == true)
+        {
+            error.Handled = true;
+            CueModsDropped = true;
+        }
     }
 
     /// <summary>The override list couldn't be read and was dropped; Load keeps a copy of the file.</summary>
     [JsonIgnore]
     internal bool EnergyOverridesDropped { get; private set; }
+
+    [JsonIgnore]
+    internal bool CueModsDropped { get; private set; }
+
+    /// <summary>Some dance &amp; VFX data couldn't be read and was left out; Load keeps a copy of the file.</summary>
+    [JsonIgnore]
+    internal bool CueDataDropped =>
+        CueModsDropped
+        || (CueMods ?? []).Any(m => m == null || m.Broken || (m.Roles ?? []).Any(r => r == null || r.Broken))
+        || AllItems().Any(i => i.CueDropped || (i.Cue ?? []).Any(c => c == null || c.Broken));
+
+    private IEnumerable<QueueItemData> AllItems() =>
+        (CurrentQueue ?? []).Concat((SavedQueues ?? []).Where(q => q != null).SelectMany(q => q.Items ?? [])).Where(i => i != null);
+
+    /// <summary>Cue changes across the current queue and every saved queue (the total cap counts these).</summary>
+    public int CueChangeCount => AllItems().Sum(i => i.Cue?.Count ?? 0);
 
     public static int ClampEnergyRange(int range) => Math.Clamp(range, 0, MaxCompatibleEnergyRange);
 
@@ -195,6 +368,19 @@ public sealed class Configuration : IPluginConfiguration
                 warning = "Your own energy values couldn't be read and no copy could be kept; nothing is saved until you change something.";
             }
         }
+        if (loaded.CueDataDropped)
+        {
+            try
+            {
+                keepCopy();
+                warning = "Some dances & VFX settings couldn't be read and were left out. A copy was kept as PicklesPlayback.json.bad.";
+            }
+            catch (Exception)
+            {
+                holdSaves = true;
+                warning = "Some dances & VFX settings couldn't be read and no copy could be kept; nothing is saved until you change something.";
+            }
+        }
         return loaded;
     }
 
@@ -211,10 +397,24 @@ public sealed class Configuration : IPluginConfiguration
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();
         SavedQueues = (SavedQueues ?? []).Where(q => q != null && !string.IsNullOrWhiteSpace(q.Name)).ToList();
         foreach (var q in SavedQueues) q.Items = (q.Items ?? []).Where(i => i != null && i.IsValid).ToList();
+        foreach (var i in AllItems()) ClampCue(i);
+        CueMods = (CueMods ?? []).Where(m => m != null && !m.Broken && !string.IsNullOrWhiteSpace(m.ModDirectory))
+            .GroupBy(m => m.ModDirectory, StringComparer.Ordinal).Select(g => g.First()).ToList();
+        foreach (var m in CueMods)
+            m.Roles = (m.Roles ?? []).Where(r => r != null && !r.Broken && !string.IsNullOrEmpty(r.GroupName) && Enum.IsDefined(r.Role))
+                .GroupBy(r => r.GroupName, StringComparer.Ordinal).Select(g => g.Last()).ToList();
         // Last entry wins for a repeated song.
         EnergyOverrides = (EnergyOverrides ?? []).Where(o => o != null && o.IsValid)
             .GroupBy(o => (o.ModDirectory, o.GroupName, o.BaseName)).Select(g => g.Last()).ToList();
     }
 
     public int SavedEntryCount => SavedQueues.Sum(q => q.Items.Count);
+
+    // Broken or invalid changes go; a cue left empty is none. Over-cap cues are kept as read.
+    private static void ClampCue(QueueItemData item)
+    {
+        if (item.Cue == null) return;
+        var kept = item.Cue.Where(c => c != null && c.IsValid).ToList();
+        item.Cue = kept.Count == 0 ? null : kept;
+    }
 }

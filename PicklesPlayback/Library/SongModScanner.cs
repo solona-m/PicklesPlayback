@@ -9,8 +9,12 @@ namespace PicklesPlayback.Library;
 
 /// <param name="SongMods">Mods that contain at least one song (with "only", every requested mod that was found).</param>
 /// <param name="NotFound">Requested mod folders that Penumbra or the disk no longer has.</param>
+/// <param name="CueCandidates">Every mod read that has a dance or VFX group (song mods included).</param>
 internal sealed record ScanResult(IReadOnlyList<ModReadResult> SongMods, IReadOnlyList<string> NotFound, int Scanned,
-                                  IReadOnlyList<string> Problems, bool FullScan);
+                                  IReadOnlyList<string> Problems, bool FullScan, IReadOnlyList<ModReadResult>? CueCandidates = null)
+{
+    public IReadOnlyList<ModReadResult> Cues => CueCandidates ?? Array.Empty<ModReadResult>();
+}
 
 /// <summary>Reads mods off the framework thread. A full scan (only == null) looks at every installed mod to find song mods.</summary>
 internal static class SongModScanner
@@ -25,6 +29,7 @@ internal static class SongModScanner
                                   CancellationToken ct)
     {
         var found = new List<ModReadResult>();
+        var cues = new List<ModReadResult>();
         var notFound = new List<string>();
         var problems = new List<string>();
         int scanned = 0;
@@ -38,8 +43,9 @@ internal static class SongModScanner
             if (!r.Found) { notFound.Add(dir); continue; }
             foreach (var p in r.Problems) problems.Add($"{dir}: {p}");
             if (only != null || r.HasSongs) found.Add(r);
+            if (r.HasCueGroups) cues.Add(r);
         }
-        return new ScanResult(found, notFound, scanned, problems, only == null);
+        return new ScanResult(found, notFound, scanned, problems, only == null, cues);
     }
 
     /// <summary>First run: tick the found song mods only when there are at most two; otherwise tick none and ask.</summary>

@@ -20,6 +20,20 @@ internal sealed record QueueRow(Guid EntryId, SongKey Key, string Primary, strin
 /// <summary>A found song mod for the settings checklist.</summary>
 internal sealed record SongModChoice(string Directory, string Name, int Songs, bool Selected, bool Missing);
 
+/// <summary>
+/// A mod for the Dances &amp; VFX checklist: ticked ones (with their groups and roles, when read), then found ones.
+/// <see cref="Suggested"/> is a tag only: nothing is ever ticked automatically.
+/// </summary>
+internal sealed record CueModChoice(string Directory, string Name, bool Ticked, bool Suggested, bool Missing, bool IsSongMod,
+                                    int Songs, int CueGroups, IReadOnlyList<CueGroup> Groups);
+
+/// <summary>What the Dances &amp; VFX panel, the queue lines and settings draw. <see cref="Version"/> goes up on any change.</summary>
+internal sealed record CueView(CueModCatalog Catalog, IReadOnlyList<CueModChoice> Choices, bool FullScanDone, bool RestoreOnStop,
+                               bool RerunEmote, int Version)
+{
+    public static readonly CueView Empty = new(CueModCatalog.Empty, Array.Empty<CueModChoice>(), false, true, true, 0);
+}
+
 /// <summary>Everything the UI draws, published once per framework update.</summary>
 internal sealed record ControllerSnapshot(
     PlaybackSnapshot Playback, IReadOnlyList<QueueRow> Queue, SongLibrary Library, PenumbraStatus Status,
@@ -27,8 +41,11 @@ internal sealed record ControllerSnapshot(
     IReadOnlyList<string> SavedQueueNames, float DelaySeconds, TimeSpan RemainingKnown, int RemainingUnknown,
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
     PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true,
-    int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null)
+    int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null,
+    CueView? Cue = null)
 {
+    public CueView Cues => Cue ?? CueView.Empty;
+
     public EnergyOverrides Energies => Energy ?? EnergyOverrides.Empty;
 
     public bool TransportEnabled => Status == PenumbraStatus.Available && Collection == CollectionState.Ok;
@@ -107,6 +124,11 @@ internal sealed class PlaybackController : IDisposable
     private (int, int, Guid?, Guid?, SongLibrary?, EnergyOverrides?) rowsStamp;
     private EnergyOverrides overrides;
     private IReadOnlyList<QueueRow> rows = Array.Empty<QueueRow>();
+    private readonly Dictionary<string, ModReadResult> cueReads = new(StringComparer.Ordinal);   // ticked cue mods as last read
+    private CueModCatalog cueCatalog = CueModCatalog.Empty;
+    private int cueVersion;
+    private CueView? cueView;
+    private (int, SongLibrary, bool, bool)? cueViewStamp;
     private volatile ControllerSnapshot snapshot = ControllerSnapshot.Initial;
 
     public QueueModel Queue { get; } = new();
@@ -260,10 +282,12 @@ internal sealed class PlaybackController : IDisposable
                   || (arrived != null && (string.Equals(arrived, registryName, StringComparison.OrdinalIgnoreCase)
                                           || notFound.Contains(arrived, StringComparer.Ordinal)
                                           || (!config.SongModsChosen && knownSongMods.Contains(arrived)))); // a re-installed song mod
+            counts |= arrived != null && CueModDirs().Contains(arrived, StringComparer.Ordinal);   // a ticked dance & VFX mod came back
             if (counts) MarkChange(full: true);
         }
         var edited = penumbra.TakeEditedMods();
         if (followed != null && edited.Contains(followed.Directory, StringComparer.Ordinal)) MarkChange(full: false);
+        else if (edited.Any(d => CueModDirs().Contains(d, StringComparer.Ordinal))) MarkChange(full: false);   // re-read its groups
         if (watcher.TakeChanged()) MarkChange(full: false);
         if (changeDueAt is { } due && clock.Now >= due)
         {
@@ -320,7 +344,8 @@ internal sealed class PlaybackController : IDisposable
         scanFullPending = false;
         scanWasFull = full;
         scanCts = new CancellationTokenSource();
-        IReadOnlyCollection<string>? only = full ? null : config.SongModDirectories.ToList();
+        IReadOnlyCollection<string>? only = full ? null
+            : config.SongModDirectories.Concat(CueModDirs()).Distinct(StringComparer.Ordinal).ToList();
         scan = scanFunc(root, new Dictionary<string, string>(list), only, scanCts.Token);
     }
 
@@ -380,6 +405,7 @@ internal sealed class PlaybackController : IDisposable
         bool first = !libraryLoaded;
         libraryLoaded = true;
         Queue.Revalidate(library);
+        TakeCueReads(result);
         Follow(result.FullScan);
         string summary = $"[Pickles] Library: {library.Songs.Count} songs in {library.Groups.Count} playlists from {mods.Count} mod(s).";
         if (first || library.Songs.Count != before) log.Info(summary);
@@ -485,6 +511,22 @@ internal sealed class PlaybackController : IDisposable
                 if (value == config.SwitchDelaySeconds) return null;
                 config.SwitchDelaySeconds = value;
                 dirty = true;
+                return null;
+            case EditCommand.SetCueMods cm:
+                return SetCueMods(cm.ModDirectories);
+            case EditCommand.SetCueRole cr:
+                return SetCueRole(cr.ModDirectory, cr.GroupName, cr.Role);
+            case EditCommand.SetCueRestoreOnStop cro:
+                if (cro.Enabled == config.CueRestoreOnStop) return null;
+                config.CueRestoreOnStop = cro.Enabled;
+                dirty = true;
+                cueVersion++;
+                return null;
+            case EditCommand.SetCueRerunEmote cre:
+                if (cre.Enabled == config.CueRerunEmote) return null;
+                config.CueRerunEmote = cre.Enabled;
+                dirty = true;
+                cueVersion++;
                 return null;
             case EditCommand.SetPlayEmoteEnabled pe:
                 if (pe.Enabled == config.PlayEmoteEnabled) return null;
@@ -595,6 +637,109 @@ internal sealed class PlaybackController : IDisposable
         return null;
     }
 
+    // ------------------------------------------------------------------ dance & VFX mods
+
+    private IEnumerable<string> CueModDirs() => (config.CueMods ?? []).Select(m => m.ModDirectory);
+
+    /// <summary>Keeps the reads of ticked cue mods from a scan; a full scan or a not-found also forgets one that's gone.</summary>
+    private void TakeCueReads(ScanResult result)
+    {
+        var read = new Dictionary<string, ModReadResult>(StringComparer.Ordinal);
+        foreach (var m in result.SongMods.Concat(result.Cues)) read.TryAdd(m.ModDirectory, m);
+        foreach (var dir in CueModDirs())
+        {
+            if (read.TryGetValue(dir, out var m)) cueReads[dir] = m;
+            else if (result.FullScan || result.NotFound.Contains(dir)) cueReads.Remove(dir);
+        }
+        foreach (var dir in cueReads.Keys.Where(d => !CueModDirs().Contains(d, StringComparer.Ordinal)).ToList()) cueReads.Remove(dir);
+        RebuildCueCatalog();
+    }
+
+    /// <summary>After a scan, a library change or a role edit; song-mod identity follows the current library.</summary>
+    private void RebuildCueCatalog()
+    {
+        var songMods = new HashSet<string>(library.Songs.Select(x => x.Key.ModDirectory), StringComparer.Ordinal);
+        cueCatalog = CueModCatalog.Build(cueReads, config.CueMods ?? [], songMods.Contains);
+        cueVersion++;
+    }
+
+    private string? SetCueMods(IReadOnlyList<string> directories)
+    {
+        var dirs = directories.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
+        if (dirs.Count > Configuration.MaxCueMods) return Messages.TooManyCueMods(Configuration.MaxCueMods);
+        var old = (config.CueMods ?? []).ToDictionary(m => m.ModDirectory, StringComparer.Ordinal);
+        var next = dirs.Select(d => old.TryGetValue(d, out var m) ? m : new CueModData { ModDirectory = d }).ToList();
+        if (next.Select(m => m.ModDirectory).SequenceEqual(old.Keys)) return null;
+        config.CueMods = next;
+        dirty = true;
+        // A mod read by the last full scan is known at once; the re-read fills in the rest.
+        foreach (var d in dirs.Where(d => !cueReads.ContainsKey(d)))
+            if (lastFull?.Cues.Concat(lastFull.SongMods).FirstOrDefault(m => m.ModDirectory == d) is { } known) cueReads[d] = known;
+        foreach (var d in cueReads.Keys.Where(d => !dirs.Contains(d)).ToList()) cueReads.Remove(d);
+        RebuildCueCatalog();
+        scanPending = true;
+        return null;
+    }
+
+    private string? SetCueRole(string mod, string group, CueRole? role)
+    {
+        var data = (config.CueMods ?? []).FirstOrDefault(m => m.ModDirectory == mod);
+        if (data == null || string.IsNullOrEmpty(group)) return null;
+        if (cueCatalog.Find(mod, group) is { Locked: true }) return null;
+        var roles = data.Roles ??= [];
+        int at = roles.FindIndex(r => r.GroupName == group);
+        if (role == null)
+        {
+            if (at < 0) return null;
+            roles.RemoveAt(at);
+        }
+        else if (at >= 0)
+        {
+            if (roles[at].Role == role.Value) return null;
+            roles[at] = new CueRoleData { GroupName = group, Role = role.Value };
+        }
+        else
+        {
+            if (config.CueMods!.Sum(m => m.Roles?.Count ?? 0) >= Configuration.MaxCueRoleOverrides)
+                return Messages.TooManyCueRoles(Configuration.MaxCueRoleOverrides);
+            roles.Add(new CueRoleData { GroupName = group, Role = role.Value });
+        }
+        dirty = true;
+        RebuildCueCatalog();
+        return null;
+    }
+
+    private IReadOnlyList<CueModChoice> BuildCueModChoices()
+    {
+        var songCounts = library.Songs.GroupBy(x => x.Key.ModDirectory, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        var list = new List<CueModChoice>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var dir in CueModDirs())
+        {
+            if (!seen.Add(dir)) continue;
+            var mod = cueCatalog.Mod(dir);
+            cueReads.TryGetValue(dir, out var read);
+            list.Add(new CueModChoice(dir, mod?.Name ?? read?.ModName ?? dir, true, read != null && CueModCatalog.Suggested(read), read == null && libraryLoaded && !scanPending && scan == null,
+                                      songCounts.ContainsKey(dir), songCounts.GetValueOrDefault(dir), read?.CueGroupCount ?? 0,
+                                      mod?.Groups ?? (IReadOnlyList<CueGroup>)Array.Empty<CueGroup>()));
+        }
+        foreach (var m in lastFull?.Cues ?? (IEnumerable<ModReadResult>)Array.Empty<ModReadResult>())
+        {
+            if (!seen.Add(m.ModDirectory)) continue;
+            list.Add(new CueModChoice(m.ModDirectory, m.ModName, false, CueModCatalog.Suggested(m), false, m.HasSongs,
+                                      songCounts.GetValueOrDefault(m.ModDirectory), m.CueGroupCount, Array.Empty<CueGroup>()));
+        }
+        return list;
+    }
+
+    private CueView BuildCueView()
+    {
+        var stamp = (cueVersion, library, lastFull != null, libraryLoaded && scan == null && !scanPending);
+        if (cueView != null && cueViewStamp == stamp) return cueView;
+        cueViewStamp = stamp;
+        return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRestoreOnStop, config.CueRerunEmote, cueVersion);
+    }
+
     private void Revalidate()
     {
         if (libraryLoaded) Queue.Revalidate(library);
@@ -636,7 +781,7 @@ internal sealed class PlaybackController : IDisposable
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
-            config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config));
+            config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView());
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
@@ -669,7 +814,7 @@ internal sealed class PlaybackController : IDisposable
         foreach (var m in found)
         {
             if (!seen.Add(m.ModDirectory)) continue;
-            choices.Add(new SongModChoice(m.ModDirectory, m.ModName, m.Groups.Sum(g => g.Options.Count(o => o.IsSong)),
+            choices.Add(new SongModChoice(m.ModDirectory, m.ModName, m.Groups.Where(g => g.Type == GroupType.Single).Sum(g => g.Options.Count(o => o.IsSong)),
                                           selected.Contains(m.ModDirectory), false));
         }
         foreach (var d in config.SongModDirectories)

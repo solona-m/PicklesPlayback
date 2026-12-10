@@ -62,9 +62,72 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void Rescan(bool full) => post(new EditCommand.Rescan(full));
 
+    // ------------------------------------------------------------------ dances & VFX
+
+    /// <summary>The Dances &amp; VFX list shows every found mod, not just ticked and suggested ones.</summary>
+    public bool ShowAllCueMods { get; set; }
+
+    public void ToggleCueMod(ControllerSnapshot s, string directory)
+    {
+        var ticked = s.Cues.Choices.Where(m => m.Ticked).Select(m => m.Directory).ToList();
+        if (!ticked.Remove(directory)) ticked.Add(directory);
+        post(new EditCommand.SetCueMods(ticked));
+    }
+
+    /// <summary>Picking the guessed role clears the override, so a later better guess still applies.</summary>
+    public void PickRole(CueGroup g, CueRole role) =>
+        post(new EditCommand.SetCueRole(g.Mod, g.Name, role == g.Guess ? null : role));
+
+    public void ToggleCueRestore(ControllerSnapshot s) => post(new EditCommand.SetCueRestoreOnStop(!s.Cues.RestoreOnStop));
+
+    public void ToggleCueRerun(ControllerSnapshot s) => post(new EditCommand.SetCueRerunEmote(!s.Cues.RerunEmote));
+
+    /// <summary>Ticked mods in tick order, then suggested ones (by name), then, with <paramref name="showAll"/>, the rest.</summary>
+    public static (IReadOnlyList<CueModChoice> Shown, int Hidden) CueChecklist(IReadOnlyList<CueModChoice> choices, bool showAll)
+    {
+        var ticked = choices.Where(c => c.Ticked).ToList();
+        var others = choices.Where(c => !c.Ticked)
+            .OrderByDescending(c => c.Suggested).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(c => c.Directory, StringComparer.Ordinal).ToList();
+        var shown = ticked.Concat(others.Where(c => showAll || c.Suggested)).ToList();
+        return (shown, choices.Count - shown.Count);
+    }
+
+    /// <summary>The note after a mod's name: "song mod · 30 songs" or "21 groups", plus "suggested" or "not found".</summary>
+    public static string CueModNote(CueModChoice m)
+    {
+        var parts = new List<string>();
+        if (m.Missing) parts.Add(Strings.Cue.NotInstalled);
+        else if (m.IsSongMod) parts.Add(string.Format(Strings.Cue.SongModFmt, m.Songs));
+        else parts.Add(string.Format(Strings.Cue.GroupsFmt, m.Groups.Count > 0 ? m.Groups.Count : m.CueGroups));
+        if (m.Suggested && !m.Ticked) parts.Add(Strings.Cue.Suggested);
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>A group row's info: "1 option, always on", "37 options · no Off", "4 options · pick any number".</summary>
+    public static string CueGroupInfo(CueGroup g)
+    {
+        if (g.Locked) return g.Options.Count <= 1 ? Strings.Cue.OneOption : Strings.Cue.HasSongs;
+        var parts = new List<string> { string.Format(Strings.Cue.OptionsFmt, g.Options.Count) };
+        if (g.Type == GroupType.Multi) parts.Add(Strings.Cue.PickAny);
+        else if (g.Role != CueRole.LeaveAlone && !g.HasOff) parts.Add(Strings.Cue.NoOff);
+        return string.Join(" · ", parts);
+    }
+
+    public static string RoleName(CueRole r) => r switch
+    {
+        CueRole.Dance => Strings.Cue.RoleDance,
+        CueRole.Vfx => Strings.Cue.RoleVfx,
+        _ => Strings.Cue.RoleLeave,
+    };
+
     /// <summary>The song-mod cap refusal, shown in settings where the tick was made (it also shows in the queue panel).</summary>
     public static string? SongModMessage(ControllerSnapshot s) =>
         s.EditMessage == Messages.TooManySongMods(Configuration.MaxSongMods) ? s.EditMessage : null;
+
+    /// <summary>A Dances &amp; VFX cap refusal, shown under the list where it was made.</summary>
+    public static string? CueModMessage(ControllerSnapshot s) =>
+        s.EditMessage == Messages.TooManyCueMods(Configuration.MaxCueMods) || s.EditMessage == Messages.TooManyCueRoles(Configuration.MaxCueRoleOverrides)
+            ? s.EditMessage : null;
 
     /// <summary>Ticked mods first, then most songs, then by name.</summary>
     public static IReadOnlyList<SongModChoice> OrderSongMods(IReadOnlyList<SongModChoice> mods) =>

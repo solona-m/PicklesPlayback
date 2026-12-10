@@ -25,6 +25,7 @@ internal static class Strings
     public static SettingsStrings Settings { get; private set; } = new();
     public static PenumbraStrings Penumbra { get; private set; } = new();
     public static CommandStrings Command { get; private set; } = new();
+    public static CueStrings Cue { get; private set; } = new();
 
     /// <summary>Goes up on every <see cref="Reload"/>: caches that hold text key on it.</summary>
     public static int Generation { get; private set; }
@@ -44,6 +45,7 @@ internal static class Strings
         Settings = new();
         Penumbra = new();
         Command = new();
+        Cue = new();
         Generation++;
         Changed?.Invoke();
     }
@@ -409,4 +411,47 @@ internal sealed class CommandStrings
 {
     public readonly string Help = PicklesLoc.Localize("Command.Help", "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles config: settings");
     public readonly string XlHelp = PicklesLoc.Localize("Command.XlHelp", "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.");
+}
+
+/// <summary>Dances &amp; VFX: the panel, the queue's cue lines, the settings section and the cue messages.</summary>
+internal sealed class CueStrings
+{
+    // Settings
+    public readonly string Head = PicklesLoc.Localize("Cue.Head", "Dances & VFX");
+    public readonly string SettingsHelp = PicklesLoc.Localize("Cue.SettingsHelp", "Tick the mods that hold your dances and VFX. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.");
+    public readonly string NoneTicked = PicklesLoc.Localize("Cue.NoneTicked", "No dance & VFX mod ticked yet.");
+    public readonly string NoneFound = PicklesLoc.Localize("Cue.NoneFound", "No mod with dance or VFX groups found.");
+    public readonly string NoFullScan = PicklesLoc.Localize("Cue.NoFullScan", "Only your ticked mods have been read so far. Press the button below to look through every mod.");
+    public readonly string SuggestHint = PicklesLoc.Localize("Cue.SuggestHint", "Suggested: song mods with a dance or VFX group, and mods with two or more.");
+    public readonly string ShowAllFmt = PicklesLoc.Localize("Cue.ShowAll.Fmt", "Show all ({0} more)");
+    public readonly string HideOthers = PicklesLoc.Localize("Cue.HideOthers", "Show fewer");
+    public readonly string Suggested = PicklesLoc.Localize("Cue.Suggested", "suggested");
+    public readonly string GroupsFmt = PicklesLoc.Localize("Cue.Groups.Fmt", "{0} groups");
+    public readonly string SongModFmt = PicklesLoc.Localize("Cue.SongMod.Fmt", "song mod · {0} songs");
+    public readonly string NotInstalled = PicklesLoc.Localize("Cue.NotInstalled", "not found");
+    public readonly string RoleDance = PicklesLoc.Localize("Cue.RoleDance", "Dance");
+    public readonly string RoleVfx = PicklesLoc.Localize("Cue.RoleVfx", "VFX");
+    public readonly string RoleLeave = PicklesLoc.Localize("Cue.RoleLeave", "Leave alone");
+    public readonly string Guessed = PicklesLoc.Localize("Cue.Guessed", "(guessed)");
+    public readonly string OneOption = PicklesLoc.Localize("Cue.OneOption", "1 option, always on");
+    public readonly string HasSongs = PicklesLoc.Localize("Cue.HasSongs", "songs, never changed");
+    public readonly string OptionsFmt = PicklesLoc.Localize("Cue.Options.Fmt", "{0} options");
+    public readonly string NoOff = PicklesLoc.Localize("Cue.NoOff", "no Off");
+    public readonly string PickAny = PicklesLoc.Localize("Cue.PickAny", "pick any number");
+    public readonly string Rescan = PicklesLoc.Localize("Cue.Rescan", "Look for dance & VFX mods again");
+    public readonly string RestoreOnStop = PicklesLoc.Localize("Cue.RestoreOnStop", "When the set stops, put dances and VFX back as they were before Play");
+    public readonly string RerunEmote = PicklesLoc.Localize("Cue.RerunEmote", "When the dance changes, do the On Play emote again after the redraw");
+    public readonly string TooManyCueModsFmt = PicklesLoc.Localize("Cue.TooManyCueMods.Fmt", "Pick at most {0} dance & VFX mods.");
+    public readonly string TooManyRolesFmt = PicklesLoc.Localize("Cue.TooManyRoles.Fmt", "You can change at most {0} group roles.");
+
+    public readonly string RescanButton;
+    public readonly string RestoreOnStopCheck;
+    public readonly string RerunEmoteCheck;
+
+    public CueStrings()
+    {
+        RescanButton = Rescan + "###cuerescan";
+        RestoreOnStopCheck = RestoreOnStop + "###cuerestore";
+        RerunEmoteCheck = RerunEmote + "###cuererun";
+    }
 }
