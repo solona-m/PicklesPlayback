@@ -1086,5 +1086,25 @@
   "Cue.ProblemModOff": {
     "message": "its mod is off",
     "description": "Why a song's dance or VFX change is skipped: the mod is turned off in Penumbra. Lower case."
+  },
+  "Cue.ReadFailed.Fmt": {
+    "message": "Dances & VFX in {0} not changed: {1}.",
+    "description": "Warning when a dance & VFX mod's settings couldn't be read at a song switch. {0} = mod name, {1} = Penumbra's reason."
+  },
+  "Cue.WriteFailed.Fmt": {
+    "message": "Dances & VFX in {0} not changed: {1}.",
+    "description": "Warning when Penumbra refused a dance & VFX change at a song switch. {0} = mod name, {1} = Penumbra's reason."
+  },
+  "Cue.ModOff.Fmt": {
+    "message": "Dances & VFX in {0} not changed: its mod is off.",
+    "description": "Warning when a song's dance & VFX changes are in a song mod that's turned off, so they were not made. {0} = mod name."
+  },
+  "Cue.Skipped.Fmt": {
+    "message": "{0} not changed: {1}.",
+    "description": "Warning for one dance & VFX change that was skipped. {0} = the option group's name, {1} = why (e.g. 'the option is gone')."
+  },
+  "Cue.NothingToApply": {
+    "message": "Nothing to change for this song.",
+    "description": "Status shown when Apply now finds nothing to change for the playing song."
   }
 }

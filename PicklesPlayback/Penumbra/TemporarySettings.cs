@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace PicklesPlayback.Penumbra;
 
@@ -20,6 +21,26 @@ internal sealed record TemporarySettings(bool Enabled, int Priority, IReadOnlyDi
     }
 
     public TemporarySettings WithEnabled() => this with { Enabled = true };
+
+    public TemporarySettings WithEnabled(bool enabled) => this with { Enabled = enabled };
+
+    /// <summary>
+    /// Several groups set at once: each key matches an existing group ignoring case (its spelling kept); a null value
+    /// drops the key (the group goes back to its default); an empty list stays (a Multi group with nothing on).
+    /// </summary>
+    public TemporarySettings WithOptions(IReadOnlyDictionary<string, IReadOnlyList<string>?> groups)
+    {
+        var map = new Dictionary<string, IReadOnlyList<string>>(Options, StringComparer.Ordinal);
+        foreach (var (group, options) in groups)
+        {
+            string key = group;
+            foreach (var existing in map.Keys)
+                if (string.Equals(existing, group, StringComparison.OrdinalIgnoreCase)) { key = existing; break; }
+            if (options == null) map.Remove(key);
+            else map[key] = options.ToArray();
+        }
+        return this with { Options = map };
+    }
 
     /// <summary>The group set to this one option. Penumbra matches group names ignoring case, so a key differing only in case is replaced, keeping its spelling.</summary>
     public TemporarySettings WithOption(string group, string option)

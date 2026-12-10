@@ -126,6 +126,47 @@ internal sealed class FakePenumbra : IPenumbraService
         return IpcResult.Success;
     }
 
+    /// <summary>SetOptions answers with this code for a mod (refused).</summary>
+    public Dictionary<string, int> FailSetOptions { get; } = new();
+    /// <summary>The state a mod goes back to when its temporary setting is removed (captured at the first SetOptions).</summary>
+    public Dictionary<string, ModState?> SavedMods { get; } = new();
+    /// <summary>Whose temporary setting each mod has (SetOptions makes it Cue-cumber's).</summary>
+    public Dictionary<string, string> TempSource { get; } = new();
+    /// <summary>RemoveOwnTemporary answers this instead of the model for a mod.</summary>
+    public Dictionary<string, TempRemoval> RemovalOverride { get; } = new();
+    public List<(string Mod, IReadOnlyDictionary<string, IReadOnlyList<string>?> Groups, bool? Enabled)> OptionWrites { get; } = new();
+
+    public IpcResult SetOptions(Guid collection, string modDirectory, string modName, IReadOnlyDictionary<string, IReadOnlyList<string>?> groups, bool? enabled)
+    {
+        Calls.Add($"SetOptions {modDirectory} " + string.Join(";", groups.Select(g => g.Key + "=" + (g.Value == null ? "<default>" : string.Join(",", g.Value))))
+                  + (enabled is { } e ? $" enabled={e}" : ""));
+        OptionWrites.Add((modDirectory, groups, enabled));
+        if (FailSetOptions.TryGetValue(modDirectory, out int code)) return new IpcResult(code);
+        Mods.TryGetValue(modDirectory, out var s);
+        if (!TempSource.ContainsKey(modDirectory)) SavedMods[modDirectory] = s;
+        TempSource[modDirectory] = "Cue-cumber";
+        var cur = s != null ? new Dictionary<string, IReadOnlyList<string>>(s.Selected) : new Dictionary<string, IReadOnlyList<string>>();
+        foreach (var (g, v) in groups)
+        {
+            if (v == null) cur.Remove(g);
+            else cur[g] = v.ToArray();
+        }
+        Mods[modDirectory] = new ModState(enabled ?? s?.Enabled ?? false, cur, true);
+        return IpcResult.Success;
+    }
+
+    public (TempRemoval Outcome, IpcResult Result) RemoveOwnTemporary(Guid collection, string modDirectory, string modName)
+    {
+        Calls.Add($"Remove {modDirectory}");
+        if (RemovalOverride.TryGetValue(modDirectory, out var o)) return (o, o == TempRemoval.Failed ? IpcResult.Failed : IpcResult.Success);
+        if (!TempSource.TryGetValue(modDirectory, out var source)) return (TempRemoval.NoneThere, IpcResult.Success);
+        if (source != "Cue-cumber") return (TempRemoval.NotOurs, IpcResult.Success);
+        Mods[modDirectory] = SavedMods.GetValueOrDefault(modDirectory);
+        TempSource.Remove(modDirectory);
+        SavedMods.Remove(modDirectory);
+        return (TempRemoval.Removed, IpcResult.Success);
+    }
+
     public bool Redraw()
     {
         Calls.Add("Redraw");

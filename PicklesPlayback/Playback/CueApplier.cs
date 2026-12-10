@@ -1,0 +1,292 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using PicklesPlayback.Library;
+using PicklesPlayback.Localization;
+using PicklesPlayback.Penumbra;
+
+namespace PicklesPlayback.Playback;
+
+/// <summary>
+/// A mod as it was just before Cue-cumber's first dance &amp; VFX write to it since the last restore: what Stop puts
+/// back. <see cref="Touched"/> grows with every later write; only those groups are restored.
+/// </summary>
+internal sealed record CueBaselineMod(Guid Collection, string ModDirectory, string ModName, bool HadState, bool Enabled, bool Temporary,
+                                      IReadOnlyDictionary<string, IReadOnlyList<string>> Selected, HashSet<string> Touched)
+{
+    /// <summary>The group's value at baseline, or null when the setting didn't name it (or there was none).</summary>
+    public IReadOnlyList<string>? ValueOf(string group)
+    {
+        if (!HadState) return null;
+        foreach (var kv in Selected)
+            if (string.Equals(kv.Key, group, StringComparison.OrdinalIgnoreCase)) return kv.Value;
+        return null;
+    }
+}
+
+public enum CueSkipKind { ReadFailed, ModOff, Change, NotOurs }
+
+/// <summary>Something a cue apply or a restore didn't do, for the change log (which words it).</summary>
+internal sealed record CueSkip(CueSkipKind Kind, string Mod, string? Group = null, CueProblem Problem = CueProblem.None, int Code = 0);
+
+/// <summary>What a cue apply or a restore did, for the change log, the warnings and the emote.</summary>
+/// <param name="Skipped">What wasn't done, and why (the change log words it).</param>
+/// <param name="DanceChanged">Some Dance group's effective value changed (the emote re-runs after the redraw).</param>
+/// <param name="Wrote">At least one write was accepted.</param>
+internal sealed record CueResult(IReadOnlyList<PenumbraWrite> Writes, IReadOnlyList<string> Warnings,
+                                 IReadOnlyList<(string ModDirectory, string Group)> NoOffGroups, IReadOnlyList<CueSkip> Skipped,
+                                 bool DanceChanged, bool Wrote)
+{
+    public static readonly CueResult None = new([], [], [], [], false, false);
+}
+
+/// <summary>
+/// Writes the dances &amp; VFX a song's cue calls for, after its song switch and before the one redraw, and puts them
+/// back on Stop. Every write is a Cue-cumber temporary setting, one per mod with all its changes; the saved collection
+/// is never written. Framework thread only.
+/// </summary>
+internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> catalog)
+{
+    private readonly Dictionary<string, CueBaselineMod> baseline = new(StringComparer.Ordinal);
+    private CueValues live = CueValues.Empty;
+
+    /// <summary>The values Cue-cumber last saw or wrote for the ticked mods.</summary>
+    public CueValues Live => live;
+
+    public IReadOnlyDictionary<string, CueBaselineMod> Baseline => baseline;
+
+    /// <summary>Goes up whenever <see cref="Live"/> or the baseline changes.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Groups written this set, per mod.</summary>
+    public IReadOnlySet<(string Mod, string Group)> Touched =>
+        baseline.Values.SelectMany(b => b.Touched.Select(g => (b.ModDirectory, g))).ToHashSet();
+
+    /// <summary>
+    /// The fold's starting values: touched groups at their baseline, the rest as read (or Live, for the panel). A song
+    /// mod's enabled state always comes from the read; another mod with a baseline starts from its baseline state.
+    /// </summary>
+    public CueValues InitialFrom(CueValues read, CueModCatalog cat)
+    {
+        var values = new Dictionary<(string, string), IReadOnlyList<string>>();
+        var enabled = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var mod in cat.Mods)
+        {
+            baseline.TryGetValue(mod.Directory, out var b);
+            enabled[mod.Directory] = !mod.IsSongMod && b != null ? b.HadState && b.Enabled : read.IsEnabled(mod.Directory);
+            foreach (var g in mod.Groups)
+            {
+                var key = (mod.Directory, g.Name);
+                if (b != null && b.Touched.Contains(g.Name)) values[key] = b.ValueOf(g.Name) ?? g.DefaultOptions;
+                else values[key] = read.Get(mod.Directory, g.Name) ?? g.DefaultOptions;
+            }
+        }
+        return new CueValues(values, enabled);
+    }
+
+    /// <summary>The panel's starting values, from Live.</summary>
+    public CueValues PanelInitial() => InitialFrom(live, catalog());
+
+    /// <summary>
+    /// Applies the fold through <paramref name="entryId"/>: writes each mod whose target differs from what's on now.
+    /// No IPC at all when nothing is ticked or nothing is managed.
+    /// </summary>
+    public CueResult Apply(QueueModel queue, Guid entryId)
+    {
+        var cat = catalog();
+        int n = queue.IndexOf(entryId);
+        if (cat.IsEmpty || n < 0) return CueResult.None;
+        var cues = queue.Cues;
+        var touched = Touched;
+        // Managed groups: touched or named by a valid queued cue. Nothing managed: nothing to read or write.
+        if (touched.Count == 0 && !cues.Any(c => c.Changes.Any(x => CueFolding.Validate(x, cat) == CueProblem.None))) return CueResult.None;
+
+        var coll = penumbra.PlayerCollection();
+        if (!coll.Ok) return CueResult.None;
+        DropOtherCollections(coll.Id);
+        touched = Touched;
+
+        // One read per mod: every mod with a managed group, and every mod with a Dance group (conflict candidates).
+        var domainMods = touched.Select(t => t.Mod)
+            .Concat(cues.SelectMany(c => c.Changes).Where(x => CueFolding.Validate(x, cat) == CueProblem.None).Select(x => x.Mod))
+            .Concat(cat.DanceMods.Select(m => m.Directory))
+            .Distinct(StringComparer.Ordinal).ToList();
+        var reads = new Dictionary<string, ModState?>(StringComparer.Ordinal);
+        var warnings = new List<string>();
+        var skipped = new List<CueSkip>();
+        foreach (var dir in domainMods)
+        {
+            var mod = cat.Mod(dir);
+            if (mod == null) continue;   // unticked mid-set: restored at Stop, not written now
+            var r = penumbra.CurrentSettings(coll.Id, dir, mod.Name);
+            if (!r.Result.Ok)
+            {
+                warnings.Add(string.Format(Strings.Cue.ReadFailedFmt, mod.Name, r.Result.Message));
+                skipped.Add(new CueSkip(CueSkipKind.ReadFailed, dir, Code: r.Result.Code));
+                continue;
+            }
+            reads[dir] = r.State;
+        }
+        var readValues = CueValues.Of(cat.Mods.Select(m =>
+        {
+            if (reads.TryGetValue(m.Directory, out var st)) { var (v, e) = CueValues.Resolve(st, m); return (v, e, m.Directory); }
+            // Not read (failed, or no managed group): Live if known, else defaults and off. It is never written.
+            var (dv, de) = CueValues.Resolve(null, m);
+            foreach (var g in m.Groups) if (live.Get(m.Directory, g.Name) is { } lv) dv[(m.Directory, g.Name)] = lv;
+            return (dv, live.Has(m.Directory) ? live.IsEnabled(m.Directory) : de, m.Directory);
+        }));
+        var fold = CueFolding.Fold(cues, n, cat, InitialFrom(readValues, cat), touched);
+
+        var writes = new List<PenumbraWrite>();
+        bool danceChanged = false, wrote = false;
+        foreach (var dir in fold.Domain.Select(d => d.Mod).Distinct(StringComparer.Ordinal))
+        {
+            var mod = cat.Mod(dir);
+            if (mod == null || !reads.TryGetValue(dir, out var state)) continue;
+            bool now = state?.Enabled ?? false, target = fold.IsEnabled(dir);
+            if (!now && !target)
+            {
+                // Off and staying off: nothing to write. A song mod that's off with cue values on it gets a note.
+                if (mod.IsSongMod && fold.SetAt.Keys.Any(k => k.Mod == dir))
+                {
+                    skipped.Add(new CueSkip(CueSkipKind.ModOff, dir));
+                    warnings.Add(string.Format(Strings.Cue.ModOffFmt, mod.Name));
+                }
+                continue;
+            }
+            var changes = new Dictionary<string, IReadOnlyList<string>?>(StringComparer.Ordinal);
+            foreach (var g in mod.Groups)
+            {
+                if (g.Role == CueRole.LeaveAlone || !fold.Domain.Contains((dir, g.Name))) continue;
+                var cur = readValues.Get(dir, g.Name) ?? g.DefaultOptions;
+                var tgt = fold.Get(dir, g.Name) ?? g.DefaultOptions;
+                if (!CueValues.SameOptions(cur, tgt)) changes[g.Name] = tgt;
+            }
+            bool? enabled = mod.IsSongMod || target == now ? null : target;   // cues never turn a song mod on or off
+            if (changes.Count == 0 && enabled == null) continue;
+
+            bool fresh = !baseline.ContainsKey(dir);
+            if (fresh)
+                baseline[dir] = new CueBaselineMod(coll.Id, dir, mod.Name, state != null, now, state?.Temporary ?? false,
+                                                   state?.Selected ?? new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(StringComparer.Ordinal));
+            var result = penumbra.SetOptions(coll.Id, dir, mod.Name, changes, enabled);
+            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, dir, null, null, result) { Groups = changes, Enabled = enabled });
+            if (!result.Ok)
+            {
+                if (fresh) baseline.Remove(dir);
+                warnings.Add(string.Format(Strings.Cue.WriteFailedFmt, mod.Name, result.Message));
+                continue;
+            }
+            wrote = true;
+            baseline[dir].Touched.UnionWith(changes.Keys);
+            foreach (var g in mod.Groups.Where(g => g.Role == CueRole.Dance && fold.Domain.Contains((dir, g.Name))))
+            {
+                var before = now ? readValues.Get(dir, g.Name) ?? g.DefaultOptions : Array.Empty<string>();
+                var after = target ? fold.Get(dir, g.Name) ?? g.DefaultOptions : Array.Empty<string>();
+                if (!CueValues.SameOptions(before, after)) danceChanged = true;
+            }
+        }
+
+        // Live: what the reads said, with the accepted writes on top.
+        var liveValues = new Dictionary<(string, string), IReadOnlyList<string>>(readValues.Values.ToDictionary(kv => kv.Key, kv => kv.Value));
+        var liveEnabled = new Dictionary<string, bool>(readValues.Enabled, StringComparer.Ordinal);
+        foreach (var w in writes.Where(w => w.Result.Ok))
+        {
+            foreach (var (g, v) in w.Groups!) if (v != null) liveValues[(w.ModDirectory, g)] = v;
+            if (w.Enabled is { } e) liveEnabled[w.ModDirectory] = e;
+        }
+        SetLive(new CueValues(liveValues, liveEnabled));
+
+        // This song's own cue: why a change didn't apply, and dance overlaps that have no Off.
+        foreach (var (change, problem) in CueFolding.Problems(queue.Entries[n].Cue, cat, null))
+        {
+            warnings.Add(string.Format(Strings.Cue.SkippedFmt, change.Group, CueFolding.Describe(problem)));
+            skipped.Add(new CueSkip(CueSkipKind.Change, change.Mod, change.Group, problem));
+        }
+        var noOff = fold.NoOff.Where(x => x.Index == n).Select(x => x.Group).Distinct().ToList();
+        foreach (var g in noOff) warnings.Add(Messages.GroupHasNoOff(g.Group));
+        return new CueResult(writes, warnings, noOff, skipped, danceChanged, wrote);
+    }
+
+    /// <summary>
+    /// Puts every touched group back as it was before Play, then forgets the baseline. Returns before any IPC when
+    /// nothing was written. <paramref name="isSongMod"/>: from the current library (a mod unticked mid-set still counts).
+    /// </summary>
+    public CueResult Restore(Func<string, bool> isSongMod)
+    {
+        if (baseline.Count == 0) return CueResult.None;
+        var coll = penumbra.PlayerCollection();
+        if (!coll.Ok) return CueResult.None;   // kept: the next Stop that can, restores
+        DropOtherCollections(coll.Id);
+        var writes = new List<PenumbraWrite>();
+        var skipped = new List<CueSkip>();
+        foreach (var b in baseline.Values.ToList())
+        {
+            bool song = isSongMod(b.ModDirectory);
+            if (!song && !b.Temporary)
+            {
+                var (outcome, res) = penumbra.RemoveOwnTemporary(coll.Id, b.ModDirectory, b.ModName);
+                writes.Add(new PenumbraWrite(PenumbraWriteKind.RemoveTemporary, coll.Id, b.ModDirectory, null, null, res) { Removal = outcome });
+                if (outcome is TempRemoval.Removed or TempRemoval.NoneThere) continue;
+                if (outcome == TempRemoval.NotOurs) { skipped.Add(new CueSkip(CueSkipKind.NotOurs, b.ModDirectory)); continue; }
+                var fallback = b.Touched.ToDictionary(g => g, g => b.ValueOf(g), StringComparer.Ordinal);
+                var fr = penumbra.SetOptions(coll.Id, b.ModDirectory, b.ModName, fallback, b.HadState && b.Enabled);
+                writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, b.ModDirectory, null, null, fr)
+                           { Groups = fallback, Enabled = b.HadState && b.Enabled, Fallback = true });
+                continue;
+            }
+            var groups = b.Touched.ToDictionary(g => g, g => b.ValueOf(g), StringComparer.Ordinal);
+            bool? enabled = song ? null : b.HadState && b.Enabled;
+            var r = penumbra.SetOptions(coll.Id, b.ModDirectory, b.ModName, groups, enabled);
+            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, b.ModDirectory, null, null, r) { Groups = groups, Enabled = enabled, Restore = true });
+        }
+        DropBaseline();
+        RefreshLive();
+        return new CueResult(writes, [], [], skipped, false, writes.Any(w => w.Result.Ok));
+    }
+
+    /// <summary>Forgets the baseline without writing (restore off at Stop).</summary>
+    public void DropBaseline()
+    {
+        if (baseline.Count == 0) return;
+        baseline.Clear();
+        Version++;
+    }
+
+    /// <summary>Re-reads the ticked mods into <see cref="Live"/> (the panel's view). No-op when nothing is ticked.</summary>
+    public void RefreshLive()
+    {
+        var cat = catalog();
+        if (cat.IsEmpty) { if (live.Enabled.Count > 0) SetLive(CueValues.Empty); return; }
+        var coll = penumbra.PlayerCollection();
+        if (!coll.Ok) return;
+        var mods = new List<(Dictionary<(string, string), IReadOnlyList<string>>, bool, string)>();
+        foreach (var m in cat.Mods)
+        {
+            var r = penumbra.CurrentSettings(coll.Id, m.Directory, m.Name);
+            if (!r.Result.Ok) continue;
+            var (v, e) = CueValues.Resolve(r.State, m);
+            mods.Add((v, e, m.Directory));
+        }
+        SetLive(CueValues.Of(mods));
+    }
+
+    private void SetLive(CueValues next)
+    {
+        bool same = next.Enabled.Count == live.Enabled.Count && next.Enabled.All(kv => live.Enabled.TryGetValue(kv.Key, out bool e) && e == kv.Value)
+                    && next.Values.Count == live.Values.Count
+                    && next.Values.All(kv => live.Values.TryGetValue(kv.Key, out var v) && CueValues.SameOptions(v, kv.Value));
+        live = next;
+        if (!same) Version++;
+    }
+
+    // The character moved to another collection: its baseline there is stale and is dropped without writing.
+    private void DropOtherCollections(Guid collection)
+    {
+        foreach (var dir in baseline.Where(kv => kv.Value.Collection != collection).Select(kv => kv.Key).ToList())
+        {
+            baseline.Remove(dir);
+            Version++;
+        }
+    }
+}

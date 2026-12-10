@@ -44,6 +44,8 @@ public abstract record EditCommand
     public sealed record SetCueRerunEmote(bool Enabled) : EditCommand;
     /// <summary>Edits the dances &amp; VFX cue of these queue entries.</summary>
     internal sealed record EditCue(IReadOnlyList<Guid> EntryIds, CueEdit Edit) : EditCommand;
+    /// <summary>Writes the playing entry's dances &amp; VFX now and redraws (the song restarts).</summary>
+    public sealed record ApplyCueNow(Guid EntryId) : EditCommand;
     /// <summary>The feature tour was finished or skipped.</summary>
     public sealed record MarkTourSeen : EditCommand;
 }

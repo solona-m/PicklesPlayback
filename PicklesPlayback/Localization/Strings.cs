@@ -454,6 +454,13 @@ internal sealed class CueStrings
     public readonly string ProblemOptionGone = PicklesLoc.Localize("Cue.ProblemOptionGone", "its option is gone from the group");
     public readonly string ProblemModOff = PicklesLoc.Localize("Cue.ProblemModOff", "its mod is off");
 
+    // Song switch warnings
+    public readonly string ReadFailedFmt = PicklesLoc.Localize("Cue.ReadFailed.Fmt", "Dances & VFX in {0} not changed: {1}.");
+    public readonly string WriteFailedFmt = PicklesLoc.Localize("Cue.WriteFailed.Fmt", "Dances & VFX in {0} not changed: {1}.");
+    public readonly string ModOffFmt = PicklesLoc.Localize("Cue.ModOff.Fmt", "Dances & VFX in {0} not changed: its mod is off.");
+    public readonly string SkippedFmt = PicklesLoc.Localize("Cue.Skipped.Fmt", "{0} not changed: {1}.");
+    public readonly string NothingToApply = PicklesLoc.Localize("Cue.NothingToApply", "Nothing to change for this song.");
+
     public readonly string RescanButton;
     public readonly string RestoreOnStopCheck;
     public readonly string RerunEmoteCheck;

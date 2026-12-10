@@ -51,6 +51,7 @@ internal static class Messages
     public static string StopEmoteNotUnlocked => Strings.Msg.StopEmoteNotUnlocked;
 
     public static string TooManySongMods(int max) => string.Format(Strings.Msg.TooManySongModsFmt, max);
+    public static string NothingToApply => Strings.Cue.NothingToApply;
     public static string TooManyCueMods(int max) => string.Format(Strings.Cue.TooManyCueModsFmt, max);
     public static string TooManyCueRoles(int max) => string.Format(Strings.Cue.TooManyRolesFmt, max);
 

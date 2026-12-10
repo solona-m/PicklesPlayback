@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
@@ -54,6 +55,42 @@ internal sealed class PenumbraChangeLog(ILogSink log)
             Info($"{Prefix} change: none needed to silence \"{song.Key.OptionName}\", mod \"{song.Key.ModDirectory}\" is already off. Trigger: {trigger}.");
     }
 
+    /// <summary>A song's dances &amp; VFX writes, after its switch. <paramref name="noOffLogged"/>: as for songs, once per chain.</summary>
+    public void Cued(ChangeCause cause, Song song, CueResult r, ISet<(string ModDirectory, string Group)> noOffLogged)
+    {
+        string trigger = cause.Describe();
+        foreach (var w in r.Writes) Write(w, trigger);
+        foreach (var s in r.Skipped) Info($"{Prefix} cue change for \"{song.Key.OptionName}\" skipped: {Reason(s)}. Trigger: {trigger}.");
+        foreach (var g in r.NoOffGroups)
+            if (noOffLogged.Add(g))
+                Info($"{Prefix} change for \"{song.Key.OptionName}\" not made: group \"{g.Group}\" in mod \"{g.ModDirectory}\" has no Off option, left as is. Trigger: {trigger}.");
+    }
+
+    /// <summary>Stop or the queue's end putting dances &amp; VFX back as they were before Play.</summary>
+    public void Restored(ChangeCause cause, CueResult r)
+    {
+        string trigger = cause.Describe();
+        foreach (var w in r.Writes) Write(w, trigger);
+        foreach (var s in r.Skipped.Where(s => s.Kind == CueSkipKind.NotOurs))
+            Info($"{Prefix} change: mod \"{s.Mod}\" left as is: its temporary setting isn't Cue-cumber's. Trigger: {trigger}.");
+    }
+
+    private static string Reason(CueSkip s) => s.Kind switch
+    {
+        CueSkipKind.ReadFailed => $"reading mod \"{s.Mod}\" settings failed ({Code(s.Code)})",
+        CueSkipKind.ModOff => $"its mod is off (mod \"{s.Mod}\")",
+        CueSkipKind.NotOurs => $"mod \"{s.Mod}\" has another plugin's temporary setting",
+        _ => $"group \"{s.Group}\" in mod \"{s.Mod}\": " + s.Problem switch
+        {
+            CueProblem.ModMissing => "its mod isn't a ticked dance & VFX mod, or isn't installed",
+            CueProblem.GroupGone => "the group is gone",
+            CueProblem.LeftAlone => "the group is set to Leave alone",
+            CueProblem.OptionGone => "the option is gone",
+            CueProblem.ModOff => "its mod is off",
+            _ => "?",
+        },
+    };
+
     /// <param name="song">Null: the entry isn't in the library any more.</param>
     public void Skipped(ChangeCause cause, SongKey key, Song? song)
     {
@@ -64,9 +101,10 @@ internal sealed class PenumbraChangeLog(ILogSink log)
     }
 
     /// <param name="song">Null: the redraw completes a switch to silence.</param>
-    public void Redraw(ChangeCause? cause, Song? song, bool ok)
+    /// <param name="cue">The redraw after Apply now (the song restarts).</param>
+    public void Redraw(ChangeCause? cause, Song? song, bool ok, bool cue = false)
     {
-        string what = song == null ? "silence" : $"song start \"{song.Key.OptionName}\"";
+        string what = song == null ? "silence" : cue ? $"dances & VFX for \"{song.Key.OptionName}\", the song restarts" : $"song start \"{song.Key.OptionName}\"";
         string line = $"{Prefix} redraw ({what}). Trigger: {cause?.Describe() ?? "?"}. Result: {(ok ? "OK" : "failed")}.";
         if (ok) Info(line);
         else Warning(line);
@@ -92,13 +130,30 @@ internal sealed class PenumbraChangeLog(ILogSink log)
 
     private void Write(PenumbraWrite w, string trigger)
     {
-        string what = w.Kind == PenumbraWriteKind.EnableMod
-            ? $"enable mod \"{w.ModDirectory}\""
-            : $"mod \"{w.ModDirectory}\" group \"{w.Group}\" -> \"{w.Option}\"";
+        if (w.Kind == PenumbraWriteKind.RemoveTemporary)
+        {
+            if (w.Removal == TempRemoval.NotOurs) return;   // logged by Restored as "left as is"
+            string found = w.Removal == TempRemoval.NoneThere ? " (none was there)" : "";
+            string rline = $"{Prefix} change: remove Cue-cumber's temporary setting on mod \"{w.ModDirectory}\" (dances and VFX back as before Play){found}. Trigger: {trigger}. Result: {(w.Result.Ok ? "OK" : "failed")} ({Code(w.Result.Code)}).";
+            if (w.Result.Ok) Info(rline);
+            else Warning(rline);
+            return;
+        }
+        string what = w.Kind switch
+        {
+            PenumbraWriteKind.EnableMod => $"enable mod \"{w.ModDirectory}\"",
+            PenumbraWriteKind.SetOptions => $"mod \"{w.ModDirectory}\"{(w.Enabled is { } e ? e ? " turned on," : " turned off," : "")} groups "
+                + string.Join("; ", (w.Groups ?? new Dictionary<string, IReadOnlyList<string>?>()).Select(g => $"\"{g.Key}\" -> {Value(g.Value)}"))
+                + (w.Fallback ? " (fallback)" : w.Restore ? " (back as before Play)" : ""),
+            _ => $"mod \"{w.ModDirectory}\" group \"{w.Group}\" -> \"{w.Option}\"",
+        };
         string line = $"{Prefix} change: {what} in the character's collection (temporary). Trigger: {trigger}. Result: {(w.Result.Ok ? "OK" : "failed")} ({Code(w.Result.Code)}).";
         if (w.Result.Ok) Info(line);
         else Warning(line);
     }
+
+    // A group's written value: its options, none (a Multi group with nothing on), or default (the key dropped).
+    private static string Value(IReadOnlyList<string>? v) => v == null ? "default" : v.Count == 0 ? "none" : "\"" + string.Join(", ", v) + "\"";
 
     private void Info(string line) => log.Info(LogText.StripPaths(line));
     private void Warning(string line) => log.Warning(LogText.StripPaths(line));

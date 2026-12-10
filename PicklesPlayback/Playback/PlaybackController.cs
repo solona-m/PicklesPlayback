@@ -27,11 +27,16 @@ internal sealed record SongModChoice(string Directory, string Name, int Songs, b
 internal sealed record CueModChoice(string Directory, string Name, bool Ticked, bool Suggested, bool Missing, bool IsSongMod,
                                     int Songs, int CueGroups, IReadOnlyList<CueGroup> Groups);
 
-/// <summary>What the Dances &amp; VFX panel, the queue lines and settings draw. <see cref="Version"/> goes up on any change.</summary>
+/// <summary>
+/// What the Dances &amp; VFX panel, the queue lines and settings draw. <see cref="Live"/>: the values last seen or
+/// written; <see cref="Initial"/>: the fold's starting values (touched groups at their baseline, the rest from Live);
+/// <see cref="Touched"/>: groups written this set. <see cref="Version"/> goes up on any change.
+/// </summary>
 internal sealed record CueView(CueModCatalog Catalog, IReadOnlyList<CueModChoice> Choices, bool FullScanDone, bool RestoreOnStop,
-                               bool RerunEmote, int Version)
+                               bool RerunEmote, int Version, CueValues Live, CueValues Initial, IReadOnlySet<(string Mod, string Group)> Touched)
 {
-    public static readonly CueView Empty = new(CueModCatalog.Empty, Array.Empty<CueModChoice>(), false, true, true, 0);
+    public static readonly CueView Empty = new(CueModCatalog.Empty, Array.Empty<CueModChoice>(), false, true, true, 0, CueValues.Empty,
+                                               CueValues.Empty, new HashSet<(string, string)>());
 }
 
 /// <summary>Everything the UI draws, published once per framework update.</summary>
@@ -84,6 +89,8 @@ internal sealed class PlaybackController : IDisposable
     private readonly PlayEmote playEmote;
     private readonly StopEmote stopEmote;
     private readonly ExpressionEmote expressionEmote;
+    private readonly CueApplier cues;
+    private readonly Func<bool> windowOpen;
     private readonly ConcurrentQueue<EditCommand> edits = new();
     private readonly ConcurrentQueue<PlaybackCommand> commands = new();
 
@@ -128,7 +135,7 @@ internal sealed class PlaybackController : IDisposable
     private CueModCatalog cueCatalog = CueModCatalog.Empty;
     private int cueVersion;
     private CueView? cueView;
-    private (int, SongLibrary, bool, bool)? cueViewStamp;
+    private (int, int, SongLibrary, bool, bool)? cueViewStamp;
     private volatile ControllerSnapshot snapshot = ControllerSnapshot.Initial;
 
     public QueueModel Queue { get; } = new();
@@ -160,9 +167,11 @@ internal sealed class PlaybackController : IDisposable
         playEmote = new PlayEmote(player, catalog, clock, game, log, emoteGuard);
         stopEmote = new StopEmote(player, catalog, clock, game, log, emoteGuard);
         expressionEmote = new ExpressionEmote(player, catalog, clock, game, log, emoteGuard);
+        this.windowOpen = windowOpen ?? (() => true);
+        cues = new CueApplier(penumbra, () => cueCatalog);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
-                                    windowOpen, log);   // the DJ's window is open; while false only commands change Penumbra
+                                    windowOpen, log, cues, () => config.CueRestoreOnStop);   // the DJ's window is open; while false only commands change Penumbra
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
@@ -190,8 +199,11 @@ internal sealed class PlaybackController : IDisposable
         // the dance would already be forgotten and the queue's end would neither bow nor end it.
         if (Engine.TakeQueueEnd()) stopEmote.OnStop(playEmote.OnStop(), config);
         bool songStart = Engine.TakeSongStart();
+        bool cueRedraw = Engine.TakeCueRedraw();
+        bool danceChange = Engine.TakeDanceChange();
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
-        if (songStart) expressionEmote.OnSongStarted(config);
+        else if (danceChange) playEmote.OnDanceChanged(config);   // the new dance needs the emote again; before the expression
+        if (songStart || cueRedraw) expressionEmote.OnSongStarted(config);
         // Before the On Play emote's tick: while it is still to run, the expression waits, so the two never share a frame.
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
@@ -250,6 +262,9 @@ internal sealed class PlaybackController : IDisposable
             };
 
         ReadRegistry(scheduleOnChange: true);
+
+        // The panel's view of what's on: only while the DJ's window is open and there are dance & VFX mods.
+        if (available && collection == CollectionState.Ok && windowOpen() && !cueCatalog.IsEmpty) cues.RefreshLive();
 
         if (!started || events.HasFlag(PenumbraEvents.Initialized) || (available && !wasAvailable && !libraryLoaded))
         {
@@ -512,6 +527,9 @@ internal sealed class PlaybackController : IDisposable
                 config.SwitchDelaySeconds = value;
                 dirty = true;
                 return null;
+            case EditCommand.ApplyCueNow an:
+                if (penumbra.Status != PenumbraStatus.Available || collection != CollectionState.Ok) return null;
+                return Engine.ApplyCueNow(an.EntryId) ? null : Messages.NothingToApply;
             case EditCommand.EditCue ec:
                 return Queue.EditCue(ec.EntryIds, ec.Edit, cueCatalog, SavedCueChanges());
             case EditCommand.SetCueMods cm:
@@ -739,10 +757,11 @@ internal sealed class PlaybackController : IDisposable
 
     private CueView BuildCueView()
     {
-        var stamp = (cueVersion, library, lastFull != null, libraryLoaded && scan == null && !scanPending);
+        var stamp = (cueVersion, cues.Version, library, lastFull != null, libraryLoaded && scan == null && !scanPending);
         if (cueView != null && cueViewStamp == stamp) return cueView;
         cueViewStamp = stamp;
-        return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRestoreOnStop, config.CueRerunEmote, cueVersion);
+        return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRestoreOnStop, config.CueRerunEmote,
+                                     cueVersion * 100003 + cues.Version, cues.Live, cues.PanelInitial(), cues.Touched);
     }
 
     private void Revalidate()

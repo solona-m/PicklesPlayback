@@ -38,6 +38,12 @@ internal sealed class PenumbraTempSim
     public HashSet<string> Throws { get; } = new(StringComparer.Ordinal);
     public int Redraws { get; private set; }
 
+    /// <summary>
+    /// Opt-in: a mod's groups and their defaults. For a registered mod, a read fills every group a setting leaves out
+    /// with its default (as Penumbra does); other mods read as stored.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, List<string>>> Structure { get; } = new(StringComparer.Ordinal);
+
     public PenumbraTempSim() => Gate.Respond = Respond;
 
     public PenumbraIpc Ipc() => new(Gate.Create(), Log);
@@ -97,10 +103,10 @@ internal sealed class PenumbraTempSim
                 if (coded) return (code, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)null);
                 if (!Mods.Contains(mod)) return (3, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)null);
                 if (!ignoreTemporary && Temps.TryGetValue((c, mod), out var t) && (t.Lock <= 0 || t.Lock == key))
-                    return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)(t.Settings.Enabled, t.Settings.Priority, Copy(t.Settings.Options), false, true));
+                    return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)(t.Settings.Enabled, t.Settings.Priority, Filled(mod, t.Settings.Options), false, true));
                 bool inherited = Inherited.Contains((c, mod));
                 if (Saved.TryGetValue((c, mod), out var s) && !(inherited && ignoreInheritance))
-                    return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)(s.Enabled, s.Priority, Copy(s.Options), inherited, false));
+                    return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)(s.Enabled, s.Priority, Filled(mod, s.Options), inherited, false));
                 return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)null);
             }
             case PenumbraIpc.LabelSetTemporaryModSettings:
@@ -121,12 +127,41 @@ internal sealed class PenumbraTempSim
                 foreach (var k in mine) Temps.Remove(k);
                 return mine.Count > 0 ? 0 : 1;
             }
+            case PenumbraIpc.LabelQueryTemporaryModSettings:
+            {
+                var (c, mod, key) = ((Guid)a[0]!, (string)a[1]!, (int)a[3]!);
+                if (coded) return (code, ((bool, bool, int, Dictionary<string, List<string>>)?)null, "");
+                if (!Mods.Contains(mod)) return (3, ((bool, bool, int, Dictionary<string, List<string>>)?)null, "");
+                if (!Temps.TryGetValue((c, mod), out var t)) return (0, ((bool, bool, int, Dictionary<string, List<string>>)?)null, "");
+                if (t.Lock > 0 && t.Lock != key) return (19, ((bool, bool, int, Dictionary<string, List<string>>)?)null, "");
+                return (0, ((bool, bool, int, Dictionary<string, List<string>>)?)(false, t.Settings.Enabled, t.Settings.Priority, Copy(t.Settings.Options)), t.Source);
+            }
+            case PenumbraIpc.LabelRemoveTemporaryModSettings:
+            {
+                // Penumbra's lock rule: an entry locked by another key stays; an unlocked one goes, whoever set it.
+                var (c, mod, key) = ((Guid)a[0]!, (string)a[1]!, (int)a[3]!);
+                if (coded) return code;
+                if (!Mods.Contains(mod)) return 3;
+                if (!Temps.TryGetValue((c, mod), out var t)) return 1;
+                if (t.Lock > 0 && t.Lock != key) return 19;
+                Temps.Remove((c, mod));
+                return 0;
+            }
             case PenumbraIpc.LabelRedrawObject:
                 Redraws++;
                 return null;
             default:
                 throw new NotSupportedException("unexpected gate in the sim: " + label);
         }
+    }
+
+    private Dictionary<string, List<string>> Filled(string mod, Dictionary<string, List<string>> map)
+    {
+        var copy = Copy(map);
+        if (Structure.TryGetValue(mod, out var groups))
+            foreach (var (g, d) in groups)
+                if (!copy.Keys.Any(k => string.Equals(k, g, StringComparison.OrdinalIgnoreCase))) copy[g] = d.ToList();
+        return copy;
     }
 
     private static Dictionary<string, List<string>> Copy(Dictionary<string, List<string>> map) =>

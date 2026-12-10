@@ -26,10 +26,26 @@ public sealed record SwitchResult(bool Ok, string? Error, IReadOnlyList<string> 
     public IpcResult FailedResult { get; init; }
 }
 
-public enum PenumbraWriteKind { EnableMod, SetOption }
+public enum PenumbraWriteKind { EnableMod, SetOption, SetOptions, RemoveTemporary }
 
 /// <param name="Collection">For tests only: the change log never writes a collection ID.</param>
-public sealed record PenumbraWrite(PenumbraWriteKind Kind, Guid Collection, string ModDirectory, string? Group, string? Option, IpcResult Result);
+public sealed record PenumbraWrite(PenumbraWriteKind Kind, Guid Collection, string ModDirectory, string? Group, string? Option, IpcResult Result)
+{
+    /// <summary>SetOptions: the groups written (a null value drops the key: the group goes back to its default).</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>?>? Groups { get; init; }
+
+    /// <summary>SetOptions: the enabled state written, or null when left as it was.</summary>
+    public bool? Enabled { get; init; }
+
+    /// <summary>SetOptions: a restore that writes the values back because removing the setting failed.</summary>
+    public bool Fallback { get; init; }
+
+    /// <summary>SetOptions: a restore of the values from before Play.</summary>
+    public bool Restore { get; init; }
+
+    /// <summary>RemoveTemporary: what the remove found.</summary>
+    public TempRemoval Removal { get; init; }
+}
 
 public enum SwitchStage { None, NoOffOption, Collection, SettingsRead, Write }
 
