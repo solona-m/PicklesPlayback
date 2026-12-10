@@ -1,0 +1,140 @@
+# Design: queued dances and VFX
+
+Status: design only, nothing built yet. Mockup: https://claude.ai/artifact/USgJgG7LMhkAgoN7qLqYai (private canvas).
+
+## Goal
+
+Each song in the queue can also change dances and VFX. When that song starts, Cue-cumber sets them in the same
+song switch, with the same temporary Penumbra settings and the same redraw.
+
+## What the mods actually look like (checked 2026-12-10)
+
+- **DJ Pickles Base Mod Pack V5.0.7**: 21 Single groups. `Dances` has 37 options, all `.pap` (they replace
+  `emote/dance_male_start/loop.pap`), and **no Off option**. 18 VFX groups (`.avfx`/`.atex`), almost all with `Off`
+  first. `Required to Play Music` and `textures` have 1 option each and must be left alone.
+- **Mixed song mods** ("other dj mod", "mega music mod"): songs plus `Dance Animations` / `Idle Animation` /
+  `VFX Options`, and those are **Multi** groups. ModReader currently skips Multi groups.
+- **About 30 installed mods** have one song plus one animation group (single-song dance mods, NSFW poses, etc.).
+  Treating every mod that has a `.pap` as a dance source would flood the panel with noise.
+
+So which mods are sources is **opt-in**, with a suggestion. Within a ticked mod, each group's role is **guessed from
+its files and can be changed by the user**.
+
+## Model
+
+- **Cue mods** (settings): a list of mod folders. For each one, a role per group: `Dance` (has `.pap`/`.tmb`),
+  `VFX` (has `.avfx`/`.atex`/`.atch`), or `Leave alone`. Groups with songs (`.scd`), and groups with one option, are
+  always `Leave alone`. The user can override a guess, and the override is stored per mod+group name. Suggested
+  mods: the song mods, plus mods with 2 or more dance/VFX groups.
+- **A cue is a change, not a snapshot.** A queue entry holds `Cue = list of (mod, group, choice)`, where the choice is
+  one option (Single), a set of options (Multi), or Off. A group the cue doesn't list is **No change**: it keeps
+  whatever the earlier songs set. Like a lighting board, the flamethrower stays on until a later song turns it off.
+  This keeps cues small, and copying one song's cue to another doesn't wipe the rest.
+- **What's on at song N** = what was on at Play, then each earlier cue applied in queue order. The panel shows this as
+  dimmed "No change · Red (from #1)".
+- Cues live on `QueueEntry` (so a duplicate song can have its own), and are saved in `CurrentQueue` and saved queues
+  (`QueueItemData.Cue`, optional, so old configs still load). They are matched by group/option **names** (like
+  songs). A name that's gone marks the row with a warning, and the song still plays.
+
+## UI
+
+### Collapsed bar (board 1)
+
+A 40 px bar pinned to the bottom of the library column: the sparkle icon, **Dances & VFX**, then a one-line summary of
+the target song ("for #4 Gherkin Groove · dance: Run It Down · 3 VFX changes"), and a chevron. Click anywhere on
+the bar to expand it. It never takes rows from the library while collapsed, apart from its own 40 px.
+
+### Expanded panel (boards 2 and 3)
+
+The panel **slides up over the library column** (about 150 ms, ease-out) and fills it. The queue stays visible and
+usable on the right, because the queue is how you pick what you're editing. The library isn't drawn while the panel is
+open (no hidden drags into it). Esc or the chevron collapses it. The open/closed state is kept for the session.
+
+- **Header**: `Dances & VFX for ‹ #4 · Gherkin Groove ›`. The arrows step through the queue, so a DJ can walk a whole
+  set without leaving the panel.
+- **Target** = the selected queue row(s). While the panel is open, a single click on a queue row selects it (today a
+  single click does nothing). Ctrl and Shift select several: then edits apply to all of them, and a group where they
+  differ shows "Mixed". With nothing selected, the target is the next song to play. Double-click still plays, and
+  dragging still reorders.
+- **Dance tab**: a search box (it matches the name and the creator prefix, `PA:` / `[Nyameru]`), then **No change**
+  ("keeps Maitake, set at #1"), then each dance group as a folder (`mod › group`), with radio rows (the creator shown
+  dim on the right). Multi groups have checkboxes. A group with no Off (Pickles' Dances) says so in its heading, and
+  offers no "Off".
+- **VFX tab**: filter chips `All · Changed here · On at this song`, then one row per VFX group, grouped by mod:
+  group name | a combo (`No change · <inherited>`, `Off`, the options) | a tag: **set here ✕** (the ✕ clears it back to
+  No change), or "from #2". Multi groups open a checkbox popup. With 20 groups this fits the column without tabs
+  inside tabs.
+- **Footer**: `Copy`, `Paste` (onto every selected row), `Clear this song`, and `Apply now` (enabled only when the
+  target is the playing song: writes now and redraws).
+- **Drag a dance onto a song**: each dance row in the panel has a grip and can be dragged onto a queue row. While a
+  dance is held over a song, that row lights up in Dill Flower and shows a preview line under it: "└ Dance:
+  Run It Down (replaces Maitake) · drop to set". Letting go sets that song's dance and selects the song. The drag
+  reuses the library-to-queue drag code (DragCard, auto-scroll at the edges). Dropping onto a row that's part of a
+  selection sets the dance on every selected song. A VFX option can be dragged the same way. Dragging never adds
+  queue entries: a cue always belongs to a song.
+- **Queue: changes shown under the song.** Each song with a cue gets indented lines under it, drawn as part of
+  that song's row (not separate queue entries):
+  - `└ [dance icon] Dance: PA: Run It Down` in Dill Flower
+  - `└ [sparkle] VFX: Snow · Tall - RGB · RGB Lazers - High` in Gherkin (one line, cut to fit; the tooltip
+    lists each group: value)
+
+  Each line has a ✕ that clears that part of the cue. Clicking a line opens the panel on that song and tab. The
+  lines move with the song when it is dragged, sorted or Auto mixed, and they replace the Cue column. Songs
+  without a cue stay one line, so a queue without cues looks exactly as it does today. ImGui: one extra
+  table row per line, indented, with a smaller font and the same `PushID(entry)`; drag and drop treats a song plus
+  its lines as one target. QueueViewModel's RowSpans covers the whole block, so drop slots land between songs,
+  never between a song and its lines. A queue-header toggle ("Show changes") hides the lines for a compact view.
+  It's on by default, and when it's off, small icons after the song name stand in for them.
+- A queue row's right-click menu gains **Edit dances & VFX…** (it opens the panel on that row), plus Copy cue /
+  Paste cue.
+- **Now playing**: shows "Dance: … · N VFX on". The Up next line (and the mini player's) adds "dance changes to …" when
+  it does.
+- **Settings › Dances & VFX (board 4)**: the mod checklist with the per-group role combos, "Look for dance & VFX mods
+  again", and two toggles (below).
+
+ImGui notes: the panel is a child window drawn after the library in the same table column, with
+`SetCursorScreenPos` at the column top. Its height animates from the bar height to the column height. The library
+draw is skipped once fully open. Queue selection is a `HashSet<Guid>` in QueueViewModel. All new strings go through
+`Strings.cs` plus the 8 json files.
+
+## Playback
+
+At each song switch, after SongSwitcher's 7 steps and before the redraw:
+
+1. Work out the cue groups whose target value differs from what's on now (read with `CurrentSettings`).
+2. Write **one temporary setting per mod**, carrying the full map as read, with all of that mod's changes. When the
+   song's mod is also a cue mod, re-read it after step 7, so the song option and the cue options don't overwrite each
+   other.
+3. **Dance conflicts**: like songs, a dance group that touches the same game paths as the picked dance is set to Off.
+   Groups without Off (Pickles' Dances) get the existing "has no Off" warning; mod priority decides.
+4. The one existing redraw covers songs, dances and VFX.
+5. If the dance changed and the On Play emote is running, run the emote again about 1 s after the redraw (before the
+   Expression), so the new `.pap` is used. Setting, on by default.
+6. **Stop / end of queue**: put every cue group back to what it was at Play (default on). Cue-cumber's temporary
+   setting on a cue mod that isn't also a song mod is simply removed. Off: leave them as the last song set them.
+
+Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
+in Cue-cumber: the saved collection is never written.
+
+## Decisions made (my calls, change any)
+
+- Opt-in cue mods with suggestions, not auto-detecting every mod (about 30 single-song dance mods would be noise).
+- Cues are changes that carry forward, not full snapshots per song.
+- The panel covers only the library column. The queue stays visible as the target picker.
+- Stop restores the pre-Play state by default.
+- Re-run the On Play emote on a dance change by default.
+
+## Open questions (need an in-game check)
+
+- Does a redraw alone swap the looping dance `.pap`, or is re-running the emote needed (step 5)? And does the redraw
+  pick up `.avfx` changes on `bpmloop`-driven VFX?
+- Do synced viewers see the new dance and VFX after the redraw without re-syncing?
+- Should `Idle Animation`-type groups default to Leave alone? (The mockup shows the user changing it.)
+
+## Rough build order (for `/feature`)
+
+1. ModReader: read Multi groups and file kinds. CueModCatalog with role guesses. Settings UI.
+2. Cue on QueueEntry and QueueItemData, with save/load, copy/paste.
+3. Engine: cue writes in the switch, conflicts, Stop restore, emote re-run.
+4. Panel UI, drag a dance onto a song, the indented change lines under queue songs, queue selection, the menu item, and Now playing / Up next text.
+5. Localization, README, tests (cue folding, write merging, Stop restore, a missing option).
