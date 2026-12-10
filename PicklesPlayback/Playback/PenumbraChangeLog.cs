@@ -6,11 +6,12 @@ using PicklesPlayback.Penumbra;
 namespace PicklesPlayback.Playback;
 
 /// <summary>
-/// Every change Cue-cumber makes to Penumbra, and what caused it, as Information (accepted) or Warning (refused, not made)
-/// lines, so they reach dalamud.log at Dalamud's default level and so Save logs. All the English and every level choice
-/// live here; the engine only calls in. Writes are Cue-cumber temporary settings in the character's collection, never the
-/// saved settings. Never a collection ID or name,
-/// and every line has its paths stripped. Deliberately outside the localization scan: this is diagnostic text.
+/// Every song change Cue-cumber makes to Penumbra, and what caused it, as Information (accepted) or Warning (refused,
+/// not made) lines, so they reach dalamud.log at Dalamud's default level and so Save logs; the engine only calls in. The
+/// writes are Cue-cumber temporary settings in the character's collection, never the saved settings. The two cleanup
+/// lines (unload, and a previous collection after a collection change) are written by PenumbraIpc, which does the
+/// cleanup. Never a collection ID or name, and every line has its paths stripped. Deliberately outside the localization
+/// scan: this is diagnostic text.
 /// </summary>
 internal sealed class PenumbraChangeLog(ILogSink log)
 {

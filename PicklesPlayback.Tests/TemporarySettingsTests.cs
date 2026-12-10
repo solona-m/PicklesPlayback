@@ -112,6 +112,24 @@ public class TemporarySettingsTests
         Assert.Equal(new[] { "Off" }, sim.Temps[(C1, "M")].Settings.Options["A"]);
     }
 
+    [Fact] // [AC-penumbra-temp-settings-2][AC-penumbra-temp-settings-4]
+    public void Ipc_Reads_IncludeTemporaryAndInherited_WithOwnKey()
+    {
+        var sim = new PenumbraTempSim();
+        sim.Save("M", true, 4, ("A", "a2"), ("B", "b1"));
+        sim.Inherited.Add((C1, "M"));
+        using var ipc = sim.Ipc();
+        ipc.CurrentSettings(C1, "M", "M name");
+        ipc.SetOption(C1, "M", "M name", "A", "a1");
+        var reads = sim.Calls(PenumbraIpc.LabelGetCurrentModSettingsWithTemp).ToList();
+        Assert.Equal(2, reads.Count);   // CurrentSettings, then the read inside the write
+        Assert.All(reads, r => Assert.Equal((false, false, PenumbraIpc.TemporaryKey), ((bool)r.Args[3]!, (bool)r.Args[4]!, (int)r.Args[5]!)));
+        // An inherited mod keeps its groups, priority and enabled state.
+        Assert.Equal("True/4/A=a1;B=b1", sim.Temps[(C1, "M")].Settings.Describe());
+        // And our own temporary setting is what the next read sees.
+        Assert.Equal("a1", ipc.CurrentSettings(C1, "M", "M name").State!.Selected["A"][0]);
+    }
+
     [Fact] // [AC-penumbra-temp-settings-5]
     public void Ipc_Write_UnlockedKeyAndSource()
     {
@@ -391,10 +409,18 @@ public class TemporarySettingsTests
         var sim = new PenumbraTempSim();
         sim.Save("M", false, 0, ("A", "Off"), ("B", "b1"));
         string saved = sim.SavedState();
+        sim.Save("N", false, 0, ("X", "Off"));
+        saved = sim.SavedState();
         using var ipc = sim.Ipc();
-        ipc.SetOption(C1, "M", "M name", "A", "a1");
-        sim.PlayerEdit("M", "B", "Off");   // Penumbra's UI edits our entry in place
-        Assert.Equal(PenumbraIpc.TemporaryKey, sim.Temps[(C1, "M")].Lock);
+        var sw = new SongSwitcher(ipc);
+        Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
+        sim.PlayerEdit("M", "C", "c1");   // Penumbra's UI edits our entry in place
+        var t = sim.Temps[(C1, "M")];
+        Assert.Equal((PenumbraIpc.TemporaryKey, "Cue-cumber"), (t.Lock, t.Source));
+        Assert.True(sw.Silence(Song("M", "A", "a1"), Lib).Ok);
+        var last = sim.Writes().Last().Wire.Options;   // the next write builds on the player's edit
+        Assert.Equal(new[] { "c1" }, last["C"]);
+        Assert.Equal(new[] { "Off" }, last["A"]);
         ipc.RemoveTemporarySettings();
         Assert.False(sim.Temps.ContainsKey((C1, "M")));
         Assert.Equal(saved, sim.SavedState());
@@ -504,9 +530,13 @@ public class TemporarySettingsTests
         sim.Save("N", false, 0, ("X", "Off"));
         using var ipc = sim.Ipc();
         var sw = new SongSwitcher(ipc);
-        sw.Select(Song("M", "A", "a1"), Lib);
-        sw.Silence(Song("M", "A", "a1"), Lib);
+        Assert.True(sw.Select(Song("M", "A", "a1"), Lib).Ok);
+        Assert.True(sw.Silence(Song("M", "A", "a1"), Lib).Ok);
+        Assert.Equal("True/0/A=Off", sim.Temps[(C1, "M")].Settings.Describe());
+        var allowed = new[] { PenumbraIpc.LabelGetCollectionForObject, PenumbraIpc.LabelGetCurrentModSettingsWithTemp,
+                              PenumbraIpc.LabelSetTemporaryModSettings, PenumbraIpc.LabelRemoveAllTemporaryModSettings };
         ipc.RemoveTemporarySettings();
+        Assert.All(sim.Gate.Invocations, i => Assert.Contains(i.Label, allowed));
         Assert.Equal("True/0/A=a2", sim.Saved[(C1, "M")].Describe());
     }
 

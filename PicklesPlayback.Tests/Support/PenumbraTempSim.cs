@@ -6,7 +6,7 @@ namespace PicklesPlayback.Tests.Support;
 /// <summary>
 /// A small model of Penumbra's saved and temporary mod settings behind GateRecorder.Respond, following Penumbra's
 /// source: a read returns a temporary setting when its Lock is at most 0 or equals the caller's key, else the saved one;
-/// a temporary write is refused (19) over another caller's positive lock and stores the map as given; RemoveAll drops
+/// the read's ignoreTemporary and ignoreInheritance flags are honoured as Penumbra does; a temporary write is refused (19) over another caller's positive lock and stores the map as given; RemoveAll drops
 /// only entries whose Lock equals the key. Saved settings change only through SaveDirect, so any change to them is a bug.
 /// </summary>
 internal sealed class PenumbraTempSim
@@ -29,6 +29,8 @@ internal sealed class PenumbraTempSim
     public HashSet<string> Mods { get; } = new(StringComparer.Ordinal);
     public Dictionary<(Guid, string), Settings> Saved { get; } = new();
     public Dictionary<(Guid, string), Temp> Temps { get; } = new();
+    /// <summary>Saved settings that come from a parent collection: hidden when the read ignores inheritance.</summary>
+    public HashSet<(Guid, string)> Inherited { get; } = new();
     /// <summary>A label answered with this code instead of the model.</summary>
     public Dictionary<string, int> Codes { get; } = new();
     /// <summary>Labels that throw.</summary>
@@ -90,13 +92,14 @@ internal sealed class PenumbraTempSim
                 return (CharacterValid, true, (PlayerCollection, "Collection"));
             case PenumbraIpc.LabelGetCurrentModSettingsWithTemp:
             {
-                var (c, mod, key) = ((Guid)a[0]!, (string)a[1]!, (int)a[5]!);
+                var (c, mod, ignoreInheritance, ignoreTemporary, key) = ((Guid)a[0]!, (string)a[1]!, (bool)a[3]!, (bool)a[4]!, (int)a[5]!);
                 if (coded) return (code, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)null);
                 if (!Mods.Contains(mod)) return (3, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)null);
-                if (Temps.TryGetValue((c, mod), out var t) && (t.Lock <= 0 || t.Lock == key))
+                if (!ignoreTemporary && Temps.TryGetValue((c, mod), out var t) && (t.Lock <= 0 || t.Lock == key))
                     return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)(t.Settings.Enabled, t.Settings.Priority, Copy(t.Settings.Options), false, true));
-                if (Saved.TryGetValue((c, mod), out var s))
-                    return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)(s.Enabled, s.Priority, Copy(s.Options), false, false));
+                bool inherited = Inherited.Contains((c, mod));
+                if (Saved.TryGetValue((c, mod), out var s) && !(inherited && ignoreInheritance))
+                    return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)(s.Enabled, s.Priority, Copy(s.Options), inherited, false));
                 return (0, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)null);
             }
             case PenumbraIpc.LabelSetTemporaryModSettings:
