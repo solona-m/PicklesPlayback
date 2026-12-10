@@ -102,7 +102,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
 - **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
   lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
-  log level, in /xldev, is Debug or lower.
+  log level, in /xldev, is Debug or lower. Every change Cue-cumber makes to Penumbra (the mod, playlist and song set,
+  each redraw, whether Penumbra accepted it) and what caused it (a button, a chat command, autoplay, a retry) is
+  logged at the default level, so it is always in the saved file.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your

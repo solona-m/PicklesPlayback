@@ -720,7 +720,21 @@ public class PlaybackControllerTests
         for (int i = 0; i < seconds * 60; i++) { r.Clock.Advance(1.0 / 60); r.Update(); }
         var added = r.Log.Lines.Skip(before).ToList();
         Assert.DoesNotContain(added, l => l.Level is "Warning" or "Error");
-        Assert.True(added.Count(l => l.Level == "Info") <= 1, string.Join("\n", added.Select(l => l.Text)));
+        // [AC-penumbra-change-log-6][EDGE-penumbra-change-log-23] Penumbra change lines are the feature: exactly the switches' own.
+        static bool IsChange(string t) => t.StartsWith("[Pickles] Penumbra change", StringComparison.Ordinal) || t.StartsWith("[Pickles] Penumbra redraw", StringComparison.Ordinal);
+        var penumbraLines = added.Where(l => IsChange(l.Text)).ToList();
+        if (scenario == "playing")
+        {
+            Assert.All(penumbraLines, l => Assert.Equal("Info", l.Level));
+            int redraws = penumbraLines.Count(l => l.Text.StartsWith("[Pickles] Penumbra redraw", StringComparison.Ordinal));
+            int writes = penumbraLines.Count(l => l.Text.StartsWith("[Pickles] Penumbra change:", StringComparison.Ordinal) && l.Text.Contains("Result:"));
+            Assert.Equal(4, redraws);   // 3 song starts + the silence
+            Assert.Equal(r.Pen.Calls.Count(c => c.StartsWith("Enable ") || c.StartsWith("Set ")), writes);
+            Assert.Equal(redraws + writes, penumbraLines.Count);   // nothing else
+        }
+        else Assert.Empty(penumbraLines);
+        // A count, not a set difference: a repeated identical Info line must still fail the bound.
+        Assert.True(added.Count(l => l.Level == "Info") - penumbraLines.Count <= 1, string.Join("\n", added.Select(l => l.Text)));
         Assert.True(added.Count(l => l.Level == "Debug") <= seconds / 5 + 10, $"{added.Count} lines");
     }
 

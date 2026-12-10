@@ -140,7 +140,7 @@ internal sealed class PlaybackController : IDisposable
         expressionEmote = new ExpressionEmote(player, catalog, clock, game, log, emoteGuard);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
-                                    windowOpen);   // the DJ's window is open; while false only commands change Penumbra
+                                    windowOpen, log);   // the DJ's window is open; while false only commands change Penumbra
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);

@@ -88,6 +88,8 @@ internal sealed class FakePenumbra : IPenumbraService
     public Dictionary<string, ModState?> Mods { get; } = new();
     public Dictionary<string, int> FailSetOption { get; } = new(); // option name -> error code
     public Dictionary<string, int> FailRead { get; } = new();      // mod dir -> error code
+    public Dictionary<string, int> FailEnable { get; } = new();    // mod dir -> error code
+    public bool RedrawOk { get; set; } = true;
     public int Redraws => Calls.Count(c => c == "Redraw");
 
     public CollectionLookup PlayerCollection()
@@ -106,6 +108,7 @@ internal sealed class FakePenumbra : IPenumbraService
     public IpcResult SetModEnabled(Guid collection, string modDirectory, string modName)
     {
         Calls.Add($"Enable {modDirectory}");
+        if (FailEnable.TryGetValue(modDirectory, out int code)) return new IpcResult(code);
         var cur = Mods.TryGetValue(modDirectory, out var s) && s != null ? s.Selected : new Dictionary<string, IReadOnlyList<string>>();
         Mods[modDirectory] = new ModState(true, cur);
         return IpcResult.Success;
@@ -126,7 +129,7 @@ internal sealed class FakePenumbra : IPenumbraService
     public bool Redraw()
     {
         Calls.Add("Redraw");
-        return true;
+        return RedrawOk;
     }
 
     public string? Selected(string mod, string group) => Mods.TryGetValue(mod, out var s) ? s?.SelectedIn(group) : null;

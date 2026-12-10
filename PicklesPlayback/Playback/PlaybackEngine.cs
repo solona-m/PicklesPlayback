@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PicklesPlayback.Library;
+using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 
 namespace PicklesPlayback.Playback;
@@ -9,6 +10,9 @@ namespace PicklesPlayback.Playback;
 /// <summary>Transport commands. There is deliberately no seek: Penumbra can only restart a song.</summary>
 public abstract record PlaybackCommand
 {
+    /// <summary>A window button unless the chat command parser says otherwise (for the Penumbra change log).</summary>
+    public CommandSource Source { get; init; } = CommandSource.Window;
+
     public sealed record Play(Guid? EntryId = null) : PlaybackCommand;
     public sealed record Next : PlaybackCommand;
     public sealed record Previous : PlaybackCommand;
@@ -56,6 +60,14 @@ internal sealed class PlaybackEngine
     private bool chainFromCommand;       // the current attempt chain began with a command (its retries run even with the window closed)
     private IReadOnlyList<string> warnings = Array.Empty<string>();
 
+    // The Penumbra change log: what caused each change, and the attempt chain's throttle.
+    internal const int MaxLoggedFailedAttempts = 10;
+    private readonly PenumbraChangeLog changeLog;
+    private ChangeCause? switchCause;    // the cause of the switch the pending redraw completes (set only on success)
+    private ChangeCause? chainCause;     // what started the current attempt chain (its retries name it)
+    private int chainFailedLogged, chainFailedHeld;
+    private readonly HashSet<(string ModDirectory, string Group)> chainNoOffLogged = new();
+
     public PlaybackState State { get; private set; } = PlaybackState.Idle;
     public Guid? CurrentEntryId { get; private set; }
     public Song? CurrentSong { get; private set; }
@@ -63,8 +75,9 @@ internal sealed class PlaybackEngine
     public string? Message { get; private set; }
 
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
-                          IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null)
+                          IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null)
     {
+        changeLog = new PenumbraChangeLog(log ?? NullLog.Instance);
         this.queue = queue;
         this.library = library;
         this.switcher = switcher;
@@ -99,6 +112,7 @@ internal sealed class PlaybackEngine
     {
         ApplyFrameCore(commands);
         KeepArm();
+        if (retryAfter == null) FlushHeld();   // a chain dropped this frame still reports what it held back
     }
 
     /// <summary>True once, on the redraw frame of a song started by Play while nothing was playing.</summary>
@@ -146,6 +160,7 @@ internal sealed class PlaybackEngine
         Guid? pos = vs == VState.Idle ? null : CurrentEntryId;
         Guid? last = stopping ? CurrentEntryId ?? LastPlayedEntryId : LastPlayedEntryId;
         Target? target = null;
+        ChangeCause? targetCause = null;   // the command that last gave target a new value
         bool explicitPick = false;
         bool playFromStopped = false;
 
@@ -153,6 +168,7 @@ internal sealed class PlaybackEngine
         {
             explicitPick = cmd is PlaybackCommand.Play { EntryId: not null };
             if (cmd is PlaybackCommand.Play && vs != VState.Active) playFromStopped = true;
+            var before = target;
             switch (vs, cmd)
             {
                 case (VState.Active, PlaybackCommand.Play p):
@@ -203,10 +219,11 @@ internal sealed class PlaybackEngine
                 case (VState.Idle, PlaybackCommand.Stop):
                     break;
             }
+            if (!ReferenceEquals(target, before)) targetCause = ChangeCause.Of(cmd);
         }
 
         if (commands.Any(c => c is PlaybackCommand.Stop)) retryAfter = null;   // Stop beats a retry still waiting for its frame
-        if (target != null) Apply(target, explicitPick);
+        if (target != null) Apply(target, explicitPick, targetCause ?? new ChangeCause(ChangeReason.Play));
         if (playFromStopped && ArmableNow) playArmed = true;
     }
 
@@ -220,7 +237,7 @@ internal sealed class PlaybackEngine
         return queue.FirstPlayable()?.EntryId;
     }
 
-    private void Apply(Target target, bool explicitPick)
+    private void Apply(Target target, bool explicitPick, ChangeCause cause)
     {
         switch (target)
         {
@@ -230,7 +247,7 @@ internal sealed class PlaybackEngine
             case Target.Silence:
                 if (State == PlaybackState.Switching && stopping) return; // unchanged target
                 if (!RequireAvailable()) return;
-                StartSilence(null, auto: false);
+                StartSilence(null, auto: false, cause);
                 break;
             case Target.Entry e:
                 if (State == PlaybackState.Switching && !stopping && CurrentEntryId == e.Id) return; // unchanged target
@@ -238,7 +255,8 @@ internal sealed class PlaybackEngine
                 retryAfter = null;
                 failureStreak = 0;
                 chainFromCommand = true;
-                Attempt(e.Id, explicitPick ? AttemptKind.Explicit : AttemptKind.Command);
+                BeginChain(cause);
+                Attempt(e.Id, explicitPick ? AttemptKind.Explicit : AttemptKind.Command, cause);
                 break;
         }
     }
@@ -253,7 +271,7 @@ internal sealed class PlaybackEngine
     // ------------------------------------------------------------------ selecting
 
     /// <summary>One Select attempt. A song-level failure marks the entry and schedules the next playable for the next frame.</summary>
-    private void Attempt(Guid entryId, AttemptKind kind)
+    private void Attempt(Guid entryId, AttemptKind kind, ChangeCause cause)
     {
         attemptedThisFrame = true;
         var entry = queue.Find(entryId);
@@ -268,6 +286,7 @@ internal sealed class PlaybackEngine
             : null;
         if (problem != null)
         {
+            if (!CountSongFailure()) changeLog.Skipped(cause, entry.Key, song);
             queue.Mark(entry, song == null ? EntryStatus.Stale : EntryStatus.Unplayable, problem);
             Failed(entryId, problem, kind);
             return;
@@ -276,6 +295,9 @@ internal sealed class PlaybackEngine
         var result = switcher.Select(song!, lib);
         if (result.Ok)
         {
+            FlushHeld();
+            changeLog.Switched(cause, song!, result, chainNoOffLogged);
+            switchCause = cause;
             failureStreak = 0;
             retryAfter = null;
             stopping = false;
@@ -289,6 +311,8 @@ internal sealed class PlaybackEngine
         }
         if (!result.EntryProblem)
         {
+            FlushHeld();   // the summary comes before the line that ends the chain
+            changeLog.Switched(cause, song!, result, chainNoOffLogged);
             // Character, collection or Penumbra trouble: not this song's fault. Nothing advances, and nothing automatic
             // keeps trying: an automatic attempt interrupts the queue instead.
             retryAfter = null;
@@ -296,8 +320,35 @@ internal sealed class PlaybackEngine
             else Message = result.Error;
             return;
         }
+        changeLog.Switched(cause, song!, result, chainNoOffLogged, holdFailures: CountSongFailure());
         queue.Mark(entry, EntryStatus.Failed, result.Error);
         Failed(entryId, result.Error ?? Messages.AllFailed, kind);
+    }
+
+    // ------------------------------------------------------------------ change-log chain
+
+    // A chain starts at a command's target entry or at a song's end; its retries share its cap and its no-Off memory.
+    private void BeginChain(ChangeCause cause)
+    {
+        FlushHeld();
+        chainCause = cause;
+        chainFailedLogged = 0;
+        chainNoOffLogged.Clear();
+    }
+
+    /// <summary>Counts a song-caused failed attempt; true when its failure lines are held back (past the cap).</summary>
+    private bool CountSongFailure()
+    {
+        if (chainFailedLogged < MaxLoggedFailedAttempts) { chainFailedLogged++; return false; }
+        chainFailedHeld++;
+        return true;
+    }
+
+    private void FlushHeld()
+    {
+        if (chainFailedHeld == 0) return;
+        changeLog.Held(chainFailedHeld, chainCause);
+        chainFailedHeld = 0;
     }
 
     private void Failed(Guid entryId, string reason, AttemptKind kind)
@@ -313,27 +364,32 @@ internal sealed class PlaybackEngine
     {
         retryAfter = null;
         failureStreak = 0;
+        FlushHeld();
         if (IsActive && CurrentSong != null)
         {
-            if (chainFromCommand) StartSilence(Messages.AllFailed, auto: true);   // a command's retries: unchanged
-            else EndOfQueue(Messages.AllFailed);                               // autoplay found nothing playable: the queue ran out
+            var cause = ChangeCause.AllFailedOf(chainCause ?? new ChangeCause(ChangeReason.Play));
+            if (chainFromCommand) StartSilence(Messages.AllFailed, auto: true, cause);   // a command's retries: unchanged
+            else EndOfQueue(Messages.AllFailed, cause);                               // autoplay found nothing playable: the queue ran out
         }
         else GoIdle(Messages.AllFailed);
     }
 
     /// <summary>Autoplay ran out of songs: Off at once, as Stop does, and a flag for the controller's On Stop emote.</summary>
-    private void EndOfQueue(string? message)
+    private void EndOfQueue(string? message, ChangeCause cause)
     {
         queueEnded = true;
-        StartSilence(message, auto: false);
+        StartSilence(message, auto: false, cause);
     }
 
-    private void StartSilence(string? message, bool auto)
+    private void StartSilence(string? message, bool auto, ChangeCause cause)
     {
         var song = CurrentSong;
         if (song == null) { GoIdle(message); return; }
         attemptedThisFrame = true;
+        FlushHeld();
         var r = switcher.Silence(song, library());
+        changeLog.Silenced(cause, song, r);
+        if (r.Ok) switchCause = cause;
         if (!r.Ok)
         {
             GoIdle(r.Error);
@@ -375,6 +431,7 @@ internal sealed class PlaybackEngine
     {
         TickCore();
         KeepArm();
+        if (retryAfter == null) FlushHeld();
     }
 
     private void TickCore()
@@ -400,7 +457,7 @@ internal sealed class PlaybackEngine
         {
             retryAfter = null;
             var from = queue.Find(after) != null ? after : CurrentEntryId;   // the failed entry was removed meanwhile
-            if (queue.NextPlayable(from) is { } n) Attempt(n.EntryId, AttemptKind.Auto);
+            if (queue.NextPlayable(from) is { } n) Attempt(n.EntryId, AttemptKind.Auto, ChangeCause.RetryOf(chainCause ?? new ChangeCause(ChangeReason.Play)));
             else EndAfterFailures();
             return;
         }
@@ -408,7 +465,8 @@ internal sealed class PlaybackEngine
         if (State == PlaybackState.Switching && !switchedThisFrame && clock.Now >= redrawAt)
         {
             if (!game.PlayerPresent) return; // held until the character is back
-            penumbra.Redraw();
+            bool redrawn = penumbra.Redraw();
+            changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
             if (stopping) { GoIdle(Message); return; }
             playStarted |= playArmed;
             playArmed = false;
@@ -425,8 +483,13 @@ internal sealed class PlaybackEngine
             failureStreak = 0;
             if (!windowOpen()) { GoIdle(Messages.StoppedWhileClosed); return; }   // closed: the song stays on, nothing switches
             chainFromCommand = false;
-            if (queue.NextPlayable(CurrentEntryId) is { } next) Attempt(next.EntryId, AttemptKind.Auto);
-            else EndOfQueue(null);
+            if (queue.NextPlayable(CurrentEntryId) is { } next)
+            {
+                var ended = new ChangeCause(ChangeReason.SongEnded);
+                BeginChain(ended);
+                Attempt(next.EntryId, AttemptKind.Auto, ended);
+            }
+            else EndOfQueue(null, new ChangeCause(ChangeReason.QueueEnded));
         }
     }
 
