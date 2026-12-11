@@ -13,7 +13,7 @@ namespace PicklesPlayback.Gui;
 /// </summary>
 internal sealed class WaveformViewModel(IWaveformSource? source)
 {
-    public const float StripHeight = 20;
+    public const float StripHeight = 40;
 
     private Guid? lastEntry;
     private Song? lastPlaying;
