@@ -102,7 +102,7 @@ public class ReadmeTests
     public void Readme_CoversUsageLimitsAndPublishing()
     {
         string r = Repo.Read("README.md");
-        foreach (var s in new[] { "/pickles", "Penumbra", "No pause or seek", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting",
+        foreach (var s in new[] { "/pickles", "Penumbra", "No pause.", "check-package.ps1", "(00:03:04)", "MIT", "temporary setting",
                                   "git status --porcelain", "full test suite", "--filter",
                                   "Pickles Playlist Editor", "Look for song mods again", "re-read along with it",
                                   "folder", "Drag", "header", "Right-click", "Queue next", "Filter compatible", "emote", "Autoplay delay",
@@ -112,6 +112,19 @@ public class ReadmeTests
         Assert.DoesNotContain("publish-plugin.sh", r);
         Assert.Contains("Filter by\n  name, artist, BPM range or Camelot key", r.Replace("\r\n", "\n"));   // no playlist filter
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
+    }
+
+    [Fact] // [AC-song-seek-8]
+    public void Readme_DescribesSeekAndHiddenTemporaryMod()
+    {
+        string r = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
+        Assert.DoesNotContain("No pause or seek", r);
+        Assert.DoesNotContain("it can't be dragged", r);
+        foreach (var s in new[] { "Seeking (click or drag the progress bar in the full window", "the mini player's bar only shows where the song is",
+                                  "lands up to about half a second before the point", "A jump under a second in restarts the song",
+                                  "adds a hidden Cue-cumber temporary mod", "never in the mod",
+                                  "It ends at the next song, at Stop (or `/pickles stop`, or Play, after the queue stopped with the window closed), or when Cue-cumber unloads." })
+            Assert.Contains(s, r);
     }
 
     [Fact] // [AC-dances-vfx-notice-10]

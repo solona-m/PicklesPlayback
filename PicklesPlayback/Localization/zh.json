@@ -715,6 +715,34 @@
     "message": "正在播放",
     "description": ""
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "点击或拖动以跳到 {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "无法在这首歌中跳转：Cue-cumber 无法裁剪它的音频文件。",
+    "description": ""
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "无法跳转：无法读取这首歌的音频文件。",
+    "description": ""
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "无法跳转：该位置超出了这首歌音频的结尾。",
+    "description": ""
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "无法跳转：{0}",
+    "description": ""
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "无法跳转：{0}。之前的跳转已撤销，因此下次重绘会从头播放这首歌。",
+    "description": ""
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "无法移除跳转用的临时模组：{0}。Cue-cumber 会在下一首歌、停止或卸载时重试。",
+    "description": ""
+  },
   "NowPlaying.Interrupted": {
     "message": "已中断",
     "description": ""

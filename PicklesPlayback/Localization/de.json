@@ -715,6 +715,34 @@
     "message": "Läuft",
     "description": ""
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "Klicken oder ziehen, um zu {0} zu springen",
+    "description": ""
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "In diesem Song kann nicht gesprungen werden: Cue-cumber kann seine Audiodatei nicht schneiden.",
+    "description": ""
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "Sprung nicht möglich: Die Audiodatei des Songs konnte nicht gelesen werden.",
+    "description": ""
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "Sprung nicht möglich: Diese Stelle liegt hinter dem Ende der Audiodatei des Songs.",
+    "description": ""
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "Sprung nicht möglich: {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "Sprung nicht möglich: {0}. Der vorige Sprung wurde zurückgenommen, also spielt das nächste Neuzeichnen den Song von vorn.",
+    "description": ""
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "Die temporäre Mod des Sprungs konnte nicht entfernt werden: {0}. Cue-cumber versucht es beim nächsten Song, bei Stopp oder beim Entladen erneut.",
+    "description": ""
+  },
   "NowPlaying.Interrupted": {
     "message": "Unterbrochen",
     "description": ""

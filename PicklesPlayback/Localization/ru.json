@@ -715,6 +715,34 @@
     "message": "Играет",
     "description": ""
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "Нажмите или перетащите, чтобы перейти к {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "В этой песне нельзя перейти: Cue-cumber не умеет резать её аудиофайл.",
+    "description": ""
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "Не удалось перейти: аудиофайл песни не читается.",
+    "description": ""
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "Не удалось перейти: эта точка за концом аудио песни.",
+    "description": ""
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "Не удалось перейти: {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "Не удалось перейти: {0}. Предыдущий переход отменён, поэтому следующая перерисовка начнёт песню сначала.",
+    "description": ""
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "Не удалось убрать временный мод перехода: {0}. Cue-cumber попробует снова при следующей песне, по кнопке Стоп или при выгрузке.",
+    "description": ""
+  },
   "NowPlaying.Interrupted": {
     "message": "Прервано",
     "description": ""

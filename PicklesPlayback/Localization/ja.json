@@ -715,6 +715,34 @@
     "message": "再生中",
     "description": ""
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "クリックまたはドラッグで {0} へジャンプ",
+    "description": ""
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "この曲ではジャンプできません: Cue-cumberはこの音声ファイルを切り出せません。",
+    "description": ""
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "ジャンプできませんでした: 曲の音声ファイルを読み込めませんでした。",
+    "description": ""
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "ジャンプできませんでした: その位置は曲の音声の終わりより後です。",
+    "description": ""
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "ジャンプできませんでした: {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "ジャンプできませんでした: {0}。前のジャンプは取り消されたため、次の再描画で曲は最初から再生されます。",
+    "description": ""
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "ジャンプ用の一時Modを削除できませんでした: {0}。Cue-cumberは次の曲、停止、またはアンロード時に再試行します。",
+    "description": ""
+  },
   "NowPlaying.Interrupted": {
     "message": "中断",
     "description": ""

@@ -52,6 +52,20 @@ public class SeekChangeLogTests
         }, log.Lines);
     }
 
+    [Fact] // [AC-song-seek-8]
+    public void SeekStrings_ExistInEnglishJson()
+    {
+        var keys = new[] { "NowPlaying.SeekTip.Fmt", "NowPlaying.SeekUnsupported", "NowPlaying.SeekReadFailed", "NowPlaying.SeekPastEnd",
+                           "NowPlaying.SeekRefused.Fmt", "NowPlaying.SeekRefusedUndone.Fmt", "NowPlaying.SeekCleanupFailed.Fmt" };
+        foreach (var lang in new[] { "en", "de", "es", "fr", "ja", "ko", "ru", "zh" })
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(Repo.Read(Path.Combine("PicklesPlayback", "Localization", lang + ".json")));
+            foreach (var k in keys)
+                Assert.True(doc.RootElement.TryGetProperty(k, out var e) && e.GetProperty("message").GetString()!.Length > 0, $"{lang}: {k}");
+        }
+        Assert.Contains("{0}", PicklesPlayback.Localization.Strings.NowPlaying.SeekTipFmt);
+    }
+
     [Fact] // [AC-song-seek-6][EDGE-song-seek-32]
     public void SeekLogs_NoPathsNoCollectionId()
     {
