@@ -97,9 +97,9 @@ public class WaveformShapeTests
     }
 
     [Fact] // [AC-waveform-2][AC-waveform-4][EDGE-waveform-27]
-    public void HitHeight_NoStrip_EqualsToday_WithStrip_CoversStripAndGap()
+    public void HitHeight_NoStrip_EqualsToday_WithStrip_StripReplacesBar()
     {
         Assert.Equal(10 + 2 * 4f, WaveformShape.HitHeight(10, 4, 0));
-        Assert.Equal(10 + 3 * 4f + 20, WaveformShape.HitHeight(10, 4, 20));
+        Assert.Equal(60 + 2 * 4f, WaveformShape.HitHeight(10, 4, 60));
     }
 }

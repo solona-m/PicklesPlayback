@@ -29,26 +29,26 @@ public class WaveformSourceTests
         var np = NowPlaying;
         Assert.Contains("float strip = wave.Begin(s, vm.ShowBar, vm.Indeterminate);", np);
         Assert.Contains("Shiny.SeekBar(p, vm.Progress, time, 10, playing, length, ref seekDrag, strip,\n                              strip > 0 ? wave.Columns(ImGui.GetContentRegionAvail().X) : null)", np);
-        int bar = np.IndexOf("Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);", StringComparison.Ordinal);
         int strip = np.IndexOf("if (strip > 0) Shiny.Waveform(p, wave.Columns(ImGui.GetContentRegionAvail().X), vm.Progress, strip);", StringComparison.Ordinal);
-        Assert.True(bar >= 0 && strip > bar);
+        int bar = np.IndexOf("else Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);", StringComparison.Ordinal);
+        Assert.True(strip >= 0 && bar > strip);   // the waveform replaces the bar
         Assert.Contains("else ImGui.Dummy(new Vector2(0, 10));", np);   // no bar: as before
     }
 
     [Fact] // [AC-waveform-2]
     public void CardHeight_AddsCardExtraOnly()
     {
-        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + WaveformViewModel.CardExtra(strip, ImGui.GetStyle().ItemSpacing.Y);", NowPlaying);
+        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + WaveformViewModel.CardExtra(strip, 10);", NowPlaying);
         Assert.True(NowPlaying.IndexOf("float strip = wave.Begin(", StringComparison.Ordinal) < NowPlaying.IndexOf("ImGui.BeginChild(\"##now\"", StringComparison.Ordinal));
     }
 
     [Fact] // [AC-waveform-3][EDGE-waveform-27]
-    public void SeekBar_DrawsWaveformAfterBar_WithDragPreview()
+    public void SeekBar_WaveformReplacesBar_WithDragPreview()
     {
         var bar = SeekBar;
-        int draw = bar.IndexOf("DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);", StringComparison.Ordinal);
         int wave = bar.IndexOf("if (stripHeight > 0) DrawWaveform(p, strip, drag.Active ? drag.Fraction : progress, stripHeight);", StringComparison.Ordinal);
-        Assert.True(draw >= 0 && wave > draw);
+        int draw = bar.IndexOf("else DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);", StringComparison.Ordinal);
+        Assert.True(wave >= 0 && draw > wave);   // one or the other, never both
         var body = Between(Src("Gui", "Shiny.cs"), "private static void DrawWaveform(", "public static void EnergyLine(");
         Assert.Contains("bool before = WaveformShape.Played(i, width, progress);", body);
         Assert.Contains("before ? playedPeak : restPeak", body);

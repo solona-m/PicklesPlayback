@@ -52,13 +52,13 @@ public class WaveformViewModelTests
     }
 
     [Fact] // [AC-waveform-1]
-    public void Begin_EnvelopeAndBarShown_Strip40()
+    public void Begin_EnvelopeAndBarShown_Strip60()
     {
         var lib = Lib(("S (00:02:00)", "a.scd"));
         var src = new FakeSource { Answer = _ => new WaveformLookup(Env, false) };
         var vm = new WaveformViewModel(src);
         Assert.Equal(WaveformViewModel.StripHeight, Begin(vm, Snap(lib, lib.Songs[0])));
-        Assert.Equal(40f, WaveformViewModel.StripHeight);
+        Assert.Equal(60f, WaveformViewModel.StripHeight);
         Assert.Equal("R", src.Calls[0].Root);
         Assert.NotNull(vm.Columns(400));
         Assert.Equal(200, vm.Columns(400)!.Count);
@@ -71,8 +71,8 @@ public class WaveformViewModelTests
         var vm = new WaveformViewModel(new FakeSource());
         Assert.Equal(0f, Begin(vm, Snap(lib, lib.Songs[0])));
         Assert.Null(vm.Columns(400));
-        Assert.Equal(0f, WaveformViewModel.CardExtra(0, 4));
-        Assert.Equal(24f, WaveformViewModel.CardExtra(20, 4));
+        Assert.Equal(0f, WaveformViewModel.CardExtra(0, 10));
+        Assert.Equal(50f, WaveformViewModel.CardExtra(60, 10));   // replaces the 10 px bar
         Assert.Equal(0f, Begin(new WaveformViewModel(null), Snap(lib, lib.Songs[0])));   // no store at all
     }
 
@@ -92,7 +92,7 @@ public class WaveformViewModelTests
     {
         var lib = Lib(("S (00:02:00)", "a.scd"));
         var src = new FakeSource { Answer = _ => new WaveformLookup(Env, false) };
-        Assert.Equal(40f, Begin(new WaveformViewModel(src), Snap(lib, lib.Songs[0], PlaybackState.Switching)));
+        Assert.Equal(60f, Begin(new WaveformViewModel(src), Snap(lib, lib.Songs[0], PlaybackState.Switching)));
         var stopping = Snap(lib, lib.Songs[0], PlaybackState.Switching);
         stopping = stopping with { Playback = stopping.Playback with { Stopping = true } };
         Assert.Equal(0f, Begin(new WaveformViewModel(src), stopping));
@@ -107,10 +107,10 @@ public class WaveformViewModelTests
         var answers = new Dictionary<string, WaveformLookup> { ["a.scd"] = new(Env, false), ["b.scd"] = new(null, true) };
         var src = new FakeSource { Answer = s => answers[s!.SongFiles!["sound/a.scd"]] };
         var vm = new WaveformViewModel(src);
-        Assert.Equal(40f, Begin(vm, Snap(lib, lib.Songs[0])));
+        Assert.Equal(60f, Begin(vm, Snap(lib, lib.Songs[0])));
         Assert.NotNull(vm.Columns(300));
         var b = Snap(lib, lib.Songs[1], entry: Guid.NewGuid());
-        Assert.Equal(40f, Begin(vm, b));   // held while B is looked up
+        Assert.Equal(60f, Begin(vm, b));   // held while B is looked up
         Assert.Null(vm.Columns(300));     // blank: never A's waveform under B
         answers["b.scd"] = new(null, false);
         Assert.Equal(0f, Begin(vm, b));   // B has none: back to the card as before
@@ -181,10 +181,10 @@ public class WaveformViewModelTests
         var lib = Lib(("S (00:02:00)", "a.scd"));
         var store = new FakeSource { Answer = _ => new WaveformLookup(Env, false) };
         var vm = new WaveformViewModel(store);
-        Assert.Equal(40f, Begin(vm, Snap(lib, lib.Songs[0])));
+        Assert.Equal(60f, Begin(vm, Snap(lib, lib.Songs[0])));
         var notLoaded = Lib(("S (00:02:00)", "a.scd")).WithLoadedState(_ => new Dictionary<string, (string[], int)> { ["G"] = (new[] { "Off" }, 0) });
         Assert.True(notLoaded.Songs[0].Flags.HasFlag(SongFlag.NotLoaded));
-        Assert.Equal(40f, Begin(vm, Snap(notLoaded, lib.Songs[0])));
+        Assert.Equal(60f, Begin(vm, Snap(notLoaded, lib.Songs[0])));
         Assert.Same(notLoaded.Songs[0], store.Calls[^1].Song);   // passed despite the flag; same file → same key in the store
     }
 
@@ -195,8 +195,8 @@ public class WaveformViewModelTests
         var src = new FakeSource { Answer = s => new WaveformLookup(s == null ? null : Env, false) };
         var vm = new WaveformViewModel(src);
         var playing = lib.Songs[0];
-        Assert.Equal(40f, Begin(vm, Snap(lib, playing)));
-        Assert.Equal(40f, Begin(vm, Snap(SongLibrary.Empty, playing)));   // briefly missing while the same entry plays
+        Assert.Equal(60f, Begin(vm, Snap(lib, playing)));
+        Assert.Equal(60f, Begin(vm, Snap(SongLibrary.Empty, playing)));   // briefly missing while the same entry plays
         Assert.Same(lib.Songs[0], src.Calls[^1].Song);
     }
 
@@ -221,7 +221,7 @@ public class WaveformViewModelTests
         Assert.True(lib.Songs[1].Flags.HasFlag(SongFlag.DuplicateName));
         var src = new FakeSource { Answer = _ => new WaveformLookup(Env, false) };
         var vm = new WaveformViewModel(src);
-        Assert.Equal(40f, Begin(vm, Snap(lib, lib.Songs[0])));
+        Assert.Equal(60f, Begin(vm, Snap(lib, lib.Songs[0])));
         Assert.NotNull(src.Calls[^1].Song);
     }
 }

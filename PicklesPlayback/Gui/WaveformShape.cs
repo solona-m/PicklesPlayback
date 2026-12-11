@@ -56,7 +56,7 @@ internal static class WaveformShape
     public static bool Played(int column, float width, float progress) =>
         column * Pitch + Pitch / 2 <= width * Math.Clamp(progress, 0f, 1f);
 
-    /// <summary>The seek button's height: the bar and the gaps above and below it, plus the strip and its gap when shown.</summary>
+    /// <summary>The seek button's height: the strip when shown (it replaces the bar), else the bar, and the gaps above and below.</summary>
     public static float HitHeight(float barHeight, float pad, float stripHeight) =>
-        barHeight + 2 * pad + (stripHeight > 0 ? stripHeight + pad : 0);
+        (stripHeight > 0 ? stripHeight : barHeight) + 2 * pad;
 }

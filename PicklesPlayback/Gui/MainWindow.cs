@@ -300,7 +300,7 @@ internal sealed class MainWindow : Window
         int warnLines = Math.Min(vm.Warnings.Count, 2);
         float strip = wave.Begin(s, vm.ShowBar, vm.Indeterminate);
         float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8
-                       + WaveformViewModel.CardExtra(strip, ImGui.GetStyle().ItemSpacing.Y);
+                       + WaveformViewModel.CardExtra(strip, 10);
         bool cardShown = ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar);
         if (!cardShown) seekDrag = default;   // the seek bar isn't drawn this frame
         if (!cardShown) { ImGui.EndChild(); MarkItem(TourTarget.NowPlaying); return; }
@@ -330,8 +330,8 @@ internal sealed class MainWindow : Window
             seekDrag = default;   // a drag doesn't outlive the seek bar: no stale commit when it comes back
             if (vm.ShowBar)
             {
-                Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);
                 if (strip > 0) Shiny.Waveform(p, wave.Columns(ImGui.GetContentRegionAvail().X), vm.Progress, strip);
+                else Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);
             }
             else ImGui.Dummy(new Vector2(0, 10));
         }

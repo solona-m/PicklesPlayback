@@ -35,7 +35,7 @@ public class SeekBarSourceTests
         Assert.Contains("ImGui.InvisibleButton(\"##seek\"", bar);
         Assert.Contains("else if (active && drag.Active) drag.Fraction = mouse;", bar);
         Assert.Contains("if (ImGui.IsItemDeactivated() && drag.Active)", bar);
-        Assert.Contains("DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);", bar);
+        Assert.Contains("else DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);", bar);
         Assert.Contains("string elapsed = seekDrag.Active ? NowPlayingViewModel.PreviewText(seekDrag.Fraction, seekDrag.Length) : vm.ElapsedText;", NowPlaying);
     }
 
@@ -88,7 +88,7 @@ public class SeekBarSourceTests
         Assert.Contains("new Vector2(Math.Max(width, 1), WaveformShape.HitHeight(height, pad, stripHeight))", bar);   // bar + 2·pad without a strip (WaveformShapeTests)
         Assert.Contains("ImGui.SetCursorScreenPos(start);", bar);
         var src = Src("MainWindow.cs");
-        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + WaveformViewModel.CardExtra(strip, ImGui.GetStyle().ItemSpacing.Y);", src);   // unchanged but for the strip (0 without one)
+        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + WaveformViewModel.CardExtra(strip, 10);", src);   // unchanged but for the strip (0 without one)
         Assert.Contains("RightText(dance, p.Highlight);", NowPlaying);
         Assert.Contains("RightText(upNext, p.TextDim);", Between(src, "private void DrawNowPlaying(", "DrawTransport(s, orb);"));
     }

@@ -13,7 +13,7 @@ namespace PicklesPlayback.Gui;
 /// </summary>
 internal sealed class WaveformViewModel(IWaveformSource? source)
 {
-    public const float StripHeight = 40;
+    public const float StripHeight = 60;
 
     private Guid? lastEntry;
     private Song? lastPlaying;
@@ -57,6 +57,6 @@ internal sealed class WaveformViewModel(IWaveformSource? source)
         return columnsFor.Columns;
     }
 
-    /// <summary>What the strip adds to the card's height: nothing without a strip.</summary>
-    public static float CardExtra(float stripHeight, float spacing) => stripHeight > 0 ? stripHeight + spacing : 0;
+    /// <summary>What the strip adds to the card's height: it replaces the bar, so its height less the bar's; nothing without a strip.</summary>
+    public static float CardExtra(float stripHeight, float barHeight) => stripHeight > 0 ? stripHeight - barHeight : 0;
 }

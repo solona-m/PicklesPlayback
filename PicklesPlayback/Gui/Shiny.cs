@@ -264,8 +264,8 @@ internal static class Shiny
                 NowPlayingViewModel.PreviewText(drag.Active ? drag.Fraction : mouse, drag.Active ? drag.Length : length)));
         }
         ImGui.SetCursorScreenPos(start);   // the bar's own Dummy lays out as the display bar does
-        DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);
-        if (stripHeight > 0) DrawWaveform(p, strip, drag.Active ? drag.Fraction : progress, stripHeight);
+        if (stripHeight > 0) DrawWaveform(p, strip, drag.Active ? drag.Fraction : progress, stripHeight);   // the waveform replaces the bar
+        else DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);
         return commit;
     }
 
