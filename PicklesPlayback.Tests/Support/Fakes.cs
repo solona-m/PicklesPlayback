@@ -324,3 +324,33 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
     public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); return true; }
 }
+
+/// <summary>
+/// Seek files in memory. Records, in order: "Cut &lt;option&gt;@&lt;seconds&gt;" (the resolved song's key), "Discard n", "KeepOnly n"
+/// (or "KeepOnly null") and "DeleteAll". A cut starts 0.1 s before the point asked for (its page start), at 0 under 0.1 s.
+/// </summary>
+internal sealed class FakeSeekFiles : ISeekFiles
+{
+    public List<string> Ops { get; } = new();
+    public List<Song> CutSongs { get; } = new();
+    public SeekFailure? Fail { get; set; }
+    private int next;
+    public int Cuts => next;
+
+    public SeekCut Cut(Song resolved, TimeSpan position)
+    {
+        Ops.Add($"Cut {resolved.Key.OptionName}@{position.TotalSeconds:0.##}");
+        CutSongs.Add(resolved);
+        if (Fail is { } f) return SeekCut.Fail(f);
+        int n = ++next;
+        var start = position - TimeSpan.FromSeconds(0.1);
+        return new SeekCut(true, new Dictionary<string, string> { ["sound/bpmsolona.scd"] = $"cut-{n}" },
+                           start < TimeSpan.Zero ? TimeSpan.Zero : start, SeekFailure.None);
+    }
+
+    public void Discard(SeekCut cut) => Ops.Add("Discard " + Name(cut));
+    public void KeepOnly(SeekCut? keep) => Ops.Add("KeepOnly " + (keep == null ? "null" : Name(keep)));
+    public void DeleteAll() => Ops.Add("DeleteAll");
+
+    private static string Name(SeekCut c) => c.Files.Values.FirstOrDefault()?.Replace("cut-", "") ?? "?";
+}

@@ -20,12 +20,18 @@ internal sealed class EngineRig
     public bool WindowOpen = true;   // the DJ's window (ClosedWindowTests)
     public readonly FakeLog Log = new();
     public readonly PlaybackEngine Engine;
+    public readonly FakeSeekFiles? Seeks;
 
-    public EngineRig(params OptionInfo[] songs)
+    public EngineRig(params OptionInfo[] songs) : this(null, songs) { }
+
+    /// <summary>With seek files (SeekEngineTests).</summary>
+    public EngineRig(FakeSeekFiles? seeks, params OptionInfo[] songs)
     {
+        Seeks = seeks;
         Library = SongLibraryTests.Lib(Mod("M", G("M", "P", new[] { OffOpt() }.Concat(songs).ToArray()), G("M", "Q", OffOpt(), S("q (00:01:00)"))));
         Pen.Mods["M"] = new ModState(true, Sel(("P", "Off"), ("Q", "Off")));
-        Engine = new PlaybackEngine(Queue, () => Library, new SongSwitcher(Pen), Pen, Clock, Game, () => Delay, () => WindowOpen, Log);
+        Engine = new PlaybackEngine(Queue, () => Library, new SongSwitcher(Pen), Pen, Clock, Game, () => Delay, () => WindowOpen, Log,
+                                    seeks: seeks);
     }
 
     public static EngineRig Abc() => new(S("a (00:01:00)"), S("b (00:01:00)"), S("c (00:01:00)"));
@@ -722,11 +728,11 @@ public class PlaybackEngineTests
         if (start == "Interrupted" && command == "Stop") Assert.Equal(callsBefore, r.Pen.Calls.Count);   // [EDGE-stop-removes-temp-10] no Restore either
     }
 
-    [Fact] // [AC-playback-plugin-12]
-    public void NoSeekCommandExists()
+    [Fact] // [AC-playback-plugin-12][AC-song-seek-1]
+    public void TransportCommands_IncludeSeek()
     {
         var kinds = typeof(Cmd).GetNestedTypes().Where(t => t.IsSubclassOf(typeof(Cmd))).Select(t => t.Name).OrderBy(n => n);
-        Assert.Equal(new[] { "Next", "Play", "Previous", "Stop" }, kinds);
+        Assert.Equal(new[] { "Next", "Play", "Previous", "Seek", "Stop" }, kinds);
     }
 
     [Fact] // [EDGE-playback-plugin-59]

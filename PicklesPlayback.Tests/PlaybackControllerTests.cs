@@ -33,6 +33,7 @@ internal sealed class ControllerRig : IDisposable
     public EmoteCatalog Emotes = FakeEmotePlayer.Catalog;
     public readonly List<bool> ScanFull = new();
     public PlaybackController Controller = null!;
+    public FakeSeekFiles? Seeks;   // SeekControllerTests
 
     public ControllerRig(Configuration? config = null)
     {
@@ -60,7 +61,7 @@ internal sealed class ControllerRig : IDisposable
             if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
-            windowOpen: () => WindowOpen);
+            windowOpen: () => WindowOpen, seeks: Seeks);
         return Controller;
     }
 

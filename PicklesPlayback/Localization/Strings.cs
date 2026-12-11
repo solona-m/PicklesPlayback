@@ -319,6 +319,13 @@ internal sealed class NowPlayingStrings
     public readonly string NextTip = PicklesLoc.Localize("NowPlaying.NextTip", "Next song");
     public readonly string StopTip = PicklesLoc.Localize("NowPlaying.StopTip", "Stop");
     public readonly string PlayTip = PicklesLoc.Localize("NowPlaying.PlayTip", "Play");
+    public readonly string SeekTipFmt = PicklesLoc.Localize("NowPlaying.SeekTip.Fmt", "Click or drag to jump to {0}");
+    public readonly string SeekUnsupported = PicklesLoc.Localize("NowPlaying.SeekUnsupported", "Can't jump in this song: its audio file isn't a kind Cue-cumber can cut.");
+    public readonly string SeekReadFailed = PicklesLoc.Localize("NowPlaying.SeekReadFailed", "Couldn't jump: the song's audio file couldn't be read.");
+    public readonly string SeekPastEnd = PicklesLoc.Localize("NowPlaying.SeekPastEnd", "Couldn't jump: that point is past the end of the song's audio.");
+    public readonly string SeekRefusedFmt = PicklesLoc.Localize("NowPlaying.SeekRefused.Fmt", "Couldn't jump: {0}");
+    public readonly string SeekRefusedUndoneFmt = PicklesLoc.Localize("NowPlaying.SeekRefusedUndone.Fmt", "Couldn't jump: {0}. The earlier jump was undone, so the next redraw plays the song from the beginning.");
+    public readonly string SeekCleanupFailedFmt = PicklesLoc.Localize("NowPlaying.SeekCleanupFailed.Fmt", "Couldn't remove the jump's temporary mod: {0}. Cue-cumber tries again at the next song, Stop or unload.");
 }
 
 internal sealed class SettingsStrings

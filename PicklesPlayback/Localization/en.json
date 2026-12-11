@@ -715,6 +715,34 @@
     "message": "Playing",
     "description": "Status or warning line."
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "Click or drag to jump to {0}",
+    "description": "Tooltip on the now-playing progress bar. {0} is a time in the song, like 1:23."
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "Can't jump in this song: its audio file isn't a kind Cue-cumber can cut.",
+    "description": "Status or warning line, after clicking the progress bar."
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "Couldn't jump: the song's audio file couldn't be read.",
+    "description": "Status or warning line, after clicking the progress bar."
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "Couldn't jump: that point is past the end of the song's audio.",
+    "description": "Status or warning line, after clicking the progress bar (the length in the song's name is longer than its audio)."
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "Couldn't jump: {0}",
+    "description": "Status or warning line, after clicking the progress bar. {0} is Penumbra's reason."
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "Couldn't jump: {0}. The earlier jump was undone, so the next redraw plays the song from the beginning.",
+    "description": "Status or warning line, after clicking the progress bar. {0} is Penumbra's reason. A redraw reloads the character, which restarts the song."
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "Couldn't remove the jump's temporary mod: {0}. Cue-cumber tries again at the next song, Stop or unload.",
+    "description": "Warning under the song. {0} is Penumbra's reason. 'Stop' is the transport button; 'temporary mod' is Penumbra's term."
+  },
   "NowPlaying.Interrupted": {
     "message": "Interrupted",
     "description": "Status or warning line."
