@@ -185,4 +185,37 @@ public class SeekIpcTests
             Assert.DoesNotContain("seek-0123", text);
         }
     }
+
+    [Fact] // [AC-song-seek-6]
+    public void PenumbraIpc_FailedSeekCleanups_QuietAtInfo_ThrowAtInfo()
+    {
+        // unload and collection-change cleanups stay quiet when refused (Penumbra shutting down, a deleted collection),
+        // as the temporary-settings ones do; still at Information, so they reach the saved log
+        var rig = new Rig();
+        using (var ipc = rig.Ipc())
+        {
+            ipc.SetSeekRedirect(C1, Files);
+            rig.RemoveCode = 2;
+            ipc.RemoveTemporarySettings();
+            Assert.Contains(rig.Log.Lines, l => l.Level == "Info" && l.Text.EndsWith("Trigger: unload. Result: 0 of 1 OK."));
+        }
+        // collection change refused
+        var rig2 = new Rig();
+        using (var ipc = rig2.Ipc())
+        {
+            ipc.SetSeekRedirect(C1, Files);
+            rig2.RemoveCode = 2;
+            ipc.CurrentSettings(C2, "M", "M");
+            Assert.Contains(rig2.Log.Lines, l => l.Level == "Info" && l.Text.Contains("previous collection. Trigger: collection changed. Result: failed (code 2)."));
+        }
+        // a removal that throws
+        var rig3 = new Rig();
+        using (var ipc = rig3.Ipc())
+        {
+            ipc.SetSeekRedirect(C1, Files);
+            rig3.RemoveThrows = true;
+            ipc.RemoveSeekRedirects();
+            Assert.Contains(rig3.Log.Lines, l => l.Level == "Info" && l.Text.StartsWith("[Pickles] RemoveTemporaryMod failed: "));
+        }
+    }
 }

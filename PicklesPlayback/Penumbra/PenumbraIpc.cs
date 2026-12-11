@@ -402,7 +402,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         try { return removeTemporaryMod.InvokeFunc(SeekModTag, collection, SeekModPriority); }
         catch (Exception e)
         {
-            log.Debug("[Pickles] RemoveTemporaryMod failed: " + Redact(LogText.Describe(e), collection));
+            log.Info("[Pickles] RemoveTemporaryMod failed: " + Redact(LogText.Describe(e), collection));   // as Call() logs other throws
             return IpcResult.CallFailed;
         }
     }
