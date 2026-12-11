@@ -44,7 +44,7 @@ internal sealed class SongLibrary
                     var flags = SongFlag.None;
                     if (index.ContainsKey(key)) flags |= SongFlag.DuplicateName;
                     if (notLoaded != null && notLoaded(key)) flags |= SongFlag.NotLoaded;
-                    var song = new Song(key, mod.ModName, SongNameParser.Parse(o.Name), o.GamePaths, flags);
+                    var song = new Song(key, mod.ModName, SongNameParser.Parse(o.Name), o.GamePaths, flags, o.SongFiles);
                     songs.Add(song);
                     if (!index.TryAdd(key, song)) continue;
                     var b = (g.ModDirectory, g.Name, song.Parsed.Base);

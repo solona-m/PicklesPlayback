@@ -44,10 +44,12 @@ public enum FileKinds
 /// <summary>
 /// One option of a group as read from disk. <see cref="GamePaths"/> holds the .scd paths only (songs);
 /// <see cref="DancePaths"/> the .pap/.tmb ones (dance conflicts). <see cref="HasFiles"/>: the option changes anything
-/// (a non-empty Files or FileSwaps object, or a non-empty Manipulations array).
+/// (a non-empty Files or FileSwaps object, or a non-empty Manipulations array). <see cref="SongFiles"/>: each .scd
+/// game path in Files (lower-cased) → its file inside the mod folder as written (untrusted; for seeking).
 /// </summary>
 internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, FileKinds Kinds = FileKinds.None,
-                                  IReadOnlyList<string>? DancePaths = null, bool HasFiles = false)
+                                  IReadOnlyList<string>? DancePaths = null, bool HasFiles = false,
+                                  IReadOnlyDictionary<string, string>? SongFiles = null)
 {
     public bool IsSong => GamePaths.Count > 0;
     public IReadOnlyList<string> Dances => DancePaths ?? Array.Empty<string>();
@@ -89,7 +91,9 @@ internal sealed record SongGroup(string ModDirectory, string Name, IReadOnlyList
     }
 }
 
-internal sealed record Song(SongKey Key, string ModName, ParsedSongName Parsed, IReadOnlyList<string> GamePaths, SongFlag Flags)
+/// <param name="SongFiles">Each .scd game path → its file inside the mod folder, as the mod's Files map writes it (for seeking).</param>
+internal sealed record Song(SongKey Key, string ModName, ParsedSongName Parsed, IReadOnlyList<string> GamePaths, SongFlag Flags,
+                            IReadOnlyDictionary<string, string>? SongFiles = null)
 {
     public bool IsPlayable => Flags == SongFlag.None;
 }
