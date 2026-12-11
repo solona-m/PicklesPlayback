@@ -73,7 +73,7 @@ internal sealed class PlaybackEngine
     // Seek (docs/design/song-seek.md). Penumbra calls and file deletion depend on seekActive; the redraw state doesn't.
     private readonly ISeekFiles? seeks;
     private bool seekActive;                 // the seek temporary mod is (or may still be) in Penumbra
-    private TimeSpan seekOffset;             // where in the song the mapped file starts: startedAt = redraw time − this
+    private TimeSpan seekOffset;             // where in the song the mapped file starts: startedAt = redraw time - this
     private SeekCut? currentCut;             // the cut the seek mod points at
     private bool seekRedrawPending;          // a seek wants its redraw
     private bool seekAppliedThisFrame;       // ...but not on the frame of its Penumbra write
