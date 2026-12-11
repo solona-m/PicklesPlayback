@@ -1,4 +1,5 @@
 using PicklesPlayback.Emotes;
+using PicklesPlayback.Honorific;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
@@ -15,6 +16,7 @@ internal sealed class FakeClock : IClock
 internal sealed class FakeGameState : IGameState
 {
     public bool PlayerPresent { get; set; } = true;
+    public bool LoggedIn { get; set; } = true;
 }
 
 internal sealed class FakeLog : ILogSink
@@ -367,4 +369,54 @@ internal sealed class FakeSeekFiles : ISeekFiles
     public void SweepLeftovers(string modRoot) => Swept.Add(modRoot);
 
     private static string Name(SeekCut c) => c.Files.Values.FirstOrDefault()?.Replace("cut-", "") ?? "?";
+}
+
+/// <summary>Honorific as Cue-cumber sees it: a status, events, and the local title (Set stores it, Clear removes it).</summary>
+internal sealed class FakeHonorific : IHonorificService
+{
+    public HonorificStatus NextStatus { get; set; } = HonorificStatus.Available;
+    public HonorificStatus Status { get; set; } = HonorificStatus.Missing;
+    public HonorificEvents PendingEvents { get; set; }
+    public List<string> Calls { get; } = new();
+    public int Refreshes { get; private set; }
+    public bool Throw { get; set; }
+    public (string Title, bool Above)? Title { get; private set; }
+
+    public void Refresh()
+    {
+        Refreshes++;
+        Calls.Add("Refresh");
+        Status = NextStatus;
+    }
+
+    public void MarkGone() => Status = HonorificStatus.Missing;
+
+    public HonorificEvents TakeEvents()
+    {
+        var e = PendingEvents;
+        PendingEvents = HonorificEvents.None;
+        return e;
+    }
+
+    public bool SetLocalTitle(string title, bool above)
+    {
+        Calls.Add($"Set {title}|{(above ? "above" : "below")}");
+        if (Throw) return false;
+        Title = (title, above);
+        return true;
+    }
+
+    public bool ClearLocalTitle()
+    {
+        Calls.Add("Clear");
+        if (Throw) return false;
+        Title = null;
+        return true;
+    }
+
+    /// <summary>Honorific drops every IPC title at logout.</summary>
+    public void Logout() => Title = null;
+
+    /// <summary>The Set and Clear calls only.</summary>
+    public List<string> Writes => Calls.Where(c => c != "Refresh").ToList();
 }

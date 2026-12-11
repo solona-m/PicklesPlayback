@@ -791,6 +791,26 @@
     "message": "表情",
     "description": ""
   },
+  "Settings.HeadHonorific": {
+    "message": "Honorific の称号",
+    "description": ""
+  },
+  "Settings.HonorificTitle": {
+    "message": "再生中の曲を称号に表示する",
+    "description": ""
+  },
+  "Settings.HonorificAbove": {
+    "message": "名前の上に表示する",
+    "description": ""
+  },
+  "Settings.HonorificHelp": {
+    "message": "曲の再生中、Honorific プラグインを通じて称号に曲名とアーティストを表示します(32 文字まで)。同期している人にも見えます。Stop、キューの終わり、またはこのチェックを外すと自分の称号に戻ります。",
+    "description": ""
+  },
+  "Settings.HonorificMissing": {
+    "message": "Honorific プラグイン(インストール済みで最新)が必要です。ない場合、称号は設定されません。",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "相性の良い曲で絞り込み",
     "description": ""

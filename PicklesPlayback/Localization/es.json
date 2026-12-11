@@ -791,6 +791,26 @@
     "message": "Expresión",
     "description": ""
   },
+  "Settings.HeadHonorific": {
+    "message": "Título de Honorific",
+    "description": ""
+  },
+  "Settings.HonorificTitle": {
+    "message": "Mostrar la canción que suena como mi título",
+    "description": ""
+  },
+  "Settings.HonorificAbove": {
+    "message": "Mostrarlo encima de mi nombre",
+    "description": ""
+  },
+  "Settings.HonorificHelp": {
+    "message": "Mientras suena una canción, tu título muestra su nombre y artista a través del plugin Honorific, recortado a 32 caracteres. Quienes están sincronizados contigo también lo ven. Stop, el final de la cola o desmarcar esto devuelve tu propio título.",
+    "description": ""
+  },
+  "Settings.HonorificMissing": {
+    "message": "Necesita el plugin Honorific (instalado y actualizado); sin él no se pone ningún título.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Filtrar compatibles",
     "description": ""

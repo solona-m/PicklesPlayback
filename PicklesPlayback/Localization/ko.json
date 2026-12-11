@@ -791,6 +791,26 @@
     "message": "표정",
     "description": ""
   },
+  "Settings.HeadHonorific": {
+    "message": "Honorific 칭호",
+    "description": ""
+  },
+  "Settings.HonorificTitle": {
+    "message": "재생 중인 곡을 내 칭호로 표시",
+    "description": ""
+  },
+  "Settings.HonorificAbove": {
+    "message": "이름 위에 표시",
+    "description": ""
+  },
+  "Settings.HonorificHelp": {
+    "message": "곡이 재생되는 동안 Honorific 플러그인을 통해 칭호에 곡 이름과 아티스트를 32자까지 표시합니다. 나와 동기화된 사람들도 볼 수 있습니다. Stop, 대기열 끝, 또는 이 항목 체크 해제 시 원래 칭호로 돌아갑니다.",
+    "description": ""
+  },
+  "Settings.HonorificMissing": {
+    "message": "Honorific 플러그인(설치되어 있고 최신 버전)이 필요합니다. 없으면 칭호가 설정되지 않습니다.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "호환 곡 필터",
     "description": ""

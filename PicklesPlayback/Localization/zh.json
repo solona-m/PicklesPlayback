@@ -791,6 +791,26 @@
     "message": "表情",
     "description": ""
   },
+  "Settings.HeadHonorific": {
+    "message": "Honorific 称号",
+    "description": ""
+  },
+  "Settings.HonorificTitle": {
+    "message": "将正在播放的歌曲显示为我的称号",
+    "description": ""
+  },
+  "Settings.HonorificAbove": {
+    "message": "显示在我的名字上方",
+    "description": ""
+  },
+  "Settings.HonorificHelp": {
+    "message": "播放歌曲时,你的称号会通过 Honorific 插件显示歌名和艺术家,最多 32 个字符。与你同步的人也能看到。Stop、队列结束或取消勾选此项会恢复你自己的称号。",
+    "description": ""
+  },
+  "Settings.HonorificMissing": {
+    "message": "需要 Honorific 插件(已安装且为最新版本);没有它就不会设置称号。",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "筛选相配",
     "description": ""

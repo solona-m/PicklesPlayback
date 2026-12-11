@@ -264,6 +264,21 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(nameof(CueNoticeSeen))]
     private JToken? CueNoticeSeenJson { get => CueNoticeSeen; set => CueNoticeSeen = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
 
+    /// <summary>Show the playing song as the DJ's Honorific title (docs/design/honorific-title.md). Off by default: others see it.</summary>
+    [JsonIgnore]
+    public bool HonorificTitleEnabled { get; set; }
+
+    // Read as a token, as CueNoticeSeen: only a JSON true counts, and a hand-edited bad value never fails the file.
+    [JsonProperty(nameof(HonorificTitleEnabled))]
+    private JToken? HonorificTitleEnabledJson { get => HonorificTitleEnabled; set => HonorificTitleEnabled = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
+
+    /// <summary>That title above the name (Honorific's prefix) instead of below it.</summary>
+    [JsonIgnore]
+    public bool HonorificTitleAbove { get; set; }
+
+    [JsonProperty(nameof(HonorificTitleAbove))]
+    private JToken? HonorificTitleAboveJson { get => HonorificTitleAbove; set => HonorificTitleAbove = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
+
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<string> SongModDirectories { get; set; } = [];
 

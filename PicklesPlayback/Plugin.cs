@@ -7,6 +7,7 @@ using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui;
+using PicklesPlayback.Honorific;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
@@ -34,6 +35,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ILogSink log;
     private readonly Configuration config;
     private readonly PenumbraIpc penumbra;
+    private readonly HonorificIpc honorific;
     private readonly PlaybackController controller;
     private readonly MainWindow mainWindow;
     private readonly SettingsWindow settingsWindow;
@@ -62,6 +64,7 @@ public sealed class Plugin : IDalamudPlugin
         var clock = new StopwatchClock();
         updateFailures = new RepeatLimiter(TimeSpan.FromSeconds(5), () => clock.Now);
         penumbra = new PenumbraIpc(PluginInterface, log);
+        honorific = new HonorificIpc(PluginInterface, log);   // subscribes only; no call into Honorific here
         controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
                                             () => PluginInterface.SavePluginConfig(config), log,
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
@@ -70,7 +73,8 @@ public sealed class Plugin : IDalamudPlugin
                                             // Cuts go to the Penumbra mod folder (the root comes later, over IPC); the config
                                             // "seek" folder is earlier builds' cut folder: swept once, never written.
                                             seeks: new SeekFileStore(() => penumbra.ModDirectory(),
-                                                                     Path.Combine(PluginInterface.GetPluginConfigDirectory(), "seek"), log));
+                                                                     Path.Combine(PluginInterface.GetPluginConfigDirectory(), "seek"), log),
+                                            honorific: honorific);
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,
@@ -137,6 +141,7 @@ public sealed class Plugin : IDalamudPlugin
         ShutdownSequence.Run(
             controller.CancelScan,
             () => Framework.Update -= OnUpdate,
+            () => { try { controller.ClearHonorificTitle(); } finally { honorific.Dispose(); } },
             penumbra.RemoveTemporarySettings,
             () => { penumbra.Dispose(); controller.Dispose(); },
             () =>

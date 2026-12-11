@@ -791,6 +791,26 @@
     "message": "Мимика",
     "description": ""
   },
+  "Settings.HeadHonorific": {
+    "message": "Титул Honorific",
+    "description": ""
+  },
+  "Settings.HonorificTitle": {
+    "message": "Показывать текущую песню как мой титул",
+    "description": ""
+  },
+  "Settings.HonorificAbove": {
+    "message": "Показывать над именем",
+    "description": ""
+  },
+  "Settings.HonorificHelp": {
+    "message": "Пока играет песня, твой титул через плагин Honorific показывает её название и исполнителя, обрезанные до 32 символов. Синхронизированные с тобой игроки тоже его видят. Stop, конец очереди или снятие этой галочки возвращает твой собственный титул.",
+    "description": ""
+  },
+  "Settings.HonorificMissing": {
+    "message": "Нужен плагин Honorific (установленный и обновлённый); без него титул не задаётся.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Фильтр совместимых",
     "description": ""

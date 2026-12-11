@@ -336,7 +336,12 @@ internal sealed class SettingsStrings
     public readonly string HeadOnPlay = PicklesLoc.Localize("Settings.HeadOnPlay", "On Play");
     public readonly string HeadOnStop = PicklesLoc.Localize("Settings.HeadOnStop", "On Stop");
     public readonly string HeadExpression = PicklesLoc.Localize("Settings.HeadExpression", "Expression");
+    public readonly string HeadHonorific = PicklesLoc.Localize("Settings.HeadHonorific", "Honorific title");
     public readonly string HeadFilterCompatible = PicklesLoc.Localize("Settings.HeadFilterCompatible", "Filter compatible");
+    public readonly string HonorificTitle = PicklesLoc.Localize("Settings.HonorificTitle", "Show the playing song as my title");
+    public readonly string HonorificAbove = PicklesLoc.Localize("Settings.HonorificAbove", "Show it above my name");
+    public readonly string HonorificHelp = PicklesLoc.Localize("Settings.HonorificHelp", "While a song plays, your title shows its name and artist through the Honorific plugin, cut to 32 characters. People synced to you see it too. Stop, the end of the queue, or unticking this brings your own title back.");
+    public readonly string HonorificMissing = PicklesLoc.Localize("Settings.HonorificMissing", "Needs the Honorific plugin (installed and up to date); without it no title is set.");
     public readonly string HeadSongMods = PicklesLoc.Localize("Settings.HeadSongMods", "Song mods");
     public readonly string EmoteOnPlay = PicklesLoc.Localize("Settings.EmoteOnPlay", "Do an emote when I press Play");
     public readonly string Emote = PicklesLoc.Localize("Settings.Emote", "Emote");
@@ -382,6 +387,8 @@ internal sealed class SettingsStrings
     public readonly string StopEmoteCheck;
     public readonly string ExpressionEmoteCheck;
     public readonly string AutoFilterCompatibleCheck;
+    public readonly string HonorificTitleCheck;
+    public readonly string HonorificAboveCheck;
     public readonly string EnergyRangeSlider;
     public readonly string SaveLogsButton;
 
@@ -396,6 +403,8 @@ internal sealed class SettingsStrings
         StopEmoteCheck = Strings.Msg.StopEmoteLabel + "###stopemotecheck";
         ExpressionEmoteCheck = Strings.Msg.ExpressionEmoteLabel + "###expressionemotecheck";
         AutoFilterCompatibleCheck = Strings.Msg.AutoFilterCompatibleLabel + "###autofiltercompatible";
+        HonorificTitleCheck = HonorificTitle + "###honorifictitle";
+        HonorificAboveCheck = HonorificAbove + "###honorificabove";
         EnergyRangeSlider = Strings.Msg.CompatibleEnergyRangeLabel + "###energyrange";
         SaveLogsButton = SaveLogs + "###savelogs";
     }

@@ -5,7 +5,8 @@ using PicklesPlayback.Logging;
 namespace PicklesPlayback;
 
 /// <summary>
-/// The plugin's dispose order: cancel the scan (bounded wait), stop updates, remove Cue-cumber's own temporary settings
+/// The plugin's dispose order: cancel the scan (bounded wait), stop updates, clear the Honorific title Cue-cumber set and
+/// release Honorific, remove Cue-cumber's own temporary settings
 /// and seek temporary mod in Penumbra (its only Penumbra writes here, and no redraw), release Penumbra (the controller's
 /// dispose then deletes the seek's cut files; any still held are swept at the next start), unhook the UI, remove the
 /// command and windows, then write any pending config. A failing step doesn't stop the rest.
@@ -14,7 +15,7 @@ internal static class ShutdownSequence
 {
     public static readonly TimeSpan ScanWait = TimeSpan.FromSeconds(2);
 
-    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action removeTemporarySettings, Action disposePenumbra, Action unhookUi,
+    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action clearHonorificTitle, Action removeTemporarySettings, Action disposePenumbra, Action unhookUi,
                            Action removeCommand, Action removeWindows, Action flushConfig, ILogSink log, TimeSpan? scanWait = null)
     {
         Step("scan", () =>
@@ -24,6 +25,7 @@ internal static class ShutdownSequence
             catch (AggregateException) { /* cancelled or failed: stopped either way */ }
         }, log);
         Step("updates", stopUpdates, log);
+        Step("Honorific title", clearHonorificTitle, log);
         Step("Penumbra temporary settings", removeTemporarySettings, log);
         Step("Penumbra", disposePenumbra, log);
         Step("UI", unhookUi, log);

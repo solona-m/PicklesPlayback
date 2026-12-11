@@ -11,6 +11,7 @@ waits a moment (2 seconds by default), and redraws your character so the new son
 - Song names in the editor's format, which gives the plugin each song's length:
   `Title - Artist (124 BPM) [8B C] (00:03:04)`. Songs without a length still play, but won't move on by themselves:
   press Next.
+- Optional: [Honorific](https://github.com/Caraxi/Honorific), to show the playing song as your title.
 
 ## Install
 
@@ -84,7 +85,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   selected, with no next song, no automatic stop and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
 - **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches
   at once, like Stop), the On Play and On Stop
-  emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
+  emotes, the Expression after each song starts, the Honorific title, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
   either side setting (0 to 9, 3 by default; 0 shows only the same energy), and which
   mods are your song mods (a dropdown with a search box; tick several, most songs first, and the ones you chose are
@@ -102,6 +103,14 @@ full window, ends it (a tour paused by the mini player waits for the full window
   text. It's skipped when it can't run (not unlocked, mounted, in combat, in a cutscene), and a change needs no redraw:
   the next song uses it. Expressions are picked under Expression only; the On Play and On Stop lists don't include
   them.
+- **Honorific title** (needs the Honorific plugin; off by default): tick Show the playing song as my title in Settings
+  and, while a song plays, your title shows its name and artist as the library shows them (`Title - Artist`, without
+  BPM, key or length), below your name, or above it with Show it above my name. It changes at each song's start; the
+  old title stays through the autoplay delay. Stop, the end of the queue, the queue stopping after a song ends with the
+  window closed, unticking it, or logging out brings your own Honorific title back. A name longer than Honorific's 32
+  characters is cut with "...", keeping a short artist (`Very Long Song Ti... - Artist`). People synced to you see it
+  through Honorific's title sharing. While it's on it replaces your own Honorific title. Without Honorific, Settings
+  says so and nothing else happens.
 - **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
   lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
@@ -193,6 +202,13 @@ language, which is when Dalamud loads those glyphs.
 - If you change the song in Penumbra yourself, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.
 - Zone changes and logging out stop auto-advance; press Play to restart the song.
+- The Honorific title follows the queue, not what Penumbra has selected: it stays while the queue is interrupted (a
+  zone change, Penumbra stopping) until Stop, and clears when a song ends with the window closed even though that song
+  stays selected. Logging out ends it; it comes back at the next song you play.
+- Honorific shares title changes at most about once every 5 seconds, so quick skips reach people synced to you late;
+  the last title wins. A title another plugin set on you through Honorific is replaced while Cue-cumber's is on, and
+  Stop clears it without bringing it back. Unloading Cue-cumber during a loading screen can leave the song's title on
+  until you log out or Honorific reloads.
 - While the window is closed (Esc can close it too), Cue-cumber changes no songs on its own: when a song ends it stays
   selected in Penumbra and the queue stops. Chat commands still switch songs. Reopen the window and press Play to
   carry on.

@@ -185,6 +185,14 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void ToggleAutoFilterCompatible(ControllerSnapshot s) => post(new EditCommand.SetAutoFilterCompatible(!s.AutoFilterCompatible));
 
+    public void ToggleHonorificTitle(ControllerSnapshot s) => post(new EditCommand.SetHonorificTitle(!s.HonorificTitleEnabled));
+
+    public void ToggleHonorificAbove(ControllerSnapshot s) => post(new EditCommand.SetHonorificTitleAbove(!s.HonorificTitleAbove));
+
+    /// <summary>The "needs Honorific" hint while it isn't available: in the warning colour when the title is ticked.</summary>
+    public static (string Text, bool Warn)? HonorificHint(ControllerSnapshot s) =>
+        s.HonorificAvailable ? null : (Strings.Settings.HonorificMissing, s.HonorificTitleEnabled);
+
     public void PickEmote(ushort id)
     {
         post(new EditCommand.SetPlayEmoteId(id));

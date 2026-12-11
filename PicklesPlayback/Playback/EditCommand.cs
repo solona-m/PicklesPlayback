@@ -30,6 +30,10 @@ public abstract record EditCommand
     public sealed record SetExpressionEmoteEnabled(bool Enabled) : EditCommand;
     public sealed record SetExpressionEmoteId(int EmoteId) : EditCommand;
     public sealed record SetAutoFilterCompatible(bool Enabled) : EditCommand;
+    /// <summary>Show the playing song as the DJ's Honorific title.</summary>
+    public sealed record SetHonorificTitle(bool Enabled) : EditCommand;
+    /// <summary>Show that title above the name (Honorific's prefix) instead of below it.</summary>
+    public sealed record SetHonorificTitleAbove(bool Above) : EditCommand;
     public sealed record SetCompatibleEnergyRange(int Range) : EditCommand;
     public sealed record SetSongMods(IReadOnlyList<string> ModDirectories) : EditCommand;
     /// <summary>Full = look through every installed mod for song mods; otherwise re-read the chosen ones.</summary>

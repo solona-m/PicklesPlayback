@@ -112,6 +112,20 @@ internal sealed class SettingsWindow : Window
         foreach (var hint in SettingsViewModel.ExpressionHints(e)) Wrapped(p.Warn, hint);
     }
 
+    private void DrawHonorific(ControllerSnapshot s)
+    {
+        Shiny.SectionHeading(p, Strings.Settings.HeadHonorific);
+        bool on = s.HonorificTitleEnabled;
+        if (ImGui.Checkbox(Strings.Settings.HonorificTitleCheck, ref on)) vm.ToggleHonorificTitle(s);
+        using (ImRaii.Disabled(!s.HonorificTitleEnabled))
+        {
+            bool above = s.HonorificTitleAbove;
+            if (ImGui.Checkbox(Strings.Settings.HonorificAboveCheck, ref above)) vm.ToggleHonorificAbove(s);
+        }
+        Wrapped(p.TextDim, Strings.Settings.HonorificHelp);
+        if (SettingsViewModel.HonorificHint(s) is { } hint) Wrapped(hint.Warn ? p.Warn : p.TextDim, hint.Text);
+    }
+
     // Each picker passes its own ImGui ids, so the pickers never share open or search state.
     private void DrawEmoteCombo(string comboLabel, string searchId, PlayEmoteView e, string filter, Action<string> setFilter, Action<ushort> pick,
                                 bool expressionList = false)
@@ -286,6 +300,9 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         DrawExpression(s);
+
+        ImGui.Spacing();
+        DrawHonorific(s);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);

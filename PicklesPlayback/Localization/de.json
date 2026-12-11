@@ -791,6 +791,26 @@
     "message": "Mimik",
     "description": ""
   },
+  "Settings.HeadHonorific": {
+    "message": "Honorific-Titel",
+    "description": ""
+  },
+  "Settings.HonorificTitle": {
+    "message": "Den laufenden Song als meinen Titel zeigen",
+    "description": ""
+  },
+  "Settings.HonorificAbove": {
+    "message": "Über meinem Namen zeigen",
+    "description": ""
+  },
+  "Settings.HonorificHelp": {
+    "message": "Während ein Song läuft, zeigt dein Titel über das Plugin Honorific seinen Namen und Interpreten, auf 32 Zeichen gekürzt. Mit dir synchronisierte Spieler sehen ihn auch. Stop, das Ende der Warteschlange oder das Abwählen hier bringt deinen eigenen Titel zurück.",
+    "description": ""
+  },
+  "Settings.HonorificMissing": {
+    "message": "Braucht das Plugin Honorific (installiert und aktuell); ohne es wird kein Titel gesetzt.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Passende filtern",
     "description": ""
