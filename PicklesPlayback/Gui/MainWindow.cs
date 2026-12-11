@@ -46,7 +46,6 @@ internal sealed class MainWindow : Window
     private float miniButtonWidth = 24;      // measured last frame
     private float maximizeButtonWidth = 24;  // measured last frame
     private float closeButtonWidth = 24;     // measured last frame
-    private float noticeButtonWidth = 110;   // measured last frame
     private float noticeCloseWidth = 24;     // measured last frame
     private readonly CueNoticeViewModel notice;
     private float collapseButtonWidth = 24;  // measured last frame
@@ -133,6 +132,8 @@ internal sealed class MainWindow : Window
         var style = ImGui.GetStyle();
         string text = Strings.Cue.Notice;
         float icon = ImGui.GetTextLineHeight();
+        // this frame's label, translated: no frame where the text runs under the button
+        float noticeButtonWidth = ImGui.CalcTextSize(Strings.Cue.OpenSettings).X + style.FramePadding.X * 2;
         float inner = ImGui.GetContentRegionAvail().X - style.WindowPadding.X * 2;
         float wrap = Math.Max(ImGui.GetFontSize() * 6, inner - icon - noticeButtonWidth - noticeCloseWidth - style.ItemSpacing.X * 3);
         float height = Math.Max(ImGui.CalcTextSize(text, false, wrap).Y, ImGui.GetFrameHeight()) + style.WindowPadding.Y * 2;
@@ -150,7 +151,6 @@ internal sealed class MainWindow : Window
             float right = ImGui.GetWindowContentRegionMax().X;
             ImGui.SetCursorPos(new Vector2(right - noticeCloseWidth - style.ItemSpacing.X - noticeButtonWidth, buttonsY));
             if (ImGui.Button(Strings.Cue.NoticeOpenSettingsButton)) notice.OpenSettings();
-            noticeButtonWidth = ImGui.GetItemRectSize().X;
             ImGui.SameLine();
             ImGui.PushID("cue-notice-close");
             if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) notice.Close();

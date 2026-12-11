@@ -288,22 +288,20 @@ public class CueNoticeTests
     }
 
     [Fact] // [EDGE-dances-vfx-notice-17]
-    public void DrawCueNotice_ButtonWidthsSeededNonZero_MeasuredAfterDraw()
+    public void DrawCueNotice_ButtonWidthFromThisFramesLabel_CloseSeededThenMeasured()
     {
         string src = Src("Gui", "MainWindow.cs");
-        foreach (var field in new[] { "noticeButtonWidth", "noticeCloseWidth" })
-        {
-            var seed = Regex.Match(src, $@"private float {field} = (\d+(\.\d+)?)f?;");
-            Assert.True(seed.Success, field);
-            Assert.True(float.Parse(seed.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) > 0, field);
-        }
         string m = Method(src, "private void DrawCueNotice()");
-        int wrap = Needle.At(m, "float wrap = ");
+        // the Open settings width comes from this frame's translated label, before the wrap width uses it
+        int width = Needle.At(m, "float noticeButtonWidth = ImGui.CalcTextSize(Strings.Cue.OpenSettings).X + style.FramePadding.X * 2;");
+        int wrap = Needle.At(m, "float wrap = ", width);
         Assert.Contains("noticeButtonWidth", m[wrap..m.IndexOf('\n', wrap)]);
         Assert.Contains("noticeCloseWidth", m[wrap..m.IndexOf('\n', wrap)]);
-        int button = Needle.At(m, "notice.OpenSettings();", wrap);
-        Needle.At(m, "noticeButtonWidth = ImGui.GetItemRectSize().X;", button);
-        int close = Needle.At(m, "notice.Close();", button);
+        // the x is a fixed icon: seeded non-zero, then measured
+        var seed = Regex.Match(src, @"private float noticeCloseWidth = (\d+(\.\d+)?)f?;");
+        Assert.True(seed.Success);
+        Assert.True(float.Parse(seed.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) > 0);
+        int close = Needle.At(m, "notice.Close();", wrap);
         Needle.At(m, "noticeCloseWidth = ImGui.GetItemRectSize().X;", close);
     }
 
