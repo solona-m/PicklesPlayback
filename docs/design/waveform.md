@@ -61,7 +61,10 @@ frames `floor(i·F/N)` up to, not including, `floor((i+1)·F/N)`.
   background stats pass writes it alongside energy, and also fills in songs whose energy is already cached but which
   have no envelope file for their current hash (existing libraries are back-filled). A song added, replaced or
   re-encoded gets a new file the next time the pass reaches it.
-- **Hash:** of the file bytes the envelope was computed from. Read the file once, hash those bytes and decode from
+- **Hash:** of the `.scd` exactly as it sits in the DJ mod folder: the file the option's Files map points at, which is
+  the file the plugin hashes. Never of an editor-side source, download or temp copy whose bytes can differ (a re-mux or
+  a loop-point rewrite would leave the song without a waveform forever). If the editor rewrites that file, the old
+  hash no longer matches and the next pass writes a new envelope. Read the file once, hash those bytes and decode from
   them (or the same temp copy), so a file that changes during analysis can't get an envelope of other audio under its
   hash.
 - **Atomic writes:** write `<hash>.json.tmp-<random>` in the same folder, then move it over `<hash>.json` (overwrite).
