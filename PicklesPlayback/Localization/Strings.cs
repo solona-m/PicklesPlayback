@@ -511,6 +511,8 @@ internal sealed class CueStrings
     public readonly string EmptyQueue = PicklesLoc.Localize("Cue.EmptyQueue", "Add songs to the queue, then pick one to give it dances and VFX.");
     public readonly string EmptyNoMods = PicklesLoc.Localize("Cue.EmptyNoMods", "Pick the mods that hold your dances and VFX in Settings.");
     public readonly string OpenSettings = PicklesLoc.Localize("Cue.OpenSettingsButton", "Open settings");
+    public readonly string Notice = PicklesLoc.Localize("Cue.Notice", "New: dances & VFX can change with each song. Pick your mods in Settings.");
+    public readonly string NoticeCloseTip = PicklesLoc.Localize("Cue.NoticeCloseTip", "Close. This notice won't show again.");
     public readonly string QueueHint = PicklesLoc.Localize("Cue.QueueHint", "Click a song to edit it, or drag a dance onto a song. Ctrl or Shift edits several.");
     public readonly string QueueDragHint = PicklesLoc.Localize("Cue.QueueDragHint", "Drop on a song to make it change to this dance.");
     public readonly string PreviewReplacesFmt = PicklesLoc.Localize("Cue.PreviewReplaces.Fmt", "{0}: {1} (replaces {2}) · drop to set");
@@ -542,6 +544,7 @@ internal sealed class CueStrings
     public readonly string EditItem;
     public readonly string CopyCueItem;
     public readonly string PasteCueItem;
+    public readonly string NoticeOpenSettingsButton;
 
     public CueStrings()
     {
@@ -554,6 +557,7 @@ internal sealed class CueStrings
         ClearSongButton = ClearSong + "###cueclear";
         ApplyNowButton = ApplyNow + "###cueapply";
         OpenSettingsButton = OpenSettings + "###cueopensettings";
+        NoticeOpenSettingsButton = OpenSettings + "###cuenoticeopen";
         ShowChangesCheck = ShowChanges + "###cueshow";
         EditItem = Edit + "###qcueedit";
         CopyCueItem = CopyCue + "###qcuecopy";

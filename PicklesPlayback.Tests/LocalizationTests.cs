@@ -344,6 +344,7 @@ public class LocalizationTests
         ("Tour.SongsBody", "Main.AddSelected.Fmt"), ("Tour.SongsBody", "Library.QueueNext"),
         ("Queue.StopFirst", "Main.Append"),
         ("Messages.EmoteHelp", "Settings.HeadExpression"), ("Messages.StopEmoteHelp", "Settings.HeadExpression"),
+        ("Cue.Notice", "Main.Settings"),   // [EDGE-dances-vfx-notice-15]
     ];
 
     private static string PlainLabel(string s) => Regex.Replace(s, @"\s*[\(（]?\s*\{\d+\}\s*[\)）]?\s*", "").Trim();
@@ -592,6 +593,10 @@ public class LocalizationTests
         Assert.Equal(new[] { "Song", "Key", "BPM", "Energy", "Length" }, new[] { m.ColSong, m.ColKey, m.ColBpm, m.ColEnergy, m.ColLength });
         // Queue menu (QueueMenu_OpenedAndDrawnAfterEndTable).
         Assert.Equal("Delete", LabelText(m.DeleteItem));
+        // [AC-dances-vfx-notice-9] the Dances & VFX notice
+        Assert.Equal("New: dances & VFX can change with each song. Pick your mods in Settings.", Strings.Cue.Notice);
+        Assert.Equal("Close. This notice won't show again.", Strings.Cue.NoticeCloseTip);
+        Assert.Equal("Open settings", LabelText(Strings.Cue.NoticeOpenSettingsButton));
         Assert.Equal("Filter compatible", LabelText(m.FilterCompatibleItem));
         // Library menu (LibraryMenu_DrawnAfterClipperAndTable).
         Assert.Equal("Queue at end", Strings.Library.QueueAtEnd);

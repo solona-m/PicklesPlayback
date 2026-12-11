@@ -114,6 +114,14 @@ public class ReadmeTests
         Assert.True(File.Exists(Path.Combine(Repo.Root, "LICENSE")));
     }
 
+    [Fact] // [AC-dances-vfx-notice-10]
+    public void Readme_MentionsCueNotice()
+    {
+        string r = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
+        Assert.Contains("a strip at the top of the window points here", r);
+        Assert.Contains("open Settings, and it doesn't come back", r);
+    }
+
     [Fact] // [AC-dances-vfx-16][EDGE-dances-vfx-78]
     public void Readme_DocumentsDancesAndVfx()
     {

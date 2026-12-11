@@ -50,6 +50,8 @@ internal sealed class SettingsWindow : Window
         scope = new ThemeScope(p);
     }
 
+    public override void OnOpen() => vm.WindowOpened();
+
     public override void OnClose()
     {
         vm.WindowClosed();

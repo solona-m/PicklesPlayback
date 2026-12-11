@@ -1303,6 +1303,14 @@
     "message": "打开设置",
     "description": ""
   },
+  "Cue.Notice": {
+    "message": "新功能：舞蹈和 VFX 可以随每首歌切换。请在设置中选择你的模组。",
+    "description": ""
+  },
+  "Cue.NoticeCloseTip": {
+    "message": "关闭。此提示不会再显示。",
+    "description": ""
+  },
   "Cue.QueueHint": {
     "message": "点击歌曲进行编辑，或将舞蹈拖到歌曲上。按住 Ctrl 或 Shift 可编辑多首。",
     "description": ""

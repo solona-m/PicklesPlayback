@@ -46,6 +46,8 @@ internal sealed class MainWindow : Window
     private float miniButtonWidth = 24;      // measured last frame
     private float maximizeButtonWidth = 24;  // measured last frame
     private float closeButtonWidth = 24;     // measured last frame
+    private float noticeCloseWidth = 24;     // measured last frame
+    private readonly CueNoticeViewModel notice;
     private float collapseButtonWidth = 24;  // measured last frame
     private float sortButtonWidth = 24;      // measured last frame
     private Vector2 windowPos, workPos, workSize;   // the top-level window's, from the last Draw
@@ -65,6 +67,7 @@ internal sealed class MainWindow : Window
         cue = new CuePanelViewModel(postEdit, queue);
         cuePanel = new CuePanel(p, cue, openSettings);
         tour = new TourViewModel(postEdit);
+        notice = new CueNoticeViewModel(postEdit, openSettings);
         SizeConstraints = FullConstraints;
         Size = new Vector2(1100, 680);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -123,6 +126,45 @@ internal sealed class MainWindow : Window
         cue.CancelDrag();
     }
 
+    // The one-time Dances & VFX notice: a strip, never a popup; the text wraps and the strip grows with it.
+    private void DrawCueNotice()
+    {
+        var style = ImGui.GetStyle();
+        string text = Strings.Cue.Notice;
+        float icon = ImGui.GetTextLineHeight();
+        // this frame's label, translated: no frame where the text runs under the button
+        float noticeButtonWidth = ImGui.CalcTextSize(Strings.Cue.OpenSettings).X + style.FramePadding.X * 2;
+        float inner = ImGui.GetContentRegionAvail().X - style.WindowPadding.X * 2;
+        float wrap = Math.Max(ImGui.GetFontSize() * 6, inner - icon - noticeButtonWidth - noticeCloseWidth - style.ItemSpacing.X * 3);
+        // the text is aligned to the frame padding (level with the buttons), so the padding counts on every line count
+        float height = ImGui.CalcTextSize(text, false, wrap).Y + style.FramePadding.Y * 2 + style.WindowPadding.Y * 2;
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, p.SurfaceActive);
+        if (ImGui.BeginChild("##cuenotice", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
+        {
+            float top = ImGui.GetCursorPosY();
+            ImGui.AlignTextToFramePadding();   // a one-line text sits level with the buttons' labels
+            Shiny.SparkleIcon(p.Highlight);
+            ImGui.SameLine();
+            float textX = ImGui.GetCursorPosX();
+            ImGui.PushTextWrapPos(textX + wrap);
+            ImGui.TextColored(p.Highlight, text);
+            ImGui.PopTextWrapPos();
+            float buttonsY = top + (height - style.WindowPadding.Y * 2 - ImGui.GetFrameHeight()) / 2;
+            float right = ImGui.GetWindowContentRegionMax().X;
+            ImGui.SetCursorPos(new Vector2(right - noticeCloseWidth - style.ItemSpacing.X - noticeButtonWidth, buttonsY));
+            if (ImGui.Button(Strings.Cue.NoticeOpenSettingsButton)) notice.OpenSettings();
+            ImGui.SameLine();
+            ImGui.PushID("cue-notice-close");
+            if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) notice.Close();
+            ImGui.PopID();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.NoticeCloseTip);
+            noticeCloseWidth = ImGui.GetItemRectSize().X;
+        }
+        ImGui.EndChild();
+        ImGui.PopStyleColor();
+        ImGui.Spacing();
+    }
+
     public override void Draw()
     {
         var s = snapshot();
@@ -147,6 +189,7 @@ internal sealed class MainWindow : Window
         tour.BeginFrame();
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
+        if (notice.Visible(s)) DrawCueNotice();
 
         DrawNowPlaying(s);
         ImGui.Spacing();

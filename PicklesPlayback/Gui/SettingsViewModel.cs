@@ -78,6 +78,9 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     public void PickRole(CueGroup g, CueRole role) =>
         post(new EditCommand.SetCueRole(g.Mod, g.Name, role == g.Guess ? null : role));
 
+    /// <summary>Settings just opened (by any route): the Dances &amp; VFX notice is retired.</summary>
+    public void WindowOpened() => post(new EditCommand.MarkCueNoticeSeen());
+
     public void ToggleCueRerun(ControllerSnapshot s) => post(new EditCommand.SetCueRerunEmote(!s.Cues.RerunEmote));
 
     /// <summary>Ticked mods in tick order, then suggested ones (by name), then, with <paramref name="showAll"/>, the rest.</summary>

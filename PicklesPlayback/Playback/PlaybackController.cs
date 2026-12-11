@@ -47,7 +47,7 @@ internal sealed record ControllerSnapshot(
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
     PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true,
     int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null,
-    CueView? Cue = null)
+    CueView? Cue = null, bool ShowCueNotice = false)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -457,6 +457,7 @@ internal sealed class PlaybackController : IDisposable
         {
             // Not a DJ edit: keeps the status line and never lifts held saves.
             if (edit is EditCommand.MarkTourSeen) { if (!config.TourSeen) { config.TourSeen = true; dirty = true; } continue; }
+            if (edit is EditCommand.MarkCueNoticeSeen) { if (!config.CueNoticeSeen) { config.CueNoticeSeen = true; dirty = true; } continue; }
             int version = Queue.Version;
             bool wasDirty = dirty;
             dirty = false;
@@ -799,7 +800,9 @@ internal sealed class PlaybackController : IDisposable
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
-            config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView());
+            config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView(),
+            // held while the first-run tour is still to come, so a new DJ never gets the two at once
+            config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
