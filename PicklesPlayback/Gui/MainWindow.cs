@@ -136,7 +136,8 @@ internal sealed class MainWindow : Window
         float noticeButtonWidth = ImGui.CalcTextSize(Strings.Cue.OpenSettings).X + style.FramePadding.X * 2;
         float inner = ImGui.GetContentRegionAvail().X - style.WindowPadding.X * 2;
         float wrap = Math.Max(ImGui.GetFontSize() * 6, inner - icon - noticeButtonWidth - noticeCloseWidth - style.ItemSpacing.X * 3);
-        float height = Math.Max(ImGui.CalcTextSize(text, false, wrap).Y, ImGui.GetFrameHeight()) + style.WindowPadding.Y * 2;
+        // the text is aligned to the frame padding (level with the buttons), so the padding counts on every line count
+        float height = ImGui.CalcTextSize(text, false, wrap).Y + style.FramePadding.Y * 2 + style.WindowPadding.Y * 2;
         ImGui.PushStyleColor(ImGuiCol.ChildBg, p.SurfaceActive);
         if (ImGui.BeginChild("##cuenotice", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
         {

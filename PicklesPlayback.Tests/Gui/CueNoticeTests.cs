@@ -310,7 +310,9 @@ public class CueNoticeTests
     {
         string m = Method(Src("Gui", "MainWindow.cs"), "private void DrawCueNotice()");
         Assert.Contains("ImGui.GetFontSize() * 6", m);   // the wrap width's floor
-        Assert.Contains("ImGui.CalcTextSize(text, false, wrap).Y, ImGui.GetFrameHeight()", m);
+        Assert.Contains("ImGui.CalcTextSize(text, false, wrap).Y + style.FramePadding.Y * 2 + style.WindowPadding.Y * 2", m);
+        int align = Needle.At(m, "ImGui.AlignTextToFramePadding();");   // the height above assumes it
+        Needle.At(m, "Shiny.SparkleIcon(p.Highlight);", align);
         int push = Needle.At(m, "ImGui.PushTextWrapPos(");
         int text = Needle.At(m, "ImGui.TextColored(p.Highlight, text);", push);
         Needle.At(m, "ImGui.PopTextWrapPos();", text);
