@@ -501,7 +501,13 @@ public class MiniModeTests
             Assert.DoesNotContain("ImGuiWindowFlags.NoMove", text);
         }
         var shiny = Src(Path.Combine("Gui", "Shiny.cs"));
-        foreach (var widget in new[] { "public static void ProgressBar(", "public static void KeyChip(" })
+        // the mini player's bar: ProgressBar draws through DrawBar (the seek bar's InvisibleButton is only in SeekBar)
+        int pb = shiny.IndexOf("public static void ProgressBar(", StringComparison.Ordinal);
+        Assert.True(pb >= 0);
+        var progressBar = shiny[pb..shiny.IndexOf("public struct SeekDrag", pb, StringComparison.Ordinal)];
+        Assert.Contains("DrawBar(p, progress, indeterminate, time, height);", progressBar);
+        Assert.DoesNotContain("InvisibleButton", progressBar);
+        foreach (var widget in new[] { "private static void DrawBar(", "public static void KeyChip(" })
         {
             var body = Method(shiny, widget);
             Assert.DoesNotContain("InvisibleButton", body);
