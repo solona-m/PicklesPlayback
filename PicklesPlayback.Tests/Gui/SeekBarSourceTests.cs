@@ -71,7 +71,12 @@ public class SeekBarSourceTests
     public void SeekBar_Source_DragResetWhenSeekBarNotDrawn()
     {
         Assert.Contains("seekDrag = default;   // a drag doesn't outlive the seek bar", NowPlaying);
-        Assert.Contains("seekDrag = default;", Between(Src("MainWindow.cs"), "private void EnterMini()", "\n    }"));
+        var src = Src("MainWindow.cs");
+        Assert.Contains("seekDrag = default;", Between(src, "private void EnterMini()", "\n    }"));
+        Assert.Contains("seekDrag = default;", Between(src, "public override void OnClose()", "\n    }"));
+        Assert.Contains("if (ImGui.GetFrameCount() != lastDrawFrame + 1) seekDrag = default;", src);
+        Assert.True(src.IndexOf("lastDrawFrame + 1) seekDrag = default;", StringComparison.Ordinal) < src.IndexOf("DrawNowPlaying(s);", StringComparison.Ordinal));
+        Assert.Contains("if (!cardShown) seekDrag = default;", NowPlaying);   // the card's child not drawn
     }
 
     [Fact] // [EDGE-song-seek-42]

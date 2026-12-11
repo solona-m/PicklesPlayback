@@ -73,14 +73,12 @@ internal sealed class PlaybackEngine
     // Seek (docs/design/song-seek.md). Penumbra calls and file deletion depend on seekActive; the redraw state doesn't.
     private readonly ISeekFiles? seeks;
     private bool seekActive;                 // the seek temporary mod is (or may still be) in Penumbra
-    private TimeSpan seekOffset;             // where in the song the mapped file starts: startedAt = redraw time - this
     private SeekCut? currentCut;             // the cut the seek mod points at
     private bool seekRedrawPending;          // a seek wants its redraw
     private bool seekAppliedThisFrame;       // ...but not on the frame of its Penumbra write
     private bool seekRedrawn;                // taken by the controller on that redraw's frame
     private bool trimAfterRedraw;            // delete every cut file but the current one after the next redraw
     private ChangeCause? seekCause;
-    private TimeSpan seekTo;
 
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
@@ -483,7 +481,12 @@ internal sealed class PlaybackEngine
             if (chainFromCommand) StartSilence(Messages.AllFailed, auto: true, cause);   // a command's retries: unchanged
             else EndOfQueue(Messages.AllFailed, cause);                               // autoplay found nothing playable: the queue ran out
         }
-        else GoIdle(Messages.AllFailed);
+        else
+        {
+            GoIdle(Messages.AllFailed);
+            if (penumbra.Status == PenumbraStatus.Available)
+                ClearSeek(ChangeCause.AllFailedOf(chainCause ?? new ChangeCause(ChangeReason.Play)), redrawComing: false);
+        }
     }
 
     /// <summary>Autoplay ran out of songs: the settings are removed at once, as Stop does, and a flag for the controller's On Stop emote.</summary>
@@ -496,7 +499,12 @@ internal sealed class PlaybackEngine
     private void StartSilence(string? message, bool auto, ChangeCause cause)
     {
         var song = CurrentSong;
-        if (song == null) { GoIdle(message); return; }
+        if (song == null)
+        {
+            GoIdle(message);
+            if (penumbra.Status == PenumbraStatus.Available) ClearSeek(cause, redrawComing: false);   // e.g. a seek left on after the window-closed song end
+            return;
+        }
         attemptedThisFrame = true;
         cueRedrawPending = false;
         DropSeekRedraw();
@@ -525,11 +533,7 @@ internal sealed class PlaybackEngine
     // ------------------------------------------------------------------ seek
 
     /// <summary>A pending seek redraw is dropped (a switch, a silence or an interruption replaces it).</summary>
-    private void DropSeekRedraw()
-    {
-        seekRedrawPending = false;
-        seekOffset = TimeSpan.Zero;
-    }
+    private void DropSeekRedraw() => seekRedrawPending = false;
 
     private void Warn(string warning)
     {
@@ -543,85 +547,102 @@ internal sealed class PlaybackEngine
     /// </summary>
     private void ApplySeek(PlaybackCommand.Seek cmd)
     {
-        if (seeks == null) return;
-        if (State != PlaybackState.Playing || CurrentEntryId != cmd.EntryId || CurrentSong is not { } song)
-        {
-            changeLog.SeekIgnored("not the playing song");
-            return;
-        }
-        if (song.Parsed.Length is not { } length)
-        {
-            changeLog.SeekIgnored("the song's length is unknown");
-            return;
-        }
-        if (queue.Find(cmd.EntryId) is not { } entry || library().Resolve(entry.Key).Song is not { IsPlayable: true } resolved)
-        {
-            changeLog.SeekIgnored("the song isn't playable in the library");
-            return;   // the queue is never re-keyed from here
-        }
-        if (!RequireAvailable()) return;
+        if (seeks == null || SeekTarget(cmd) is not var (song, resolved, at, collection)) return;
         var cause = ChangeCause.Of(cmd);
-        var max = length - TimeSpan.FromSeconds(1);
-        var at = cmd.Position < TimeSpan.Zero ? TimeSpan.Zero : cmd.Position > max ? (max < TimeSpan.Zero ? TimeSpan.Zero : max) : cmd.Position;
-        var coll = penumbra.PlayerCollection();
-        if (!coll.Ok)
-        {
-            Message = coll.Problem switch
-            {
-                CollectionProblem.NoCharacter => Messages.NoCharacter,
-                CollectionProblem.NoCollection => Messages.NoCollection,
-                _ => IpcResult.Failed.Message,
-            };
-            changeLog.SeekNotMade(cause, song, at, coll.Problem == CollectionProblem.NoCharacter ? "no character" : coll.Problem == CollectionProblem.NoCollection ? "no collection" : "collection lookup failed");
-            return;
-        }
-
         if (at < TimeSpan.FromSeconds(1))
         {
             // From the start: the song's own file, so the seek mod goes (its files after the redraw).
             if (!ClearSeek(cause, redrawComing: true)) return;
-            RequestSeekRedraw(cause, TimeSpan.Zero);
+            RequestSeekRedraw(cause);
             Message = null;
             return;
         }
-
         var cut = seeks.Cut(resolved, at);
         if (!cut.Ok)
         {
-            Message = cut.Failure switch
-            {
-                SeekFailure.PastEnd => Strings.NowPlaying.SeekPastEnd,
-                SeekFailure.ReadFailed => Strings.NowPlaying.SeekReadFailed,
-                _ => Strings.NowPlaying.SeekUnsupported,
-            };
-            changeLog.SeekNotMade(cause, song, at, cut.Failure switch
-            {
-                SeekFailure.PastEnd => "past the end of the song's audio",
-                SeekFailure.ReadFailed => "the song's file couldn't be read",
-                _ => "the song's file can't be cut",
-            });
+            CutFailed(cause, song, at, cut.Failure);
             return;
         }
-        var r = penumbra.SetSeekRedirect(coll.Id, cut.Files);
+        var r = penumbra.SetSeekRedirect(collection, cut.Files);
         changeLog.Seeked(cause, song, cut.Start, r);
+        OnRedirect(cause, cut, r);
+    }
+
+    /// <summary>The playing song, the library's copy of it, the clamped point and the collection; null (logged) when the seek doesn't apply.</summary>
+    private (Song Song, Song Resolved, TimeSpan At, Guid Collection)? SeekTarget(PlaybackCommand.Seek cmd)
+    {
+        if (State != PlaybackState.Playing || CurrentEntryId != cmd.EntryId || CurrentSong is not { } song)
+        {
+            changeLog.SeekIgnored("not the playing song");
+            return null;
+        }
+        if (song.Parsed.Length is not { } length)
+        {
+            changeLog.SeekIgnored("the song's length is unknown");
+            return null;
+        }
+        if (queue.Find(cmd.EntryId) is not { } entry || library().Resolve(entry.Key).Song is not { IsPlayable: true } resolved)
+        {
+            changeLog.SeekIgnored("the song isn't playable in the library");
+            return null;   // the queue is never re-keyed from here
+        }
+        if (!RequireAvailable()) return null;
+        var max = length - TimeSpan.FromSeconds(1);
+        if (max < TimeSpan.Zero) max = TimeSpan.Zero;
+        var at = cmd.Position < TimeSpan.Zero ? TimeSpan.Zero : cmd.Position > max ? max : cmd.Position;
+        var coll = penumbra.PlayerCollection();
+        if (coll.Ok) return (song, resolved, at, coll.Id);
+        Message = coll.Problem switch
+        {
+            CollectionProblem.NoCharacter => Messages.NoCharacter,
+            CollectionProblem.NoCollection => Messages.NoCollection,
+            _ => IpcResult.Failed.Message,
+        };
+        changeLog.SeekNotMade(ChangeCause.Of(cmd), song, at, coll.Problem switch
+        {
+            CollectionProblem.NoCharacter => "no character",
+            CollectionProblem.NoCollection => "no collection",
+            _ => "collection lookup failed",
+        });
+        return null;
+    }
+
+    private void CutFailed(ChangeCause cause, Song song, TimeSpan at, SeekFailure failure)
+    {
+        Message = failure switch
+        {
+            SeekFailure.PastEnd => Strings.NowPlaying.SeekPastEnd,
+            SeekFailure.ReadFailed => Strings.NowPlaying.SeekReadFailed,
+            _ => Strings.NowPlaying.SeekUnsupported,
+        };
+        changeLog.SeekNotMade(cause, song, at, failure switch
+        {
+            SeekFailure.PastEnd => "past the end of the song's audio",
+            SeekFailure.ReadFailed => "the song's file couldn't be read",
+            _ => "the song's file can't be cut",
+        });
+    }
+
+    /// <summary>What Penumbra did with the seek mod: in place (redraw next frame), the earlier one kept, or none left.</summary>
+    private void OnRedirect(ChangeCause cause, SeekCut cut, SeekRedirect r)
+    {
         switch (r.Outcome)
         {
             case SeekRedirectOutcome.Set:
                 seekActive = true;
                 currentCut = cut;
                 trimAfterRedraw = true;   // an earlier cut goes after this redraw
-                RequestSeekRedraw(cause, cut.Start);
+                RequestSeekRedraw(cause);
                 Message = null;
                 break;
             case SeekRedirectOutcome.RemoveFailed:   // the earlier jump, if any, stays as it was
-                seeks.Discard(cut);
+                seeks!.Discard(cut);
                 Message = string.Format(Strings.NowPlaying.SeekRefusedFmt, r.Result.Message);
                 break;
-            default:   // no seek mod in Penumbra any more
-                seeks.Discard(cut);
+            default:   // no seek mod in Penumbra any more: a pending redraw plays the song's own file, from its start
+                seeks!.Discard(cut);
                 bool undone = r.Outcome == SeekRedirectOutcome.AddFailedAfterRemove;
                 seekActive = false;
-                seekOffset = TimeSpan.Zero;
                 currentCut = null;
                 if (cueRedrawPending || seekRedrawPending)
                 {
@@ -634,13 +655,14 @@ internal sealed class PlaybackEngine
         }
     }
 
-    private void RequestSeekRedraw(ChangeCause cause, TimeSpan from)
+    /// <summary>Where in the song the file the game plays starts: the cut's start while a seek is on, else 0.</summary>
+    private TimeSpan MappedStart => seekActive && currentCut != null ? currentCut.Start : TimeSpan.Zero;
+
+    private void RequestSeekRedraw(ChangeCause cause)
     {
-        seekOffset = from;
         seekRedrawPending = true;
         seekAppliedThisFrame = true;
         seekCause = cause;
-        seekTo = from;
     }
 
     /// <summary>
@@ -777,8 +799,9 @@ internal sealed class PlaybackEngine
             cueRedrawPending = false;
             seekRedrawPending = false;
             bool ok = penumbra.Redraw();
-            changeLog.Redraw(seek ? seekCause : cueCause, CurrentSong, ok, cue: cue, seekTo: seek ? seekTo : null);
-            startedAt = clock.Now - seekOffset;
+            var from = MappedStart;   // a cut still mapped (Apply now after a jump, or a failed switch since) keeps its timing
+            changeLog.Redraw(seek ? seekCause : cueCause, CurrentSong, ok, cue: cue, seekTo: seek ? from : null);
+            startedAt = clock.Now - from;
             if (trimAfterRedraw) Trim();
             if (seek) seekRedrawn = true;
             if (cue)

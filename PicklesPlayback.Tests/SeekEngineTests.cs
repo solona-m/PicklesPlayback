@@ -331,6 +331,8 @@ public class SeekEngineTests
         r2.Frame();
         Assert.Equal("KeepOnly null", s2.Ops[^1]);
         Assert.Equal(TimeSpan.Zero, Elapsed(r2));   // the redraw plays the song's own file: timed from 0
+        Assert.Contains(r2.Log.Lines, l => l.Text.Contains("redraw (jump in \"a (00:01:00)\" to 0:00)"));   // logged as what it plays
+        Assert.DoesNotContain(r2.Log.Lines, l => l.Text.Contains("redraw (jump in \"a (00:01:00)\" to 0:29)"));
     }
 
     [Fact] // [AC-song-seek-5][EDGE-song-seek-18]
@@ -587,22 +589,136 @@ public class SeekEngineTests
     [Fact] // [EDGE-song-seek-43]
     public void SeekEngine_ReResolvesSong_MovedModFolder_CutGetsResolvedSong_NoRekey()
     {
+        // A rescan renamed the playing option (stats added) and gave it its .scd sources: the cut gets the library's
+        // song under its new key, the queue keeps its key, and the length still comes from the playing song.
         var (r, s, ids) = Playing();
         var key = r.Queue.Entries[0].Key;
         int version = r.Queue.Version;
-        // The library now has a with its .scd sources (a rescan): the cut gets the library's song, not the playing copy
+        const string renamed = "a (120 BPM) (00:02:00)";
         r.Library = SongLibraryTests.Lib(Mod("M", G("M", "P", OffOpt(),
-            new OptionInfo(A, new[] { "sound/bpmsolona.scd" }, SongFiles: new Dictionary<string, string> { ["sound/bpmsolona.scd"] = "a.scd" }),
+            new OptionInfo(renamed, new[] { "sound/bpmsolona.scd" }, SongFiles: new Dictionary<string, string> { ["sound/bpmsolona.scd"] = "a.scd" }),
             S(B), S(C)), G("M", "Q", OffOpt(), S("q (00:01:00)"))));
-        r.Frame(Seek(ids[0], 30));
-        Assert.Equal("a.scd", s.CutSongs.Single().SongFiles!["sound/bpmsolona.scd"]);
+        r.Frame(Seek(ids[0], 90));
+        var cutSong = s.CutSongs.Single();
+        Assert.Equal(renamed, cutSong.Key.OptionName);
+        Assert.Equal("a.scd", cutSong.SongFiles!["sound/bpmsolona.scd"]);
+        Assert.Equal("Cut a (120 BPM) (00:02:00)@59", s.Ops.Single());   // clamped to the playing song's 1:00, not the library's 2:00
         Assert.Equal(key, r.Queue.Entries[0].Key);
         Assert.Equal(version, r.Queue.Version);
 
         // Gone from the library (no unique match): ignored, the queue untouched
         var (r2, s2, ids2) = Playing();
         r2.Library = SongLibraryTests.Lib(Mod("M", G("M", "P", OffOpt(), S(B), S(C))));
+        int m2 = Mark(r2);
         r2.Frame(Seek(ids2[0], 30));
         Assert.Empty(s2.Ops);
+        Assert.Empty(Since(r2, m2));
+
+        // Not loaded by Penumbra yet: ignored
+        var (r3, s3, ids3) = Playing();
+        r3.Library = r3.Library.WithLoadedState(_ => new Dictionary<string, (string[], int)>
+        {
+            ["P"] = (new[] { "Off", B, C }, 0), ["Q"] = (new[] { "Off", "q (00:01:00)" }, 0),
+        });
+        Assert.Equal(SongFlag.NotLoaded, r3.Library.Get(r3.Queue.Entries[0].Key)!.Flags);
+        r3.Frame(Seek(ids3[0], 30));
+        Assert.Empty(s3.Ops);
+    }
+
+    [Fact] // [AC-song-seek-4][EDGE-song-seek-24]
+    public void SeekEngine_InterruptPenumbraGone_NoCallTrackingKept_StopLaterClears()
+    {
+        var (r, s, ids) = Playing();
+        SeekAndRedraw(r, ids[0], 30);
+        s.Ops.Clear();
+        int m = Mark(r);
+        r.Pen.Status = PenumbraStatus.Missing;
+        r.Frame();
+        Assert.Equal(PlaybackState.Interrupted, r.Engine.State);
+        Assert.Empty(Since(r, m));       // no call to a missing Penumbra
+        Assert.Empty(s.Ops);             // the mod may still point at the cut
+        Assert.NotEmpty(r.Pen.SeekMods);
+        r.Pen.Status = PenumbraStatus.Available;
+        r.Frame(StopCmd);                // Stop from Interrupted (IdleNoIpc): the seek goes now
+        Assert.Contains("SeekClear", Since(r, m));
+        Assert.DoesNotContain("Redraw", Since(r, m));
+        Assert.Empty(r.Pen.SeekMods);
+        Assert.Equal(new[] { "KeepOnly null" }, s.Ops);
+    }
+
+    [Fact] // [AC-song-seek-4][EDGE-song-seek-24][EDGE-song-seek-25]
+    public void SeekEngine_InterruptRemovalRefused_TrackedFilesKept_Warning()
+    {
+        var (r, s, ids) = Playing();
+        SeekAndRedraw(r, ids[0], 30);
+        s.Ops.Clear();
+        r.Pen.FailSeekClear = 19;
+        r.Game.PlayerPresent = false;
+        r.Frame();
+        Assert.Equal(PlaybackState.Interrupted, r.Engine.State);
+        Assert.NotEmpty(r.Pen.SeekMods);
+        Assert.Empty(s.Ops);
+        Assert.Contains(r.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));
+    }
+
+    [Fact] // [EDGE-song-seek-4][EDGE-song-seek-5][EDGE-song-seek-6]
+    public void SeekEngine_NotPlaying_Ignored_NoIpc()
+    {
+        // Switching (the frame after Next), stopping, interrupted: nothing
+        var (r, s, ids) = Playing();
+        r.Delay = TimeSpan.FromSeconds(2);
+        r.Frame(NextCmd);
+        Assert.Equal(PlaybackState.Switching, r.Engine.State);
+        int m = Mark(r);
+        r.Engine.ApplyFrame(new[] { Seek(ids[1], 30) });
+        Assert.Empty(Since(r, m));
+        r.Frame();
+        r.Engine.ApplyFrame(new[] { StopCmd });
+        r.Engine.ApplyFrame(new[] { Seek(ids[1], 30) });   // stopping
+        m = Mark(r);
+        r.Engine.ApplyFrame(new[] { Seek(ids[1], 30) });
+        Assert.Empty(Since(r, m));
+        var (r2, s2, ids2) = Playing();
+        r2.Game.PlayerPresent = false;
+        r2.Frame();
+        r2.Game.PlayerPresent = true;
+        Assert.Equal(PlaybackState.Interrupted, r2.Engine.State);
+        int m2 = Mark(r2);
+        r2.Frame(Seek(ids2[0], 30));
+        Assert.Empty(Since(r2, m2));
+        Assert.Empty(s.Ops);
+        Assert.Empty(s2.Ops);
+    }
+
+    [Fact] // [EDGE-song-seek-4]
+    public void SeekEngine_UnknownLength_Ignored()
+    {
+        var s = new FakeSeekFiles();
+        var r = new EngineRig(s, S("nolength"), S(B));
+        var ids = r.AddAll("nolength", B);
+        r.Frame(new Cmd.Play(ids[0]));
+        r.Frame();
+        Assert.Equal(PlaybackState.Playing, r.Engine.State);
+        int m = Mark(r);
+        r.Frame(Seek(ids[0], 30));
+        Assert.Empty(s.Ops);
+        Assert.Empty(Since(r, m));
+        Assert.Contains(r.Log.Lines, l => l.Text == "[Pickles] Seek ignored: the song's length is unknown.");
+    }
+
+    [Fact] // [AC-song-seek-4]
+    public void SeekEngine_IdlePlayStopSameFrame_AfterClosedWindowEnd_ClearsSeek()
+    {
+        var (r, s, ids) = Playing();
+        SeekAndRedraw(r, ids[0], 58);
+        r.WindowOpen = false;
+        r.Wait(2.5);
+        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        Assert.NotEmpty(r.Pen.SeekMods);
+        r.WindowOpen = true;
+        s.Ops.Clear();
+        r.Frame(new Cmd.Play(), StopCmd);
+        Assert.Empty(r.Pen.SeekMods);
+        Assert.Equal("KeepOnly null", s.Ops[^1]);
     }
 }

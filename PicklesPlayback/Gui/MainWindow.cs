@@ -125,6 +125,7 @@ internal sealed class MainWindow : Window
         library.CancelDrag();
         queue.CancelDrag();
         cue.CancelDrag();
+        seekDrag = default;
     }
 
     // The one-time Dances & VFX notice: a strip, never a popup; the text wraps and the strip grows with it.
@@ -192,6 +193,7 @@ internal sealed class MainWindow : Window
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
         if (notice.Visible(s)) DrawCueNotice();
 
+        if (ImGui.GetFrameCount() != lastDrawFrame + 1) seekDrag = default;   // a press held while the window wasn't drawn
         DrawNowPlaying(s);
         ImGui.Spacing();
 
@@ -294,7 +296,9 @@ internal sealed class MainWindow : Window
         float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
         int warnLines = Math.Min(vm.Warnings.Count, 2);
         float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8;
-        if (!ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar)) { ImGui.EndChild(); MarkItem(TourTarget.NowPlaying); return; }
+        bool cardShown = ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar);
+        if (!cardShown) seekDrag = default;   // the seek bar isn't drawn this frame
+        if (!cardShown) { ImGui.EndChild(); MarkItem(TourTarget.NowPlaying); return; }
         Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
         Shiny.PanelGlow(p);
 

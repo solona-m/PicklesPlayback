@@ -216,7 +216,6 @@ internal static class Shiny
         ImGui.Dummy(new Vector2(0, height));
     }
 
-    /// <summary>The song progress bar: a gradient fill with a sweeping shimmer. Display only, never seekable.</summary>
     /// <summary>The display-only bar (the mini player, an unknown length, or while the transport is off).</summary>
     public static void ProgressBar(ThemePalette p, float progress, bool indeterminate, double time, float height) =>
         DrawBar(p, progress, indeterminate, time, height);
@@ -264,6 +263,7 @@ internal static class Shiny
         return commit;
     }
 
+    /// <summary>The song progress bar: a gradient fill with a sweeping shimmer.</summary>
     private static void DrawBar(ThemePalette p, float progress, bool indeterminate, double time, float height)
     {
         var dl = ImGui.GetWindowDrawList();

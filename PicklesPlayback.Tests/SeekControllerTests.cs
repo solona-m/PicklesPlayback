@@ -95,6 +95,24 @@ public class SeekControllerTests
         Assert.Equal(1, c.Since(m).Count(x => x == "Redraw"));
     }
 
+    [Fact] // [EDGE-song-seek-21][AC-song-seek-1]
+    public void SeekEngine_FailedSwitchAfterSeek_ApplyNowStillTimedFromCut()
+    {
+        // Play on a bad row fails and a keeps playing from its cut: Apply now's redraw replays the cut, timed from it.
+        var s = new FakeSeekFiles();
+        using var c = new CueRig(seeks: s);
+        c.Play(0);
+        c.Do(new Cmd.Seek(c.Id(0), TimeSpan.FromSeconds(30)));
+        c.Pen.FailSetOption["b (00:01:00)"] = 5;
+        c.Do(new Cmd.Play(c.Id(1)));
+        Assert.Equal(c.Id(0), c.C.Engine.CurrentEntryId);
+        Assert.NotEmpty(c.Pen.SeekMods);
+        c.Cue(0, Set("Pickles", "Flamethrower", "Blue"));
+        c.C.Post(new Edit.ApplyCueNow(c.Id(0)));
+        c.R.Update();
+        Assert.Equal(TimeSpan.FromSeconds(29.9), c.C.Engine.Snapshot().Elapsed);
+    }
+
     [Fact] // [EDGE-song-seek-21]
     public void SeekEngine_ApplyNowAfterSeek_TimingFromSeekPoint()
     {

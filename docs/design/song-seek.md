@@ -23,7 +23,7 @@ plays the mapped file from its start), so a jump plays a **cut copy of the rest 
    last fresh (not continued) page that starts at or before the point. It renumbers the pages, rebases the granules,
    recomputes the CRCs, rebuilds the layout-A seek table and fixes the loop points and sizes. That page start is up to
    one page (about half a second at most) before the point. Only unencrypted Ogg Vorbis SCDs with one entry, in the
-   two layouts found in every installed song (2063 layout A, 360 layout B), are cut; anything else is refused.
+   two layouts found in every installed song (see "The SCD files" below), are cut; anything else is refused.
 4. **The files** (`SeekFileStore`): written as `seek-<guid>.scd` under the plugin's config folder, never in the mod.
    Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused). They are read
    with sharing, capped at 64 MB, and log lines carry no paths. A file is deleted once nothing can point at it:
@@ -34,6 +34,32 @@ plays the mapped file from its start), so a jump plays a **cut copy of the rest 
    the first isn't documented. Removal matches the tag and priority. The collections written are tracked, so a removal
    needs no character. A collection change removes the mod from the previous collection, and unload removes it
    everywhere.
+
+## The SCD files (surveyed over all 2426 song SCDs in the DJ mod)
+
+- **Header:** "SEDBSSCF"; u32 file size at 0x10; u16 entry count at 0x34; u32 offset of the audio offset table at
+  0x3c. The audio entry is a 0x20-byte header {stream size, channels, rate, codec (6 = Ogg Vorbis), loop start, loop
+  end (byte offsets into the Ogg stream), extradata size, aux}, then the extradata, then a plain Ogg stream to the end
+  of the file, padded to 16 bytes. Extradata byte 0 is 0 in every file (versions 2 and 3 are XOR-encrypted, and are
+  refused).
+- **Layout A (2066 files):** a 0x20 miniheader (bytes 0-0x0b zero, f32 at 0x0c, u32 seek-table size at 0x10, 0 at
+  0x14, 0x18-0x1f zero), then a u32 seek table [0, audio page offsets]. Stream size = Ogg length. The 0x0c value is
+  the first audio page's duration in 2063 files and 0.1f in 3 (their tables list every page). Detection ignores
+  0x0c. The table is rebuilt as [0, every kept audio page] (the form 403 real files use), and 0x0c is rewritten to the
+  first kept page's duration only when it matched the original first page's duration within 1e-3 s; otherwise it is
+  kept.
+- **Layout B (360 files):** always 880 bytes: u32 0x78 at 0x08, then the three Vorbis header packets in 288-byte
+  slots at 0x10, 0x130 and 0x250. Copied unchanged. Stream size = Ogg length - 16; loop start 0, loop end = Ogg length.
+- **Stream size rule:** new stream size = new Ogg length + the original (stream size - Ogg length).
+- **Loops:** 459 songs have loop fields set, and loop start is 0 in all of them. A loop is rebased by the bytes cut;
+  a loop start before the cut becomes 0, and a loop end before the cut clears the loop.
+- **Header pages:** the pages up to the one where the third packet completes, kept unchanged.
+
+## What "temporary only" means here
+
+Nothing Cue-cumber does for a seek is saved: the song mod's own files and settings are never touched, the redirect
+is a Penumbra temporary mod (gone when Penumbra restarts, and removed by Cue-cumber at every cleanup above), and the
+cut files live in Cue-cumber's own config folder. No permanent `TrySetMod`/`TrySetModSetting` call is made.
 
 ## When the seek mod goes
 
@@ -60,11 +86,22 @@ A refused removal leaves the mod tracked, keeps its files and shows a warning. T
 
 - Mini bar display-only; synchronous cut (the cap keeps it short); commit on release, with a live preview; no cooldown.
 - No detection of the user editing the song's setting while a jump is on (documented in the README).
-- One redraw serves a pending Apply now and a seek together, and is timed from the seek.
+- One redraw serves a pending Apply now and a seek together, and is timed from the seek. Any redraw of the playing
+  song is timed from where the mapped file starts: the cut's start while a jump is on, else 0.
+- The seek mod is also removed when an idle Play or Stop ends without a switch (Play and Stop in one frame, every
+  song failing), so no path leaves it on until unload.
+- `Shiny.SeekBar` returns the captured entry and position, `(Guid EntryId, TimeSpan Position)?`, rather than a
+  fraction: the caller then needs no state of its own to post the command.
 
 ## Open questions (in game, UNVERIFIED)
 
-- The cut plays from the jump point after the redraw, for layout A and layout B songs.
-- The game loads the redirected path from the plugin config folder without a hitch, and the file can be deleted after
-  the next redraw.
-- The expression runs again after a jump's redraw.
+1. The game plays the cut from its start after the redraw.
+2. A temporary mod at priority `int.MaxValue` outranks the selected song option.
+3. A second seek (new file name) isn't served from a cache.
+4. Both layouts play, there's no crackle at the cut, and looping songs still loop.
+5. A song switch after a seek plays the new song.
+6. What other players hear after a seek redraw.
+7. Whether the bar's click area (the bar plus the line gaps) is easy to hit, and the title and time row tooltips
+   still show.
+8. Deleting the old cut right after the next redraw doesn't race the game's resource reload (a refused delete is
+   retried, so the risk is low).

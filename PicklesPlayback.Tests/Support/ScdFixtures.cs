@@ -19,6 +19,8 @@ internal sealed record ScdSpec
     public int Channels { get; init; } = 2;
     public int AudioPages { get; init; } = 20;
     public int SamplesPerPage { get; init; } = 4410;
+    /// <summary>The first audio page's length instead of <see cref="SamplesPerPage"/>; later pages shift by the difference.</summary>
+    public int? FirstPageSamples { get; init; }
     public int[] OpenEnd { get; init; } = [];
     public int[] PureContinuation { get; init; } = [];
     /// <summary>Layout A: list only every other audio page in the seek table (as many real files do).</summary>
@@ -88,7 +90,7 @@ internal static class ScdFixtures
                 body.AddRange(Packet(rng, len, (byte)(k == 0 ? 0 : 0x40)));   // an audio packet's first byte has bit 0 clear
             }
             if (open.Contains(j)) { lacing.Add(255); body.AddRange(Packet(rng, 255, 0)); }   // starts a packet that runs on
-            long granule = (long)(j + 1) * spec.SamplesPerPage;
+            long granule = (long)(j + 1) * spec.SamplesPerPage + ((spec.FirstPageSamples ?? spec.SamplesPerPage) - spec.SamplesPerPage);
             pages.Add(Raw(flags, granule, (uint)pages.Count, lacing, body));
         }
 
@@ -133,7 +135,7 @@ internal static class ScdFixtures
         for (int i = headerPages; i < offsets.Count; i++)
             if (!spec.SparseTable || (i - headerPages) % 2 == 0) table.Add((uint)offsets[i]);
         var extra = new byte[0x20 + 4 * table.Count];
-        float first = spec.MiniheaderSeconds ?? (float)spec.SamplesPerPage / spec.Rate;
+        float first = spec.MiniheaderSeconds ?? (float)(spec.FirstPageSamples ?? spec.SamplesPerPage) / spec.Rate;
         BinaryPrimitives.WriteSingleLittleEndian(extra.AsSpan(0x0c), first);
         BinaryPrimitives.WriteUInt32LittleEndian(extra.AsSpan(0x10), (uint)(4 * table.Count));
         for (int i = 0; i < table.Count; i++) BinaryPrimitives.WriteUInt32LittleEndian(extra.AsSpan(0x20 + 4 * i), table[i]);

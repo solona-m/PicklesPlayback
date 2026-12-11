@@ -90,6 +90,20 @@ public class ScdCutterTests
         Assert.Equal(3648f / 44100, BinaryPrimitives.ReadSingleLittleEndian(o2.Extradata.AsSpan(0x0c)), 5);
     }
 
+    [Fact] // [EDGE-song-seek-48]
+    public void ScdCutter_LayoutA_0x0cRewrittenOnlyWhenItMatchedFirstPageDuration()
+    {
+        // the first audio page is short (2000 samples), the rest 0.1 s: a rewrite and a kept value differ
+        var matched = ScdFixtures.Build(new ScdSpec { Layout = ScdLayout.A, FirstPageSamples = 2000 });
+        Assert.Equal(2000f / 44100, BinaryPrimitives.ReadSingleLittleEndian(matched.Extradata.AsSpan(0x0c)), 6);
+        var (_, o1, _) = CutOk(matched, 1.0);
+        Assert.Equal(0.1f, BinaryPrimitives.ReadSingleLittleEndian(o1.Extradata.AsSpan(0x0c)), 5);   // the first kept page's
+
+        var odd = ScdFixtures.Build(new ScdSpec { Layout = ScdLayout.A, FirstPageSamples = 2000, MiniheaderSeconds = 0.25f });
+        var (_, o2, _) = CutOk(odd, 1.0);
+        Assert.Equal(0.25f, BinaryPrimitives.ReadSingleLittleEndian(o2.Extradata.AsSpan(0x0c)));   // not the first page's: kept
+    }
+
     [Fact] // [EDGE-song-seek-17]
     public void ScdCutter_LayoutB_ExtradataVerbatim_StreamSizeOggMinus16()
     {
