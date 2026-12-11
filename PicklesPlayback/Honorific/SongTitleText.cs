@@ -6,8 +6,9 @@ namespace PicklesPlayback.Honorific;
 
 /// <summary>
 /// A song's name as an Honorific title: the library's base name ("Title - Artist", no stats), with control characters
-/// made spaces and invisible format characters (bidi overrides, zero-width spaces; not the ZWJ emoji need) dropped, so a
-/// mod's option name can't reorder or hide text on the nameplate other players see, and cut to Honorific's limit (32 UTF-16 units; a longer or control-character title is silently not
+/// made spaces and invisible format characters (bidi overrides, zero-width spaces) dropped, so a mod's option name
+/// can't reorder or hide text on the nameplate other players see; the joiners (ZWJ for emoji, ZWNJ for Persian and
+/// Indic scripts) stay. Then cut to Honorific's limit (32 UTF-16 units; a longer or control-character title is silently not
 /// shown). A long name keeps a short artist and shortens the part before it; otherwise its end is cut. Cuts never split
 /// a text element (surrogate pair, flag, ZWJ sequence, combining mark) and end in ASCII "...".
 /// </summary>
@@ -19,6 +20,7 @@ internal static class SongTitleText
     public const string Ellipsis = "...";
     private const string Separator = " - ";
     private const char ZeroWidthJoiner = '\u200D';
+    private const char ZeroWidthNonJoiner = '\u200C';
 
     public static string? Format(ParsedSongName parsed) => Format(parsed.Base);
 
@@ -45,7 +47,7 @@ internal static class SongTitleText
         return count == 0 ? null : kept + Ellipsis;
     }
 
-    /// <summary>Control characters become spaces, format characters other than ZWJ go, whitespace runs one space, trimmed.</summary>
+    /// <summary>Control characters become spaces, format characters other than the joiners go, whitespace runs one space, trimmed.</summary>
     private static string Clean(string? s)
     {
         if (string.IsNullOrEmpty(s)) return "";
@@ -58,7 +60,7 @@ internal static class SongTitleText
                 space = true;
                 continue;
             }
-            if (c != ZeroWidthJoiner && CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format) continue;
+            if (c is not (ZeroWidthJoiner or ZeroWidthNonJoiner) && CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format) continue;
             if (space && sb.Length > 0) sb.Append(' ');
             space = false;
             sb.Append(c);

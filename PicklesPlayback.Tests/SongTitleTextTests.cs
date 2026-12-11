@@ -152,13 +152,14 @@ public class SongTitleTextTests
     }
 
     [Fact] // [AC-honorific-title-6][EDGE-honorific-title-5]
-    public void Format_DropsFormatCharacters_KeepsZwj()
+    public void Format_DropsFormatCharacters_KeepsJoiners()
     {
         // bidi overrides and isolates, zero-width space, soft hyphen, BOM: dropped, so nothing reorders or hides text
         Assert.Equal("Title - Artist", F("\u202ETitle\u200B - \u2066Art\u00ADist\u2069\uFEFF\u202C"));
         Assert.Null(F("\u202E\u200B\u2066"));
         const string family = "\U0001F468\u200D\U0001F469\u200D\U0001F467";
         Assert.Equal(family + " - Fam", F(family + " - Fam"));   // the ZWJ emoji sequences need is kept
+        Assert.Equal("\u0645\u06CC\u200C\u062E\u0648\u0627\u0645", F("\u0645\u06CC\u200C\u062E\u0648\u0627\u0645"));   // ZWNJ too (Persian)
     }
 
     [Fact] // [EDGE-honorific-title-2]
