@@ -50,8 +50,10 @@ public class CueNoticeTests
 
     private static readonly ControllerSnapshot Due = ControllerSnapshot.Initial with { ShowCueNotice = true };
 
+    // a DJ who has had the plugin before: the tour is done (a fresh install holds the notice, see TourNotSeen)
     private static ControllerRig Started(Configuration? c = null)
     {
+        c ??= new Configuration { TourSeen = true };
         var r = new ControllerRig(c);
         r.Start();
         return r;
@@ -65,6 +67,17 @@ public class CueNoticeTests
         using var r = Started();
         Assert.True(r.Snap.ShowCueNotice);
         Assert.True(Vm().Vm.Visible(r.Snap));
+    }
+
+    [Fact] // [EDGE-dances-vfx-notice-14]
+    public void Controller_TourNotSeen_NoticeHeld_ShowsOnceTourDone()
+    {
+        using var r = Started(new Configuration { TourSeen = false });
+        Assert.False(r.Snap.ShowCueNotice);   // a fresh install: the tour first, never both at once
+        r.Controller.Post(new Edit.MarkTourSeen());
+        r.Wait(1);
+        Assert.True(r.Snap.TourSeen);
+        Assert.True(r.Snap.ShowCueNotice);
     }
 
     [Fact] // [AC-dances-vfx-notice-2][AC-dances-vfx-notice-5]
@@ -102,9 +115,9 @@ public class CueNoticeTests
     [Fact] // [AC-dances-vfx-notice-6][EDGE-dances-vfx-notice-8][EDGE-dances-vfx-notice-16]
     public void Controller_ModTicked_HidesNotice_FollowsCueModsLive()
     {
-        using (var r = Started(new Configuration { CueMods = [new CueModData { ModDirectory = "Base" }] }))
+        using (var r = Started(new Configuration { TourSeen = true, CueMods = [new CueModData { ModDirectory = "Base" }] }))
             Assert.False(r.Snap.ShowCueNotice);
-        using (var r = Started(new Configuration { CueMods = [new CueModData { ModDirectory = "Gone" }] }))
+        using (var r = Started(new Configuration { TourSeen = true, CueMods = [new CueModData { ModDirectory = "Gone" }] }))
             Assert.False(r.Snap.ShowCueNotice);   // not installed, still ticked
         using var live = Started();
         Assert.True(live.Snap.ShowCueNotice);
@@ -119,7 +132,7 @@ public class CueNoticeTests
     [Fact] // [EDGE-dances-vfx-notice-9]
     public void Controller_BrokenCueModsDropped_NoticeShows()
     {
-        var c = new Configuration { CueMods = [null!, new CueModData { ModDirectory = " " }] };
+        var c = new Configuration { TourSeen = true, CueMods = [null!, new CueModData { ModDirectory = " " }] };
         c.Clamp();
         using var r = Started(c);
         Assert.True(r.Snap.ShowCueNotice);

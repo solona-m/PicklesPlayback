@@ -801,7 +801,8 @@ internal sealed class PlaybackController : IDisposable
             BuildSongModChoices(), config.SavedQueues.Select(q => q.Name).ToList(), config.SwitchDelaySeconds,
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
             config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView(),
-            !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0);
+            // held while the first-run tour is still to come, so a new DJ never gets the two at once
+            config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
