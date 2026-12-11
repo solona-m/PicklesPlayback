@@ -229,9 +229,46 @@ internal sealed class FakePenumbra : IPenumbraService
         savedBefore.Clear();
     }
 
+    // ------------------------------------------------------------------ seek temporary mod
+    // SetSeekRedirect records "SeekRemove" then (unless the remove failed) "SeekSet"; RemoveSeekRedirects records "SeekClear".
+
+    /// <summary>Collections holding the seek temporary mod, and what it points at.</summary>
+    public Dictionary<Guid, IReadOnlyDictionary<string, string>> SeekMods { get; } = new();
+    public IReadOnlyCollection<Guid> SeekCollections => SeekMods.Keys;
+    /// <summary>The remove before an add answers this code.</summary>
+    public int? FailSeekRemove { get; set; }
+    /// <summary>The add answers this code (the earlier mod, if any, is gone by then).</summary>
+    public int? FailSeekAdd { get; set; }
+    /// <summary>The remove answers 0 (something was removed), then the add answers 8.</summary>
+    public bool FailSeekAddAfterRemove { get; set; }
+    /// <summary>RemoveSeekRedirects answers this code for every tracked collection (they stay tracked).</summary>
+    public int? FailSeekClear { get; set; }
+
+    public SeekRedirect SetSeekRedirect(Guid collection, IReadOnlyDictionary<string, string> files)
+    {
+        Calls.Add("SeekRemove");
+        if (FailSeekRemove is int rc) return new SeekRedirect(SeekRedirectOutcome.RemoveFailed, new IpcResult(rc));
+        bool removed = SeekMods.Remove(collection) || FailSeekAddAfterRemove;
+        Calls.Add("SeekSet");
+        if (FailSeekAddAfterRemove || FailSeekAdd is not null)
+            return new SeekRedirect(removed ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, new IpcResult(FailSeekAdd ?? 8));
+        foreach (var other in SeekMods.Keys.Where(c => c != collection).ToList()) SeekMods.Remove(other);   // a collection change
+        SeekMods[collection] = new Dictionary<string, string>(files);
+        return new SeekRedirect(SeekRedirectOutcome.Set, IpcResult.Success);
+    }
+
+    public IpcResult RemoveSeekRedirects()
+    {
+        Calls.Add("SeekClear");
+        if (SeekMods.Count == 0) return new IpcResult(1);
+        if (FailSeekClear is int c) return new IpcResult(c);
+        SeekMods.Clear();
+        return IpcResult.Success;
+    }
+
     /// <summary>A call that changes Penumbra: every "no write" check counts these, so a stray removal can't slip by.</summary>
     public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call == "Restore"
-                                                       || call.StartsWith("SetOptions ") || call.StartsWith("Remove ");
+                                                       || call.StartsWith("SetOptions ") || call.StartsWith("Remove ") || call.StartsWith("Seek");
     public int WriteCalls => Calls.Count(IsPenumbraWrite);
 
     public string? Selected(string mod, string group) => Mods.TryGetValue(mod, out var s) ? s?.SelectedIn(group) : null;

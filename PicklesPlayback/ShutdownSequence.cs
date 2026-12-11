@@ -6,8 +6,9 @@ namespace PicklesPlayback;
 
 /// <summary>
 /// The plugin's dispose order: cancel the scan (bounded wait), stop updates, remove Cue-cumber's own temporary settings
-/// in Penumbra (its only Penumbra write here, and no redraw), release Penumbra, unhook the UI, remove the command and
-/// windows, then write any pending config. A failing step doesn't stop the rest.
+/// and seek temporary mod in Penumbra (its only Penumbra writes here, and no redraw), release Penumbra (the controller's
+/// dispose then deletes the seek's cut files; any still held are swept at the next start), unhook the UI, remove the
+/// command and windows, then write any pending config. A failing step doesn't stop the rest.
 /// </summary>
 internal static class ShutdownSequence
 {
