@@ -182,6 +182,10 @@ language, which is when Dalamud loads those glyphs.
   second, a few seconds in some songs (the bar shows where it really landed). A jump under a second in restarts the
   song. A jump near the end of a song whose name says it's longer than its audio fails with "past the end". If you
   change the song in Penumbra while a jump is on, the jumped song may keep playing until the next song or Stop.
+- People synced to you hear a jump too, a little after you: each jump shares a new copy of the rest of the song, which
+  they download first. While a jump is on, its file sits in a `Cue-cumber seek` folder in your Penumbra mod folder (sync
+  plugins only share files from there). It isn't a mod, Penumbra doesn't list it, and it goes at the next song, Stop or
+  unload. If one is ever left behind (say, after uninstalling following a crash), it's safe to delete.
 - Song length comes from the name only (the plugin doesn't read the audio).
 - The waveform needs the Pickles Playlist Editor's analysis of the song. It analyses its DJ mod's songs, so songs from
   other mods show the plain bar. It follows the audio's real length, so a song whose name gives a different length

@@ -357,6 +357,7 @@ internal sealed class PlaybackController : IDisposable
             return;
         }
         scanRetryAt = null;
+        seeks?.SweepLeftovers(root);   // a crash's cut files, once the Penumbra mod folder is known (once per root)
         scanRoot = root;
         scanList = new Dictionary<string, string>(list);
         // A changed editor mod seen first here still gets the full read its default needs.

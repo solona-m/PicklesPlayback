@@ -363,6 +363,8 @@ internal sealed class FakeSeekFiles : ISeekFiles
     public void Discard(SeekCut cut) => Ops.Add("Discard " + Name(cut));
     public void KeepOnly(SeekCut? keep) => Ops.Add("KeepOnly " + (keep == null ? "null" : Name(keep)));
     public void DeleteAll() => Ops.Add("DeleteAll");
+    public List<string> Swept { get; } = new();   // not in Ops: the exact-sequence tests stay as they are
+    public void SweepLeftovers(string modRoot) => Swept.Add(modRoot);
 
     private static string Name(SeekCut c) => c.Files.Values.FirstOrDefault()?.Replace("cut-", "") ?? "?";
 }

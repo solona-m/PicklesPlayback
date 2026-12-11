@@ -67,6 +67,8 @@ public sealed class Plugin : IDalamudPlugin
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
                                             emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log),
                                             windowOpen: () => mainWindow!.IsOpen,   // read at each song end (closed = no autoplay); assigned below, before Framework.Update is hooked
+                                            // Cuts go to the Penumbra mod folder (the root comes later, over IPC); the config
+                                            // "seek" folder is earlier builds' cut folder: swept once, never written.
                                             seeks: new SeekFileStore(() => penumbra.ModDirectory(),
                                                                      Path.Combine(PluginInterface.GetPluginConfigDirectory(), "seek"), log));
 
