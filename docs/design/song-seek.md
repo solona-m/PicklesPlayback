@@ -26,12 +26,22 @@ plays the mapped file from its start), so a jump plays a **cut copy of the rest 
    files and up to 10.8 s in one (QA corpus run). The song is timed from the page's real start, so the bar shows where
    it landed. Only unencrypted Ogg Vorbis SCDs with one entry, in the
    two layouts found in every installed song (see "The SCD files" below), are cut; anything else is refused.
-4. **The files** (`SeekFileStore`): written as `seek-<guid>.scd` under the plugin's config folder, never in the mod.
-   Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused, and so is a source
+4. **The files** (`SeekFileStore`): written as `seek-<guid>.scd` in a `Cue-cumber seek` folder directly in Penumbra's
+   mod folder (`<root>\Cue-cumber seek\`), never in the song mod. Why there: sync plugins only share files under
+   Penumbra's mod folder. Upstream Mare Synchronos' `FileCacheManager.CreateFileEntry` only accepts files whose path
+   contains Penumbra's mod directory (MareSempiterne's source isn't public, so this is assumed to carry over). Earlier
+   builds wrote the cut to the plugin's config folder, so synced players got no file for the song's path and heard
+   vanilla music. The folder has no `meta.json`, so Penumbra skips it (one "no meta file" log line per Penumbra rescan
+   while it exists) and it isn't a mod; it is removed once empty. The path is built from the root in Penumbra's own
+   string form. A cut is written as `seek-<guid>.part` and then renamed, so a file watcher never hashes half a file.
+   The cut folder (only it, never the root, which may itself be a junction) is refused when it is a junction or
+   symlink or holds a `meta.json` (a real mod by that name): the jump fails, and no sweep or cleanup touches it.
+   Leftover `seek-*.scd` / `seek-*.part` files are swept once per root, when the controller first learns the root (the
+   store makes no IPC call itself). The old config `seek` folder is swept once at load and never written. Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused, and so is a source
    reached through a junction or symlink inside the mod folder). They are read
    with sharing, capped at 64 MB, and log lines carry no paths. A file is deleted once nothing can point at it:
    `KeepOnly(current)` after the redraw that moves the game off it, at once when no redraw follows, and `DeleteAll` at
-   unload. Files still held are retried, and leftovers are swept at the next start.
+   unload. Files still held are retried, and leftovers are swept at the next start (see above).
 5. **Penumbra**: one temporary mod, tag `Cue-cumber seek`, priority `int.MaxValue`, in the character's collection.
    `AddTemporaryMod.V5` / `RemoveTemporaryMod.V5`. A jump does Remove then Add, because whether a second Add replaces
    the first isn't documented. Removal matches the tag and priority. The collections written are tracked, so a removal
@@ -62,7 +72,9 @@ plays the mapped file from its start), so a jump plays a **cut copy of the rest 
 
 Nothing Cue-cumber does for a seek is saved: the song mod's own files and settings are never touched, the redirect
 is a Penumbra temporary mod (gone when Penumbra restarts, and removed by Cue-cumber at every cleanup above), and the
-cut files live in Cue-cumber's own config folder. No permanent `TrySetMod`/`TrySetModSetting` call is made.
+cut files live in a `Cue-cumber seek` folder in Penumbra's mod folder that is not a mod and goes once empty. This
+relies on Penumbra never adopting a folder in its root that has no `meta.json` (it skips them with
+`MetaMissingException`). No permanent `TrySetMod`/`TrySetModSetting` call is made.
 
 ## When the seek mod goes
 
@@ -111,7 +123,14 @@ something still using the old collection.
 3. A second seek (new file name) isn't served from a cache.
 4. Both layouts play, there's no crackle at the cut, and looping songs still loop.
 5. A song switch after a seek plays the new song.
-6. What other players hear after a seek redraw.
+6. What other players hear after a seek redraw. Upstream Mare Synchronos' `FileCacheManager.CreateFileEntry` only
+   accepts files whose path contains Penumbra's mod directory; MareSempiterne's source isn't public, so this is assumed
+   to carry over. Cuts are therefore written to `<Penumbra mod root>\Cue-cumber seek\`.
+   - (a) Cheap check, by the jumper alone: after a jump, MareSempiterne's character data analysis or its log shows the
+     cut being hashed and uploaded. The cut appears through a `.part` → `.scd` rename, not as a file created in place,
+     so this also confirms that Mare's file watcher and scanner pick up a renamed file.
+   - (b) A synced listener hears the jump after their download.
+   - (c) What Mare does when a superseded cut is deleted mid-hash or mid-upload (just that file or the whole push).
 7. Whether the bar's click area (the bar plus the line gaps) is easy to hit, and the title and time row tooltips
    still show.
 8. Deleting the old cut right after the next redraw doesn't race the game's resource reload (a refused delete is

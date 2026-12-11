@@ -127,4 +127,34 @@ public class SeekControllerTests
         Assert.Equal(TimeSpan.FromSeconds(29.9), c.C.Engine.Snapshot().Elapsed);
         Assert.NotEmpty(c.Pen.SeekMods);
     }
+
+    [Fact] // [AC-seek-sync-4][EDGE-seek-sync-13]
+    public void Controller_FirstScan_SweepsSeekLeftoversWithRoot()
+    {
+        var s = new FakeSeekFiles();
+        using (var r = new ControllerRig { Seeks = s })
+        {
+            r.Start();
+            Assert.Equal(new[] { r.Pen.Root }, s.Swept);
+            Assert.Empty(s.Ops);
+        }
+
+        var none = new FakeSeekFiles();
+        using (var r = new ControllerRig { Seeks = none })
+        {
+            r.Pen.Root = null;
+            r.Build();
+            r.Update(3);
+            Assert.Empty(none.Swept);
+        }
+
+        var off = new FakeSeekFiles();
+        using (var r = new ControllerRig { Seeks = off })
+        {
+            r.Pen.NextStatus = PenumbraStatus.ModsDisabled;
+            r.Build();
+            r.Update(3);
+            Assert.Empty(off.Swept);
+        }
+    }
 }

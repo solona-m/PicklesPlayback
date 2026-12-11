@@ -9,19 +9,35 @@ namespace PicklesPlayback.Tests;
 public class SeekFileStoreTests : IDisposable
 {
     private readonly ModFixtures mods = new();
-    private readonly string cutDir;
+    private readonly string cutDir, legacyDir, outside;
     private readonly FakeLog log = new();
 
-    public SeekFileStoreTests() => cutDir = Path.Combine(mods.Root, "..", Path.GetFileName(mods.Root) + "-cuts");
+    public SeekFileStoreTests()
+    {
+        cutDir = Path.Combine(mods.Root, SeekFileStore.FolderName);
+        legacyDir = Path.Combine(mods.Root + "-config", "seek");
+        outside = mods.Root + "-outside";
+    }
 
     public void Dispose()
     {
         mods.Dispose();
-        try { Directory.Delete(cutDir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        foreach (var d in new[] { mods.Root + "-config", outside })
+            try { Directory.Delete(d, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     private SeekFileStore Store(long max = SeekFileStore.MaxSourceBytes, bool root = true) =>
-        new(() => root ? mods.Root : null, cutDir, log, max);
+        new(() => root ? mods.Root : null, legacyDir, log, max);
+
+    private static void Junction(string link, string target)
+    {
+        var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{Path.GetFullPath(target)}\"")
+        {
+            CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+        })!;
+        p.WaitForExit();
+        Assert.True(Directory.Exists(link), "mklink /J failed");
+    }
 
     private string WriteScd(string modDir, string relative, ScdFixture f)
     {
@@ -141,7 +157,7 @@ public class SeekFileStoreTests : IDisposable
         finally { Directory.Delete(outside, recursive: true); }
     }
 
-    [Fact] // [EDGE-song-seek-26]
+    [Fact] // [EDGE-song-seek-26][EDGE-seek-sync-5]
     public void SeekFileStore_WriteFails_NoEndlessRetry()
     {
         WriteScd("Muzik", "A.scd", Fixture);
@@ -239,19 +255,29 @@ public class SeekFileStoreTests : IDisposable
         Assert.False(File.Exists(file));
     }
 
-    [Fact] // [EDGE-song-seek-27][EDGE-song-seek-44][AC-song-seek-4]
-    public void SeekFileStore_StartupSweepsOnlySeekScd()
+    [Fact] // [EDGE-song-seek-27][EDGE-song-seek-44][AC-song-seek-4][AC-seek-sync-4]
+    public void SeekFileStore_SweepLeftovers_DeletesSeekScdAndPart_RemovesFolderIfEmpty()
     {
         Directory.CreateDirectory(cutDir);
         File.WriteAllBytes(Path.Combine(cutDir, "seek-0123.scd"), [1]);
+        File.WriteAllBytes(Path.Combine(cutDir, "seek-0456.part"), [1]);
         File.WriteAllBytes(Path.Combine(cutDir, "other.scd"), [1]);
         File.WriteAllBytes(Path.Combine(cutDir, "seek-0123.txt"), [1]);
         _ = Store();
+        Assert.Equal(4, CutFiles().Length);   // the constructor makes no root call, so it can't sweep here
+        Store().SweepLeftovers(mods.Root);
         Assert.Equal(new[] { "other.scd", "seek-0123.txt" }, CutFiles().Select(Path.GetFileName).Order());
 
+        // only seek files: the folder goes too
+        File.Delete(Path.Combine(cutDir, "other.scd"));
+        File.Delete(Path.Combine(cutDir, "seek-0123.txt"));
+        File.WriteAllBytes(Path.Combine(cutDir, "seek-0789.scd"), [1]);
+        Store().SweepLeftovers(mods.Root);
+        Assert.False(Directory.Exists(cutDir));
+
         // a missing folder is fine
-        Directory.Delete(cutDir, recursive: true);
-        _ = Store();
+        Store().SweepLeftovers(mods.Root);
+        Assert.False(Directory.Exists(cutDir));
     }
 
     [Fact] // [AC-song-seek-6][EDGE-song-seek-32]
@@ -275,5 +301,372 @@ public class SeekFileStoreTests : IDisposable
             Assert.DoesNotContain("seek-", text);
             Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    // ------------------------------------------------------------------ seek-sync: cuts in the Penumbra mod folder
+
+    private SeekCut CutA(SeekFileStore store, double at = 1) =>
+        store.Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "a.scd")), TimeSpan.FromSeconds(at));
+
+    [Theory] // [AC-seek-sync-1][EDGE-seek-sync-9]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SeekFileStore_Cut_WritesUnderPenumbraRootCueCumberSeekFolder(bool trailingSeparator)
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        string root = trailingSeparator ? mods.Root + "\\" : mods.Root;
+        var store = new SeekFileStore(() => root, null, log);
+        var cut = CutA(store);
+        Assert.True(cut.Ok);
+        string written = cut.Files.Values.Single();
+        Assert.StartsWith(root, written, StringComparison.OrdinalIgnoreCase);   // Penumbra's string form of its root
+        Assert.Equal(Path.Combine(root, "Cue-cumber seek", Path.GetFileName(written)), written);
+        Assert.True(Path.IsPathRooted(written));
+        foreach (var skip in new[] { "\\bg\\", "\\bgcommon\\", "\\ui\\" })
+            Assert.DoesNotContain(skip, written, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches(@"^seek-[0-9a-f]{32}\.scd$", Path.GetFileName(written));
+        Assert.Equal(ScdCutter.Cut(Fixture.Data, TimeSpan.FromSeconds(1)).Data, File.ReadAllBytes(written));
+    }
+
+    [Fact] // [AC-seek-sync-2]
+    public void SeekFileStore_Cut_AddsNoModAndLeavesSongModUntouched()
+    {
+        string src = WriteScd("Muzik", "a.scd", Fixture);
+        var before = File.ReadAllBytes(src);
+        var rootEntries = Directory.GetFileSystemEntries(mods.Root).Select(Path.GetFileName).ToHashSet();
+        var store = Store();
+        var a = CutA(store, 0.5);
+        var b = CutA(store, 1.0);
+        Assert.All(CutFiles(), f => Assert.Matches(@"^seek-[0-9a-f]{32}\.scd$", Path.GetFileName(f)));   // no meta.json, no .part
+        Assert.Equal(new[] { SeekFileStore.FolderName }, Directory.GetFileSystemEntries(mods.Root).Select(Path.GetFileName).Except(rootEntries));
+        store.KeepOnly(b);
+        store.DeleteAll();
+        Assert.Equal(before, File.ReadAllBytes(src));
+        Assert.Single(Directory.GetFiles(Path.Combine(mods.Root, "Muzik"), "*", SearchOption.AllDirectories));
+        Assert.Equal(rootEntries, Directory.GetFileSystemEntries(mods.Root).Select(Path.GetFileName).ToHashSet());
+        _ = a;
+    }
+
+    [Fact] // [AC-seek-sync-3]
+    public void SeekFileStore_Cleanup_DeletesFilesAndRemovesEmptyFolder()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        var store = Store();
+        var a = CutA(store, 0.5);
+        var b = CutA(store, 1.0);
+        var c = CutA(store, 1.5);
+        store.Discard(c);
+        Assert.True(Directory.Exists(cutDir));
+        store.KeepOnly(b);
+        Assert.Equal(new[] { b.Files.Values.Single() }, CutFiles());
+        store.KeepOnly(null);
+        Assert.False(Directory.Exists(cutDir));
+        CutA(store);
+        store.DeleteAll();
+        Assert.False(Directory.Exists(cutDir));
+        _ = a;
+
+        // a failed two-source cut with nothing else on leaves no folder
+        var failed = store.Cut(SongOf("Muzik", ("sound/one.scd", "a.scd"), ("sound/two.scd", "missing.scd")), TimeSpan.FromSeconds(1));
+        Assert.False(failed.Ok);
+        Assert.False(Directory.Exists(cutDir));
+    }
+
+    [Fact] // [AC-seek-sync-5][EDGE-seek-sync-10]
+    public void SeekFileStore_Constructor_SweepsLegacyFolder()
+    {
+        // only seek files: all go, and the folder
+        Directory.CreateDirectory(legacyDir);
+        File.WriteAllBytes(Path.Combine(legacyDir, "seek-0123.scd"), [1]);
+        File.WriteAllBytes(Path.Combine(legacyDir, "seek-0456.part"), [1]);
+        _ = Store();
+        Assert.False(Directory.Exists(legacyDir));
+
+        // missing folder, or none given
+        _ = Store();
+        _ = new SeekFileStore(() => mods.Root, null, log);
+
+        // other files stay, and so does the folder
+        Directory.CreateDirectory(legacyDir);
+        File.WriteAllBytes(Path.Combine(legacyDir, "other.txt"), [1]);
+        File.WriteAllBytes(Path.Combine(legacyDir, "seek-0123.scd"), [1]);
+        _ = Store();
+        Assert.Equal(new[] { "other.txt" }, Directory.GetFiles(legacyDir).Select(Path.GetFileName));
+        File.Delete(Path.Combine(legacyDir, "other.txt"));
+
+        // a held cut survives, then a later cleanup takes it and the folder
+        string held = Path.Combine(legacyDir, "seek-0789.scd");
+        File.WriteAllBytes(held, [1]);
+        SeekFileStore store;
+        using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            store = Store();
+            Assert.True(File.Exists(held));
+        }
+        store.KeepOnly(null);
+        Assert.False(Directory.Exists(legacyDir));
+
+        // a legacy folder that is a junction: nothing deleted through it
+        Directory.CreateDirectory(outside);
+        File.WriteAllBytes(Path.Combine(outside, "seek-0123.scd"), [1]);
+        Directory.CreateDirectory(Path.GetDirectoryName(legacyDir)!);
+        Junction(legacyDir, outside);
+        try
+        {
+            Store().KeepOnly(null);
+            Assert.True(File.Exists(Path.Combine(outside, "seek-0123.scd")));
+            Assert.True(Directory.Exists(legacyDir));
+        }
+        finally { Directory.Delete(legacyDir); }
+    }
+
+    [Fact] // [AC-seek-sync-6][EDGE-seek-sync-15]
+    public void SeekFileStore_Cut_WritesPartThenRenames_FailedRenameLeavesNoPart()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        var normal = CutA(Store());
+        Assert.True(normal.Ok);
+        Assert.Empty(Directory.GetFiles(cutDir, "*.part"));
+        Assert.Equal(ScdCutter.Cut(Fixture.Data, TimeSpan.FromSeconds(1)).Data, File.ReadAllBytes(normal.Files.Values.Single()));
+        File.Delete(normal.Files.Values.Single());
+
+        // something already at the final name: the move fails
+        var g = Guid.NewGuid();
+        string occupant = Path.Combine(cutDir, "seek-" + g.ToString("N") + ".scd");
+        Directory.CreateDirectory(occupant);
+        File.WriteAllBytes(Path.Combine(occupant, "marker"), [1]);
+        var store = new SeekFileStore(() => mods.Root, null, log, newGuid: () => g);
+        var cut = CutA(store);
+        Assert.False(cut.Ok);
+        Assert.Equal(SeekFailure.ReadFailed, cut.Failure);
+        Assert.Empty(cut.Files);
+        Assert.False(File.Exists(Path.Combine(cutDir, "seek-" + g.ToString("N") + ".part")));
+        int lines = log.Lines.Count;
+        store.KeepOnly(null);
+        store.DeleteAll();
+        Assert.Equal(lines, log.Lines.Count);   // no .scd tracked: nothing retried against the occupant
+        Assert.True(File.Exists(Path.Combine(occupant, "marker")));
+
+        // the move fails and the part is held: kept, then deleted at a later cleanup
+        var g2 = Guid.NewGuid();
+        Directory.CreateDirectory(Path.Combine(cutDir, "seek-" + g2.ToString("N") + ".scd"));
+        string part = Path.Combine(cutDir, "seek-" + g2.ToString("N") + ".part");
+        File.WriteAllBytes(part, [1]);
+        var store2 = new SeekFileStore(() => mods.Root, null, log, newGuid: () => g2);
+        using (new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))   // no FileShare.Delete
+        {
+            Assert.False(CutA(store2).Ok);
+            Assert.True(File.Exists(part));
+        }
+        store2.KeepOnly(null);
+        Assert.False(File.Exists(part));
+    }
+
+    [Fact] // [EDGE-seek-sync-1]
+    public void SeekFileStore_RootUnusable_ReadFailed_NothingCreated()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        string missingRoot = mods.Root + "-missing";
+        foreach (string? root in new[] { null, "", "relative\\mods", missingRoot })
+        {
+            var cut = CutA(new SeekFileStore(() => root, null, log));
+            Assert.False(cut.Ok);
+            Assert.Equal(SeekFailure.ReadFailed, cut.Failure);
+        }
+        Assert.False(Directory.Exists(cutDir));
+        Assert.False(Directory.Exists(missingRoot));
+
+        int calls = 0;
+        _ = new SeekFileStore(() => { calls++; return mods.Root; }, legacyDir, log);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact] // [EDGE-seek-sync-2]
+    public void SeekFileStore_RootChanges_OldFilesStillCleaned()
+    {
+        using var other = new ModFixtures();
+        WriteScd("Muzik", "a.scd", Fixture);
+        Directory.CreateDirectory(Path.Combine(other.Root, "Muzik"));
+        File.WriteAllBytes(Path.Combine(other.Root, "Muzik", "a.scd"), Fixture.Data);
+        string root = mods.Root;
+        var store = new SeekFileStore(() => root, null, log);
+        var cutA = CutA(store);
+        root = other.Root;
+        string bDir = Path.Combine(other.Root, SeekFileStore.FolderName);
+        Directory.CreateDirectory(bDir);
+        File.WriteAllBytes(Path.Combine(bDir, "seek-0123.scd"), [1]);
+        var cutB = CutA(store);
+        Assert.False(File.Exists(Path.Combine(bDir, "seek-0123.scd")));   // the new root swept once
+        Assert.Equal(bDir, Path.GetDirectoryName(cutB.Files.Values.Single()));
+        store.KeepOnly(cutB);
+        Assert.False(File.Exists(cutA.Files.Values.Single()));
+        Assert.False(Directory.Exists(cutDir));
+        store.DeleteAll();
+        Assert.False(Directory.Exists(bDir));
+    }
+
+    [Fact] // [EDGE-seek-sync-3]
+    public void SeekFileStore_CutFolderIsJunction_NoWriteSweepOrRemoveThroughIt()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        Directory.CreateDirectory(outside);
+        File.WriteAllBytes(Path.Combine(outside, "seek-0123.scd"), [1]);
+        File.WriteAllBytes(Path.Combine(outside, "seek-0456.part"), [1]);
+        Junction(cutDir, outside);
+        try
+        {
+            var store = Store();
+            var cut = CutA(store);
+            Assert.Equal(SeekFailure.ReadFailed, cut.Failure);
+            int warnings = log.Lines.Count(l => l.Level == "Warning");
+            var fresh = Store();
+            fresh.SweepLeftovers(mods.Root);
+            fresh.SweepLeftovers(mods.Root);
+            fresh.SweepLeftovers(mods.Root + "\\");
+            Assert.True(log.Lines.Count(l => l.Level == "Warning") - warnings <= 1);   // the root is marked swept
+            store.KeepOnly(null);
+            store.DeleteAll();
+            Assert.Equal(2, Directory.GetFiles(outside).Length);
+            Assert.True(Directory.Exists(cutDir));
+
+            // emptied target: the junction still isn't removed as an "empty folder"
+            foreach (var f in Directory.GetFiles(outside)) File.Delete(f);
+            store.KeepOnly(null);
+            Assert.True(Directory.Exists(cutDir));
+        }
+        finally { Directory.Delete(cutDir); }   // the junction only
+    }
+
+    [Fact] // [EDGE-seek-sync-4]
+    public void SeekFileStore_CutFolderHasMetaJson_NoWriteSweepOrRemove()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        Directory.CreateDirectory(cutDir);
+        File.WriteAllText(Path.Combine(cutDir, "meta.json"), "{}");
+        File.WriteAllBytes(Path.Combine(cutDir, "seek-0123.scd"), [1]);
+        var store = Store();
+        Assert.Equal(SeekFailure.ReadFailed, CutA(store).Failure);
+        int warnings = log.Lines.Count(l => l.Level == "Warning");
+        var fresh = Store();
+        fresh.SweepLeftovers(mods.Root);
+        fresh.SweepLeftovers(mods.Root);
+        Assert.True(log.Lines.Count(l => l.Level == "Warning") - warnings <= 1);
+        store.KeepOnly(null);
+        store.DeleteAll();
+        Assert.Equal(new[] { "meta.json", "seek-0123.scd" }, CutFiles().Select(Path.GetFileName).Order());
+    }
+
+    [Fact] // [EDGE-seek-sync-6][EDGE-song-seek-26]
+    public void SeekFileStore_DeleteInUse_RetriedLater_FolderRemovedAfter()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        var store = Store();
+        string file = CutA(store).Files.Values.Single();
+        using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            store.KeepOnly(null);
+            store.DeleteAll();
+            Assert.True(File.Exists(file));
+            Assert.True(Directory.Exists(cutDir));
+        }
+        store.KeepOnly(null);
+        Assert.False(File.Exists(file));
+        Assert.False(Directory.Exists(cutDir));
+    }
+
+    [Fact] // [EDGE-seek-sync-7]
+    public void SeekFileStore_OtherFilesInFolder_NeverDeleted_FolderKept()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        Directory.CreateDirectory(cutDir);
+        File.WriteAllText(Path.Combine(cutDir, "notes.txt"), "mine");
+        var store = Store();
+        CutA(store);
+        store.KeepOnly(null);
+        Assert.Equal(new[] { "notes.txt" }, CutFiles().Select(Path.GetFileName));
+    }
+
+    [Fact] // [EDGE-seek-sync-8]
+    public void SeekFileStore_SweepAfterCut_KeepsCurrentCut_OncePerRoot()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        var store = Store();
+        string file = CutA(store).Files.Values.Single();
+        store.SweepLeftovers(mods.Root);
+        Assert.True(File.Exists(file));
+        string late = Path.Combine(cutDir, "seek-9999.scd");
+        File.WriteAllBytes(late, [1]);
+        store.SweepLeftovers(mods.Root);
+        store.SweepLeftovers(mods.Root.ToUpperInvariant() + "\\");
+        Assert.True(File.Exists(late));
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact] // [EDGE-seek-sync-11]
+    public void SeekFileStore_DeleteAll_NoRootCall_RemovesFolder()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        int calls = 0;
+        var store = new SeekFileStore(() => { calls++; return mods.Root; }, null, log);
+        string file = CutA(store).Files.Values.Single();
+        calls = 0;
+        store.DeleteAll();
+        Assert.Equal(0, calls);
+        Assert.False(File.Exists(file));
+        Assert.False(Directory.Exists(cutDir));
+    }
+
+    [Fact] // [EDGE-seek-sync-12]
+    public void SeekFileStore_NewWarnings_NoPaths()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        // meta.json refusal (cut and sweep), unusable root, failed rename, held folder
+        Directory.CreateDirectory(cutDir);
+        File.WriteAllText(Path.Combine(cutDir, "meta.json"), "{}");
+        CutA(Store());
+        Store().SweepLeftovers(mods.Root);
+        File.Delete(Path.Combine(cutDir, "meta.json"));
+        CutA(new SeekFileStore(() => mods.Root + "-missing", null, log));
+        var g = Guid.NewGuid();
+        Directory.CreateDirectory(Path.Combine(cutDir, "seek-" + g.ToString("N") + ".scd"));
+        CutA(new SeekFileStore(() => mods.Root, null, log, newGuid: () => g));
+        Directory.Delete(Path.Combine(cutDir, "seek-" + g.ToString("N") + ".scd"));
+        // junction refusal
+        Directory.Delete(cutDir, recursive: true);
+        Directory.CreateDirectory(outside);
+        Junction(cutDir, outside);
+        try { CutA(Store()); Store().SweepLeftovers(mods.Root); }
+        finally { Directory.Delete(cutDir); }
+
+        Assert.Contains(log.Lines, l => l.Level == "Warning" && l.Text.Contains("cut folder"));
+        string parent = Path.GetFullPath(Path.Combine(mods.Root, ".."));
+        foreach (var (_, text) in log.Lines)
+        {
+            Assert.DoesNotContain(parent, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetFileName(mods.Root), text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("seek-", text);
+            Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact] // [EDGE-seek-sync-14]
+    public void SeekFileStore_RootThroughJunction_CutsNormally()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        string rootLink = mods.Root + "-link";
+        Junction(rootLink, mods.Root);
+        try
+        {
+            var store = new SeekFileStore(() => rootLink, null, log);
+            var cut = CutA(store);
+            Assert.True(cut.Ok);
+            string file = cut.Files.Values.Single();
+            Assert.StartsWith(rootLink + "\\", file, StringComparison.OrdinalIgnoreCase);
+            Assert.True(File.Exists(file));
+            store.KeepOnly(null);
+            Assert.False(File.Exists(file));
+            Assert.False(Directory.Exists(cutDir));
+        }
+        finally { Directory.Delete(rootLink); }   // the junction only
     }
 }
