@@ -823,6 +823,14 @@
     "message": "Aucune emote ne correspond.",
     "description": ""
   },
+  "Settings.NoModMatches": {
+    "message": "Aucun mod ne correspond.",
+    "description": ""
+  },
+  "Settings.PickerCount.Fmt": {
+    "message": "Cochés : {0} sur {1}",
+    "description": ""
+  },
   "Settings.Delay": {
     "message": "Délai de lecture auto entre les morceaux (secondes)",
     "description": ""
@@ -999,20 +1007,12 @@
     "message": "Suggérés : mods de musique avec un groupe de danses ou de VFX, et mods qui en ont deux ou plus.",
     "description": ""
   },
-  "Cue.ShowAll.Fmt": {
-    "message": "Tout afficher ({0} de plus)",
-    "description": ""
-  },
-  "Cue.HideOthers": {
-    "message": "Afficher moins",
-    "description": ""
-  },
   "Cue.Suggested": {
     "message": "suggéré",
     "description": ""
   },
-  "Cue.Groups.Fmt": {
-    "message": "{0} groupes",
+  "Cue.DancesVfx.Fmt": {
+    "message": "danses & VFX : {0}",
     "description": ""
   },
   "Cue.SongMod.Fmt": {

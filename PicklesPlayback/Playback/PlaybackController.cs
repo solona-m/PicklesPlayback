@@ -22,10 +22,11 @@ internal sealed record SongModChoice(string Directory, string Name, int Songs, b
 
 /// <summary>
 /// A mod for the Dances &amp; VFX checklist: ticked ones (with their groups and roles, when read), then found ones.
-/// <see cref="Suggested"/> is a tag only: nothing is ever ticked automatically.
+/// <see cref="Suggested"/> is a tag only: nothing is ever ticked automatically. <see cref="CueOptions"/>: how many dances
+/// and VFX the mod offers, from its files (the same ticked or not; 0 when not read or not installed), the settings sort key.
 /// </summary>
 internal sealed record CueModChoice(string Directory, string Name, bool Ticked, bool Suggested, bool Missing, bool IsSongMod,
-                                    int Songs, int CueGroups, IReadOnlyList<CueGroup> Groups);
+                                    int Songs, int CueGroups, IReadOnlyList<CueGroup> Groups, int CueOptions = 0);
 
 /// <summary>
 /// What the Dances &amp; VFX panel, the queue lines and settings draw. <see cref="Live"/>: the values last seen or
@@ -743,13 +744,13 @@ internal sealed class PlaybackController : IDisposable
             cueReads.TryGetValue(dir, out var read);
             list.Add(new CueModChoice(dir, mod?.Name ?? read?.ModName ?? dir, true, read != null && CueModCatalog.Suggested(read), read == null && libraryLoaded && !scanPending && scan == null,
                                       songCounts.ContainsKey(dir), songCounts.GetValueOrDefault(dir), read?.CueGroupCount ?? 0,
-                                      mod?.Groups ?? (IReadOnlyList<CueGroup>)Array.Empty<CueGroup>()));
+                                      mod?.Groups ?? (IReadOnlyList<CueGroup>)Array.Empty<CueGroup>(), read?.CueOptionCount ?? 0));
         }
         foreach (var m in lastFull?.Cues ?? (IEnumerable<ModReadResult>)Array.Empty<ModReadResult>())
         {
             if (!seen.Add(m.ModDirectory)) continue;
             list.Add(new CueModChoice(m.ModDirectory, m.ModName, false, CueModCatalog.Suggested(m), false, m.HasSongs,
-                                      songCounts.GetValueOrDefault(m.ModDirectory), m.CueGroupCount, Array.Empty<CueGroup>()));
+                                      songCounts.GetValueOrDefault(m.ModDirectory), m.CueGroupCount, Array.Empty<CueGroup>(), m.CueOptionCount));
         }
         return list;
     }

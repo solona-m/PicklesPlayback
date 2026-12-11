@@ -344,6 +344,8 @@ internal sealed class SettingsStrings
     public readonly string Search = PicklesLoc.Localize("Settings.Search", "Search");
     public readonly string NoExpressionMatches = PicklesLoc.Localize("Settings.NoExpressionMatches", "No expression matches.");
     public readonly string NoEmoteMatches = PicklesLoc.Localize("Settings.NoEmoteMatches", "No emote matches.");
+    public readonly string NoModMatches = PicklesLoc.Localize("Settings.NoModMatches", "No mod matches.");
+    public readonly string PickerCountFmt = PicklesLoc.Localize("Settings.PickerCount.Fmt", "Ticked: {0} of {1}");
     public readonly string Delay = PicklesLoc.Localize("Settings.Delay", "Autoplay delay between songs (seconds)");
     public readonly string YourChoice = PicklesLoc.Localize("Settings.YourChoice", "Your choice.");
     public readonly string PickedAuto = PicklesLoc.Localize("Settings.PickedAuto", "Picked automatically. Tick to choose yourself.");
@@ -429,10 +431,8 @@ internal sealed class CueStrings
     public readonly string NoneFound = PicklesLoc.Localize("Cue.NoneFound", "No mod with dance or VFX groups found.");
     public readonly string NoFullScan = PicklesLoc.Localize("Cue.NoFullScan", "Only your ticked mods have been read so far. Press the button below to look through every mod.");
     public readonly string SuggestHint = PicklesLoc.Localize("Cue.SuggestHint", "Suggested: song mods with a dance or VFX group, and mods with two or more.");
-    public readonly string ShowAllFmt = PicklesLoc.Localize("Cue.ShowAll.Fmt", "Show all ({0} more)");
-    public readonly string HideOthers = PicklesLoc.Localize("Cue.HideOthers", "Show fewer");
     public readonly string Suggested = PicklesLoc.Localize("Cue.Suggested", "suggested");
-    public readonly string GroupsFmt = PicklesLoc.Localize("Cue.Groups.Fmt", "{0} groups");
+    public readonly string DancesVfxFmt = PicklesLoc.Localize("Cue.DancesVfx.Fmt", "dances & VFX: {0}");
     public readonly string SongModFmt = PicklesLoc.Localize("Cue.SongMod.Fmt", "song mod · {0} songs");
     public readonly string NotInstalled = PicklesLoc.Localize("Cue.NotInstalled", "not found");
     public readonly string RoleDance = PicklesLoc.Localize("Cue.RoleDance", "Dance");

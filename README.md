@@ -86,7 +86,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   emotes, the Expression after each song starts, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
   either side setting (0 to 9, 3 by default; 0 shows only the same energy), and which
-  mods are your song mods. With one or two song mods installed they're picked for you.
+  mods are your song mods (a dropdown with a search box; tick several, most songs first, and the ones you chose are
+  listed under it). With one or two song mods installed they're picked for you.
 - **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
   stopped; it replaces any emote you're doing, and Stop or the end of the queue ends it (see On Stop). Untick it in Settings to turn it off.
 - **On Stop**: when you press Stop, or the queue runs out, while still doing the On Play emote, a short emote (Bow by default) runs about a
@@ -133,11 +134,14 @@ full window, ends it (a tour paused by the mini player waits for the full window
   energy. Your values outlive the editor renaming the song and are saved with the other settings. A thin line above
   the queue shows the set's energy in play order, with the playing song marked; songs with no energy leave gaps.
 
-- **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings, under Dances & VFX,
-  tick the mods that hold them: a dance & VFX pack, or a song mod with dance or VFX groups of its own. Cue-cumber
-  suggests mods with such groups but never ticks one for you. Each group's role (Dance, VFX or Leave alone) is guessed
-  from its files, and you can change it. Until you tick one, a strip at the top of the window points here; close it
-  with its x, or open Settings, and it doesn't come back.
+- **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings, open the dropdown under
+  Dances & VFX, type in its search box to find a mod by name or folder, and tick the mods that hold them: a dance & VFX
+  pack, or a song mod with dance or VFX groups of its own. The number before each mod is how many dances and VFX it
+  has, and the list shows the mods with the most dances and VFX first. Cue-cumber suggests mods with such groups but
+  never ticks one for you. Each ticked mod is listed under the dropdown with each group's role (Dance, VFX or Leave
+  alone), guessed from its files, and you can change it. Until the mods have been looked through, the dropdown offers
+  Look for dance & VFX mods again. Until you tick one, a strip at the top of the window points here; close it with its
+  x, or open Settings, and it doesn't come back.
   - The **Dances & VFX** bar under the library opens a panel over the library. While it's open, click a queued song
     to edit it (Ctrl-click or Shift-click for several); with none picked, it edits the next song. Pick a dance on the
     Dance tab, or set VFX groups on the VFX tab. A song keeps what earlier songs set unless it changes it, like a
