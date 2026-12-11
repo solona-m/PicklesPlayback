@@ -48,7 +48,7 @@ internal sealed record ControllerSnapshot(
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
     PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true,
     int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null,
-    CueView? Cue = null, bool ShowCueNotice = false)
+    CueView? Cue = null, bool ShowCueNotice = false, string? ModRoot = null)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -122,6 +122,7 @@ internal sealed class PlaybackController : IDisposable
     private TimeSpan? changeDueAt;
     private bool changeFull;
     private string? scanRoot;
+    private string? libraryRoot;   // the root the applied library's files were read under (the waveform's mod root)
     private ScanResult? lastFull;
     private IReadOnlyList<string> notFound = Array.Empty<string>();
     private int scanProblems;
@@ -421,6 +422,7 @@ internal sealed class PlaybackController : IDisposable
         var mods = result.SongMods.Where(m => selected.Contains(m.ModDirectory)).ToList();
         int before = library.Songs.Count;
         library = new SongLibrary(mods);
+        libraryRoot = scanRoot;
         if (penumbra.Status == PenumbraStatus.Available) library = CrossCheck(library);
         bool first = !libraryLoaded;
         libraryLoaded = true;
@@ -807,7 +809,7 @@ internal sealed class PlaybackController : IDisposable
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
             config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView(),
             // held while the first-run tour is still to come, so a new DJ never gets the two at once
-            config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0);
+            config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

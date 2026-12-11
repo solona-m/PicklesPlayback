@@ -44,7 +44,7 @@ internal interface ISeekFiles
 /// </summary>
 internal sealed class SeekFileStore : ISeekFiles
 {
-    public const long MaxSourceBytes = 64L * 1024 * 1024;
+    public const long MaxSourceBytes = SongSource.MaxBytes;
     private const string Prefix = "seek-";
 
     private readonly Func<string?> modRoot;
@@ -101,7 +101,7 @@ internal sealed class SeekFileStore : ISeekFiles
         TimeSpan? start = null;
         foreach (var (gamePath, source) in sources)
         {
-            if (!TryResolveSource(modPath, source, out string full))
+            if (!SongSource.TryResolveIn(modPath, source, out string full))
             {
                 log.Warning("[Pickles] Seek: the song's file path leaves its mod folder.");
                 return SeekCut.Fail(SeekFailure.ReadFailed);
@@ -135,35 +135,6 @@ internal sealed class SeekFileStore : ISeekFiles
             map[gamePath] = cutFile;
         }
         return new SeekCut(true, map, start ?? TimeSpan.Zero, SeekFailure.None);
-    }
-
-    // A Files value is relative to the mod folder; anything rooted, with a drive or a UNC prefix, or climbing out is refused.
-    private static bool TryResolveSource(string modPath, string source, out string full)
-    {
-        full = "";
-        string s = source.Replace('/', '\\');
-        if (s.Length == 0 || s.StartsWith('\\') || s.Contains(':') || Path.IsPathRooted(s)) return false;
-        return ModReader.TryResolve(modPath, s, out full) && !ThroughLink(modPath, full);
-    }
-
-    // A junction or symlink inside the mod folder could point anywhere: the source and every folder up to the mod
-    // folder must be plain. A component that can't be checked counts as a link.
-    private static bool ThroughLink(string modPath, string full)
-    {
-        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(modPath));
-        for (string? p = full; p != null && p.Length > root.Length; p = Path.GetDirectoryName(p))
-        {
-            try
-            {
-                if (!File.Exists(p) && !Directory.Exists(p)) continue;
-                if ((File.GetAttributes(p) & FileAttributes.ReparsePoint) != 0) return true;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-            {
-                return true;
-            }
-        }
-        return false;
     }
 
     private bool TryRead(string path, out byte[]? data)

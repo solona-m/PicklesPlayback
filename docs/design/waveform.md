@@ -106,3 +106,23 @@ frames `floor(i·F/N)` up to, not including, `floor((i+1)·F/N)`.
 - Maps by time, not by index: the bar's length comes from the option name's `(hh:mm:ss)`, the envelope's from
   `frames / sampleRate`. The point at time `t` draws the bucket at `t / envelopeLength · N`. Past the envelope's end,
   nothing is drawn.
+
+### Reader notes (Cue-cumber's choices within the contract)
+
+- **Rechecks:** every 5 s while the playing song has no usable envelope (no folder yet, no file, a read error, an
+  invalid file, a file that changed while it was hashed), and only while the full window draws the song. An unusable
+  source (outside the mod folder, behind a link, over 64 MB) or a song with no `.scd` is not rechecked. An envelope
+  found is kept for the rest of that request; the next song that plays is looked up afresh.
+- **Columns:** the strip draws one column per 2 px. A column covering `[t0, t1)` of the bar's length draws the max peak
+  and max RMS of buckets `floor(t0/E·N)` through `max(that, ceil(t1/E·N)−1)` (clamped to `N−1`; `E` is
+  `frames / sampleRate`), so a narrow column draws the bucket at its start and a wide one never skips a loud bucket.
+- **Scale:** values are drawn as value / max(the song's max peak, 64): each song fills the strip, and a near-silent
+  song isn't blown up.
+- **Leniency:** the 64 KiB cap counts the raw file, a leading BOM included; a BOM is then skipped (the writer writes
+  none). Comments and trailing commas are refused; `version`, `sampleRate` and every array item must be JSON integers
+  (`1.0` and `"1"` are refused); property names are case-sensitive.
+- **Keys:** game paths are compared exactly as written in Files, lower-cased, with no separator normalisation (a
+  `sound\bpmloop.scd` key is a different game path from `sound/bpmloop.scd`).
+- **Handles:** the `.scd` is held open only for its hash, and the JSON is read whole and closed before it's parsed,
+  both with read/write/delete sharing: the editor's in-place writes never fail on us, and its atomic replace (which
+  fails while any reader holds the file, editor issue #77) has only those moments to collide with.

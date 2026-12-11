@@ -41,6 +41,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly LocSetup locSetup;
     private readonly CommandInfo commandInfo;
     private readonly RepeatLimiter updateFailures;
+    private readonly WaveformStore waveforms;
 
     private static void KeepBadConfigCopy()
     {
@@ -73,7 +74,8 @@ public sealed class Plugin : IDalamudPlugin
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,
                                  redact: LogSaver.UserNames());
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour);
-        mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle);
+        waveforms = new WaveformStore(WaveformStore.DefaultDirectory(), clock, log);
+        mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms);
         windows.AddWindow(mainWindow);
         windows.AddWindow(settingsWindow);
 
@@ -142,6 +144,7 @@ public sealed class Plugin : IDalamudPlugin
                 PluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
                 Strings.Changed -= OnLanguageChanged;
                 locSetup.Dispose();
+                waveforms.Dispose();
             },
             () => { if (commandAdded) CommandManager.RemoveHandler(CommandParser.Name); },
             windows.RemoveAllWindows,

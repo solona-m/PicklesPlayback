@@ -109,6 +109,20 @@ internal sealed class ControllerRig : IDisposable
 
 public class PlaybackControllerTests
 {
+    [Fact] // [AC-waveform-1][EDGE-waveform-7][EDGE-waveform-33]
+    public void Snapshot_ModRoot_NullBeforeScan_SetWithAppliedLibrary_KeptOnFailedScan()
+    {
+        using var r = new ControllerRig();
+        r.Build();
+        r.FailNextScan = true;
+        r.Update(2);
+        Assert.Null(r.Snap.ModRoot);   // the failed scan applied nothing
+        Assert.Equal(0, r.Snap.Library.Songs.Count);
+        r.Wait(PlaybackController.RefreshInterval.TotalSeconds + 1);
+        Assert.Equal(3, r.Snap.Library.Songs.Count);
+        Assert.Equal(r.Mods.Root, r.Snap.ModRoot);   // published with the library it read
+    }
+
     [Fact] // [AC-playback-plugin-2][EDGE-playback-plugin-32][EDGE-playback-plugin-49]
     public void FirstUpdate_DoesInitialRefreshAndScan_AutoPicksSingleSongMod()
     {

@@ -356,14 +356,14 @@ public class CueNoticeTests
         Assert.Equal(all, inStrip + 1);
     }
 
-    [Fact] // [AC-dances-vfx-notice-4]
+    [Fact] // [AC-dances-vfx-notice-4][AC-waveform-6]
     public void SettingsWindow_OnOpen_RetiresNotice_AllRoutesOpenTheWindow()
     {
         Assert.Contains("public override void OnOpen() => vm.WindowOpened();", Src("Gui", "SettingsWindow.cs"));
         string plugin = Src("Plugin.cs");
         Assert.Contains("OpenConfigUi += settingsWindow.Toggle", plugin);
         Assert.Contains("case CommandKind.OpenSettings: settingsWindow.IsOpen = true;", plugin);
-        Assert.Contains("new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle)", plugin);
+        Assert.Contains("new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms)", plugin);
         foreach (var file in new[] { "MainWindow.cs", "CuePanel.cs" }) Assert.DoesNotContain("settingsWindow", Src("Gui", file));
     }
 

@@ -291,4 +291,40 @@ public class ModReaderTests : IDisposable
         var r = Read("Broken");
         Assert.All(r.Problems, p => Assert.DoesNotContain(mods.Root, p, StringComparison.OrdinalIgnoreCase));
     }
+
+    [Theory] // [EDGE-waveform-41]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ModReader_ReadOption_CaseCollidingBpmloop_OrdinallyFirstOriginalKeyWins(bool upperFirst)
+    {
+        string upper = "\"Sound/BpmLoop.scd\": \"upper.scd\"", lower = "\"sound/bpmloop.scd\": \"lower.scd\"";
+        string files = upperFirst ? upper + ", " + lower : lower + ", " + upper;
+        mods.V4("Muzik", "Muzik", Group("G", Off(), "{ \"Name\": \"S\", \"Files\": { " + files + " } }"));
+        var song = Read("Muzik").Groups.Single().Options[1];
+        Assert.Equal("upper.scd", song.SongFiles!["sound/bpmloop.scd"]);
+        Assert.Equal("upper.scd", PicklesPlayback.Library.SongSource.PickSource(song.SongFiles));
+    }
+
+    [Theory] // [EDGE-waveform-41]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ModReader_ReadOption_CaseCollidingOtherScd_OrdinallyFirstOriginalKeyWins(bool upperFirst)
+    {
+        string upper = "\"Sound/Song.scd\": \"upper.scd\"", lower = "\"sound/song.scd\": \"lower.scd\"";
+        string files = upperFirst ? upper + ", " + lower : lower + ", " + upper;
+        mods.V4("Muzik", "Muzik", Group("G", Off(), "{ \"Name\": \"S\", \"Files\": { " + files + " } }"));
+        var song = Read("Muzik").Groups.Single().Options[1];
+        Assert.Equal(new Dictionary<string, string> { ["sound/song.scd"] = "upper.scd" }, song.SongFiles);
+    }
+
+    [Fact] // [EDGE-waveform-41][EDGE-waveform-2]
+    public void ModReader_ReadOption_CaseCollision_EmptyValueDoesNotShadow()
+    {
+        mods.V4("Muzik", "Muzik", Group("G", Off(),
+            """{ "Name": "S", "Files": { "Sound/BpmLoop.scd": "", "sound/bpmloop.scd": "b.scd" } }""",
+            """{ "Name": "T", "Files": { "sound/bpmloop.scd": "b.scd", "Sound/BpmLoop.scd": 5 } }"""));
+        var options = Read("Muzik").Groups.Single().Options;
+        Assert.Equal("b.scd", options[1].SongFiles!["sound/bpmloop.scd"]);
+        Assert.Equal("b.scd", options[2].SongFiles!["sound/bpmloop.scd"]);
+    }
 }
