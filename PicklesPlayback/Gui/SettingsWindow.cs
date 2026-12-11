@@ -234,7 +234,6 @@ internal sealed class SettingsWindow : Window
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
         ImGui.SetNextItemWidth(-1);
         if (ImGui.InputTextWithHint(searchId, Strings.Settings.Search, ref filter, 64)) setFilter(filter);
-        if (refusal != null) Wrapped(p.Warn, refusal);
         if (noScanHint != null)
         {
             Wrapped(p.TextDim, noScanHint);
@@ -247,6 +246,8 @@ internal sealed class SettingsWindow : Window
             for (int i = 0; i < rows; i++) drawRow(i);
             ImGui.EndChild();
         }
+        // Under the rows: a refusal that comes and goes with each tick never moves a row under the cursor.
+        if (refusal != null) Wrapped(p.Warn, refusal);
         ImGui.EndCombo();
     }
 

@@ -370,13 +370,13 @@ public class ModPickerTests : IDisposable
             "ImGui.IsWindowAppearing()",
             "ImGui.SetKeyboardFocusHere()",
             "ImGui.InputTextWithHint(searchId, Strings.Settings.Search, ref filter, 64)",
-            "Wrapped(p.Warn, refusal)",
             "Wrapped(p.TextDim, noScanHint)",
             "vm.Rescan(full: true)",
             "Strings.Settings.NoModMatches",
             "ImGui.BeginChild(listId",
             "drawRow(i)",
             "ImGui.EndChild();",
+            "Wrapped(p.Warn, refusal)",   // QA: under the rows, so a refusal appearing never shifts them
             "ImGui.EndCombo();");
         var src = Window();
         Assert.True(Needle.At(src, "private void DrawModPicker(") < Needle.At(src, "public override void Draw()"));
@@ -575,7 +575,7 @@ public class ModPickerTests : IDisposable
         Assert.Contains("s.Cues.FullScanDone ? null : Strings.Cue.NoFullScan", song);
         Assert.Contains("() => ImGui.Button(Strings.Settings.RescanButton)", song);
         var helper = Helper();
-        InOrder(helper, "Wrapped(p.Warn, refusal)", "Wrapped(p.TextDim, noScanHint)", "ImGui.BeginChild(listId");
+        InOrder(helper, "Wrapped(p.TextDim, noScanHint)", "ImGui.BeginChild(listId", "Wrapped(p.Warn, refusal)");
     }
 
     [Fact] // [AC-mod-pickers-9][EDGE-mod-pickers-21]
@@ -641,6 +641,9 @@ public class ModPickerTests : IDisposable
         Assert.Contains("f => vm.SongModFilter = f, refused,", slice);
         var helper = Helper();
         Assert.True(Needle.At(helper, "ImGui.InputTextWithHint(") < Needle.At(helper, "Wrapped(p.Warn, refusal)"));
+        // QA: the refusal comes and goes with each tick, so it sits under the rows and never moves one under the cursor.
+        Assert.True(Needle.At(helper, "ImGui.EndChild();") < Needle.At(helper, "Wrapped(p.Warn, refusal)"));
+        Assert.Equal(1, Count(helper, "Wrapped(p.Warn, refusal)"));
         Assert.True(Needle.At(body, "Wrapped(p.Warn, refused)") > Needle.At(body, "foreach (var m in ticked)"));
         Assert.True(Needle.At(slice, "Wrapped(p.Warn, refused)") > Needle.At(slice, "ImGui.PushID(\"songchosen\")"));
     }

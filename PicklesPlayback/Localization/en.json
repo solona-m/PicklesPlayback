@@ -965,7 +965,7 @@
   },
   "Cue.NoneTicked": {
     "message": "No dance & VFX mod ticked yet.",
-    "description": "Settings: shown when no dance & VFX mod is ticked and none has been found yet."
+    "description": "Settings: shown under the Dances & VFX dropdown (or in place of it) when no dance & VFX mod is ticked."
   },
   "Cue.NoneFound": {
     "message": "No mod with dance or VFX groups found.",
