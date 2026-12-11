@@ -78,7 +78,22 @@ public class WaveformShapeTests
         Assert.Equal(0, WaveformShape.Columns(env, TimeSpan.FromSeconds(-5), 10).Count);
         Assert.Equal(0, WaveformShape.Columns(env, TimeSpan.FromSeconds(10), 0).Count);
         Assert.Equal(0, WaveformShape.Columns(env, TimeSpan.FromSeconds(10), -3).Count);
-        Assert.Equal(0, WaveformShape.Columns(env, TimeSpan.MaxValue, 10).Count > 10 ? -1 : 0);
+        var huge = WaveformShape.Columns(env, TimeSpan.MaxValue, 10);
+        Assert.Equal(1, huge.Count);   // only column 0 starts before the envelope's end
+        Assert.True(float.IsFinite(huge.Peak[0]) && float.IsFinite(huge.Rms[0]));
+    }
+
+    [Theory] // [AC-waveform-3]
+    [InlineData(200f, 0f, 0, false)]     // nothing played: even column 0 is unplayed
+    [InlineData(200f, 1f, 99, true)]     // all played: the last column too
+    [InlineData(200f, 0.5f, 49, true)]   // 200 px at half: centre of column 49 is x = 99 ≤ 100
+    [InlineData(200f, 0.5f, 50, false)]  // centre of column 50 is x = 101 > 100
+    [InlineData(4f, 0.25f, 0, true)]    // the playhead exactly on column 0's centre (x = 1) counts as played
+    [InlineData(200f, -1f, 0, false)]    // clamped
+    [InlineData(200f, 2f, 99, true)]     // clamped
+    public void Played_ColumnCentreAtOrLeftOfPlayhead(float width, float progress, int column, bool played)
+    {
+        Assert.Equal(played, WaveformShape.Played(column, width, progress));
     }
 
     [Fact] // [AC-waveform-2][AC-waveform-4][EDGE-waveform-27]

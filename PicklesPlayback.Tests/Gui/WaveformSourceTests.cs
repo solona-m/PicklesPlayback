@@ -49,6 +49,11 @@ public class WaveformSourceTests
         int draw = bar.IndexOf("DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);", StringComparison.Ordinal);
         int wave = bar.IndexOf("if (stripHeight > 0) DrawWaveform(p, strip, drag.Active ? drag.Fraction : progress, stripHeight);", StringComparison.Ordinal);
         Assert.True(draw >= 0 && wave > draw);
+        var body = Between(Src("Gui", "Shiny.cs"), "private static void DrawWaveform(", "public static void EnergyLine(");
+        Assert.Contains("bool before = WaveformShape.Played(i, width, progress);", body);
+        Assert.Contains("before ? playedPeak : restPeak", body);
+        Assert.Contains("before ? played : rest", body);
+        Assert.Contains("uint played = U32(p.Accent)", body);   // played columns in the accent colour
     }
 
     [Fact] // [AC-waveform-4][EDGE-waveform-27]

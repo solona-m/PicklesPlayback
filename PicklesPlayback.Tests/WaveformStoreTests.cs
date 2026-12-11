@@ -464,6 +464,23 @@ public class WaveformStoreTests : IDisposable
         Assert.NotNull(Pump(store, song).Envelope);
     }
 
+    [Fact] // [EDGE-waveform-30]
+    public void RunnerThrowsOnStart_Fault_Recheckable_GetDoesNotThrow()
+    {
+        var scd = WriteScd("M", "a.scd");
+        WriteFor(waveDir, scd);
+        bool refuse = true;
+        var store = new WaveformStore(waveDir, clock, log,
+            work => refuse ? throw new InvalidOperationException("scheduler down") : runner.Run(work));
+        var song = SongOf("M", ("sound/a.scd", "a.scd"));
+        store.Get(song, mods.Root);
+        Assert.Null(store.Get(song, mods.Root).Envelope);
+        Assert.Contains(log.Lines, l => l.Text.Contains("(InvalidOperationException)"));
+        refuse = false;
+        clock.Advance(5);
+        Assert.NotNull(Pump(store, song).Envelope);
+    }
+
     [Fact] // [AC-waveform-7][EDGE-waveform-31]
     public void Logs_NoPathNameFolderOrHash_NoRepeatOnRecheck()
     {

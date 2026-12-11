@@ -318,14 +318,13 @@ internal static class Shiny
         if (columns != null)
         {
             float mid = min.Y + height / 2, half = height / 2 - 1;
-            float playX = min.X + width * Math.Clamp(progress, 0, 1);
             uint played = U32(p.Accent), playedPeak = U32(p.Accent with { W = 0.45f });
             uint rest = U32(p.TextDim with { W = 0.5f }), restPeak = U32(p.TextDim with { W = 0.22f });
             float w = WaveformShape.Pitch - 0.5f;
             for (int i = 0; i < columns.Count; i++)
             {
                 float x = min.X + i * WaveformShape.Pitch;
-                bool before = x + WaveformShape.Pitch / 2 <= playX;
+                bool before = WaveformShape.Played(i, width, progress);
                 float ph = Math.Max(0.5f, columns.Peak[i] * half), rh = Math.Max(0.5f, columns.Rms[i] * half);
                 dl.AddRectFilled(new Vector2(x, mid - ph), new Vector2(x + w, mid + ph), before ? playedPeak : restPeak);
                 dl.AddRectFilled(new Vector2(x, mid - rh), new Vector2(x + w, mid + rh), before ? played : rest);

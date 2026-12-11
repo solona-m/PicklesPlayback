@@ -94,32 +94,25 @@ internal sealed class WaveformStore : IWaveformSource, IDisposable
     public WaveformLookup Get(Song? song, string? modRoot)
     {
         if (disposed || directory == null) return default;
-        try
+        Drain();
+        if (!ReferenceEquals(song, lastSong) || !ReferenceEquals(modRoot, lastRoot))
         {
-            Drain();
-            if (!ReferenceEquals(song, lastSong) || !ReferenceEquals(modRoot, lastRoot))
+            lastSong = song;
+            lastRoot = modRoot;
+            var next = KeyOf(song, modRoot);
+            if (next != key)   // by value: a rescan's new Song with the same file resets nothing
             {
-                lastSong = song;
-                lastRoot = modRoot;
-                var next = KeyOf(song, modRoot);
-                if (next != key)   // by value: a rescan's new Song with the same file resets nothing
-                {
-                    key = next;
-                    envelope = null;
-                    started = answered = false;
-                    finalMiss = next == null;
-                    nextCheckAt = null;
-                    runningCts?.Cancel();   // a stale lookup stops at its next chunk; the new one starts once it's done
-                }
+                key = next;
+                envelope = null;
+                started = answered = false;
+                finalMiss = next == null;
+                nextCheckAt = null;
+                runningCts?.Cancel();   // a stale lookup stops at its next chunk; the new one starts once it's done
             }
-            if (running == null && key != null && !finalMiss && envelope == null
-                && (!started || (nextCheckAt is { } due && clock.Now >= due)))
-                Start(key.Value);
         }
-        catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException or AggregateException)
-        {
-            log.Debug("[Pickles] Waveform: lookup state error (" + e.GetType().Name + ").");
-        }
+        if (running == null && key != null && !finalMiss && envelope == null
+            && (!started || (nextCheckAt is { } due && clock.Now >= due)))
+            Start(key.Value);
         return new WaveformLookup(envelope, key != null && envelope == null && !answered);
     }
 
@@ -145,7 +138,7 @@ internal sealed class WaveformStore : IWaveformSource, IDisposable
         runningCts = CancellationTokenSource.CreateLinkedTokenSource(root.Token);
         var token = runningCts.Token;
         try { running = run(() => Lookup(k, token)); }
-        catch (Exception e) when (e is InvalidOperationException or OutOfMemoryException) { running = Task.FromException<WaveformLookupResult>(e); }
+        catch (InvalidOperationException e) { running = Task.FromException<WaveformLookupResult>(e); }   // a runner that can't start: a fault, rechecked
     }
 
     private void Drain()

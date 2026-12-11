@@ -53,6 +53,10 @@ internal static class WaveformShape
     }
 
     /// <summary>The seek button's height: the bar and the gaps above and below it, plus the strip and its gap when shown.</summary>
+    /// <summary>Whether a column is drawn as played: its centre is at or left of the playhead.</summary>
+    public static bool Played(int column, float width, float progress) =>
+        column * Pitch + Pitch / 2 <= width * Math.Clamp(progress, 0f, 1f);
+
     public static float HitHeight(float barHeight, float pad, float stripHeight) =>
         barHeight + 2 * pad + (stripHeight > 0 ? stripHeight + pad : 0);
 }
