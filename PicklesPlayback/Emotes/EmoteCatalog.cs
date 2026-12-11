@@ -4,8 +4,9 @@ using System.Linq;
 
 namespace PicklesPlayback.Emotes;
 
-/// <summary>An Emote sheet row; <paramref name="CategoryId"/> is its EmoteCategory row (3 = Expressions, 0 = unknown).</summary>
-internal sealed record EmoteRow(uint RowId, string Name, string Command, uint CategoryId = 0);
+/// <summary>An Emote sheet row; <paramref name="CategoryId"/> is its EmoteCategory row (3 = Expressions, 0 = unknown);
+/// <paramref name="LoopTimelineId"/> is its loop ActionTimeline (the sheet's ActionTimeline[0], 0 = none).</summary>
+internal sealed record EmoteRow(uint RowId, string Name, string Command, uint CategoryId = 0, uint LoopTimelineId = 0);
 
 internal sealed record EmoteChoice(ushort Id, string Name, string Command)
 {
@@ -25,14 +26,17 @@ internal sealed class EmoteCatalog
     /// <summary>EmoteCategory row of the Expressions category (a row id, the same in every client language).</summary>
     public const uint ExpressionsCategoryId = 3;
 
-    public static readonly EmoteCatalog Empty = new(Array.Empty<EmoteChoice>(), Array.Empty<EmoteChoice>(), null, null, null, false);
+    public static readonly EmoteCatalog Empty = new(Array.Empty<EmoteChoice>(), Array.Empty<EmoteChoice>(), null, null, null, false,
+                                                    new Dictionary<int, ushort>());
 
     private readonly Dictionary<int, EmoteChoice> byId;
     private readonly HashSet<int> expressionIds;
+    private readonly Dictionary<int, ushort> loops;
 
     private EmoteCatalog(IReadOnlyList<EmoteChoice> choices, IReadOnlyList<EmoteChoice> expressions, ushort? defaultId,
-                         ushort? stopDefaultId, ushort? expressionDefaultId, bool loaded)
+                         ushort? stopDefaultId, ushort? expressionDefaultId, bool loaded, Dictionary<int, ushort> loops)
     {
+        this.loops = loops;
         Choices = choices;
         ExpressionChoices = expressions;
         DefaultId = defaultId;
@@ -54,9 +58,13 @@ internal sealed class EmoteCatalog
 
     public static EmoteCatalog Build(IEnumerable<EmoteRow> local, IEnumerable<(uint RowId, IReadOnlyList<string> Commands)> english)
     {
-        var rows = local
+        var listed = local
             .Where(r => r.RowId is >= 1 and <= ushort.MaxValue && !string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Command))
             .GroupBy(r => r.RowId).Select(g => g.First())
+            .ToList();
+        var loops = listed.Where(r => r.LoopTimelineId is >= 1 and <= ushort.MaxValue)
+                          .ToDictionary(r => (int)r.RowId, r => (ushort)r.LoopTimelineId);
+        var rows = listed
             .Select(r => (Choice: new EmoteChoice((ushort)r.RowId, r.Name.Trim(), r.Command.Trim()), Expression: r.CategoryId == ExpressionsCategoryId))
             .OrderBy(r => r.Choice.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Choice.Id)
             .ToList();
@@ -66,7 +74,7 @@ internal sealed class EmoteCatalog
         var exprIds = expressions.Select(c => (uint)c.Id).ToHashSet();
         var en = english.ToList();
         return new EmoteCatalog(choices, expressions, FindDefault(ids, en, DefaultCommand), FindDefault(ids, en, DefaultStopCommand),
-                                FindDefault(exprIds, en, DefaultExpressionCommand), true);
+                                FindDefault(exprIds, en, DefaultExpressionCommand), true, loops);
     }
 
     // The lowest listed row whose English commands include this one.
@@ -79,6 +87,9 @@ internal sealed class EmoteCatalog
     public EmoteChoice? Find(int id) => byId.GetValueOrDefault(id);
 
     public bool IsExpression(int id) => expressionIds.Contains(id);
+
+    /// <summary>The emote's loop ActionTimeline (Emote sheet ActionTimeline[0]); null when the row isn't listed or has none in 1..65535.</summary>
+    public ushort? LoopTimeline(int id) => loops.TryGetValue(id, out var loop) ? loop : null;
 
     /// <summary>The On Play emote: 0 means the default; an id not in this game version, or an expression, gives null.</summary>
     public EmoteChoice? Effective(int configuredId) => NotExpression(configuredId == 0 ? DefaultId : configuredId);

@@ -294,7 +294,8 @@ internal sealed class FakeMainModSource : IMainModSource
 internal sealed class FakeEmotePlayer : IEmotePlayer
 {
     public static readonly EmoteCatalog Catalog = EmoteCatalog.Build(
-        new[] { new EmoteRow(101, "Step Dance", "/stepdance"), new EmoteRow(5, "Dance", "/dance"), new EmoteRow(16, "Wave", "/wave"), new EmoteRow(7, "Bow", "/bow") },
+        new[] { new EmoteRow(101, "Step Dance", "/stepdance", LoopTimelineId: 1101), new EmoteRow(5, "Dance", "/dance", LoopTimelineId: 1005),
+                new EmoteRow(16, "Wave", "/wave", LoopTimelineId: 1016), new EmoteRow(7, "Bow", "/bow", LoopTimelineId: 1007) },
         new (uint, IReadOnlyList<string>)[] { (101, new[] { "/stepdance", "" }), (5, new[] { "/dance" }), (16, new[] { "/wave" }), (7, new[] { "/bow" }) });
 
     public bool Available { get; set; } = true;
@@ -304,8 +305,8 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool Throw { get; set; }
     public string? ThrowOn { get; set; }
     public List<ushort> Played { get; } = new();
-    public int UnlockCalls, CanPlayCalls, PlayCalls, IsDoingCalls, StopIfDoingCalls;
-    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls + IsDoingCalls + StopIfDoingCalls;
+    public int UnlockCalls, CanPlayCalls, PlayCalls, IsDoingCalls, StopIfDoingCalls, RestartCalls;
+    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls + IsDoingCalls + StopIfDoingCalls + RestartCalls;
     public List<ushort> UnlockIds { get; } = new();
     /// <summary>When set, IsUnlocked answers per id; otherwise <see cref="Unlocked"/>.</summary>
     public Func<ushort, bool>? UnlockedFor { get; set; }
@@ -323,6 +324,17 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool StillDoing { get; set; } = true;
     public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
     public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); return true; }
+    /// <summary>Each loop restart that went through: (emote id, loop timeline id).</summary>
+    public List<(ushort Emote, ushort Loop)> Restarted { get; } = new();
+    public bool RestartResult { get; set; } = true;
+    public bool RestartLoop(ushort emoteId, ushort loopTimelineId)
+    {
+        RestartCalls++;
+        MaybeThrow(nameof(RestartLoop));
+        if (!RestartResult) return false;
+        Restarted.Add((emoteId, loopTimelineId));
+        return true;
+    }
 }
 
 /// <summary>

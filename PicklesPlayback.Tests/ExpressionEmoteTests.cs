@@ -27,7 +27,7 @@ public class ExpressionEmoteTests
         new[]
         {
             new EmoteRow(Smile, "Smile", "/smile", 3), new EmoteRow(Blush, "Blush", "/blush", 3),
-            new EmoteRow(StepDance, "Step Dance", "/stepdance", 2), new EmoteRow(Bow, "Bow", "/bow", 1), new EmoteRow(Wave, "Wave", "/wave", 1),
+            new EmoteRow(StepDance, "Step Dance", "/stepdance", 2, LoopTimelineId: 1101), new EmoteRow(Bow, "Bow", "/bow", 1), new EmoteRow(Wave, "Wave", "/wave", 1),
         },
         new[] { En(Smile, "/smile"), En(Blush, "/blush"), En(StepDance, "/stepdance"), En(Bow, "/bow"), En(Wave, "/wave") });
 
@@ -224,6 +224,7 @@ public class ExpressionEmoteTests
         public bool Play(ushort id) => Answer(nameof(Play), true);
         public bool IsDoing(ushort id) => Answer(nameof(IsDoing), true);
         public bool StopIfDoing(ushort id) => Answer(nameof(StopIfDoing), false);
+        public bool RestartLoop(ushort emoteId, ushort loopTimelineId) => Answer(nameof(RestartLoop), true);
     }
 
     [Fact] // [AC-expression-emote-6]

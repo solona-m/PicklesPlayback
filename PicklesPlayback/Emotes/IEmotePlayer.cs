@@ -12,6 +12,9 @@ internal interface IEmotePlayer
     bool IsDoing(ushort id);
     /// <summary>Ends the character's emote loop, only while it is still this emote. True when it was stopped.</summary>
     bool StopIfDoing(ushort id);
+    /// <summary>Plays this emote's loop animation again on the local character only (no intro, nothing sent to the server),
+    /// only while the character is drawn and still in this emote's loop. True when it was restarted.</summary>
+    bool RestartLoop(ushort emoteId, ushort loopTimelineId);
 }
 
 internal sealed class NullEmotePlayer : IEmotePlayer
@@ -22,4 +25,5 @@ internal sealed class NullEmotePlayer : IEmotePlayer
     public bool Play(ushort id) => false;
     public bool IsDoing(ushort id) => false;
     public bool StopIfDoing(ushort id) => false;
+    public bool RestartLoop(ushort emoteId, ushort loopTimelineId) => false;
 }

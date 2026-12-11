@@ -967,6 +967,193 @@ public class PlayEmoteTests
         Assert.Contains("SettingsViewModel.OrderSongMods(s.SongMods)", src);
     }
 
+    // ---------------------------------------------------------------- dance change: loop restart
+
+    private static void Played(Sched s)
+    {
+        s.Emote.OnPlayStarted(s.Config);
+        s.Run(2);
+        Assert.Equal(new[] { StepDance }, s.Player.Played);
+    }
+
+    [Fact] // [AC-dance-loops-1][EDGE-dance-loops-10]
+    public void PlayEmote_DanceChange_RestartsLoopAtSettle_Once()
+    {
+        var s = new Sched();
+        Played(s);
+        int unlocks = s.Player.UnlockCalls, cans = s.Player.CanPlayCalls;
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(0.9);
+        Assert.Equal(0, s.Player.RestartCalls);
+        Assert.True(s.Emote.Pending);
+        s.Run(0.2);
+        Assert.Equal(new[] { (StepDance, (ushort)1101) }, s.Player.Restarted);
+        Assert.False(s.Emote.Pending);
+        s.Run(10);
+        Assert.Equal(1, s.Player.RestartCalls);
+        Assert.Equal(1, s.Player.PlayCalls);   // never the full emote again
+        Assert.Equal((unlocks, cans), (s.Player.UnlockCalls, s.Player.CanPlayCalls));
+    }
+
+    [Theory] // [AC-dance-loops-4][EDGE-dance-loops-1]
+    [InlineData(0u)]
+    [InlineData(70000u)]
+    public void PlayEmote_DanceChange_NoLoopTimeline_NothingRuns(uint loop)
+    {
+        var catalog = EmoteCatalog.Build(new[] { new EmoteRow(StepDance, "Step Dance", "/stepdance", LoopTimelineId: loop) },
+                                         new (uint, IReadOnlyList<string>)[] { (StepDance, new[] { "/stepdance" }) });
+        var s = new Sched(catalog);
+        Played(s);
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(3);
+        Assert.Equal(0, s.Player.RestartCalls);
+        Assert.Equal(1, s.Player.PlayCalls);
+        Assert.Contains(s.Lines("Debug"), l => l.Contains("no loop animation"));
+        Assert.False(s.Emote.Pending);
+        Assert.Equal(StepDance, s.Emote.OnStop());
+    }
+
+    [Fact] // [AC-dance-loops-4][EDGE-dance-loops-13]
+    public void EmoteCatalog_LoopTimeline_ListedRowsInRangeOnly()
+    {
+        var c = EmoteCatalog.Build(new[]
+        {
+            new EmoteRow(1, "A", "/a", LoopTimelineId: 1101), new EmoteRow(2, "B", "/b", LoopTimelineId: 0),
+            new EmoteRow(3, "C", "/c", LoopTimelineId: 70000), new EmoteRow(4, "D", "", LoopTimelineId: 1104),
+        }, Array.Empty<(uint, IReadOnlyList<string>)>());
+        Assert.Equal((ushort)1101, c.LoopTimeline(1));
+        Assert.Null(c.LoopTimeline(2));
+        Assert.Null(c.LoopTimeline(3));
+        Assert.Null(c.LoopTimeline(4));   // not listed: no command
+        Assert.Null(c.LoopTimeline(99));
+        Assert.Null(EmoteCatalog.Empty.LoopTimeline(1));
+    }
+
+    [Fact] // [AC-dance-loops-7][EDGE-dance-loops-3]
+    public void PlayEmote_RestartThrows_EmotesOff_OneWarning()
+    {
+        var s = new Sched();
+        Played(s);
+        s.Player.ThrowOn = "RestartLoop";
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(2);
+        Assert.True(s.Emote.Disabled);
+        Assert.False(s.Emote.Pending);
+        Assert.Single(s.Lines("Warning"));
+        Assert.Empty(OutcomeLines(s));
+        int calls = s.Player.Calls;
+        s.Emote.OnPlayStarted(s.Config);
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(3);
+        Assert.Equal(calls, s.Player.Calls);
+    }
+
+    private static readonly string[] Outcomes = { "loop restarted", "loop didn't restart", "no loop animation" };
+
+    private static List<string> OutcomeLines(Sched s) => s.Lines("Debug").Where(l => Outcomes.Any(l.Contains)).ToList();
+
+    [Fact] // [AC-dance-loops-8]
+    public void PlayEmote_Restart_LogsExactlyOneOutcomeLine()
+    {
+        var s = new Sched();
+        Played(s);
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(2);
+        Assert.Equal(new[] { "[Pickles] Emote 101: loop restarted (timeline 1101)." }, OutcomeLines(s));
+        var r = new Sched();
+        Played(r);
+        r.Player.RestartResult = false;
+        r.Emote.OnDanceChanged(r.Config);
+        r.Run(2);
+        Assert.Equal(new[] { "[Pickles] Emote 101 loop didn't restart (not in its loop, blocked or not drawn)." }, OutcomeLines(r));
+        var n = new Sched(EmoteCatalog.Build(new[] { new EmoteRow(StepDance, "Step Dance", "/stepdance") },
+                                             new (uint, IReadOnlyList<string>)[] { (StepDance, new[] { "/stepdance" }) }));
+        Played(n);
+        n.Emote.OnDanceChanged(n.Config);
+        n.Run(2);
+        Assert.Equal(new[] { "[Pickles] Emote 101 skipped: no loop animation." }, OutcomeLines(n));
+    }
+
+    [Fact] // [EDGE-dance-loops-5]
+    public void PlayEmote_DanceChange_PlayerAbsent_GivesUpAt5s()
+    {
+        var s = new Sched();
+        Played(s);
+        s.Game.PlayerPresent = false;
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(4.8);
+        Assert.True(s.Emote.Pending);
+        s.Run(0.4);
+        Assert.False(s.Emote.Pending);
+        Assert.Equal(0, s.Player.RestartCalls);
+        Assert.Contains(s.Lines("Debug"), l => l.Contains("couldn't run within 5 s"));
+    }
+
+    [Fact] // [EDGE-dance-loops-6]
+    public void PlayEmote_DanceChange_NotPlaying_Dropped()
+    {
+        var s = new Sched();
+        Played(s);
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(0.3, playing: false);
+        Assert.False(s.Emote.Pending);
+        s.Run(3);
+        Assert.Equal(0, s.Player.RestartCalls);
+    }
+
+    [Fact] // [EDGE-dance-loops-8]
+    public void PlayEmote_RestartPending_StopThenPlayFromStop_FullPlay()
+    {
+        var s = new Sched();
+        Played(s);
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(0.3);
+        Assert.Equal(StepDance, s.Emote.OnStop());
+        s.Emote.OnPlayStarted(s.Config);
+        s.Run(2);
+        Assert.Equal(new[] { StepDance, StepDance }, s.Player.Played);
+        Assert.Equal(0, s.Player.RestartCalls);
+    }
+
+    [Fact] // [EDGE-dance-loops-9]
+    public void PlayEmote_TwoDanceChangesWhilePending_OneRestart_SettlesAfterTheSecond()
+    {
+        var s = new Sched();
+        Played(s);
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(0.5);
+        s.Emote.OnDanceChanged(s.Config);
+        s.Run(0.9);
+        Assert.Equal(0, s.Player.RestartCalls);   // not 1 s after the first: the second redraw needs its own settle
+        s.Run(3);
+        Assert.Equal(1, s.Player.RestartCalls);
+    }
+
+    [Fact] // [AC-dance-loops-1]
+    public void EmoteSheet_LoopIsActionTimelineZero()
+    {
+        var text = File.ReadAllText(Path.Combine(SourceRoot(), "Emotes", "EmoteSheet.cs"));
+        Assert.Contains("e.ActionTimeline[0].RowId", text);
+    }
+
+    [Fact] // [AC-dance-loops-1][EDGE-dance-loops-11][EDGE-dance-loops-14]
+    public void GameEmotePlayer_RestartLoop_LocalTimelineOnly()
+    {
+        var text = File.ReadAllText(Path.Combine(SourceRoot(), "Emotes", "GameEmotePlayer.cs"));
+        int start = text.IndexOf("public bool RestartLoop(", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        int end = text.IndexOf("return Fail(e); }", start, StringComparison.Ordinal);
+        var body = text[start..(end + "return Fail(e); }".Length)];
+        foreach (var need in new[] { "clientState.IsGPosing", "!clientState.IsLoggedIn", "Blocked()", "chara->DrawObject == null",
+                                     "Looping(chara, emoteId)", "TimelineSequencer.PlayTimeline(", "catch (Exception e) { return Fail(e); }" })
+            Assert.Contains(need, body);
+        int call = body.IndexOf("TimelineSequencer.PlayTimeline(", StringComparison.Ordinal);
+        Assert.True(body.IndexOf("chara->DrawObject == null", StringComparison.Ordinal) < call);
+        Assert.True(body.IndexOf("Looping(chara, emoteId)", StringComparison.Ordinal) < call);
+        Assert.DoesNotContain("ExecuteEmote", body);
+        Assert.DoesNotContain("EmoteManager", body);
+    }
+
     // ---------------------------------------------------------------- source scans
 
     internal static string SourceRoot()
@@ -1002,7 +1189,7 @@ public class PlayEmoteTests
                 Assert.False(text.Contains("\"/smile\""), rel);   // [AC-expression-emote-2]
             }
             if (rel != "Emotes/GameEmotePlayer.cs")
-                foreach (var native in new[] { "ExecuteEmote(", "EmoteManager", "UIState" })
+                foreach (var native in new[] { "ExecuteEmote(", "EmoteManager", "UIState", "TimelineSequencer" })   // [AC-dance-loops-1]
                     Assert.False(text.Contains(native), $"{rel} mentions {native}");
             if (rel.StartsWith("Gui/"))
                 Assert.False(Regex.IsMatch(text, @"\b(IEmotePlayer|GameEmotePlayer|NullEmotePlayer)\b|new (PlayEmote|ExpressionEmote)\("), $"{rel} reaches the emote player");
@@ -1021,8 +1208,8 @@ public class PlayEmoteTests
         Assert.Contains("clientState.IsLoggedIn", text);
         Assert.Contains("e.GetType().Name", text);   // the warning names the exception type only
         Assert.Contains("public bool Available => !unavailable;", text);
-        Assert.Equal(5, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);
-        Assert.Equal(5, Regex.Matches(text, @"if \(unavailable").Count);
+        Assert.Equal(6, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);   // [EDGE-dance-loops-11]
+        Assert.Equal(6, Regex.Matches(text, @"if \(unavailable").Count);
         Assert.Contains("chara->EmoteController.EmoteId == id", text);   // only our own emote is ended or reported
     }
 }

@@ -1,3 +1,4 @@
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Library;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
@@ -17,10 +18,11 @@ internal sealed class CueRig : IDisposable
     public PlaybackController C => R.Controller;
     public static readonly string[] Songs = { "a (00:01:00)", "b (00:01:00)", "c (00:01:00)" };
 
-    public CueRig(bool mixed = false, bool mixedOn = true, ModState? pickles = null, FakeSeekFiles? seeks = null)
+    public CueRig(bool mixed = false, bool mixedOn = true, ModState? pickles = null, FakeSeekFiles? seeks = null, EmoteCatalog? emotes = null)
     {
         R = CueControllerTests.PicklesRig();
         R.Seeks = seeks;
+        if (emotes != null) R.Emotes = emotes;
         R.Config.SongModDirectories.Add("Muzik");
         R.Config.SongModsChosen = true;
         Pen.Mods["Pickles"] = pickles ?? On(("Dances", new[] { "NoiraXIV: Maitake" }), ("Flamethrower", new[] { "Off" }));

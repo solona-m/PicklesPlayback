@@ -108,8 +108,11 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
 3. **Dance conflicts**: like songs, a dance group that touches the same game paths as the picked dance is set to Off.
    Groups without Off (Pickles' Dances) get the existing "has no Off" warning; mod priority decides.
 4. The one existing redraw covers songs, dances and VFX.
-5. If the dance changed and the On Play emote is running, run the emote again about 1 s after the redraw (before the
-   Expression), so the new `.pap` is used. Setting, on by default.
+5. If the dance changed and the On Play emote is running, restart that emote's loop animation (the Emote sheet's
+   `ActionTimeline[0]`) about 1 s after the redraw (before the Expression), so the new `.pap` is used. It is played on
+   this client only (`TimelineSequencer.PlayTimeline`): no intro, and nothing sent to the server, so viewers rely on
+   their sync tool's redraw. Running the full emote again showed the vanilla intro for a few seconds, and viewers saw
+   their own files' intro. Setting, on by default.
 6. **Stop / end of queue**: Stop removes every Cue-cumber temporary setting (the song's and the cues'), so the cue
    mods go back to the saved settings at its redraw. Only a Stop that doesn't remove (from Interrupted, or a refused
    removal) puts each cue group back mod by mod, as it was at Play.
@@ -124,13 +127,21 @@ in Cue-cumber: the saved collection is never written.
 - The panel covers only the library column. The queue stays visible as the target picker.
 - Stop takes dances and VFX back to the saved settings. (A "leave them as the last song set them" toggle was dropped
   when Stop began removing all of Cue-cumber's temporary settings: it could no longer keep them.)
-- Re-run the On Play emote on a dance change by default.
+- Restart the On Play emote's loop on a dance change by default (locally, without its intro).
 
 ## Open questions (need an in-game check)
 
 - Does a redraw alone swap the looping dance `.pap`, or is re-running the emote needed (step 5)? And does the redraw
   pick up `.avfx` changes on `bpmloop`-driven VFX?
-- Do synced viewers see the new dance and VFX after the redraw without re-syncing?
+- Do synced viewers see the new dance and VFX after the redraw without re-syncing? Since step 5 broadcasts nothing,
+  this is now the only way they get it. If they don't, that is a regression versus the old full re-run, and the
+  choice between the two goes back to the DJ.
+- Loop restart (step 5), in-game checks: (1) re-run on, two songs with different Pickles dances: the new loop shows
+  with no intro, and the log has `Emote <id>: loop restarted (timeline <n>)`; (2) re-run off: does the redraw alone
+  swap the loop? If it does, the restart stays anyway (it puts the loop back in time with the song after the redraw,
+  for one local call); (3) a viewer's view, as above; (4) the loop keeps looping and Stop still ends it. If (1) fails,
+  re-plan in this order: `PlayActionTimeline(0, loop)`, then clearing the loop's slot (the ActionTimeline row's
+  `Slot`) and playing it.
 - Should `Idle Animation`-type groups default to Leave alone? (The mockup shows the user changing it.)
 
 ## Rough build order (for `/feature`)

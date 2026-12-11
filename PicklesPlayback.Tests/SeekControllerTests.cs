@@ -62,6 +62,7 @@ public class SeekControllerTests
         r.Wait(2);
         Assert.Equal(2, r.Emote.Played.Count(p => p == Smile));   // the redraw cleared it: run again
         Assert.Equal(dances, r.Emote.Played.Count(p => p == StepDance));   // the On Play emote isn't re-run
+        Assert.Empty(r.Emote.Restarted);   // [EDGE-dance-loops-12] nor its loop restarted
     }
 
     [Fact] // [AC-song-seek-4][EDGE-song-seek-28]
