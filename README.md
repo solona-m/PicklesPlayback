@@ -133,7 +133,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
 - **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings, under Dances & VFX,
   tick the mods that hold them: a dance & VFX pack, or a song mod with dance or VFX groups of its own. Cue-cumber
   suggests mods with such groups but never ticks one for you. Each group's role (Dance, VFX or Leave alone) is guessed
-  from its files, and you can change it.
+  from its files, and you can change it. Until you tick one, a strip at the top of the window points here; close it
+  with its x, or open Settings, and it doesn't come back.
   - The **Dances & VFX** bar under the library opens a panel over the library. While it's open, click a queued song
     to edit it (Ctrl-click or Shift-click for several); with none picked, it edits the next song. Pick a dance on the
     Dance tab, or set VFX groups on the VFX tab. A song keeps what earlier songs set unless it changes it, like a

@@ -1303,6 +1303,12 @@
     "message": "Einstellungen öffnen",
     "description": ""
   },
+  "Cue.Notice": {
+    "message": "Neu: Tänze & VFX können mit jedem Song wechseln. Wähle deine Mods in den Einstellungen."
+  },
+  "Cue.NoticeCloseTip": {
+    "message": "Schließen. Dieser Hinweis erscheint nicht wieder."
+  },
   "Cue.QueueHint": {
     "message": "Klicke einen Song zum Bearbeiten an oder zieh einen Tanz auf einen Song. Strg oder Umschalt bearbeitet mehrere.",
     "description": ""

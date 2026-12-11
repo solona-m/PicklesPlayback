@@ -1303,6 +1303,12 @@
     "message": "Abrir ajustes",
     "description": ""
   },
+  "Cue.Notice": {
+    "message": "Nuevo: los bailes y VFX pueden cambiar con cada canción. Elige tus mods en Ajustes."
+  },
+  "Cue.NoticeCloseTip": {
+    "message": "Cerrar. Este aviso no volverá a salir."
+  },
   "Cue.QueueHint": {
     "message": "Haz clic en una canción para editarla, o arrastra un baile a una canción. Ctrl o Mayús edita varias.",
     "description": ""

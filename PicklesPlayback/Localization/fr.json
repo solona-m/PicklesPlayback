@@ -1303,6 +1303,12 @@
     "message": "Ouvrir les paramètres",
     "description": ""
   },
+  "Cue.Notice": {
+    "message": "Nouveau : les danses et VFX peuvent changer à chaque morceau. Choisis tes mods dans les Paramètres."
+  },
+  "Cue.NoticeCloseTip": {
+    "message": "Fermer. Cet avis ne reviendra plus."
+  },
   "Cue.QueueHint": {
     "message": "Clique sur un morceau pour le modifier, ou glisse une danse sur un morceau. Ctrl ou Maj pour en modifier plusieurs.",
     "description": ""

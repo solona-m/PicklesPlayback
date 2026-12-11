@@ -1303,6 +1303,14 @@
     "message": "Open settings",
     "description": "Dances & VFX panel (under the song library): button that opens Settings."
   },
+  "Cue.Notice": {
+    "message": "New: dances & VFX can change with each song. Pick your mods in Settings.",
+    "description": "Main window: a one-time strip at the top, shown while no dance & VFX mod is ticked, until the DJ closes it or opens Settings. 'Settings' is the name of the Settings button (Main.Settings)."
+  },
+  "Cue.NoticeCloseTip": {
+    "message": "Close. This notice won't show again.",
+    "description": "Tooltip on the x that closes the Dances & VFX notice for good."
+  },
   "Cue.QueueHint": {
     "message": "Click a song to edit it, or drag a dance onto a song. Ctrl or Shift edits several.",
     "description": "Queue: hint above the queue while the Dances & VFX panel is open."

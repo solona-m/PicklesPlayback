@@ -47,4 +47,7 @@ public abstract record EditCommand
     public sealed record ApplyCueNow(Guid EntryId) : EditCommand;
     /// <summary>The feature tour was finished or skipped.</summary>
     public sealed record MarkTourSeen : EditCommand;
+
+    /// <summary>The Dances &amp; VFX notice was closed, or Settings was opened: it never shows again.</summary>
+    public sealed record MarkCueNoticeSeen : EditCommand;
 }

@@ -255,6 +255,15 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>True once the DJ finished or skipped the feature tour, so it never starts on its own again.</summary>
     public bool TourSeen { get; set; }
 
+    /// <summary>True once the DJ closed the Dances &amp; VFX notice or opened Settings, so it never shows again.</summary>
+    [JsonIgnore]
+    public bool CueNoticeSeen { get; set; }
+
+    // Read as a token: Newtonsoft can't recover a bool from an object or a list, so a hand-edited {} would otherwise
+    // fail the whole settings file. Only a JSON true counts; anything else reads as not seen.
+    [JsonProperty(nameof(CueNoticeSeen))]
+    private JToken? CueNoticeSeenJson { get => CueNoticeSeen; set => CueNoticeSeen = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
+
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<string> SongModDirectories { get; set; } = [];
 
