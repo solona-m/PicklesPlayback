@@ -305,6 +305,7 @@ public class ModPickerTests : IDisposable
         InOrder(cell, "ImGui.AlignTextToFramePadding();", "ImGui.GetCursorPosX()", "ImGui.Dummy(new Vector2(width, ImGui.GetTextLineHeight()))", "ImGui.SameLine(");
         Assert.Contains("ImGui.TextColored(", cell);
         Assert.Contains("ImGui.CalcTextSize(\"0000\")", cell);
+        Assert.Contains("warn ? p.Warn : p.TextDim", cell);   // [EDGE-mod-pickers-6][EDGE-mod-pickers-19] a missing mod's count in Warn
         Assert.Equal(1, Count(cell, "SameLine("));
         Assert.True(Needle.At(cell, "ImGui.TextColored(") < Needle.At(cell, "ImGui.SameLine("));
     }
@@ -410,6 +411,8 @@ public class ModPickerTests : IDisposable
         Assert.True(SettingsViewModel.PickerPopupMaxHeight(s, t, b + 1, l, pad, r) > h);
         Assert.True(SettingsViewModel.PickerPopupMaxHeight(s, t, b, l + 1, pad, r) > h);
         Assert.True(SettingsViewModel.PickerPopupMaxHeight(s, t, b, l, pad + 1, r) > h);
+        Assert.Equal(s + t + b + l + 2 * pad + r, h);   // one row of slack over the parts
+        Assert.True(SettingsViewModel.PickerPopupMaxHeight(s, t, b, l, pad, r + 1) > h);
 
         var helper = Helper();
         Assert.Contains("WrappedHeight(refusal", helper);
