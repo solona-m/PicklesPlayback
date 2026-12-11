@@ -27,7 +27,8 @@ plays the mapped file from its start), so a jump plays a **cut copy of the rest 
    it landed. Only unencrypted Ogg Vorbis SCDs with one entry, in the
    two layouts found in every installed song (see "The SCD files" below), are cut; anything else is refused.
 4. **The files** (`SeekFileStore`): written as `seek-<guid>.scd` under the plugin's config folder, never in the mod.
-   Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused). They are read
+   Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused, and so is a source
+   reached through a junction or symlink inside the mod folder). They are read
    with sharing, capped at 64 MB, and log lines carry no paths. A file is deleted once nothing can point at it:
    `KeepOnly(current)` after the redraw that moves the game off it, at once when no redraw follows, and `DeleteAll` at
    unload. Files still held are retried, and leftovers are swept at the next start.

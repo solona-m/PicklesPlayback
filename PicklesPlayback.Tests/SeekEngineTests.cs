@@ -775,11 +775,14 @@ public class SeekEngineTests
         SeekAndRedraw(r, ids[0], 30);   // the seek mod in the first collection
         r.Pen.Lookup = CollectionLookup.Found(new Guid("99999999-2222-3333-4444-555555555555"));
         r.Pen.FailSeekAdd = 8;
+        s.Ops.Clear();
         r.Frame(Seek(ids[0], 40));      // nothing to remove in the new collection, and the add is refused
         Assert.NotEmpty(r.Pen.SeekMods);   // the first collection's mod is still there
+        Assert.Equal(new[] { "Cut a (00:01:00)@40", "Discard 2" }, s.Ops);   // its cut is kept while that mod points at it
         r.Pen.FailSeekAdd = null;
         r.Frame(StopCmd);
         r.Frame();
         Assert.Empty(r.Pen.SeekMods);
+        Assert.Equal("KeepOnly null", s.Ops[^1]);
     }
 }

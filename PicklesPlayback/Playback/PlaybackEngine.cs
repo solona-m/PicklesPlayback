@@ -79,6 +79,7 @@ internal sealed class PlaybackEngine
     private bool seekRedrawn;                // taken by the controller on that redraw's frame
     private bool trimAfterRedraw;            // delete every cut file but the current one after the next redraw
     private ChangeCause? seekCause;
+    private string? cleanupWarning;          // the exact "couldn't remove the jump's temporary mod" text shown, if any
 
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
@@ -653,7 +654,8 @@ internal sealed class PlaybackEngine
                     trimAfterRedraw = true;
                     seekAppliedThisFrame = true;   // that redraw comes after this frame's removal settles
                 }
-                else { trimAfterRedraw = false; seeks.KeepOnly(null); }
+                else if (!seekActive) { trimAfterRedraw = false; seeks.KeepOnly(null); }
+                // still on in another collection: its cut stays until the cleanup that removes the mod
                 Message = string.Format(undone ? Strings.NowPlaying.SeekRefusedUndoneFmt : Strings.NowPlaying.SeekRefusedFmt, r.Result.Message);
                 break;
         }
@@ -680,7 +682,9 @@ internal sealed class PlaybackEngine
         changeLog.SeekRemoved(cause, r);
         if (!r.Ok)
         {
-            Warn(string.Format(Strings.NowPlaying.SeekCleanupFailedFmt, r.Message));
+            ClearCleanupWarning();
+            cleanupWarning = string.Format(Strings.NowPlaying.SeekCleanupFailedFmt, r.Message);
+            Warn(cleanupWarning);
             return false;
         }
         seekActive = false;
@@ -694,9 +698,8 @@ internal sealed class PlaybackEngine
     /// <summary>The "couldn't remove the jump's temporary mod" warning goes once the mod is gone.</summary>
     private void ClearCleanupWarning()
     {
-        string head = Strings.NowPlaying.SeekCleanupFailedFmt.Split("{0}")[0];
-        if (warnings.Any(w => w.StartsWith(head, StringComparison.Ordinal)))
-            warnings = warnings.Where(w => !w.StartsWith(head, StringComparison.Ordinal)).ToList();
+        if (cleanupWarning is { } shown && warnings.Contains(shown)) warnings = warnings.Where(w => w != shown).ToList();
+        cleanupWarning = null;
     }
 
     /// <summary>Deletes every cut file but the current one (the mod may still point at it).</summary>
