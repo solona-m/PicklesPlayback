@@ -66,7 +66,8 @@ frames `floor(i·F/N)` up to, not including, `floor((i+1)·F/N)`.
   when the option maps it, otherwise the source of the ordinally first `.scd` game path (lower-cased, ordinal
   comparison). Files keys are case-sensitive, so two keys can lower-case to the same game path (`Sound/BpmLoop.scd`
   and `sound/bpmloop.scd`): the one whose original key is ordinally first wins (`Sound/BpmLoop.scd` here), for
-  `sound/bpmloop.scd` and for every other `.scd` game path alike. The reader uses the same rule. If the editor's own pick (its baseline key) is a different file, it
+  `sound/bpmloop.scd` and for every other `.scd` game path alike. Only entries whose value is a non-empty string take
+  part: an empty or non-string entry is ignored, as if the option didn't map that key. The reader uses the same rule. If the editor's own pick (its baseline key) is a different file, it
   writes an envelope for that file too; the extra file is harmless.
 - **Hash:** of the `.scd` exactly as it sits in the DJ mod folder: the file the option's Files map points at, which is
   the file the plugin hashes. Never of an editor-side source, download or temp copy whose bytes can differ (a re-mux or
