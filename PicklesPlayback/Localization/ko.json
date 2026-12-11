@@ -795,6 +795,14 @@
     "message": "일치하는 감정 표현이 없습니다.",
     "description": ""
   },
+  "Settings.NoModMatches": {
+    "message": "일치하는 모드가 없습니다.",
+    "description": ""
+  },
+  "Settings.PickerCount.Fmt": {
+    "message": "체크됨: {0} / {1}",
+    "description": ""
+  },
   "Settings.Delay": {
     "message": "자동 재생 시 곡 사이 간격(초)",
     "description": ""
@@ -971,20 +979,12 @@
     "message": "추천: 댄스나 VFX 그룹이 있는 곡 모드, 그리고 그런 그룹이 두 개 이상인 모드.",
     "description": ""
   },
-  "Cue.ShowAll.Fmt": {
-    "message": "모두 보기 ({0}개 더)",
-    "description": ""
-  },
-  "Cue.HideOthers": {
-    "message": "간단히 보기",
-    "description": ""
-  },
   "Cue.Suggested": {
     "message": "추천",
     "description": ""
   },
-  "Cue.Groups.Fmt": {
-    "message": "그룹 {0}개",
+  "Cue.DancesVfx.Fmt": {
+    "message": "댄스 & VFX: {0}",
     "description": ""
   },
   "Cue.SongMod.Fmt": {

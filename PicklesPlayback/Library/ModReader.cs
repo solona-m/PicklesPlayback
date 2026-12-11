@@ -19,6 +19,9 @@ internal sealed record ModReadResult(string ModDirectory, string ModName, bool F
         && g.Options.Any(o => (o.Kinds & (FileKinds.Dance | FileKinds.Vfx)) != 0);
 
     public int CueGroupCount => Groups.Count(IsCueGroup);
+
+    /// <summary>How many dances and VFX the mod offers: options with dance or VFX files in its cue groups (one with both counts once).</summary>
+    public int CueOptionCount => Groups.Where(IsCueGroup).Sum(g => g.Options.Count(o => (o.Kinds & (FileKinds.Dance | FileKinds.Vfx)) != 0));
     public bool HasCueGroups => CueGroupCount > 0;
 }
 

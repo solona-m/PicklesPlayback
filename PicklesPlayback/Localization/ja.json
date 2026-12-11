@@ -795,6 +795,14 @@
     "message": "一致するエモートはありません。",
     "description": ""
   },
+  "Settings.NoModMatches": {
+    "message": "一致するMODはありません。",
+    "description": ""
+  },
+  "Settings.PickerCount.Fmt": {
+    "message": "チェック済み: {0} / {1}",
+    "description": ""
+  },
   "Settings.Delay": {
     "message": "自動再生の曲間の待ち時間（秒）",
     "description": ""
@@ -971,20 +979,12 @@
     "message": "おすすめ：ダンスかVFXのグループを持つ曲MODと、それらのグループを2つ以上持つMOD。",
     "description": ""
   },
-  "Cue.ShowAll.Fmt": {
-    "message": "すべて表示（あと{0}件）",
-    "description": ""
-  },
-  "Cue.HideOthers": {
-    "message": "表示を減らす",
-    "description": ""
-  },
   "Cue.Suggested": {
     "message": "おすすめ",
     "description": ""
   },
-  "Cue.Groups.Fmt": {
-    "message": "{0}グループ",
+  "Cue.DancesVfx.Fmt": {
+    "message": "ダンス＆VFX: {0}",
     "description": ""
   },
   "Cue.SongMod.Fmt": {

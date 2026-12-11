@@ -82,15 +82,16 @@ public class CueControllerTests
     {
         var posted = new List<Edit>();
         var vm = new SettingsViewModel(posted.Add);
-        CueModChoice C(string dir, bool ticked, bool suggested, bool song = false) =>
-            new(dir, dir, ticked, suggested, false, song, song ? 30 : 0, 2, Array.Empty<CueGroup>());
-        var choices = new[] { C("Zed", false, false), C("Pickles", true, true), C("Alpha", false, true, song: true), C("Beta", false, false) };
-        var (shown, hidden) = SettingsViewModel.CueChecklist(choices, showAll: false);
-        Assert.Equal(new[] { "Pickles", "Alpha" }, shown.Select(c => c.Directory));
-        Assert.Equal(2, hidden);
-        Assert.Equal(new[] { "Pickles", "Alpha", "Beta", "Zed" }, SettingsViewModel.CueChecklist(choices, true).Shown.Select(c => c.Directory));
-        Assert.Equal("song mod · 30 songs · suggested", SettingsViewModel.CueModNote(choices[2]));
-        Assert.Equal("2 groups", SettingsViewModel.CueModNote(choices[1]));
+        CueModChoice C(string dir, bool ticked, bool suggested, bool song = false, int options = 0) =>
+            new(dir, dir, ticked, suggested, false, song, song ? 30 : 0, 2, Array.Empty<CueGroup>(), options);
+        var choices = new[] { C("Zed", false, false, options: 5), C("Pickles", true, true), C("Alpha", false, true, song: true, options: 3), C("Beta", false, false) };
+        // Every choice, most dances and VFX first, then by name: ticked or suggested doesn't move a row.
+        Assert.Equal(new[] { "Zed", "Alpha", "Beta", "Pickles" }, SettingsViewModel.CuePickerOrder(choices).Select(c => c.Directory));
+        Assert.Equal("song mod · 30 songs · dances & VFX: 3 · suggested", SettingsViewModel.CueModNote(choices[2]));
+        Assert.Equal("song mod · 30 songs · suggested", SettingsViewModel.CueModNote(choices[2], withCount: false));
+        // Ticked but not read yet (no groups): no count, rather than a wrong 0.
+        Assert.Equal("", SettingsViewModel.CueModNote(choices[1]));
+        Assert.Null(SettingsViewModel.CueCountCell(choices[1]));
 
         var snap = ControllerSnapshot.Initial with { Cue = CueView.Empty with { Choices = choices } };
         vm.ToggleCueMod(snap, "Alpha");

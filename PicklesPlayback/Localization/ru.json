@@ -795,6 +795,14 @@
     "message": "Эмоция не найдена.",
     "description": ""
   },
+  "Settings.NoModMatches": {
+    "message": "Ни один мод не подходит.",
+    "description": ""
+  },
+  "Settings.PickerCount.Fmt": {
+    "message": "Отмечено: {0} из {1}",
+    "description": ""
+  },
   "Settings.Delay": {
     "message": "Задержка автовоспроизведения между песнями (секунды)",
     "description": ""
@@ -971,20 +979,12 @@
     "message": "Рекомендуемые: моды с песнями, где есть группа танцев или VFX, и моды, где таких групп две или больше.",
     "description": ""
   },
-  "Cue.ShowAll.Fmt": {
-    "message": "Показать все (ещё {0})",
-    "description": ""
-  },
-  "Cue.HideOthers": {
-    "message": "Показать меньше",
-    "description": ""
-  },
   "Cue.Suggested": {
     "message": "рекомендуется",
     "description": ""
   },
-  "Cue.Groups.Fmt": {
-    "message": "групп: {0}",
+  "Cue.DancesVfx.Fmt": {
+    "message": "танцев и VFX: {0}",
     "description": ""
   },
   "Cue.SongMod.Fmt": {

@@ -37,8 +37,13 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (Delay != s.DelaySeconds) post(new EditCommand.SetDelay(Delay));
     }
 
-    /// <summary>A drag the window closed on never posted; drop it so the sliders show the saved values again.</summary>
-    public void WindowClosed() => (editing, editingRange) = (false, false);
+    /// <summary>A drag the window closed on never posted; drop it so the sliders show the saved values again. The mod searches clear too.</summary>
+    public void WindowClosed()
+    {
+        (editing, editingRange) = (false, false);
+        CueModFilter = "";
+        SongModFilter = "";
+    }
 
     public void EnergyRangeChanged(int value)
     {
@@ -62,10 +67,56 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void Rescan(bool full) => post(new EditCommand.Rescan(full));
 
-    // ------------------------------------------------------------------ dances & VFX
+    // ------------------------------------------------------------------ the mod dropdowns
 
-    /// <summary>The Dances &amp; VFX list shows every found mod, not just ticked and suggested ones.</summary>
-    public bool ShowAllCueMods { get; set; }
+    /// <summary>The Dances &amp; VFX dropdown's search; cleared when the dropdown or the window closes.</summary>
+    public string CueModFilter { get; set; } = "";
+
+    /// <summary>The Song mods dropdown's search; cleared when the dropdown or the window closes.</summary>
+    public string SongModFilter { get; set; } = "";
+
+    /// <summary>Rows a mod dropdown shows before its list scrolls.</summary>
+    public const int PickerRowsShown = 12;
+
+    public static float PickerListHeight(int rows, float rowHeight) => Math.Min(rows, PickerRowsShown) * rowHeight;
+
+    /// <summary>The dropdown popup's height cap: every part, its padding and one row of slack, so only the list scrolls.</summary>
+    public static float PickerPopupMaxHeight(float searchHeight, float textHeight, float buttonHeight, float listHeight, float paddingY, float rowHeight) =>
+        searchHeight + textHeight + buttonHeight + listHeight + 2 * paddingY + rowHeight;
+
+    /// <summary>Every choice, most dances and VFX first, then by name, then by folder. Ticking never moves a row.</summary>
+    public static IReadOnlyList<CueModChoice> CuePickerOrder(IReadOnlyList<CueModChoice> choices) =>
+        choices.OrderByDescending(c => c.CueOptions).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(c => c.Directory, StringComparer.Ordinal).ToList();
+
+    /// <summary>The ticked mods, in the dropdown's order (the saved tick order is untouched).</summary>
+    public static IReadOnlyList<CueModChoice> TickedCueMods(IReadOnlyList<CueModChoice> choices) =>
+        CuePickerOrder(choices.Where(c => c.Ticked).ToList());
+
+    /// <summary>Most songs first, then by name, then by folder. Choosing never moves a row.</summary>
+    public static IReadOnlyList<SongModChoice> SongPickerOrder(IReadOnlyList<SongModChoice> mods) =>
+        mods.OrderByDescending(m => m.Songs).ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(m => m.Directory, StringComparer.Ordinal).ToList();
+
+    public static IReadOnlyList<CueModChoice> FilterCueMods(IReadOnlyList<CueModChoice> mods, string filter) =>
+        Filter(mods, filter, m => m.Name, m => m.Directory);
+
+    public static IReadOnlyList<SongModChoice> FilterSongMods(IReadOnlyList<SongModChoice> mods, string filter) =>
+        Filter(mods, filter, m => m.Name, m => m.Directory);
+
+    // Name or folder, ignoring case; a blank search keeps every row.
+    private static IReadOnlyList<T> Filter<T>(IReadOnlyList<T> list, string filter, Func<T, string> name, Func<T, string> dir) =>
+        string.IsNullOrWhiteSpace(filter) ? list
+            : list.Where(x => name(x).Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)
+                           || dir(x).Contains(filter.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+    /// <summary>A closed dropdown: "Ticked: 2 of 5".</summary>
+    public static string PickerPreview(int ticked, int total) => string.Format(Strings.Settings.PickerCountFmt, ticked, total);
+
+    /// <summary>The count before a Dances &amp; VFX row; null (blank) for a ticked mod not read yet, whose 0 would be wrong.</summary>
+    public static int? CueCountCell(CueModChoice m) => m.Ticked && !m.Missing && m.Groups.Count == 0 ? null : m.CueOptions;
+
+    // ------------------------------------------------------------------ dances & VFX
 
     public void ToggleCueMod(ControllerSnapshot s, string directory)
     {
@@ -83,23 +134,16 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void ToggleCueRerun(ControllerSnapshot s) => post(new EditCommand.SetCueRerunEmote(!s.Cues.RerunEmote));
 
-    /// <summary>Ticked mods in tick order, then suggested ones (by name), then, with <paramref name="showAll"/>, the rest.</summary>
-    public static (IReadOnlyList<CueModChoice> Shown, int Hidden) CueChecklist(IReadOnlyList<CueModChoice> choices, bool showAll)
-    {
-        var ticked = choices.Where(c => c.Ticked).ToList();
-        var others = choices.Where(c => !c.Ticked)
-            .OrderByDescending(c => c.Suggested).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(c => c.Directory, StringComparer.Ordinal).ToList();
-        var shown = ticked.Concat(others.Where(c => showAll || c.Suggested)).ToList();
-        return (shown, choices.Count - shown.Count);
-    }
-
-    /// <summary>The note after a mod's name: "song mod · 30 songs" or "21 groups", plus "suggested" or "not found".</summary>
-    public static string CueModNote(CueModChoice m)
+    /// <summary>
+    /// The note after a mod's name: "not found", or "song mod · 30 songs"; then, <paramref name="withCount"/>, "dances &amp; VFX: 7"
+    /// (never for a ticked mod not read yet); then "suggested" for an unticked suggestion. May be empty.
+    /// </summary>
+    public static string CueModNote(CueModChoice m, bool withCount = true)
     {
         var parts = new List<string>();
         if (m.Missing) parts.Add(Strings.Cue.NotInstalled);
         else if (m.IsSongMod) parts.Add(string.Format(Strings.Cue.SongModFmt, m.Songs));
-        else parts.Add(string.Format(Strings.Cue.GroupsFmt, m.Groups.Count > 0 ? m.Groups.Count : m.CueGroups));
+        if (withCount && CueCountCell(m) != null && !m.Missing) parts.Add(string.Format(Strings.Cue.DancesVfxFmt, m.CueOptions));
         if (m.Suggested && !m.Ticked) parts.Add(Strings.Cue.Suggested);
         return string.Join(" · ", parts);
     }
