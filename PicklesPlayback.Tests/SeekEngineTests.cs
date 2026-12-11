@@ -673,8 +673,7 @@ public class SeekEngineTests
         r.Engine.ApplyFrame(new[] { Seek(ids[1], 30) });
         Assert.Empty(Since(r, m));
         r.Frame();
-        r.Engine.ApplyFrame(new[] { StopCmd });
-        r.Engine.ApplyFrame(new[] { Seek(ids[1], 30) });   // stopping
+        r.Engine.ApplyFrame(new[] { StopCmd });   // stopping
         m = Mark(r);
         r.Engine.ApplyFrame(new[] { Seek(ids[1], 30) });
         Assert.Empty(Since(r, m));
@@ -720,5 +719,25 @@ public class SeekEngineTests
         r.Frame(new Cmd.Play(), StopCmd);
         Assert.Empty(r.Pen.SeekMods);
         Assert.Equal("KeepOnly null", s.Ops[^1]);
+    }
+
+    [Fact] // [AC-song-seek-4]
+    public void SeekEngine_IdlePlayEverySongFails_AfterClosedWindowEnd_ClearsSeek()
+    {
+        var (r, s, ids) = Playing();
+        SeekAndRedraw(r, ids[0], 58);
+        r.WindowOpen = false;
+        r.Wait(2.5);
+        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        Assert.NotEmpty(r.Pen.SeekMods);
+        r.WindowOpen = true;
+        foreach (var o in new[] { A, B, C }) r.Pen.FailSetOption[o] = 5;
+        s.Ops.Clear();
+        r.Frame(new Cmd.Play());
+        r.Wait(10);
+        Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        Assert.Empty(r.Pen.SeekMods);
+        Assert.Equal("KeepOnly null", s.Ops[^1]);
+        Assert.Contains(r.Log.Lines, l => l.Text.Contains("remove Cue-cumber's seek temporary mod. Trigger: every song failed") && l.Text.Contains("Result: OK"));
     }
 }

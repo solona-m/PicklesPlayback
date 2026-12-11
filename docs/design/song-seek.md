@@ -74,6 +74,11 @@ cut files live in Cue-cumber's own config folder. No permanent `TrySetMod`/`TryS
 
 A refused removal leaves the mod tracked, keeps its files and shows a warning. The next cleanup tries again.
 
+Accepted: when the character's collection changes mid-song, `PenumbraIpc` removes the seek mod from the old
+collection, but the engine still counts the jump as on until the next cleanup. An Apply now in that window is timed
+from the cut's start while the song's own file plays. It is rare, and the next cleanup is harmless (Penumbra answers
+NothingChanged).
+
 ## Failures
 
 - The cut fails (unsupported file, unreadable, past the end of the audio): a message, and nothing changes.
