@@ -6,6 +6,7 @@ using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Tests.Support;
 using Xunit;
+using static PicklesPlayback.Tests.Support.CueFixtures;
 using static PicklesPlayback.Tests.Support.ModFixtures;
 using Cmd = PicklesPlayback.Playback.PlaybackCommand;
 using Edit = PicklesPlayback.Playback.EditCommand;
@@ -103,6 +104,24 @@ public class HonorificTitleTests
         Assert.Equal(new[] { SetT, SetT }, r.Honorific.Writes);
         Assert.Equal(1, Infos(r, "Honorific title set"));   // the same value: Debug
         Assert.Contains(r.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("Honorific title set"));
+    }
+
+    [Fact] // [AC-honorific-title-2][EDGE-honorific-title-18]
+    public void ApplyNowRedraw_ResendsSameTitle_LoggedDebug()
+    {
+        using var r = new CueRig();
+        r.R.Config.HonorificTitleEnabled = true;
+        r.R.Config.StopEmoteEnabled = false;
+        r.Cue(0, Set("Pickles", "Flamethrower", "Red"));
+        r.Play(0);
+        Assert.Equal(new[] { "Set a|below" }, r.R.Honorific.Writes);
+        int redraws = r.Pen.Redraws;
+        r.Cue(0, Set("Pickles", "Flamethrower", "Blue"));
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(2);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+        Assert.Equal(new[] { "Set a|below", "Set a|below" }, r.R.Honorific.Writes);
+        Assert.Equal(1, r.R.Log.Lines.Count(l => l.Level == "Info" && l.Text.Contains("Honorific title set")));
     }
 
     // ---------------------------------------------------------------- clears
@@ -369,6 +388,8 @@ public class HonorificTitleTests
         r.Game.PlayerPresent = true;
         r.Update(3);
         Assert.Equal(new[] { SetT, "Clear" }, r.Honorific.Writes);   // one clear, in case Honorific's cleanup missed the logout
+        Assert.Equal(0, Infos(r, "Honorific title cleared"));   // Debug: not a change the DJ made
+        Assert.Contains(r.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("Honorific title cleared after logging back in"));
         r.Wait(3);
         Assert.Equal(2, r.Honorific.Writes.Count);
         Play(r);
@@ -637,6 +658,20 @@ public class HonorificTitleTests
         u.Frame(PlaybackState.Interrupted, a);
         u.Frame(PlaybackState.Interrupted, a);
         Assert.Equal(new[] { "Set a|below" }, u.Svc.Writes);
+    }
+
+    [Fact] // [EDGE-honorific-title-9][EDGE-honorific-title-30]
+    public void ReadyOnFirstOrToggleOnFrame_OneRefresh()
+    {
+        var a = S(A);
+        var u = new Unit();
+        u.Svc.PendingEvents = HonorificEvents.Ready;
+        u.Frame(current: a, started: true);   // first frame and Ready together
+        Assert.Equal(1, u.Svc.Refreshes);
+        u.Frame(current: a, enabled: false);
+        u.Svc.PendingEvents = HonorificEvents.Ready;
+        u.Frame(current: a, enabled: true);   // toggle-on frame and Ready together
+        Assert.Equal(2, u.Svc.Refreshes);
     }
 
     [Fact] // [EDGE-honorific-title-30]

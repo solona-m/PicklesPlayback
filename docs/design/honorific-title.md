@@ -58,7 +58,9 @@ incompatible. Nothing at Warning or Error, nothing in chat.
 The library's base name (`ParsedSongName.Base`: the editor's `Title - Artist` with BPM, key, energy and length
 stripped), as written:
 
-1. Control characters become spaces, whitespace runs one space, trimmed. Empty means no title.
+1. Control characters become spaces; format characters (bidi overrides and isolates, zero-width spaces, soft hyphens)
+   are dropped, except the ZWJ emoji sequences need, so an option name can't reorder or hide text on the nameplate
+   other players see; whitespace runs become one space; trimmed. Empty means no title.
 2. At most 32 UTF-16 units (Honorific's `MaxTitleLength`): used as is.
 3. Longer, with an artist of at most 14 units after the last " - ": the part before it is cut to whole text elements
    within `32 − 3 − (3 + artist)` units, trailing spaces and dashes trimmed, then `...` and ` - Artist`

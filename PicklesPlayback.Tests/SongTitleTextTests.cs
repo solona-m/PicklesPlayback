@@ -141,6 +141,26 @@ public class SongTitleTextTests
         Assert.Null(F("\u0002\u0003"));
     }
 
+    [Fact] // [AC-honorific-title-6][EDGE-honorific-title-23]
+    public void Format_ExactlyFourTitleElements_KeepsArtist()
+    {
+        const string e = "e\u0301\u0301";   // one text element, 3 units: the title budget (12) keeps exactly 4
+        Assert.Equal(1, new StringInfo(e).LengthInTextElements);
+        string title = F(string.Concat(Enumerable.Repeat(e, 6)) + " - Fourteen Chars")!;
+        Assert.Equal(string.Concat(Enumerable.Repeat(e, 4)) + "... - Fourteen Chars", title);
+        Assert.Equal(32, title.Length);
+    }
+
+    [Fact] // [AC-honorific-title-6][EDGE-honorific-title-5]
+    public void Format_DropsFormatCharacters_KeepsZwj()
+    {
+        // bidi overrides and isolates, zero-width space, soft hyphen, BOM: dropped, so nothing reorders or hides text
+        Assert.Equal("Title - Artist", F("\u202ETitle\u200B - \u2066Art\u00ADist\u2069\uFEFF\u202C"));
+        Assert.Null(F("\u202E\u200B\u2066"));
+        const string family = "\U0001F468\u200D\U0001F469\u200D\U0001F467";
+        Assert.Equal(family + " - Fam", F(family + " - Fam"));   // the ZWJ emoji sequences need is kept
+    }
+
     [Fact] // [EDGE-honorific-title-2]
     public void Format_EmptyOrWhitespace_IsNull()
     {

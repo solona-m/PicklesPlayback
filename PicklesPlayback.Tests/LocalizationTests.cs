@@ -74,7 +74,7 @@ public class LocalizationTests
         foreach (var lang in Locales) Assert.NotEmpty(Load(lang));
     }
 
-    [Theory] // [AC-localization-1][EDGE-localization-1][EDGE-localization-2]
+    [Theory] // [AC-localization-1][EDGE-localization-1][EDGE-localization-2][AC-honorific-title-9]
     [MemberData(nameof(Translations))]
     public void KeysMatchEnglish(string lang)
     {
@@ -86,7 +86,7 @@ public class LocalizationTests
         Assert.True(orphaned.Count == 0, $"[{lang}] not in en.json:\n  " + string.Join("\n  ", orphaned));
     }
 
-    [Theory] // [AC-localization-1][EDGE-localization-14]
+    [Theory] // [AC-localization-1][EDGE-localization-14][AC-honorific-title-9]
     [MemberData(nameof(Translations))]
     public void TranslationsAreNotCopiedEnglish(string lang)
     {
@@ -585,7 +585,7 @@ public class LocalizationTests
     /// The English that the rewritten source scans (Decision 26) used to pin as literals in GUI source, now pinned at the
     /// holder each draw call reads. Under the module-initialized fallbacks the holders hold exactly today's English.
     /// </summary>
-    [Fact] // [AC-localization-3]
+    [Fact] // [AC-localization-3][AC-honorific-title-9]
     public void EnglishPins()
     {
         var m = Strings.Main;
