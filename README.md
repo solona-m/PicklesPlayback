@@ -72,7 +72,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   so a saved queue can't replace a set mid-song; Append works any time.
 - **Now playing** (top): the song, its key and BPM, and a progress bar; click or drag it to jump in the song (see
   Limits). Once the Pickles Playlist Editor has analysed the song, its waveform takes the bar's place, and works the
-  same way. The round button under the song plays, or stops while a song is on; the buttons beside it go to the
+  same way (other players can read the same files: [docs/waveform-format.md](docs/waveform-format.md)). The round button under the song plays, or stops while a song is on; the buttons beside it go to the
   previous or next song. Play, Next, Prev and Stop switch at once. Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and
   redraws, so your saved settings come back (see Penumbra settings). When the queue runs out, it acts as if you pressed
   Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop
