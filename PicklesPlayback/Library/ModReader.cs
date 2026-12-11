@@ -196,6 +196,7 @@ internal static class ModReader
     {
         var songs = new List<string>();
         Dictionary<string, string>? songFiles = null;
+        Dictionary<string, string>? songKeys = null;   // lower-cased game path → the original key kept
         var dances = new List<string>();
         var kinds = FileKinds.None;
         bool hasFiles = false;
@@ -213,7 +214,18 @@ internal static class ModReader
                     {
                         songs.Add(path.ToLowerInvariant());
                         if (f.Value.ValueKind == JsonValueKind.String && f.Value.GetString() is { Length: > 0 } source)
-                            (songFiles ??= new Dictionary<string, string>(StringComparer.Ordinal))[path.ToLowerInvariant()] = source;
+                        {
+                            // Keys that differ only in case lower-case to one game path: the ordinally first original
+                            // key wins, whatever the JSON order (docs/design/waveform.md, "Which file").
+                            string lower = path.ToLowerInvariant();
+                            songFiles ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                            songKeys ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                            if (!songKeys.TryGetValue(lower, out string? kept) || string.CompareOrdinal(path, kept) < 0)
+                            {
+                                songFiles[lower] = source;
+                                songKeys[lower] = path;
+                            }
+                        }
                     }
                 }
                 else if (path.EndsWith(".pap", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".tmb", StringComparison.OrdinalIgnoreCase))

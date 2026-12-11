@@ -23,6 +23,7 @@ internal sealed class MainWindow : Window
     private readonly LibraryViewModel library;
     private readonly QueueViewModel queue;
     private Shiny.SeekDrag seekDrag;   // the progress bar's press, while held
+    private readonly WaveformViewModel wave;
     private readonly CuePanelViewModel cue;
     private readonly CuePanel cuePanel;
     private float libraryReserve = 1;    // the songs table leaves the cue bar's height free under it
@@ -58,7 +59,8 @@ internal sealed class MainWindow : Window
 
     private static readonly WindowSizeConstraints FullConstraints = new() { MinimumSize = new Vector2(760, 480), MaximumSize = new Vector2(3000, 3000) };
 
-    public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings)
+    public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings,
+                      IWaveformSource? waveforms)
         : base(Strings.Main.TitleText + "###PicklesPlaybackMain")
     {
         this.snapshot = snapshot;
@@ -69,6 +71,7 @@ internal sealed class MainWindow : Window
         cuePanel = new CuePanel(p, cue, openSettings);
         tour = new TourViewModel(postEdit);
         notice = new CueNoticeViewModel(postEdit, openSettings);
+        wave = new WaveformViewModel(waveforms);
         SizeConstraints = FullConstraints;
         Size = new Vector2(1100, 680);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -295,7 +298,9 @@ internal sealed class MainWindow : Window
         float lines = ImGui.GetTextLineHeightWithSpacing();
         float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
         int warnLines = Math.Min(vm.Warnings.Count, 2);
-        float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8;
+        float strip = wave.Begin(s, vm.ShowBar, vm.Indeterminate);
+        float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8
+                       + WaveformViewModel.CardExtra(strip, ImGui.GetStyle().ItemSpacing.Y);
         bool cardShown = ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar);
         if (!cardShown) seekDrag = default;   // the seek bar isn't drawn this frame
         if (!cardShown) { ImGui.EndChild(); MarkItem(TourTarget.NowPlaying); return; }
@@ -316,13 +321,18 @@ internal sealed class MainWindow : Window
         double time = ImGui.GetTime();
         if (vm.CanSeek && s.Playback.CurrentEntryId is { } playing && s.Playback.Length is { } length)
         {
-            if (Shiny.SeekBar(p, vm.Progress, time, 10, playing, length, ref seekDrag) is { } jump)
+            if (Shiny.SeekBar(p, vm.Progress, time, 10, playing, length, ref seekDrag, strip,
+                              strip > 0 ? wave.Columns(ImGui.GetContentRegionAvail().X) : null) is { } jump)
                 queue.Seek(s, jump.EntryId, jump.Position);
         }
         else
         {
             seekDrag = default;   // a drag doesn't outlive the seek bar: no stale commit when it comes back
-            if (vm.ShowBar) Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);
+            if (vm.ShowBar)
+            {
+                Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);
+                if (strip > 0) Shiny.Waveform(p, wave.Columns(ImGui.GetContentRegionAvail().X), vm.Progress, strip);
+            }
             else ImGui.Dummy(new Vector2(0, 10));
         }
         string elapsed = seekDrag.Active ? NowPlayingViewModel.PreviewText(seekDrag.Fraction, seekDrag.Length) : vm.ElapsedText;

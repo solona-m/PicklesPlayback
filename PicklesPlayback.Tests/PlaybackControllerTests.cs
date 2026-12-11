@@ -109,6 +109,31 @@ internal sealed class ControllerRig : IDisposable
 
 public class PlaybackControllerTests
 {
+    [Fact] // [AC-waveform-1][EDGE-waveform-7][EDGE-waveform-33]
+    public void Snapshot_ModRoot_NullBeforeScan_SetWithAppliedLibrary_KeptOnFailedScan()
+    {
+        using var r = new ControllerRig();
+        r.Build();
+        r.FailNextScan = true;
+        r.Update(2);
+        Assert.Null(r.Snap.ModRoot);   // the failed scan applied nothing
+        Assert.Equal(0, r.Snap.Library.Songs.Count);
+        r.Wait(PlaybackController.RefreshInterval.TotalSeconds + 1);
+        Assert.Equal(3, r.Snap.Library.Songs.Count);
+        Assert.Equal(r.Mods.Root, r.Snap.ModRoot);   // published with the library it read
+        var library = r.Snap.Library;
+
+        // Penumbra's mod folder moves, but the scan under the new root fails: Library and ModRoot both stay the old scan's
+        int scans = r.Scans;
+        r.Pen.Root = Path.Combine(r.Mods.Root, "moved-elsewhere");
+        r.FailNextScan = true;
+        r.Controller.Post(new Edit.Rescan(true));
+        r.Update(3);
+        Assert.Equal(scans + 1, r.Scans);
+        Assert.Same(library, r.Snap.Library);
+        Assert.Equal(r.Mods.Root, r.Snap.ModRoot);
+    }
+
     [Fact] // [AC-playback-plugin-2][EDGE-playback-plugin-32][EDGE-playback-plugin-49]
     public void FirstUpdate_DoesInitialRefreshAndScan_AutoPicksSingleSongMod()
     {

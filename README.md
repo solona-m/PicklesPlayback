@@ -71,7 +71,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   can't be undone, so save the queue first to keep an order. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
   so a saved queue can't replace a set mid-song; Append works any time.
 - **Now playing** (top): the song, its key and BPM, and a progress bar; click or drag it to jump in the song (see
-  Limits). The round button under the song plays, or stops while a song is on; the buttons beside it go to the
+  Limits). Under it, once the Pickles Playlist Editor has analysed the song, its waveform; click it to jump too. Other
+  songs show the plain bar. The round button under the song plays, or stops while a song is on; the buttons beside it go to the
   previous or next song. Play, Next, Prev and Stop switch at once. Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and
   redraws, so your saved settings come back (see Penumbra settings). When the queue runs out, it acts as if you pressed
   Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop
@@ -180,6 +181,9 @@ language, which is when Dalamud loads those glyphs.
   song. A jump near the end of a song whose name says it's longer than its audio fails with "past the end". If you
   change the song in Penumbra while a jump is on, the jumped song may keep playing until the next song or Stop.
 - Song length comes from the name only (the plugin doesn't read the audio).
+- The waveform needs the Pickles Playlist Editor's analysis of the song. It analyses its DJ mod's songs, so songs from
+  other mods show the plain bar. It follows the audio's real length, so a song whose name gives a different length
+  shows a gap at the end or loses its tail. It shows in the full window only.
 - If you change the song in Penumbra yourself, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.
 - Zone changes and logging out stop auto-advance; press Play to restart the song.

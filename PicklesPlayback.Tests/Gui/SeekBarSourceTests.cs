@@ -19,12 +19,12 @@ public class SeekBarSourceTests
     private static string NowPlaying => Between(Src("MainWindow.cs"), "private void DrawNowPlaying(", "// transport under the song info");
     private static string SeekBar => Between(Src("Shiny.cs"), "public static (Guid EntryId, TimeSpan Position)? SeekBar(", "private static void DrawBar(");
 
-    [Fact] // [AC-song-seek-1]
+    [Fact] // [AC-song-seek-1][AC-waveform-4]
     public void SeekBar_Source_DrawNowPlayingPostsCapturedSeekOnCommit()
     {
         var src = Src("MainWindow.cs");
         Assert.Contains("new NowPlayingViewModel(s.Playback, QueueViewModel.TransportEnabled(s))", src);
-        Assert.Contains("if (Shiny.SeekBar(p, vm.Progress, time, 10, playing, length, ref seekDrag) is { } jump)\n                queue.Seek(s, jump.EntryId, jump.Position);", NowPlaying);
+        Assert.Contains("if (Shiny.SeekBar(p, vm.Progress, time, 10, playing, length, ref seekDrag, strip,\n                              strip > 0 ? wave.Columns(ImGui.GetContentRegionAvail().X) : null) is { } jump)\n                queue.Seek(s, jump.EntryId, jump.Position);", NowPlaying);
         Assert.Contains("postPlayback(new PlaybackCommand.Seek(entryId, position))", Src("QueueViewModel.cs"));
     }
 
@@ -79,16 +79,16 @@ public class SeekBarSourceTests
         Assert.Contains("if (!cardShown) seekDrag = default;", NowPlaying);   // the card's child not drawn
     }
 
-    [Fact] // [EDGE-song-seek-42]
+    [Fact] // [EDGE-song-seek-42][AC-waveform-4][EDGE-waveform-27]
     public void SeekBar_Source_HitAreaBarPlusItemSpacing_OnlyGaps_TooltipsIntact()
     {
         var bar = SeekBar;
         Assert.Contains("float pad = ImGui.GetStyle().ItemSpacing.Y;", bar);
         Assert.Contains("ImGui.SetCursorScreenPos(new Vector2(start.X, start.Y - pad));", bar);
-        Assert.Contains("new Vector2(Math.Max(width, 1), height + 2 * pad)", bar);
+        Assert.Contains("new Vector2(Math.Max(width, 1), WaveformShape.HitHeight(height, pad, stripHeight))", bar);   // bar + 2·pad without a strip (WaveformShapeTests)
         Assert.Contains("ImGui.SetCursorScreenPos(start);", bar);
         var src = Src("MainWindow.cs");
-        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8;", src);   // unchanged
+        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + WaveformViewModel.CardExtra(strip, ImGui.GetStyle().ItemSpacing.Y);", src);   // unchanged but for the strip (0 without one)
         Assert.Contains("RightText(dance, p.Highlight);", NowPlaying);
         Assert.Contains("RightText(upNext, p.TextDim);", Between(src, "private void DrawNowPlaying(", "DrawTransport(s, orb);"));
     }

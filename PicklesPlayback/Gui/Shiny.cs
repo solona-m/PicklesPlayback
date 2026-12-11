@@ -220,6 +220,10 @@ internal static class Shiny
     public static void ProgressBar(ThemePalette p, float progress, bool indeterminate, double time, float height) =>
         DrawBar(p, progress, indeterminate, time, height);
 
+    /// <summary>The waveform strip under a display-only bar: no hit area, no cursor, no tooltip.</summary>
+    public static void Waveform(ThemePalette p, WaveformColumns? columns, float progress, float height) =>
+        DrawWaveform(p, columns, progress, height);
+
     /// <summary>A drag on the seek bar: what it was started on, and where it is now.</summary>
     public struct SeekDrag
     {
@@ -235,13 +239,14 @@ internal static class Shiny
     /// while it is held the bar and the tooltip preview the point, and on release the jump is returned.
     /// </summary>
     public static (Guid EntryId, TimeSpan Position)? SeekBar(ThemePalette p, float progress, double time, float height,
-                                                           Guid entryId, TimeSpan length, ref SeekDrag drag)
+                                                           Guid entryId, TimeSpan length, ref SeekDrag drag,
+                                                           float stripHeight = 0, WaveformColumns? strip = null)
     {
         var start = ImGui.GetCursorScreenPos();
         float width = ImGui.GetContentRegionAvail().X;
         float pad = ImGui.GetStyle().ItemSpacing.Y;
         ImGui.SetCursorScreenPos(new Vector2(start.X, start.Y - pad));
-        ImGui.InvisibleButton("##seek", new Vector2(Math.Max(width, 1), height + 2 * pad));
+        ImGui.InvisibleButton("##seek", new Vector2(Math.Max(width, 1), WaveformShape.HitHeight(height, pad, stripHeight)));
         bool hovered = ImGui.IsItemHovered(), active = ImGui.IsItemActive();
         float mouse = width > 0 ? Math.Clamp((ImGui.GetMousePos().X - start.X) / width, 0f, 1f) : 0f;
         if (ImGui.IsItemActivated()) drag = new SeekDrag { Active = true, EntryId = entryId, Length = length, Fraction = mouse };
@@ -260,6 +265,7 @@ internal static class Shiny
         }
         ImGui.SetCursorScreenPos(start);   // the bar's own Dummy lays out as the display bar does
         DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);
+        if (stripHeight > 0) DrawWaveform(p, strip, drag.Active ? drag.Fraction : progress, stripHeight);
         return commit;
     }
 
@@ -294,6 +300,35 @@ internal static class Shiny
             dl.AddRectFilledMultiColor(new Vector2(mid, min.Y), new Vector2(bx + band, max.Y), shine, clear, clear, shine);
             dl.PopClipRect();
             dl.AddCircleFilled(new Vector2(fx, min.Y + round), round * 0.9f, U32(p.Highlight));
+        }
+        ImGui.Dummy(new Vector2(width, height));
+    }
+
+    /// <summary>
+    /// The song's waveform: a column every <see cref="WaveformShape.Pitch"/> px, mirrored around the middle, RMS as the
+    /// body and the peak fainter around it; columns before the playhead in the accent colour. Null columns: the strip's
+    /// space only (held blank while the next song's waveform is looked up). Draw list only, no input.
+    /// </summary>
+    private static void DrawWaveform(ThemePalette p, WaveformColumns? columns, float progress, float height)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var min = ImGui.GetCursorScreenPos();
+        float width = ImGui.GetContentRegionAvail().X;
+        dl.AddRectFilled(min, min + new Vector2(width, height), U32(p.Surface with { W = 0.35f }), 3);
+        if (columns != null)
+        {
+            float mid = min.Y + height / 2, half = height / 2 - 1;
+            uint played = U32(p.Accent), playedPeak = U32(p.Accent with { W = 0.45f });
+            uint rest = U32(p.TextDim with { W = 0.5f }), restPeak = U32(p.TextDim with { W = 0.22f });
+            float w = WaveformShape.Pitch - 0.5f;
+            for (int i = 0; i < columns.Count; i++)
+            {
+                float x = min.X + i * WaveformShape.Pitch;
+                bool before = WaveformShape.Played(i, width, progress);
+                float ph = Math.Max(0.5f, columns.Peak[i] * half), rh = Math.Max(0.5f, columns.Rms[i] * half);
+                dl.AddRectFilled(new Vector2(x, mid - ph), new Vector2(x + w, mid + ph), before ? playedPeak : restPeak);
+                dl.AddRectFilled(new Vector2(x, mid - rh), new Vector2(x + w, mid + rh), before ? played : rest);
+            }
         }
         ImGui.Dummy(new Vector2(width, height));
     }
