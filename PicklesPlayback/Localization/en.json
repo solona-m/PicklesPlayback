@@ -795,6 +795,14 @@
     "message": "No emote matches.",
     "description": "Shown when the search finds nothing."
   },
+  "Settings.NoModMatches": {
+    "message": "No mod matches.",
+    "description": "Shown inside a mod dropdown in Settings when its search finds no mod."
+  },
+  "Settings.PickerCount.Fmt": {
+    "message": "Ticked: {0} of {1}",
+    "description": "Closed Song mods or Dances & VFX dropdown in Settings. {0} = how many mods are ticked, {1} = how many mods the dropdown lists."
+  },
   "Settings.Delay": {
     "message": "Autoplay delay between songs (seconds)",
     "description": "Slider label."
@@ -965,27 +973,19 @@
   },
   "Cue.NoFullScan": {
     "message": "Only your ticked mods have been read so far. Press the button below to look through every mod.",
-    "description": "Settings hint: only ticked mods have been read; the button below looks through every mod. 'the button below' is 'Look for dance & VFX mods again'."
+    "description": "Settings hint: only ticked mods have been read; the button below looks through every mod. Shown under Dances & VFX, where 'the button below' is 'Look for dance & VFX mods again', and inside the Song mods and Dances & VFX dropdowns, right above 'Look for song mods again' or 'Look for dance & VFX mods again'. Keep it generic: it must not name either button."
   },
   "Cue.SuggestHint": {
     "message": "Suggested: song mods with a dance or VFX group, and mods with two or more.",
     "description": "Settings hint explaining which mods are tagged 'suggested'."
   },
-  "Cue.ShowAll.Fmt": {
-    "message": "Show all ({0} more)",
-    "description": "Small button that lists the mods not shown. {0} = how many more."
-  },
-  "Cue.HideOthers": {
-    "message": "Show fewer",
-    "description": "Small button that hides the extra mods again."
-  },
   "Cue.Suggested": {
     "message": "suggested",
     "description": "Tag after a mod name in the settings list. Lower case, short."
   },
-  "Cue.Groups.Fmt": {
-    "message": "{0} groups",
-    "description": "Note after a mod name. {0} = number of groups (option groups of a Penumbra mod)."
+  "Cue.DancesVfx.Fmt": {
+    "message": "dances & VFX: {0}",
+    "description": "Note after a ticked mod name in Settings. {0} = how many dances and VFX the mod offers (dance or VFX options in its groups)."
   },
   "Cue.SongMod.Fmt": {
     "message": "song mod · {0} songs",

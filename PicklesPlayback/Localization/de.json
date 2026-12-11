@@ -795,6 +795,14 @@
     "message": "Kein Emote passt.",
     "description": ""
   },
+  "Settings.NoModMatches": {
+    "message": "Keine Mod passt.",
+    "description": ""
+  },
+  "Settings.PickerCount.Fmt": {
+    "message": "Angehakt: {0} von {1}",
+    "description": ""
+  },
   "Settings.Delay": {
     "message": "Autoplay-Pause zwischen Songs (Sekunden)",
     "description": ""
@@ -971,20 +979,12 @@
     "message": "Vorgeschlagen: Song-Mods mit einer Tanz- oder VFX-Gruppe und Mods mit zwei oder mehr.",
     "description": ""
   },
-  "Cue.ShowAll.Fmt": {
-    "message": "Alle zeigen ({0} weitere)",
-    "description": ""
-  },
-  "Cue.HideOthers": {
-    "message": "Weniger zeigen",
-    "description": ""
-  },
   "Cue.Suggested": {
     "message": "vorgeschlagen",
     "description": ""
   },
-  "Cue.Groups.Fmt": {
-    "message": "{0} Gruppen",
+  "Cue.DancesVfx.Fmt": {
+    "message": "Tänze & VFX: {0}",
     "description": ""
   },
   "Cue.SongMod.Fmt": {

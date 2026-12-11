@@ -795,6 +795,14 @@
     "message": "没有匹配的情感动作。",
     "description": ""
   },
+  "Settings.NoModMatches": {
+    "message": "没有匹配的模组。",
+    "description": ""
+  },
+  "Settings.PickerCount.Fmt": {
+    "message": "已勾选：{0} / {1}",
+    "description": ""
+  },
   "Settings.Delay": {
     "message": "自动播放的歌曲间隔（秒）",
     "description": ""
@@ -971,20 +979,12 @@
     "message": "推荐：含有舞蹈或 VFX 组的歌曲模组，以及含有两个或更多此类组的模组。",
     "description": ""
   },
-  "Cue.ShowAll.Fmt": {
-    "message": "显示全部（还有 {0} 个）",
-    "description": ""
-  },
-  "Cue.HideOthers": {
-    "message": "收起",
-    "description": ""
-  },
   "Cue.Suggested": {
     "message": "推荐",
     "description": ""
   },
-  "Cue.Groups.Fmt": {
-    "message": "{0} 个组",
+  "Cue.DancesVfx.Fmt": {
+    "message": "舞蹈与 VFX：{0}",
     "description": ""
   },
   "Cue.SongMod.Fmt": {
