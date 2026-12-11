@@ -332,10 +332,12 @@ public class CueNoticeTests
         string mini = Method(src, "private void DrawMini(");
         Assert.DoesNotContain("notice.", mini);
         Assert.DoesNotContain("DrawCueNotice", mini);
-        var (vm, _, _) = Vm();
-        Assert.True(vm.Visible(Due));
-        // a stretch in the mini player: nothing is drawn or called, so the pending notice is there on return
-        Assert.True(vm.Visible(Due));
+        // nothing else touches the notice (a mini or maximize handler retiring it, say): every use is the Visible
+        // check in Draw or inside DrawCueNotice, so a pending notice is still there when the full window is back
+        int all = Regex.Matches(src, @"\bnotice\.").Count;
+        int inStrip = Regex.Matches(Method(src, "private void DrawCueNotice()"), @"\bnotice\.").Count;
+        Assert.Single(Regex.Matches(src, @"if \(notice\.Visible\(s\)\) DrawCueNotice\(\);"));
+        Assert.Equal(all, inStrip + 1);
     }
 
     [Fact] // [AC-dances-vfx-notice-4]

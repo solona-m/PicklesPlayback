@@ -1304,10 +1304,12 @@
     "description": ""
   },
   "Cue.Notice": {
-    "message": "新機能：曲ごとにダンスとVFXを切り替えられます。設定でMODを選んでください。"
+    "message": "新機能：曲ごとにダンスとVFXを切り替えられます。設定でMODを選んでください。",
+    "description": ""
   },
   "Cue.NoticeCloseTip": {
-    "message": "閉じる。このお知らせはもう表示されません。"
+    "message": "閉じる。このお知らせはもう表示されません。",
+    "description": ""
   },
   "Cue.QueueHint": {
     "message": "曲をクリックして編集、またはダンスを曲へドラッグ。CtrlかShiftで複数を編集できます。",

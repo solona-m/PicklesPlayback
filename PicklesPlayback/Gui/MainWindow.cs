@@ -141,6 +141,7 @@ internal sealed class MainWindow : Window
         if (ImGui.BeginChild("##cuenotice", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
         {
             float top = ImGui.GetCursorPosY();
+            ImGui.AlignTextToFramePadding();   // a one-line text sits level with the buttons' labels
             Shiny.SparkleIcon(p.Highlight);
             ImGui.SameLine();
             float textX = ImGui.GetCursorPosX();
