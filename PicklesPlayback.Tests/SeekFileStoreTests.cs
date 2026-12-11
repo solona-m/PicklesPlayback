@@ -309,12 +309,20 @@ public class SeekFileStoreTests : IDisposable
         store.Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "a.scd")), TimeSpan.FromSeconds(at));
 
     [Theory] // [AC-seek-sync-1][EDGE-seek-sync-9]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SeekFileStore_Cut_WritesUnderPenumbraRootCueCumberSeekFolder(bool trailingSeparator)
+    [InlineData("plain")]
+    [InlineData("trailing")]
+    [InlineData("slashes")]
+    [InlineData("dotdot")]
+    public void SeekFileStore_Cut_WritesUnderPenumbraRootCueCumberSeekFolder(string spelling)
     {
         WriteScd("Muzik", "a.scd", Fixture);
-        string root = trailingSeparator ? mods.Root + "\\" : mods.Root;
+        string root = spelling switch
+        {
+            "trailing" => mods.Root + "\\",
+            "slashes" => mods.Root.Replace('\\', '/'),           // not canonical: GetFullPath would change it
+            "dotdot" => mods.Root + "\\Muzik\\..",
+            _ => mods.Root,
+        };
         var store = new SeekFileStore(() => root, null, log);
         var cut = CutA(store);
         Assert.True(cut.Ok);
@@ -600,6 +608,17 @@ public class SeekFileStoreTests : IDisposable
         store.SweepLeftovers(mods.Root.ToUpperInvariant() + "\\");
         Assert.True(File.Exists(late));
         Assert.True(File.Exists(file));
+
+        // another spelling of the same folder (a junction to the root) is swept, but the live cut is known by name
+        string rootLink = mods.Root + "-link";
+        Junction(rootLink, mods.Root);
+        try
+        {
+            store.SweepLeftovers(rootLink);
+            Assert.True(File.Exists(file));
+            Assert.False(File.Exists(late));   // a real leftover still goes
+        }
+        finally { Directory.Delete(rootLink); }
     }
 
     [Fact] // [EDGE-seek-sync-11]

@@ -36,8 +36,11 @@ plays the mapped file from its start), so a jump plays a **cut copy of the rest 
    string form. A cut is written as `seek-<guid>.part` and then renamed, so a file watcher never hashes half a file.
    The cut folder (only it, never the root, which may itself be a junction) is refused when it is a junction or
    symlink or holds a `meta.json` (a real mod by that name): the jump fails, and no sweep or cleanup touches it.
-   Leftover `seek-*.scd` / `seek-*.part` files are swept once per root, when the controller first learns the root (the
-   store makes no IPC call itself). The old config `seek` folder is swept once at load and never written. Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused, and so is a source
+   Leftover `seek-*.scd` / `seek-*.part` files are swept once per root: when the controller first learns the root, and
+   by a cut before it writes (the store's constructor makes no IPC call). This session's own cuts are recognised by
+   file name, so another spelling of the root can't sweep the live cut. The old config `seek` folder is swept once at
+   load and never written.
+   Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused, and so is a source
    reached through a junction or symlink inside the mod folder). They are read
    with sharing, capped at 64 MB, and log lines carry no paths. A file is deleted once nothing can point at it:
    `KeepOnly(current)` after the redraw that moves the game off it, at once when no redraw follows, and `DeleteAll` at

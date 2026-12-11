@@ -159,9 +159,12 @@ internal sealed class SeekFileStore : ISeekFiles
 
     private void DeleteLeftovers(string dir)
     {
+        // This session's files are known by name (a unique guid), not by path: another spelling of the same root (or a
+        // junction to it) must not make the live cut look like a leftover.
+        var mine = new HashSet<string>(files.Select(Path.GetFileName)!, StringComparer.OrdinalIgnoreCase);
         foreach (var f in Directory.GetFiles(dir, Prefix + "*").Where(IsSeekFile))
         {
-            if (files.Contains(f)) continue;     // this session's: KeepOnly decides
+            if (mine.Contains(Path.GetFileName(f))) continue;     // this session's: KeepOnly decides
             if (!TryDelete(f)) files.Add(f);     // still held: the next cleanup tries again
         }
         TryRemoveEmpty(dir);
