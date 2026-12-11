@@ -69,16 +69,18 @@ frames `floor(i·F/N)` up to, not including, `floor((i+1)·F/N)`.
   hash.
 - **Atomic writes:** write `<hash>.json.tmp-<random>` in the same folder, then move it over `<hash>.json` (overwrite).
   A reader must never see a half-written file. Delete the temp file if anything fails.
-- **Pruning:** after a pass that covered the whole library, delete `<64 hex>.json` files in the folder whose hash
-  matches no current song. Never delete anything else in the folder, and never anything outside it.
-- **Failures** (unsupported codec, decode error, cancelled pass): write nothing for that song, log the file name and
-  error type only (no full path), and go on. A cancelled pass must not store a partial envelope.
+- **No pruning in version 1.** The plugin plays songs from every song mod, while the editor's library is the one
+  selected DJ mod, so a file that matches no song in that mod may still belong to another mod's song. Files are about
+  10 KB each; never delete them. (A later version can add age-based pruning.)
+- **Failures** (unsupported codec, decode error, a stream under 1024 frames, cancelled pass): write nothing for that
+  song, log the file name and error type only (no full path), and go on. A cancelled pass must not store a partial
+  envelope. A song that failed need not be retried in the same editor session; it is tried again in the next one.
 - **Scope:** no new setting and no new UI. Stay out of `Settings.cs`, `AppStrings.cs`, the `Resources.resw` files and
   `MainWindow.xaml`; the proper-stems branch is changing those.
 - **Tests** (`devtools/ScdAudioTests`): bucket boundaries and quantisation on a synthetic signal (silence → 0, a
   full-scale square wave → peak 255, rms 255; a sine at amplitude 0.5 → peak 128, rms 90), Vorbis and ADPCM fixtures
   end to end, the file name being the SHA-256 of the input bytes, the JSON shape against this document, back-fill of a
-  song with cached energy and no envelope, the temp-then-move write, pruning that leaves foreign files alone, and no
+  song with cached energy and no envelope, the temp-then-move write, no file ever deleted, and no
   file after a cancelled analysis.
 
 ## The reader (Cue-cumber)
