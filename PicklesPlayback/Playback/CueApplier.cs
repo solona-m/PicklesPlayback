@@ -31,7 +31,7 @@ internal sealed record CueSkip(CueSkipKind Kind, string Mod, string? Group = nul
 
 /// <summary>What a cue apply or a restore did, for the change log, the warnings and the emote.</summary>
 /// <param name="Skipped">What wasn't done, and why (the change log words it).</param>
-/// <param name="DanceChanged">Some Dance group's effective value changed (the emote re-runs after the redraw).</param>
+/// <param name="DanceChanged">Some Dance group's effective value changed (the emote's loop restarts after the redraw).</param>
 /// <param name="Wrote">At least one write was accepted.</param>
 internal sealed record CueResult(IReadOnlyList<PenumbraWrite> Writes, IReadOnlyList<string> Warnings,
                                  IReadOnlyList<(string ModDirectory, string Group)> NoOffGroups, IReadOnlyList<CueSkip> Skipped,
