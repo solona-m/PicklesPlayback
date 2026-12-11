@@ -70,9 +70,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   and songs that can't play stay where they are. The status line shows how many known key or BPM jumps were left. It
   can't be undone, so save the queue first to keep an order. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
   so a saved queue can't replace a set mid-song; Append works any time.
-- **Now playing** (top): the song, its key and BPM, and a progress bar. The round button under the song plays, or
-  stops while a song is on; the buttons beside it go to the previous or next song. Play, Next, Prev and Stop switch at
-  once. Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and
+- **Now playing** (top): the song, its key and BPM, and a progress bar; click or drag it to jump in the song (see
+  Limits). The round button under the song plays, or stops while a song is on; the buttons beside it go to the
+  previous or next song. Play, Next, Prev and Stop switch at once. Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and
   redraws, so your saved settings come back (see Penumbra settings). When the queue runs out, it acts as if you pressed
   Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop
   emote runs.
@@ -122,7 +122,10 @@ full window, ends it (a tour paused by the mini player waits for the full window
   silent, pick Off or disable the mod in your saved settings in Penumbra. Unloading or turning off Cue-cumber removes
   its temporary settings; your own settings come back at your next redraw. Cue-cumber builds before temporary
   settings enabled the mod and changed the song in your saved collection, so a song may still be selected there;
-  those changes stay until you change them in Penumbra.
+  those changes stay until you change them in Penumbra. A jump on the progress bar also adds a hidden Cue-cumber
+  temporary mod in your character's collection, pointing the song at a cut copy of its rest (written in Cue-cumber's
+  own config folder, never in the mod). It ends at the next song, at Stop (or `/pickles stop`, or Play, after the queue
+  stopped with the window closed), or when Cue-cumber unloads.
 
 - **Energy**: songs tagged by the Pickles Playlist Editor show an energy from 1 (calm) to 10 (intense) in an Energy
   column you can sort by, and the library has an energy range filter (0 means no limit). The score is relative to your
@@ -170,7 +173,12 @@ language, which is when Dalamud loads those glyphs.
 
 ## Limits
 
-- No pause or seek. The progress bar shows where the song is; it can't be dragged.
+- No pause. Seeking (click or drag the progress bar in the full window; the mini player's bar only shows where the
+  song is) needs a known song length and an unencrypted Ogg song file, as playlist songs are; other songs show why they
+  can't. A jump redraws you, so the song stops for a moment, and it lands a little before the point: usually under a
+  second, a few seconds in some songs (the bar shows where it really landed). A jump under a second in restarts the
+  song. A jump near the end of a song whose name says it's longer than its audio fails with "past the end". If you
+  change the song in Penumbra while a jump is on, the jumped song may keep playing until the next song or Stop.
 - Song length comes from the name only (the plugin doesn't read the audio).
 - If you change the song in Penumbra yourself, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.

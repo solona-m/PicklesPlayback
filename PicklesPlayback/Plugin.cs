@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
@@ -27,7 +28,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ICondition Condition { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 11;
+    public const int BuildNumber = 12;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
@@ -64,7 +65,9 @@ public sealed class Plugin : IDalamudPlugin
                                             () => PluginInterface.SavePluginConfig(config), log,
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
                                             emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log),
-                                            windowOpen: () => mainWindow!.IsOpen);   // read at each song end (closed = no autoplay); assigned below, before Framework.Update is hooked
+                                            windowOpen: () => mainWindow!.IsOpen,   // read at each song end (closed = no autoplay); assigned below, before Framework.Update is hooked
+                                            seeks: new SeekFileStore(() => penumbra.ModDirectory(),
+                                                                     Path.Combine(PluginInterface.GetPluginConfigDirectory(), "seek"), log));
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,

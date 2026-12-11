@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PicklesPlayback.Library;
@@ -99,13 +100,48 @@ internal sealed class PenumbraChangeLog(ILogSink log)
 
     /// <param name="song">Null: the redraw completes a switch to silence.</param>
     /// <param name="cue">The redraw after Apply now (the song restarts).</param>
-    public void Redraw(ChangeCause? cause, Song? song, bool ok, bool cue = false)
+    /// <param name="seekTo">The redraw a progress-bar seek asked for: where the song carries on from.</param>
+    public void Redraw(ChangeCause? cause, Song? song, bool ok, bool cue = false, TimeSpan? seekTo = null)
     {
-        string what = song == null ? "silence" : cue ? $"dances & VFX for \"{song.Key.OptionName}\", the song restarts" : $"song start \"{song.Key.OptionName}\"";
+        string what = song == null ? "silence"
+            : seekTo is { } at ? $"jump in \"{song.Key.OptionName}\" to {Time(at)}{(cue ? ", with dances & VFX" : "")}"
+            : cue ? $"dances & VFX for \"{song.Key.OptionName}\", the song restarts" : $"song start \"{song.Key.OptionName}\"";
         string line = $"{Prefix} redraw ({what}). Trigger: {cause?.Describe() ?? "?"}. Result: {(ok ? "OK" : "failed")}.";
         if (ok) Info(line);
         else Warning(line);
     }
+
+    /// <summary>A seek's temporary mod: added (Info), or refused (Warning, with what is left in Penumbra).</summary>
+    public void Seeked(ChangeCause cause, Song song, TimeSpan at, SeekRedirect r)
+    {
+        string what = r.Outcome switch
+        {
+            SeekRedirectOutcome.Set => "",
+            SeekRedirectOutcome.RemoveFailed => " (removing the earlier jump's failed: it stays)",
+            SeekRedirectOutcome.AddFailedAfterRemove => " (the earlier jump's was removed)",
+            _ => "",
+        };
+        string line = $"{Prefix} change: jump in \"{song.Key.OptionName}\" to {Time(at)}: Cue-cumber's seek temporary mod points the song at a cut copy, in the character's collection{what}. Trigger: {cause.Describe()}. Result: {(r.Outcome == SeekRedirectOutcome.Set ? "OK" : "failed")} ({Code(r.Result.Code)}).";
+        if (r.Outcome == SeekRedirectOutcome.Set) Info(line);
+        else Warning(line);
+    }
+
+    /// <summary>A seek stopped before any Penumbra write: the cut, or the collection lookup, failed.</summary>
+    public void SeekNotMade(ChangeCause cause, Song song, TimeSpan at, string reason) =>
+        Warning($"{Prefix} change for \"{song.Key.OptionName}\" not made: jump to {Time(at)}: {reason}. Trigger: {cause.Describe()}.");
+
+    /// <summary>The seek temporary mod removed (song change, Stop, interruption, a restart from the start).</summary>
+    public void SeekRemoved(ChangeCause cause, IpcResult r)
+    {
+        string line = $"{Prefix} change: remove Cue-cumber's seek temporary mod. Trigger: {cause.Describe()}. Result: {(r.Ok ? "OK" : "failed")} ({Code(r.Code)}).";
+        if (r.Ok) Info(line);
+        else Warning(line);
+    }
+
+    /// <summary>A seek command that didn't apply (not the playing song, length unknown): Debug only.</summary>
+    public void SeekIgnored(string why) => log.Debug($"[Pickles] Seek ignored: {why}.");
+
+    private static string Time(TimeSpan t) => $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
     public void Held(int count, ChangeCause? chain) =>
         Info($"{Prefix}: {count} more failed song attempts not logged. Trigger: {chain?.Describe() ?? "?"}.");

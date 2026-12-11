@@ -715,6 +715,34 @@
     "message": "Sonando",
     "description": ""
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "Haz clic o arrastra para saltar a {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "No se puede saltar en esta canción: Cue-cumber no puede cortar su archivo de audio.",
+    "description": ""
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "No se pudo saltar: no se pudo leer el archivo de audio de la canción.",
+    "description": ""
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "No se pudo saltar: ese punto está más allá del final del audio de la canción.",
+    "description": ""
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "No se pudo saltar: {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "No se pudo saltar: {0}. Se deshizo el salto anterior, así que el próximo redibujado reproduce la canción desde el principio.",
+    "description": ""
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "No se pudo quitar el mod temporal del salto: {0}. Cue-cumber lo intentará de nuevo en la siguiente canción, al Detener o al descargar.",
+    "description": ""
+  },
   "NowPlaying.Interrupted": {
     "message": "Interrumpido",
     "description": ""

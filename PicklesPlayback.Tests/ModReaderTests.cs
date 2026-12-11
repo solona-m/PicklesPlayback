@@ -33,6 +33,25 @@ public class ModReaderTests : IDisposable
         Assert.Empty(r.Problems);
     }
 
+    [Fact] // [AC-song-seek-1]
+    public void ModReader_ReadOption_KeepsScdSourcePaths()
+    {
+        mods.V4("Muzik", "Muzik",
+            Group("G", Off(),
+                SongOption("A", "Nov 28, 2026\\A.scd", "Sound/BpmSolona.scd"),
+                """{ "Name": "B", "Files": { "sound/bpmsolona.scd": 7, "sound/other.scd": "b.scd", "chara/x.tex": "x.tex" } }""",
+                """{ "Name": "C", "FileSwaps": { "sound/bpmsolona.scd": "sound/swap.scd" } }"""));
+        var read = Read("Muzik");
+        var g = Assert.Single(read.Groups);
+        Assert.Null(g.Options[0].SongFiles);   // Off
+        Assert.Equal(new Dictionary<string, string> { ["sound/bpmsolona.scd"] = "Nov 28, 2026\\A.scd" }, g.Options[1].SongFiles);
+        Assert.Equal(new Dictionary<string, string> { ["sound/other.scd"] = "b.scd" }, g.Options[2].SongFiles);   // a non-string value is skipped
+        Assert.Null(g.Options[3].SongFiles);   // swaps aren't files of the mod
+
+        var song = new SongLibrary(new[] { read }).Get(new SongKey("Muzik", "G", "A"));
+        Assert.Equal("Nov 28, 2026\\A.scd", song!.SongFiles!["sound/bpmsolona.scd"]);
+    }
+
     [Fact] // [AC-playback-plugin-2][EDGE-playback-plugin-30]
     public void V3GroupFiles_ReadInFileOrder()
     {

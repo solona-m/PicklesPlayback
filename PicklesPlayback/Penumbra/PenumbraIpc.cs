@@ -13,6 +13,8 @@ namespace PicklesPlayback.Penumbra;
 /// <summary>
 /// Penumbra IPC by label. Labels and signatures are copied from Penumbra.Api's IpcSubscribers (MIT); no Penumbra.Api
 /// package ships. Creating the subscribers never calls Penumbra, so the constructor is safe when Penumbra is absent.
+/// Every change is temporary Penumbra state, never saved: Cue-cumber's temporary settings, and the seek temporary mod
+/// a progress-bar jump adds (docs/design/song-seek.md).
 /// Every call catches its own failure. Framework thread only, except the event handlers, which only set flags.
 /// </summary>
 internal sealed class PenumbraIpc : IPenumbraService, IDisposable
@@ -32,6 +34,8 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     public const string LabelRemoveTemporaryModSettings = "Penumbra.RemoveTemporaryModSettings.V5";
     public const string LabelQueryTemporaryModSettings = "Penumbra.QueryTemporaryModSettings.V5";
     public const string LabelRedrawObject = "Penumbra.RedrawObject.V5";
+    public const string LabelAddTemporaryMod = "Penumbra.AddTemporaryMod.V5";
+    public const string LabelRemoveTemporaryMod = "Penumbra.RemoveTemporaryMod.V5";
     public const string LabelModAdded = "Penumbra.ModAdded";
     public const string LabelModDeleted = "Penumbra.ModDeleted";
     public const string LabelModMoved = "Penumbra.ModMoved";
@@ -52,6 +56,12 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
 
     /// <summary>Shown in Penumbra as "temporarily set by Cue-cumber".</summary>
     public const string TemporarySource = "Cue-cumber";
+
+    /// <summary>The name of the temporary mod a seek adds (Penumbra.Api: "Custom name for the temporary mod").</summary>
+    public const string SeekModTag = "Cue-cumber seek";
+
+    /// <summary>The seek mod's priority, the same on add and remove (removal matches tag and priority): above any song mod's.</summary>
+    public const int SeekModPriority = int.MaxValue;
 
     /// <summary>The enum's number, or -1 for anything that isn't an enum or integer.</summary>
     internal static int ChangeKind(object? change) => change switch
@@ -83,6 +93,11 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     private readonly ICallGateSubscriber<Guid, string, string, int, (int, (bool, bool, int, Dictionary<string, List<string>>)?, string)> queryTemporaryModSettings;
     // Collections holding a Cue-cumber temporary setting this session. Framework thread only.
     private readonly HashSet<Guid> written = new();
+    // (tag, collection, paths, manipString, priority) -> code; (tag, collection, priority) -> code. Types exactly as Penumbra.Api's.
+    private readonly ICallGateSubscriber<string, Guid, Dictionary<string, string>, string, int, int> addTemporaryMod;
+    private readonly ICallGateSubscriber<string, Guid, int, int> removeTemporaryMod;
+    // Collections holding Cue-cumber's seek temporary mod this session. Framework thread only.
+    private readonly HashSet<Guid> seekWritten = new();
     private readonly ICallGateSubscriber<int, int, object> redrawObject;
     private readonly Action onInitialized;
     private readonly Action onDisposed;
@@ -124,6 +139,8 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         removeTemporaryModSettings = pi.GetIpcSubscriber<Guid, string, string, int, int>(LabelRemoveTemporaryModSettings);
         queryTemporaryModSettings = pi.GetIpcSubscriber<Guid, string, string, int, (int, (bool, bool, int, Dictionary<string, List<string>>)?, string)>(LabelQueryTemporaryModSettings);
         redrawObject = pi.GetIpcSubscriber<int, int, object>(LabelRedrawObject);
+        addTemporaryMod = pi.GetIpcSubscriber<string, Guid, Dictionary<string, string>, string, int, int>(LabelAddTemporaryMod);
+        removeTemporaryMod = pi.GetIpcSubscriber<string, Guid, int, int>(LabelRemoveTemporaryMod);
         modAdded = pi.GetIpcSubscriber<string, object>(LabelModAdded);
         modDeleted = pi.GetIpcSubscriber<string, object>(LabelModDeleted);
         modMoved = pi.GetIpcSubscriber<string, string, object>(LabelModMoved);
@@ -342,31 +359,96 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         written.Add(collection);
     }
 
-    // Penumbra answered for this collection, so it is the character's now: Cue-cumber's settings in any other one are
-    // from a previous collection and are removed.
+    public SeekRedirect SetSeekRedirect(Guid collection, IReadOnlyDictionary<string, string> files)
+    {
+        var removed = Call("RemoveTemporaryMod", collection, () => removeTemporaryMod.InvokeFunc(SeekModTag, collection, SeekModPriority));
+        if (!removed.Ok)
+        {
+            if (removed.Code != IpcResult.CallFailed) log.Info($"[Pickles] RemoveTemporaryMod failed: code {removed.Code}.");
+            return new SeekRedirect(SeekRedirectOutcome.RemoveFailed, removed);
+        }
+        var paths = new Dictionary<string, string>(files, StringComparer.Ordinal);
+        var added = Call("AddTemporaryMod", collection, () => addTemporaryMod.InvokeFunc(SeekModTag, collection, paths, "", SeekModPriority));
+        if (added.Ok)
+        {
+            LeaveOtherCollections(collection);
+            seekWritten.Add(collection);
+            return new SeekRedirect(SeekRedirectOutcome.Set, added);
+        }
+        if (added.Code != IpcResult.CallFailed) log.Info($"[Pickles] AddTemporaryMod failed: code {added.Code}.");
+        seekWritten.Remove(collection);   // whatever was there is gone
+        return new SeekRedirect(removed.Code == 0 ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, added);
+    }
+
+    public IpcResult RemoveSeekRedirects()
+    {
+        if (seekWritten.Count == 0) return new IpcResult(1);
+        IpcResult worst = IpcResult.Success;
+        foreach (var c in seekWritten.ToList())
+        {
+            var r = Call("RemoveTemporaryMod", c, () => removeTemporaryMod.InvokeFunc(SeekModTag, c, SeekModPriority));
+            if (r.Ok) seekWritten.Remove(c);
+            else
+            {
+                if (r.Code != IpcResult.CallFailed) log.Info($"[Pickles] RemoveTemporaryMod failed: code {r.Code}.");
+                if (worst.Ok) worst = r;
+            }
+        }
+        return worst;   // a refused removal stays tracked: the next cleanup, or unload, tries again
+    }
+
+    private int RemoveSeekMod(Guid collection)
+    {
+        try { return removeTemporaryMod.InvokeFunc(SeekModTag, collection, SeekModPriority); }
+        catch (Exception e)
+        {
+            log.Debug("[Pickles] RemoveTemporaryMod failed: " + Redact(LogText.Describe(e), collection));
+            return IpcResult.CallFailed;
+        }
+    }
+
+    // Penumbra answered for this collection, so it is the character's now: Cue-cumber's settings and seek mod in any
+    // other one are from a previous collection and are removed.
     private void LeaveOtherCollections(Guid collection)
     {
-        if (written.Count == 0 || (written.Count == 1 && written.Contains(collection))) return;
+        bool OnlyHere(HashSet<Guid> set) => set.Count == 0 || (set.Count == 1 && set.Contains(collection));
+        if (OnlyHere(written) && OnlyHere(seekWritten)) return;
         foreach (var old in written.Where(c => c != collection).ToList())
         {
             int code = RemoveAll(old);
             log.Info($"[Pickles] Penumbra change: remove Cue-cumber's temporary settings in the character's previous collection. Trigger: collection changed. Result: {(code is 0 or 1 ? "OK" : $"failed (code {code})")}.");
             written.Remove(old);   // not retried
         }
+        foreach (var old in seekWritten.Where(c => c != collection).ToList())
+        {
+            int code = RemoveSeekMod(old);
+            log.Info($"[Pickles] Penumbra change: remove Cue-cumber's seek temporary mod in the character's previous collection. Trigger: collection changed. Result: {(code is 0 or 1 ? "OK" : $"failed (code {code})")}.");
+            seekWritten.Remove(old);   // not retried
+        }
     }
 
     /// <summary>
-    /// Removes Cue-cumber's own temporary settings from every collection it wrote to this session; the player's and
-    /// other plugins' stay. No redraw: what's on stays on until the next one. Never throws.
+    /// Removes Cue-cumber's own temporary settings, and its seek temporary mod, from every collection it wrote to this
+    /// session; the player's and other plugins' stay. No redraw: what's on stays on until the next one. Never throws.
     /// </summary>
     public void RemoveTemporarySettings()
     {
-        if (written.Count == 0) return;
-        int ok = 0, total = written.Count;
-        foreach (var c in written)
-            if (RemoveAll(c) is 0 or 1) ok++;
-        written.Clear();
-        log.Info($"[Pickles] Penumbra change: remove Cue-cumber's temporary settings in {total} collection(s). Trigger: unload. Result: {ok} of {total} OK.");
+        if (written.Count > 0)
+        {
+            int ok = 0, total = written.Count;
+            foreach (var c in written)
+                if (RemoveAll(c) is 0 or 1) ok++;
+            written.Clear();
+            log.Info($"[Pickles] Penumbra change: remove Cue-cumber's temporary settings in {total} collection(s). Trigger: unload. Result: {ok} of {total} OK.");
+        }
+        if (seekWritten.Count > 0)
+        {
+            int ok = 0, total = seekWritten.Count;
+            foreach (var c in seekWritten)
+                if (RemoveSeekMod(c) is 0 or 1) ok++;
+            seekWritten.Clear();
+            log.Info($"[Pickles] Penumbra change: remove Cue-cumber's seek temporary mod in {total} collection(s). Trigger: unload. Result: {ok} of {total} OK.");
+        }
     }
 
     private int RemoveAll(Guid collection)

@@ -229,9 +229,46 @@ internal sealed class FakePenumbra : IPenumbraService
         savedBefore.Clear();
     }
 
+    // ------------------------------------------------------------------ seek temporary mod
+    // SetSeekRedirect records "SeekRemove" then (unless the remove failed) "SeekSet"; RemoveSeekRedirects records "SeekClear".
+
+    /// <summary>Collections holding the seek temporary mod, and what it points at.</summary>
+    public Dictionary<Guid, IReadOnlyDictionary<string, string>> SeekMods { get; } = new();
+    public IReadOnlyCollection<Guid> SeekCollections => SeekMods.Keys;
+    /// <summary>The remove before an add answers this code.</summary>
+    public int? FailSeekRemove { get; set; }
+    /// <summary>The add answers this code (the earlier mod, if any, is gone by then).</summary>
+    public int? FailSeekAdd { get; set; }
+    /// <summary>The remove answers 0 (something was removed), then the add answers 8.</summary>
+    public bool FailSeekAddAfterRemove { get; set; }
+    /// <summary>RemoveSeekRedirects answers this code for every tracked collection (they stay tracked).</summary>
+    public int? FailSeekClear { get; set; }
+
+    public SeekRedirect SetSeekRedirect(Guid collection, IReadOnlyDictionary<string, string> files)
+    {
+        Calls.Add("SeekRemove");
+        if (FailSeekRemove is int rc) return new SeekRedirect(SeekRedirectOutcome.RemoveFailed, new IpcResult(rc));
+        bool removed = SeekMods.Remove(collection) || FailSeekAddAfterRemove;
+        Calls.Add("SeekSet");
+        if (FailSeekAddAfterRemove || FailSeekAdd is not null)
+            return new SeekRedirect(removed ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, new IpcResult(FailSeekAdd ?? 8));
+        foreach (var other in SeekMods.Keys.Where(c => c != collection).ToList()) SeekMods.Remove(other);   // a collection change
+        SeekMods[collection] = new Dictionary<string, string>(files);
+        return new SeekRedirect(SeekRedirectOutcome.Set, IpcResult.Success);
+    }
+
+    public IpcResult RemoveSeekRedirects()
+    {
+        Calls.Add("SeekClear");
+        if (SeekMods.Count == 0) return new IpcResult(1);
+        if (FailSeekClear is int c) return new IpcResult(c);
+        SeekMods.Clear();
+        return IpcResult.Success;
+    }
+
     /// <summary>A call that changes Penumbra: every "no write" check counts these, so a stray removal can't slip by.</summary>
     public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call == "Restore"
-                                                       || call.StartsWith("SetOptions ") || call.StartsWith("Remove ");
+                                                       || call.StartsWith("SetOptions ") || call.StartsWith("Remove ") || call.StartsWith("Seek");
     public int WriteCalls => Calls.Count(IsPenumbraWrite);
 
     public string? Selected(string mod, string group) => Mods.TryGetValue(mod, out var s) ? s?.SelectedIn(group) : null;
@@ -286,4 +323,34 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool StillDoing { get; set; } = true;
     public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
     public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); return true; }
+}
+
+/// <summary>
+/// Seek files in memory. Records, in order: "Cut &lt;option&gt;@&lt;seconds&gt;" (the resolved song's key), "Discard n", "KeepOnly n"
+/// (or "KeepOnly null") and "DeleteAll". A cut starts 0.1 s before the point asked for (its page start), at 0 under 0.1 s.
+/// </summary>
+internal sealed class FakeSeekFiles : ISeekFiles
+{
+    public List<string> Ops { get; } = new();
+    public List<Song> CutSongs { get; } = new();
+    public SeekFailure? Fail { get; set; }
+    private int next;
+    public int Cuts => next;
+
+    public SeekCut Cut(Song resolved, TimeSpan position)
+    {
+        Ops.Add($"Cut {resolved.Key.OptionName}@{position.TotalSeconds:0.##}");
+        CutSongs.Add(resolved);
+        if (Fail is { } f) return SeekCut.Fail(f);
+        int n = ++next;
+        var start = position - TimeSpan.FromSeconds(0.1);
+        return new SeekCut(true, new Dictionary<string, string> { ["sound/bpmsolona.scd"] = $"cut-{n}" },
+                           start < TimeSpan.Zero ? TimeSpan.Zero : start, SeekFailure.None);
+    }
+
+    public void Discard(SeekCut cut) => Ops.Add("Discard " + Name(cut));
+    public void KeepOnly(SeekCut? keep) => Ops.Add("KeepOnly " + (keep == null ? "null" : Name(keep)));
+    public void DeleteAll() => Ops.Add("DeleteAll");
+
+    private static string Name(SeekCut c) => c.Files.Values.FirstOrDefault()?.Replace("cut-", "") ?? "?";
 }

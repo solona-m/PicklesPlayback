@@ -715,6 +715,34 @@
     "message": "재생 중",
     "description": ""
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "클릭하거나 드래그하여 {0}(으)로 이동",
+    "description": ""
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "이 곡에서는 이동할 수 없습니다: Cue-cumber가 이 오디오 파일을 자를 수 없습니다.",
+    "description": ""
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "이동하지 못했습니다: 곡의 오디오 파일을 읽을 수 없습니다.",
+    "description": ""
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "이동하지 못했습니다: 그 지점은 곡 오디오의 끝을 지났습니다.",
+    "description": ""
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "이동하지 못했습니다: {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "이동하지 못했습니다: {0}. 이전 이동이 취소되어 다음 다시 그리기에서 곡이 처음부터 재생됩니다.",
+    "description": ""
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "이동용 임시 모드를 제거하지 못했습니다: {0}. Cue-cumber가 다음 곡, 정지 또는 언로드 시 다시 시도합니다.",
+    "description": ""
+  },
   "NowPlaying.Interrupted": {
     "message": "중단됨",
     "description": ""

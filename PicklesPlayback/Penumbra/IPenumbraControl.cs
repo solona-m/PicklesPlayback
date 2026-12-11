@@ -75,6 +75,22 @@ public enum TempRemoval
     Failed,
 }
 
+/// <summary>What <see cref="IPenumbraControl.SetSeekRedirect"/> did. It removes the earlier seek mod, then adds the new one.</summary>
+public enum SeekRedirectOutcome
+{
+    /// <summary>The new seek mod is in place.</summary>
+    Set,
+    /// <summary>Removing the earlier one failed: nothing was added, and the earlier one (if any) is still there.</summary>
+    RemoveFailed,
+    /// <summary>Nothing was there, and adding failed: no seek mod.</summary>
+    AddFailed,
+    /// <summary>The earlier one was removed, then adding failed: no seek mod any more.</summary>
+    AddFailedAfterRemove,
+}
+
+/// <summary>A seek redirect's outcome, and Penumbra's answer to the call that decided it.</summary>
+public readonly record struct SeekRedirect(SeekRedirectOutcome Outcome, IpcResult Result);
+
 /// <summary>A settings read: the call's result, and the state when it succeeded.</summary>
 public readonly record struct SettingsRead(IpcResult Result, ModState? State)
 {
@@ -136,4 +152,17 @@ public interface IPenumbraControl
 
     /// <summary>RedrawObject(0, Redraw). False if the call failed.</summary>
     bool Redraw();
+
+    /// <summary>
+    /// Points game paths at files the plugin wrote (a seek's cut), as Cue-cumber's seek temporary mod in the collection:
+    /// removes the earlier one (tag and priority), then adds the new one. A temporary mod is never saved. On Set the
+    /// collection is tracked; on an add failure it isn't.
+    /// </summary>
+    SeekRedirect SetSeekRedirect(Guid collection, IReadOnlyDictionary<string, string> files);
+
+    /// <summary>
+    /// Removes the seek temporary mod from every collection it was added to this session (no character needed). Code 1
+    /// when none is tracked; otherwise the first failure, or Success. A collection whose removal succeeds is untracked.
+    /// </summary>
+    IpcResult RemoveSeekRedirects();
 }

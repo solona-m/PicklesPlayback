@@ -195,6 +195,7 @@ internal static class ModReader
     private static OptionInfo ReadOption(JsonElement o, string name)
     {
         var songs = new List<string>();
+        Dictionary<string, string>? songFiles = null;
         var dances = new List<string>();
         var kinds = FileKinds.None;
         bool hasFiles = false;
@@ -208,7 +209,12 @@ internal static class ModReader
                 if (path.EndsWith(".scd", StringComparison.OrdinalIgnoreCase))
                 {
                     kinds |= FileKinds.Song;
-                    if (key == "Files") songs.Add(path.ToLowerInvariant());   // songs come from Files only, as before
+                    if (key == "Files")   // songs come from Files only, as before
+                    {
+                        songs.Add(path.ToLowerInvariant());
+                        if (f.Value.ValueKind == JsonValueKind.String && f.Value.GetString() is { Length: > 0 } source)
+                            (songFiles ??= new Dictionary<string, string>(StringComparer.Ordinal))[path.ToLowerInvariant()] = source;
+                    }
                 }
                 else if (path.EndsWith(".pap", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".tmb", StringComparison.OrdinalIgnoreCase))
                 {
@@ -223,7 +229,7 @@ internal static class ModReader
         }
         if (o.TryGetProperty("Manipulations", out var manips) && manips.ValueKind == JsonValueKind.Array && manips.GetArrayLength() > 0)
             hasFiles = true;
-        return new OptionInfo(name, songs, kinds, dances, hasFiles);
+        return new OptionInfo(name, songs, kinds, dances, hasFiles, songFiles);
     }
 
     // DefaultSettings: a Single group's option index (anything else is the first option), a Multi group's bit mask

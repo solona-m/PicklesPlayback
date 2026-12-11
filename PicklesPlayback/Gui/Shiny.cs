@@ -216,8 +216,55 @@ internal static class Shiny
         ImGui.Dummy(new Vector2(0, height));
     }
 
-    /// <summary>The song progress bar: a gradient fill with a sweeping shimmer. Display only, never seekable.</summary>
-    public static void ProgressBar(ThemePalette p, float progress, bool indeterminate, double time, float height)
+    /// <summary>The display-only bar (the mini player, an unknown length, or while the transport is off).</summary>
+    public static void ProgressBar(ThemePalette p, float progress, bool indeterminate, double time, float height) =>
+        DrawBar(p, progress, indeterminate, time, height);
+
+    /// <summary>A drag on the seek bar: what it was started on, and where it is now.</summary>
+    public struct SeekDrag
+    {
+        public bool Active;
+        public Guid EntryId;
+        public TimeSpan Length;
+        public float Fraction;
+    }
+
+    /// <summary>
+    /// The full window's bar, clickable and draggable. The hit area is the bar plus the line spacing above and below it
+    /// (only the gaps, so the lines around keep their tooltips). The entry and length are captured when the press starts;
+    /// while it is held the bar and the tooltip preview the point, and on release the jump is returned.
+    /// </summary>
+    public static (Guid EntryId, TimeSpan Position)? SeekBar(ThemePalette p, float progress, double time, float height,
+                                                           Guid entryId, TimeSpan length, ref SeekDrag drag)
+    {
+        var start = ImGui.GetCursorScreenPos();
+        float width = ImGui.GetContentRegionAvail().X;
+        float pad = ImGui.GetStyle().ItemSpacing.Y;
+        ImGui.SetCursorScreenPos(new Vector2(start.X, start.Y - pad));
+        ImGui.InvisibleButton("##seek", new Vector2(Math.Max(width, 1), height + 2 * pad));
+        bool hovered = ImGui.IsItemHovered(), active = ImGui.IsItemActive();
+        float mouse = width > 0 ? Math.Clamp((ImGui.GetMousePos().X - start.X) / width, 0f, 1f) : 0f;
+        if (ImGui.IsItemActivated()) drag = new SeekDrag { Active = true, EntryId = entryId, Length = length, Fraction = mouse };
+        else if (active && drag.Active) drag.Fraction = mouse;
+        (Guid, TimeSpan)? commit = null;
+        if (ImGui.IsItemDeactivated() && drag.Active)
+        {
+            commit = (drag.EntryId, NowPlayingViewModel.PositionAt(drag.Fraction, drag.Length));
+            drag = default;
+        }
+        if (hovered || active)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            ImGui.SetTooltip(string.Format(Strings.NowPlaying.SeekTipFmt,
+                NowPlayingViewModel.PreviewText(drag.Active ? drag.Fraction : mouse, drag.Active ? drag.Length : length)));
+        }
+        ImGui.SetCursorScreenPos(start);   // the bar's own Dummy lays out as the display bar does
+        DrawBar(p, drag.Active ? drag.Fraction : progress, false, time, height);
+        return commit;
+    }
+
+    /// <summary>The song progress bar: a gradient fill with a sweeping shimmer.</summary>
+    private static void DrawBar(ThemePalette p, float progress, bool indeterminate, double time, float height)
     {
         var dl = ImGui.GetWindowDrawList();
         var min = ImGui.GetCursorScreenPos();

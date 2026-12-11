@@ -715,6 +715,34 @@
     "message": "Lecture",
     "description": ""
   },
+  "NowPlaying.SeekTip.Fmt": {
+    "message": "Cliquez ou faites glisser pour aller à {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekUnsupported": {
+    "message": "Impossible de sauter dans ce morceau : Cue-cumber ne sait pas découper son fichier audio.",
+    "description": ""
+  },
+  "NowPlaying.SeekReadFailed": {
+    "message": "Saut impossible : le fichier audio du morceau n'a pas pu être lu.",
+    "description": ""
+  },
+  "NowPlaying.SeekPastEnd": {
+    "message": "Saut impossible : ce point est après la fin de l'audio du morceau.",
+    "description": ""
+  },
+  "NowPlaying.SeekRefused.Fmt": {
+    "message": "Saut impossible : {0}",
+    "description": ""
+  },
+  "NowPlaying.SeekRefusedUndone.Fmt": {
+    "message": "Saut impossible : {0}. Le saut précédent a été annulé, donc le prochain redessin joue le morceau depuis le début.",
+    "description": ""
+  },
+  "NowPlaying.SeekCleanupFailed.Fmt": {
+    "message": "Impossible de retirer le mod temporaire du saut : {0}. Cue-cumber réessaiera au morceau suivant, à Arrêter ou au déchargement.",
+    "description": ""
+  },
   "NowPlaying.Interrupted": {
     "message": "Interrompu",
     "description": ""

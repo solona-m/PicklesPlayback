@@ -141,13 +141,16 @@ internal sealed class PlaybackController : IDisposable
 
     public QueueModel Queue { get; } = new();
     public PlaybackEngine Engine { get; }
+    private readonly ISeekFiles? seeks;
     public ControllerSnapshot Snapshot => snapshot;
 
     public PlaybackController(IPenumbraService penumbra, IClock clock, IGameState game, Configuration config, Action save,
                               ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
                               IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false,
-                              IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null)
+                              IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null,
+                              ISeekFiles? seeks = null)
     {
+        this.seeks = seeks;
         holdSaves = holdSavesUntilEdit;
         this.watcher = watcher ?? new NullModWatcher();
         this.mainMod = mainMod ?? new NullMainModSource();
@@ -172,7 +175,7 @@ internal sealed class PlaybackController : IDisposable
         cues = new CueApplier(penumbra, () => cueCatalog);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
-                                    windowOpen, log, cues);   // the DJ's window is open; while false only commands change Penumbra
+                                    windowOpen, log, cues, seeks);   // the DJ's window is open; while false only commands change Penumbra
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
@@ -201,10 +204,11 @@ internal sealed class PlaybackController : IDisposable
         if (Engine.TakeQueueEnd()) stopEmote.OnStop(playEmote.OnStop(), config);
         bool songStart = Engine.TakeSongStart();
         bool cueRedraw = Engine.TakeCueRedraw();
+        bool seekRedraw = Engine.TakeSeekRedraw();
         bool danceChange = Engine.TakeDanceChange();
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
         else if (danceChange) playEmote.OnDanceChanged(config);   // the new dance needs the emote again; before the expression
-        if (songStart || cueRedraw) expressionEmote.OnSongStarted(config);
+        if (songStart || cueRedraw || seekRedraw) expressionEmote.OnSongStarted(config);   // a redraw clears the expression
         // Before the On Play emote's tick: while it is still to run, the expression waits, so the two never share a frame.
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
@@ -844,12 +848,14 @@ internal sealed class PlaybackController : IDisposable
         return choices;
     }
 
+    /// <summary>Runs after Penumbra's cleanup (ShutdownSequence): the seek mods are gone, so their cut files go too.</summary>
     public void Dispose()
     {
         playEmote.Cancel();
         stopEmote.Cancel();
         expressionEmote.Cancel();
         watcher.Dispose();
+        seeks?.DeleteAll();   // any still held by the game are swept at the next start
     }
 }
 
