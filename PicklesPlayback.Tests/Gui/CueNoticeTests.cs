@@ -162,7 +162,7 @@ public class CueNoticeTests
     [Fact] // [EDGE-dances-vfx-notice-2]
     public void MarkCueNoticeSeen_AlreadySeen_NoDirtyNoSave()
     {
-        using var r = Started(new Configuration { CueNoticeSeen = true });
+        using var r = Started(new Configuration { TourSeen = true, CueNoticeSeen = true });
         r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
         int saves = r.Saves;
         Assert.False(r.Snap.ShowCueNotice);
@@ -175,8 +175,9 @@ public class CueNoticeTests
     [Fact] // [EDGE-dances-vfx-notice-3]
     public void MarkCueNoticeSeen_HeldSaves_DoesNotLiftHold()
     {
-        using var r = new ControllerRig { HoldSaves = true };
+        using var r = new ControllerRig(new Configuration { TourSeen = true }) { HoldSaves = true };
         r.Start();
+        Assert.True(r.Snap.ShowCueNotice);   // so the hide below is the in-memory flag's doing
         r.Controller.Post(new Edit.MarkCueNoticeSeen());
         r.Wait(10);
         r.Controller.FlushConfig();
