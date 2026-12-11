@@ -1116,15 +1116,24 @@ public class PlayEmoteTests
     }
 
     [Fact] // [EDGE-dance-loops-9]
-    public void PlayEmote_TwoDanceChangesWhilePending_OneRestart()
+    public void PlayEmote_TwoDanceChangesWhilePending_OneRestart_SettlesAfterTheSecond()
     {
         var s = new Sched();
         Played(s);
         s.Emote.OnDanceChanged(s.Config);
         s.Run(0.5);
         s.Emote.OnDanceChanged(s.Config);
+        s.Run(0.9);
+        Assert.Equal(0, s.Player.RestartCalls);   // not 1 s after the first: the second redraw needs its own settle
         s.Run(3);
         Assert.Equal(1, s.Player.RestartCalls);
+    }
+
+    [Fact] // [AC-dance-loops-1]
+    public void EmoteSheet_LoopIsActionTimelineZero()
+    {
+        var text = File.ReadAllText(Path.Combine(SourceRoot(), "Emotes", "EmoteSheet.cs"));
+        Assert.Contains("e.ActionTimeline[0].RowId", text);
     }
 
     [Fact] // [AC-dance-loops-1][EDGE-dance-loops-11][EDGE-dance-loops-14]

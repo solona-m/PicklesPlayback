@@ -208,7 +208,7 @@ internal sealed class PlaybackController : IDisposable
         bool seekRedraw = Engine.TakeSeekRedraw();
         bool danceChange = Engine.TakeDanceChange();
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
-        else if (danceChange) playEmote.OnDanceChanged(config);   // the new dance needs the emote again; before the expression
+        else if (danceChange) playEmote.OnDanceChanged(config);   // the new dance needs the emote's loop again; before the expression
         if (songStart || cueRedraw || seekRedraw) expressionEmote.OnSongStarted(config);   // a redraw clears the expression
         // Before the On Play emote's tick: while it is still to run, the expression waits, so the two never share a frame.
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);

@@ -616,6 +616,7 @@ public class StopEmoteTests
         for (int i = 0; i < 20; i++) { s.Clock.Advance(0.1); play.Tick(true); }
         Assert.Equal(1, quiet.RestartCalls);
         Assert.False(play.Pending);
+        Assert.DoesNotContain(s.Log.Lines, l => l.Text.Contains("loop didn't restart") || l.Text.Contains("loop restarted"));   // a fault, not a refusal
         int calls = quiet.Calls;
         play.OnPlayStarted(s.Config);
         play.OnDanceChanged(s.Config);

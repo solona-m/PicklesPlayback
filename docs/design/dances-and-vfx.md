@@ -127,7 +127,7 @@ in Cue-cumber: the saved collection is never written.
 - The panel covers only the library column. The queue stays visible as the target picker.
 - Stop takes dances and VFX back to the saved settings. (A "leave them as the last song set them" toggle was dropped
   when Stop began removing all of Cue-cumber's temporary settings: it could no longer keep them.)
-- Re-run the On Play emote on a dance change by default.
+- Restart the On Play emote's loop on a dance change by default (locally, without its intro).
 
 ## Open questions (need an in-game check)
 

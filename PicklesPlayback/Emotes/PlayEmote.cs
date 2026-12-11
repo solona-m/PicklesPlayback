@@ -56,7 +56,9 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// </summary>
     public void OnDanceChanged(Configuration config)
     {
-        if (Off || !config.CueRerunEmote || playedId is not { } id || pending != null) return;
+        if (Off || !config.CueRerunEmote || playedId is not { } id) return;
+        if (pending is { LoopOnly: true }) { redrawAt = clock.Now; return; }   // another dance change: settle after the newest redraw
+        if (pending != null) return;
         if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing) || !doing) return;
         pending = new PendingRun(id, LoopOnly: true);
         redrawAt = clock.Now;
@@ -138,7 +140,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     {
         pending = null;
         if (catalog.LoopTimeline(id) is not { } loop) { log.Debug($"[Pickles] Emote {id} skipped: no loop animation."); return; }
-        if (!Guard(() => player.RestartLoop(id, loop), out bool restarted)) return;
+        if (!Guard(() => player.RestartLoop(id, loop), out bool restarted) || Off) return;   // the player can fail without throwing
         log.Debug(restarted ? $"[Pickles] Emote {id}: loop restarted (timeline {loop})."
                             : $"[Pickles] Emote {id} loop didn't restart (not in its loop, blocked or not drawn).");
     }
