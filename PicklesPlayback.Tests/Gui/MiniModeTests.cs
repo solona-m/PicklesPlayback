@@ -502,7 +502,11 @@ public class MiniModeTests
         }
         var shiny = Src(Path.Combine("Gui", "Shiny.cs"));
         // the mini player's bar: ProgressBar draws through DrawBar (the seek bar's InvisibleButton is only in SeekBar)
-        Assert.Contains("DrawBar(p, progress, indeterminate, time, height);", Method(shiny, "public static void ProgressBar("));
+        int pb = shiny.IndexOf("public static void ProgressBar(", StringComparison.Ordinal);
+        Assert.True(pb >= 0);
+        var progressBar = shiny[pb..shiny.IndexOf("public struct SeekDrag", pb, StringComparison.Ordinal)];
+        Assert.Contains("DrawBar(p, progress, indeterminate, time, height);", progressBar);
+        Assert.DoesNotContain("InvisibleButton", progressBar);
         foreach (var widget in new[] { "private static void DrawBar(", "public static void KeyChip(" })
         {
             var body = Method(shiny, widget);
