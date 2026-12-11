@@ -80,7 +80,10 @@ A refused removal leaves the mod tracked, keeps its files and shows a warning. T
 Accepted: when the character's collection changes mid-song, `PenumbraIpc` removes the seek mod from the old
 collection, but the engine still counts the jump as on until the next cleanup. An Apply now in that window is timed
 from the cut's start while the song's own file plays. It is rare, and the next cleanup is harmless (Penumbra answers
-NothingChanged).
+NothingChanged). Likewise, if a jump is refused (plain AddFailed) in the new collection while a redraw is pending,
+the old collection's cut is deleted after that redraw although its mod is only removed at the next cleanup; that
+needs a collection change, an earlier jump, a pending redraw and a refused add together, and only matters to
+something still using the old collection.
 
 ## Failures
 
