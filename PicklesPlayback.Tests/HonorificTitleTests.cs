@@ -179,6 +179,31 @@ public class HonorificTitleTests
         }
     }
 
+    [Fact] // [AC-honorific-title-3][EDGE-honorific-title-16]
+    public void Unload_CharacterAbsentOrLoggedOut_NoClearClaimed()
+    {
+        using (var r = TitleRig())
+        {
+            Play(r);
+            r.Game.PlayerPresent = false;   // a loading screen: Honorific can't find the character, a clear would do nothing
+            r.Update();
+            r.Controller.ClearHonorificTitle();
+            Assert.Equal(new[] { SetT }, r.Honorific.Writes);
+            Assert.Equal(0, Infos(r, "Honorific title cleared"));
+            Assert.Contains(r.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("not cleared at unload"));
+        }
+        using (var r = TitleRig())
+        {
+            Play(r);
+            r.Game.LoggedIn = false;
+            r.Game.PlayerPresent = false;
+            r.Update();
+            r.Controller.ClearHonorificTitle();
+            Assert.Equal(new[] { SetT }, r.Honorific.Writes);
+            Assert.Equal(0, Infos(r, "Honorific title cleared"));
+        }
+    }
+
     [Fact] // [EDGE-honorific-title-28]
     public void Unload_DisposingPending_SkipsClear()
     {

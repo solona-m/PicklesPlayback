@@ -162,6 +162,23 @@ public class SongTitleTextTests
         Assert.Equal("\u0645\u06CC\u200C\u062E\u0648\u0627\u0645", F("\u0645\u06CC\u200C\u062E\u0648\u0627\u0645"));   // ZWNJ too (Persian)
     }
 
+    [Fact] // [AC-honorific-title-6][EDGE-honorific-title-5]
+    public void Format_DropsFormatCharactersOutsideBmp_KeepsOtherPairs()
+    {
+        // tag characters (U+E0041..) and musical beam marks (U+1D173) are format characters outside the BMP
+        Assert.Equal("Song - Tagged", F("Song\U000E0041\U000E0042 - Tag\U0001D173ged"));
+        Assert.Equal("\U0001F600 - A", F("\U0001F600 - A"));   // an ordinary surrogate pair stays whole
+    }
+
+    [Fact] // [EDGE-honorific-title-1]
+    public void Format_EmptyArtist_NoDanglingDash()
+    {
+        Assert.Equal("My Song", SongTitleText.Format(SongNameParser.Parse("My Song - (128 BPM) (00:01:00)")));
+        Assert.Equal("My Song", F("My Song - - "));
+        Assert.Null(F(" - "));
+        Assert.Equal("A-", F("A-"));   // a dash that is part of the name stays
+    }
+
     [Fact] // [EDGE-honorific-title-2]
     public void Format_EmptyOrWhitespace_IsNull()
     {

@@ -39,7 +39,7 @@ The title follows the queue's playing state, not what Penumbra has selected.
 | Stop, the end of the queue, every song failing, a song ending with the window closed (the queue goes Idle) | cleared |
 | The setting turned off / on | cleared / set at once |
 | Show it above my name changed | sent again at once |
-| Unload | cleared, unless Honorific is unloading too |
+| Unload | cleared, unless Honorific is unloading too, or the character is absent or logged out (Honorific couldn't find it; the title stays until logout or Honorific reloads, logged at Debug) |
 
 Calls are made only on a change or one of these triggers, never per frame, and only while the character is present
 (Honorific resolves object 0 to nothing otherwise and does nothing): pending work waits for the character. A trigger
@@ -59,8 +59,10 @@ The library's base name (`ParsedSongName.Base`: the editor's `Title - Artist` wi
 stripped), as written:
 
 1. Control characters become spaces; format characters (bidi overrides and isolates, zero-width spaces, soft hyphens)
-   are dropped, except the joiners (ZWJ for emoji, ZWNJ for Persian and Indic scripts), so an option name can't reorder or hide text on the nameplate
-   other players see; whitespace runs become one space; trimmed. Empty means no title.
+   are dropped, except the joiners (ZWJ for emoji, ZWNJ for Persian and Indic scripts), so an option name can't
+   reorder or hide text on the nameplate other players see (checked by code point, so tag characters outside the BMP
+   go too); whitespace runs become one space; trimmed; a dangling ` -` left by an empty artist goes. Empty means no
+   title.
 2. At most 32 UTF-16 units (Honorific's `MaxTitleLength`): used as is.
 3. Longer, with an artist of at most 14 units after the last " - ": the part before it is cut to whole text elements
    within `32 − 3 − (3 + artist)` units, trailing spaces and dashes trimmed, then `...` and ` - Artist`

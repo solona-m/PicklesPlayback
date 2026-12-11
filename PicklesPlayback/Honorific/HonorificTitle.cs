@@ -24,6 +24,8 @@ internal sealed class HonorificTitle(IHonorificService svc, ILogSink log)
     private bool pendingResend;
     private bool clearAfterRelogin;
     private bool lastPresent;
+    private bool lastLoggedIn;
+    private (Song Song, string? Text)? formatted;   // the shown song's title text, so it isn't rebuilt every frame
     private bool lastEnabled;
     private bool started;
 
@@ -59,10 +61,11 @@ internal sealed class HonorificTitle(IHonorificService svc, ILogSink log)
 
         pendingResend |= f.Redrawn || (f.LoggedIn && f.PlayerPresent && !lastPresent);
         lastPresent = f.PlayerPresent;
+        lastLoggedIn = f.LoggedIn;
         lastEnabled = f.Enabled;
         started = true;
 
-        string? want = f.Enabled && shown != null ? SongTitleText.Format(shown.Parsed) : null;
+        string? want = f.Enabled && shown != null ? TextOf(shown) : null;
         if (svc.Status != HonorificStatus.Available || !f.PlayerPresent) return;   // pending work waits
 
         if (want != null)
@@ -89,12 +92,26 @@ internal sealed class HonorificTitle(IHonorificService svc, ILogSink log)
         }
     }
 
-    /// <summary>Unload: a best-effort clear of the title Cue-cumber set, unless Honorific is already unloading.</summary>
+    private string? TextOf(Song song)
+    {
+        if (formatted is not { } f || !ReferenceEquals(f.Song, song)) formatted = f = (song, SongTitleText.Format(song.Parsed));
+        return f.Text;
+    }
+
+    /// <summary>
+    /// Unload: a best-effort clear of the title Cue-cumber set, unless Honorific is already unloading. With the character
+    /// absent Honorific can't find it, so a clear would do nothing: the title stays until logout or Honorific reloads.
+    /// </summary>
     public void Unload()
     {
         if (svc.TakeEvents().HasFlag(HonorificEvents.Disposing)) Gone();
         if (attempted == null || svc.Status != HonorificStatus.Available) return;
         attempted = null;
+        if (!lastPresent || !lastLoggedIn)
+        {
+            log.Debug("[Pickles] Honorific title not cleared at unload: no character (it stays until logout or Honorific reloads).");
+            return;
+        }
         if (svc.ClearLocalTitle()) log.Info("[Pickles] Honorific title cleared.");
     }
 

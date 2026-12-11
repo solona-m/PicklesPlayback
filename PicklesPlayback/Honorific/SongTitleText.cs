@@ -47,25 +47,38 @@ internal static class SongTitleText
         return count == 0 ? null : kept + Ellipsis;
     }
 
-    /// <summary>Control characters become spaces, format characters other than the joiners go, whitespace runs one space, trimmed.</summary>
+    /// <summary>
+    /// Control characters become spaces, format characters other than the joiners go (by code point, so tag characters
+    /// outside the BMP go too), whitespace runs one space, trimmed; a dangling " -" left by an empty artist goes too.
+    /// </summary>
     private static string Clean(string? s)
     {
         if (string.IsNullOrEmpty(s)) return "";
         var sb = new StringBuilder(s.Length);
         bool space = false;
-        foreach (char c in s)
+        for (int i = 0; i < s.Length; i++)
         {
+            char c = s[i];
             if (char.IsControl(c) || char.IsWhiteSpace(c))
             {
                 space = true;
                 continue;
             }
-            if (c is not (ZeroWidthJoiner or ZeroWidthNonJoiner) && CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format) continue;
+            bool pair = char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]);
+            var category = pair ? CharUnicodeInfo.GetUnicodeCategory(s, i) : CharUnicodeInfo.GetUnicodeCategory(c);
+            if (category == UnicodeCategory.Format && c is not (ZeroWidthJoiner or ZeroWidthNonJoiner))
+            {
+                if (pair) i++;
+                continue;
+            }
             if (space && sb.Length > 0) sb.Append(' ');
             space = false;
             sb.Append(c);
+            if (pair) sb.Append(s[++i]);
         }
-        return sb.ToString();
+        string text = sb.ToString();
+        while (text.EndsWith(" -", System.StringComparison.Ordinal)) text = text[..^2].TrimEnd();
+        return text == "-" ? "" : text;
     }
 
     /// <summary>Whole text elements of <paramref name="s"/> within <paramref name="budget"/> units, trailing spaces and dashes trimmed.</summary>
