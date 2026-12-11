@@ -22,6 +22,7 @@ internal sealed class MainWindow : Window
     private float autoMixWidth = 90;
     private readonly LibraryViewModel library;
     private readonly QueueViewModel queue;
+    private Shiny.SeekDrag seekDrag;   // the progress bar's press, while held
     private readonly CuePanelViewModel cue;
     private readonly CuePanel cuePanel;
     private float libraryReserve = 1;    // the songs table leaves the cue bar's height free under it
@@ -288,7 +289,7 @@ internal sealed class MainWindow : Window
 
     private void DrawNowPlaying(ControllerSnapshot s)
     {
-        var vm = new NowPlayingViewModel(s.Playback);
+        var vm = new NowPlayingViewModel(s.Playback, QueueViewModel.TransportEnabled(s));
         float lines = ImGui.GetTextLineHeightWithSpacing();
         float orb = MathF.Round(ImGui.GetFontSize() * 1.35f);
         int warnLines = Math.Min(vm.Warnings.Count, 2);
@@ -309,9 +310,19 @@ internal sealed class MainWindow : Window
             RightText(dance, p.Highlight);
 
         double time = ImGui.GetTime();
-        if (vm.ShowBar) Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);
-        else ImGui.Dummy(new Vector2(0, 10));
-        ImGui.TextColored(p.TextDim, vm.TotalText.Length > 0 ? $"{vm.ElapsedText} / {vm.TotalText}" : "");
+        if (vm.CanSeek && s.Playback.CurrentEntryId is { } playing && s.Playback.Length is { } length)
+        {
+            if (Shiny.SeekBar(p, vm.Progress, time, 10, playing, length, ref seekDrag) is { } jump)
+                queue.Seek(s, jump.EntryId, jump.Position);
+        }
+        else
+        {
+            seekDrag = default;   // a drag doesn't outlive the seek bar: no stale commit when it comes back
+            if (vm.ShowBar) Shiny.ProgressBar(p, vm.Progress, vm.Indeterminate, time, 10);
+            else ImGui.Dummy(new Vector2(0, 10));
+        }
+        string elapsed = seekDrag.Active ? NowPlayingViewModel.PreviewText(seekDrag.Fraction, seekDrag.Length) : vm.ElapsedText;
+        ImGui.TextColored(p.TextDim, vm.TotalText.Length > 0 ? $"{elapsed} / {vm.TotalText}" : "");
         ImGui.SameLine();
         ImGui.TextColored(p.TextDim, "   " + vm.StateText);
         if (queue.UpNextText(s) is { } upNext) RightText(upNext, p.TextDim);
@@ -368,6 +379,7 @@ internal sealed class MainWindow : Window
     private void EnterMini()
     {
         mini.Minimize(new WindowPlace(windowPos, windowSize, ownViewports));
+        seekDrag = default;
         library.CancelDrag();
         queue.CancelDrag();
     }

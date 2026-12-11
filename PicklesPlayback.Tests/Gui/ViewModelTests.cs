@@ -53,13 +53,63 @@ public class NowPlayingViewModelTests
     }
 
     [Fact] // [AC-playback-plugin-12]
-    public void ProgressIsDisplayOnly_NoSeekCommand()
+    public void NowPlayingVm_SeekContract()   // [AC-song-seek-1]: was ProgressIsDisplayOnly_NoSeekCommand
     {
         foreach (var prop in typeof(NowPlayingViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance))
             Assert.False(prop.CanWrite && prop.SetMethod!.IsPublic, prop.Name);
         Assert.DoesNotContain(typeof(NowPlayingViewModel).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                               m => !m.IsSpecialName);
-        Assert.Equal(4, typeof(PlaybackCommand).GetNestedTypes().Length);
+        Assert.Equal(new[] { "PositionAt", "PreviewText" },
+                     typeof(NowPlayingViewModel).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly).Select(m => m.Name).OrderBy(n => n));
+        Assert.Equal(5, typeof(PlaybackCommand).GetNestedTypes().Length);
+    }
+
+    private static PlaybackSnapshot PlayingSnap(TimeSpan? length) => PlaybackSnapshot.Initial with
+    {
+        State = PlaybackState.Playing, CurrentEntryId = Guid.NewGuid(), Elapsed = TimeSpan.FromSeconds(10), Length = length,
+    };
+
+    [Fact] // [AC-song-seek-3][EDGE-song-seek-4][EDGE-song-seek-5]
+    public void NowPlayingVm_CanSeek_OnlyPlayingKnownLengthTransportEnabled()
+    {
+        var min = TimeSpan.FromMinutes(1);
+        Assert.True(new NowPlayingViewModel(PlayingSnap(min), transportEnabled: true).CanSeek);
+        Assert.False(new NowPlayingViewModel(PlayingSnap(min)).CanSeek);                            // the mini player
+        Assert.False(new NowPlayingViewModel(PlayingSnap(min), transportEnabled: false).CanSeek);   // Penumbra or the character not ready
+        Assert.False(new NowPlayingViewModel(PlayingSnap(null), transportEnabled: true).CanSeek);   // length unknown
+        foreach (var state in new[] { PlaybackState.Idle, PlaybackState.Switching, PlaybackState.Interrupted })
+            Assert.False(new NowPlayingViewModel(PlayingSnap(min) with { State = state }, transportEnabled: true).CanSeek, state.ToString());
+        Assert.False(new NowPlayingViewModel(PlayingSnap(min) with { State = PlaybackState.Switching, Stopping = true }, true).CanSeek);
+    }
+
+    [Fact] // [AC-song-seek-1]
+    public void NowPlayingVm_PositionAt_MapsFractionToTime()
+    {
+        var len = TimeSpan.FromMinutes(3);
+        Assert.Equal(TimeSpan.Zero, NowPlayingViewModel.PositionAt(0, len));
+        Assert.Equal(TimeSpan.FromSeconds(90), NowPlayingViewModel.PositionAt(0.5f, len));
+        Assert.Equal(TimeSpan.FromSeconds(45), NowPlayingViewModel.PositionAt(0.25f, len));
+    }
+
+    [Fact] // [EDGE-song-seek-2]
+    public void NowPlayingVm_PositionAt_ClampsToLengthMinusOne()
+    {
+        var len = TimeSpan.FromMinutes(3);
+        Assert.Equal(TimeSpan.FromSeconds(179), NowPlayingViewModel.PositionAt(1, len));
+        Assert.Equal(TimeSpan.FromSeconds(179), NowPlayingViewModel.PositionAt(7, len));
+        Assert.Equal(TimeSpan.Zero, NowPlayingViewModel.PositionAt(-1, len));
+        Assert.Equal(TimeSpan.Zero, NowPlayingViewModel.PositionAt(float.NaN, len));
+        Assert.Equal(TimeSpan.Zero, NowPlayingViewModel.PositionAt(0.9f, TimeSpan.FromSeconds(0.5)));
+        Assert.Equal(TimeSpan.Zero, NowPlayingViewModel.PositionAt(0.5f, TimeSpan.Zero));
+    }
+
+    [Fact] // [AC-song-seek-2]
+    public void NowPlayingVm_PreviewText_FollowsFraction()
+    {
+        var len = TimeSpan.FromMinutes(3);
+        Assert.Equal("0:00", NowPlayingViewModel.PreviewText(0, len));
+        Assert.Equal("1:30", NowPlayingViewModel.PreviewText(0.5f, len));
+        Assert.Equal("2:59", NowPlayingViewModel.PreviewText(1, len));
     }
 
     [Fact] // [AC-playback-plugin-12][EDGE-playback-plugin-139]

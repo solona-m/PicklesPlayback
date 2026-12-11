@@ -43,6 +43,8 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void Next(ControllerSnapshot s) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Next()); }
     public void Previous(ControllerSnapshot s) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Previous()); }
     public void Stop() => postPlayback(new PlaybackCommand.Stop());
+    /// <summary>The progress bar: jump in the entry the drag began on (the engine drops it if that isn't playing any more).</summary>
+    public void Seek(ControllerSnapshot s, Guid entryId, TimeSpan position) { if (s.TransportEnabled) postPlayback(new PlaybackCommand.Seek(entryId, position)); }
 
     public void Move(Guid id, int delta) => postEdit(new EditCommand.MoveEntry(id, delta));
 
