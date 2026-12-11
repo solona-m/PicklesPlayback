@@ -28,7 +28,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ICondition Condition { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 12;
+    public const int BuildNumber = 13;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
