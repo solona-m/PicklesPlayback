@@ -171,9 +171,10 @@ language, which is when Dalamud loads those glyphs.
 
 - No pause. Seeking (click or drag the progress bar in the full window; the mini player's bar only shows where the
   song is) needs a known song length and an unencrypted Ogg song file, as playlist songs are; other songs show why they
-  can't. A jump redraws you, so the song stops for a moment, and it lands up to about half a second before the point.
-  A jump under a second in restarts the song. If you change the song in Penumbra while a jump is on, the jumped song
-  may keep playing until the next song or Stop.
+  can't. A jump redraws you, so the song stops for a moment, and it lands a little before the point: usually under a
+  second, a few seconds in some songs (the bar shows where it really landed). A jump under a second in restarts the
+  song. A jump near the end of a song whose name says it's longer than its audio fails with "past the end". If you
+  change the song in Penumbra while a jump is on, the jumped song may keep playing until the next song or Stop.
 - Song length comes from the name only (the plugin doesn't read the audio).
 - If you change the song in Penumbra yourself, the plugin doesn't know.
 - Two songs with the same name in one playlist: only the first can play. Rename one in the editor.

@@ -22,7 +22,9 @@ plays the mapped file from its start), so a jump plays a **cut copy of the rest 
 3. **The cut** (`ScdCutter`): no re-encoding. It keeps the SCD's Vorbis header pages, then the audio pages from the
    last fresh (not continued) page that starts at or before the point. It renumbers the pages, rebases the granules,
    recomputes the CRCs, rebuilds the layout-A seek table and fixes the loop points and sizes. That page start is up to
-   one page (about half a second at most) before the point. Only unencrypted Ogg Vorbis SCDs with one entry, in the
+   one Ogg page before the point: across the installed songs a page is about a second at the median, over 2 s in 632
+   files and up to 10.8 s in one (QA corpus run). The song is timed from the page's real start, so the bar shows where
+   it landed. Only unencrypted Ogg Vorbis SCDs with one entry, in the
    two layouts found in every installed song (see "The SCD files" below), are cut; anything else is refused.
 4. **The files** (`SeekFileStore`): written as `seek-<guid>.scd` under the plugin's config folder, never in the mod.
    Sources are resolved inside the mod folder only (rooted paths, `:` and leading `\` are refused). They are read
@@ -110,3 +112,10 @@ NothingChanged).
    still show.
 8. Deleting the old cut right after the next redraw doesn't race the game's resource reload (a refused delete is
    retried, so the risk is low).
+
+## Known issues (deferred from QA)
+
+- #54: a jump lands up to one Ogg page early (several seconds in a few songs).
+- #55: "past the end" near the end of songs whose name says they're longer than their audio.
+- #56: the cut runs on the game thread (about 20-150 ms).
+- #57: a looping song would loop from the jump point.

@@ -121,7 +121,7 @@ public class ReadmeTests
         Assert.DoesNotContain("No pause or seek", r);
         Assert.DoesNotContain("it can't be dragged", r);
         foreach (var s in new[] { "Seeking (click or drag the progress bar in the full window", "the mini player's bar only shows where the song is",
-                                  "lands up to about half a second before the point", "A jump under a second in restarts the song",
+                                  "lands a little before the point: usually under a second, a few seconds in some songs", "A jump under a second in restarts the song",
                                   "adds a hidden Cue-cumber temporary mod", "never in the mod",
                                   "It ends at the next song, at Stop (or `/pickles stop`, or Play, after the queue stopped with the window closed), or when Cue-cumber unloads." })
             Assert.Contains(s, r);

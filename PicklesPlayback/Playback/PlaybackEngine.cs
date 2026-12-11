@@ -629,6 +629,7 @@ internal sealed class PlaybackEngine
         switch (r.Outcome)
         {
             case SeekRedirectOutcome.Set:
+                ClearCleanupWarning();   // Remove then Add left only this jump's mod
                 seekActive = true;
                 currentCut = cut;
                 trimAfterRedraw = true;   // an earlier cut goes after this redraw
@@ -642,7 +643,10 @@ internal sealed class PlaybackEngine
             default:   // no seek mod in Penumbra any more: a pending redraw plays the song's own file, from its start
                 seeks!.Discard(cut);
                 bool undone = r.Outcome == SeekRedirectOutcome.AddFailedAfterRemove;
-                seekActive = false;
+                // A plain AddFailed found nothing to remove in this collection, but an earlier jump's mod may still be
+                // in another (the character's collection changed): keep counting it as on, so the next cleanup removes
+                // it. Nothing is mapped here any more, so redraws are timed from 0 either way.
+                seekActive = seekActive && r.Outcome == SeekRedirectOutcome.AddFailed;
                 currentCut = null;
                 if (cueRedrawPending || seekRedrawPending)
                 {
@@ -681,9 +685,18 @@ internal sealed class PlaybackEngine
         }
         seekActive = false;
         currentCut = null;
+        ClearCleanupWarning();
         if (redrawComing) trimAfterRedraw = true;
         else Trim();
         return true;
+    }
+
+    /// <summary>The "couldn't remove the jump's temporary mod" warning goes once the mod is gone.</summary>
+    private void ClearCleanupWarning()
+    {
+        string head = Strings.NowPlaying.SeekCleanupFailedFmt.Split("{0}")[0];
+        if (warnings.Any(w => w.StartsWith(head, StringComparison.Ordinal)))
+            warnings = warnings.Where(w => !w.StartsWith(head, StringComparison.Ordinal)).ToList();
     }
 
     /// <summary>Deletes every cut file but the current one (the mod may still point at it).</summary>

@@ -116,6 +116,51 @@ public class SeekFileStoreTests : IDisposable
     }
 
     [Fact] // [EDGE-song-seek-12]
+    public void SeekFileStore_SourceThroughJunction_Refused()
+    {
+        // a junction inside the mod folder pointing outside it: the path text stays inside, the file doesn't
+        string outside = Path.Combine(mods.Root, "..", Path.GetFileName(mods.Root) + "-outside");
+        Directory.CreateDirectory(outside);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(outside, "secret.scd"), Fixture.Data);
+            string link = Path.Combine(mods.Root, "Muzik", "link");
+            Directory.CreateDirectory(Path.Combine(mods.Root, "Muzik"));
+            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{Path.GetFullPath(outside)}\"")
+            {
+                CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+            })!;
+            p.WaitForExit();
+            Assert.True(Directory.Exists(link), "mklink /J failed");
+            var cut = Store().Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "link\\secret.scd")), TimeSpan.FromSeconds(1));
+            Assert.False(cut.Ok);
+            Assert.Equal(SeekFailure.ReadFailed, cut.Failure);
+            Assert.Empty(CutFiles());
+            Directory.Delete(link);   // the junction only, not its target
+        }
+        finally { Directory.Delete(outside, recursive: true); }
+    }
+
+    [Fact] // [EDGE-song-seek-26]
+    public void SeekFileStore_WriteFails_NoEndlessRetry()
+    {
+        WriteScd("Muzik", "A.scd", Fixture);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(cutDir))!);
+        File.WriteAllText(cutDir, "a file where the cut folder should be");
+        try
+        {
+            var store = Store();
+            var cut = store.Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "A.scd")), TimeSpan.FromSeconds(1));
+            Assert.False(cut.Ok);
+            int lines = log.Lines.Count;
+            store.KeepOnly(null);
+            store.KeepOnly(null);
+            Assert.Equal(lines, log.Lines.Count);   // nothing left to retry, nothing logged
+        }
+        finally { File.Delete(cutDir); }
+    }
+
+    [Fact] // [EDGE-song-seek-12]
     public void SeekFileStore_ModFolderEscapingModRoot_Refused()
     {
         File.WriteAllBytes(Path.Combine(mods.Root, "a.scd"), Fixture.Data);

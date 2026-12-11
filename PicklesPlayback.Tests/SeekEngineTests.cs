@@ -740,4 +740,46 @@ public class SeekEngineTests
         Assert.Equal("KeepOnly null", s.Ops[^1]);
         Assert.Contains(r.Log.Lines, l => l.Text.Contains("remove Cue-cumber's seek temporary mod. Trigger: every song failed") && l.Text.Contains("Result: OK"));
     }
+
+    [Fact] // [EDGE-song-seek-25]
+    public void SeekEngine_CleanupWarning_GoesOnceTheModIsGone()
+    {
+        var (r, s, ids) = Playing();
+        SeekAndRedraw(r, ids[0], 58);
+        r.WindowOpen = false;
+        r.Wait(2.5);
+        r.Pen.FailSeekClear = 19;
+        r.Frame(StopCmd);
+        Assert.Contains(r.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));
+        r.Pen.FailSeekClear = null;
+        r.Frame(StopCmd);
+        Assert.Empty(r.Pen.SeekMods);
+        Assert.DoesNotContain(r.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));
+
+        // a new jump's Remove then Add also clears it
+        var (r2, _, ids2) = Playing();
+        SeekAndRedraw(r2, ids2[0], 30);
+        r2.Pen.FailSeekClear = 19;
+        r2.Frame(NextCmd);
+        r2.Frame();
+        Assert.Contains(r2.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));
+        r2.Pen.FailSeekClear = null;
+        SeekAndRedraw(r2, ids2[1], 30);
+        Assert.DoesNotContain(r2.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));
+    }
+
+    [Fact] // [EDGE-song-seek-29][EDGE-song-seek-18]
+    public void SeekEngine_AddFailedInNewCollection_EarlierModStillRemovedAtCleanup()
+    {
+        var (r, s, ids) = Playing();
+        SeekAndRedraw(r, ids[0], 30);   // the seek mod in the first collection
+        r.Pen.Lookup = CollectionLookup.Found(new Guid("99999999-2222-3333-4444-555555555555"));
+        r.Pen.FailSeekAdd = 8;
+        r.Frame(Seek(ids[0], 40));      // nothing to remove in the new collection, and the add is refused
+        Assert.NotEmpty(r.Pen.SeekMods);   // the first collection's mod is still there
+        r.Pen.FailSeekAdd = null;
+        r.Frame(StopCmd);
+        r.Frame();
+        Assert.Empty(r.Pen.SeekMods);
+    }
 }
