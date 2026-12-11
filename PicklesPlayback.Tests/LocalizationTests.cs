@@ -274,7 +274,7 @@ public class LocalizationTests
     internal static Regex Slash(string token, string? word = null) =>
         new($"(?<![A-Za-z0-9_/]){Regex.Escape(token)}{(word == null ? "" : " " + Regex.Escape(word))}(?![A-Za-z0-9])");
 
-    private static readonly Regex[] Brands = [Latin("Cue-cumber"), Latin("Penumbra"), Latin("Pickles Playlist Editor"), Slash("/xllog"), Slash("/pickles"), Latin("dalamud.log"), Slash("/xldev")];
+    private static readonly Regex[] Brands = [Latin("Cue-cumber"), Latin("Penumbra"), Latin("Honorific"), Latin("Pickles Playlist Editor"), Slash("/xllog"), Slash("/pickles"), Latin("dalamud.log"), Slash("/xldev")];
 
     [Theory] // [AC-localization-6][EDGE-localization-13]
     [MemberData(nameof(Translations))]
@@ -649,8 +649,8 @@ public class LocalizationTests
         Assert.Equal("Queue ({0})", m.QueueTitleFmt);
         // Settings headings (CompatEnergyPlaytimeTests, EnergyRangeSettingTests, ExpressionEmoteTests, StopEmoteTests, PlayEmoteTests).
         var s = Strings.Settings;
-        Assert.Equal(new[] { "Song switch", "On Play", "On Stop", "Expression", "Filter compatible", "Song mods" },
-                     new[] { s.HeadSongSwitch, s.HeadOnPlay, s.HeadOnStop, s.HeadExpression, s.HeadFilterCompatible, s.HeadSongMods });
+        Assert.Equal(new[] { "Song switch", "On Play", "On Stop", "Expression", "Honorific title", "Filter compatible", "Song mods" },
+                     new[] { s.HeadSongSwitch, s.HeadOnPlay, s.HeadOnStop, s.HeadExpression, s.HeadHonorific, s.HeadFilterCompatible, s.HeadSongMods });
         // Save logs (LogSaveButtonTests).   [AC-log-capture-1][AC-log-capture-4][AC-log-capture-9]
         Assert.Equal("Save the last 10 minutes of logs", LabelText(s.SaveLogsButton));
         Assert.Equal("Saves Cue-cumber's lines from dalamud.log for the last 10 minutes to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.", s.SaveLogsHelp);

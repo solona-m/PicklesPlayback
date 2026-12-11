@@ -791,6 +791,26 @@
     "message": "Expression",
     "description": "Settings heading (face emotes). Help texts refer to it: keep it consistent."
   },
+  "Settings.HeadHonorific": {
+    "message": "Honorific title",
+    "description": "Settings heading. Honorific is a plugin's name: keep it in Latin letters."
+  },
+  "Settings.HonorificTitle": {
+    "message": "Show the playing song as my title",
+    "description": "Checkbox: while a song plays, the player's nameplate title (set through the Honorific plugin) shows the song's name and artist."
+  },
+  "Settings.HonorificAbove": {
+    "message": "Show it above my name",
+    "description": "Checkbox: the title shows above the character's name instead of below it."
+  },
+  "Settings.HonorificHelp": {
+    "message": "While a song plays, your title shows its name and artist through the Honorific plugin, cut to 32 characters. People synced to you see it too. Stop, the end of the queue, or unticking this brings your own title back.",
+    "description": "Help under the Honorific title checkboxes. Keep Honorific in Latin letters, the button name Stop, and the number 32."
+  },
+  "Settings.HonorificMissing": {
+    "message": "Needs the Honorific plugin (installed and up to date); without it no title is set.",
+    "description": "Hint shown while the Honorific plugin isn't installed, loaded or a supported version. Keep Honorific in Latin letters."
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Filter compatible",
     "description": "Settings heading; the same words as the menu item."

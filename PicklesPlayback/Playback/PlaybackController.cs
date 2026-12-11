@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using PicklesPlayback.Emotes;
+using PicklesPlayback.Honorific;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
@@ -48,7 +49,8 @@ internal sealed record ControllerSnapshot(
     int ScanProblems, bool SongModsChosen, bool LibraryLoaded, FollowedMod? Following = null, string? EditorNote = null,
     PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true,
     int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null,
-    CueView? Cue = null, bool ShowCueNotice = false, string? ModRoot = null)
+    CueView? Cue = null, bool ShowCueNotice = false, string? ModRoot = null, bool HonorificTitleEnabled = false,
+    bool HonorificTitleAbove = false, bool HonorificAvailable = false)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -91,6 +93,7 @@ internal sealed class PlaybackController : IDisposable
     private readonly StopEmote stopEmote;
     private readonly ExpressionEmote expressionEmote;
     private readonly CueApplier cues;
+    private readonly HonorificTitle titles;
     private readonly Func<bool> windowOpen;
     private readonly ConcurrentQueue<EditCommand> edits = new();
     private readonly ConcurrentQueue<PlaybackCommand> commands = new();
@@ -149,7 +152,7 @@ internal sealed class PlaybackController : IDisposable
                               ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
                               IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false,
                               IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null,
-                              ISeekFiles? seeks = null)
+                              ISeekFiles? seeks = null, IHonorificService? honorific = null)
     {
         this.seeks = seeks;
         holdSaves = holdSavesUntilEdit;
@@ -174,6 +177,7 @@ internal sealed class PlaybackController : IDisposable
         expressionEmote = new ExpressionEmote(player, catalog, clock, game, log, emoteGuard);
         this.windowOpen = windowOpen ?? (() => true);
         cues = new CueApplier(penumbra, () => cueCatalog);
+        titles = new HonorificTitle(honorific ?? new NullHonorific(), log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
                                     windowOpen, log, cues, seeks);   // the DJ's window is open; while false only commands change Penumbra
@@ -215,6 +219,8 @@ internal sealed class PlaybackController : IDisposable
         playEmote.Tick(Engine.State == PlaybackState.Playing);
         stopEmote.Tick(Engine.Stopping, Engine.IsActive && !Engine.Stopping);
         if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
+        titles.Update(new TitleFrame(config.HonorificTitleEnabled, config.HonorificTitleAbove, Engine.State, Engine.Stopping, Engine.CurrentSong,
+                                     songStart, songStart || cueRedraw || seekRedraw, game.PlayerPresent, game.LoggedIn));
         if (Queue.Version != queueVersion)
         {
             config.CurrentQueue = Queue.ToData();
@@ -223,6 +229,9 @@ internal sealed class PlaybackController : IDisposable
         Publish();
         if (dirty && (lastSave is not { } last || clock.Now - last >= SaveInterval)) FlushConfig();
     }
+
+    /// <summary>Unload: clears the Honorific title Cue-cumber set, if any (after updates stop).</summary>
+    public void ClearHonorificTitle() => titles.Unload();
 
     /// <summary>Writes a pending config change now (unload).</summary>
     public void FlushConfig()
@@ -563,6 +572,16 @@ internal sealed class PlaybackController : IDisposable
                 config.AutoFilterCompatible = af.Enabled;
                 dirty = true;
                 return null;
+            case EditCommand.SetHonorificTitle ht:
+                if (ht.Enabled == config.HonorificTitleEnabled) return null;
+                config.HonorificTitleEnabled = ht.Enabled;
+                dirty = true;
+                return null;
+            case EditCommand.SetHonorificTitleAbove ha:
+                if (ha.Above == config.HonorificTitleAbove) return null;
+                config.HonorificTitleAbove = ha.Above;
+                dirty = true;
+                return null;
             case EditCommand.SetCompatibleEnergyRange er:
                 int range = Configuration.ClampEnergyRange(er.Range);
                 if (range == config.CompatibleEnergyRange) return null;
@@ -810,7 +829,8 @@ internal sealed class PlaybackController : IDisposable
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
             config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView(),
             // held while the first-run tour is still to come, so a new DJ never gets the two at once
-            config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot);
+            config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot,
+            config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

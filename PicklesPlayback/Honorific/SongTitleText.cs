@@ -1,0 +1,80 @@
+using System.Globalization;
+using System.Text;
+using PicklesPlayback.Library;
+
+namespace PicklesPlayback.Honorific;
+
+/// <summary>
+/// A song's name as an Honorific title: the library's base name ("Title - Artist", no stats), with control characters
+/// made spaces, and cut to Honorific's limit (32 UTF-16 units; a longer or control-character title is silently not
+/// shown). A long name keeps a short artist and shortens the part before it; otherwise its end is cut. Cuts never split
+/// a text element (surrogate pair, flag, ZWJ sequence, combining mark) and end in ASCII "...".
+/// </summary>
+internal static class SongTitleText
+{
+    public const int MaxLength = 32;
+    public const int MaxKeptArtist = 14;
+    public const int MinTitleElements = 4;
+    public const string Ellipsis = "...";
+    private const string Separator = " - ";
+
+    public static string? Format(ParsedSongName parsed) => Format(parsed.Base);
+
+    /// <summary>The title for this base name, or null when nothing is left to show.</summary>
+    internal static string? Format(string baseName)
+    {
+        string text = Clean(baseName);
+        if (text.Length == 0) return null;
+        if (text.Length <= MaxLength) return text;
+
+        int split = text.LastIndexOf(Separator, System.StringComparison.Ordinal);
+        if (split > 0)
+        {
+            string artist = text[(split + Separator.Length)..];
+            if (artist.Length is > 0 and <= MaxKeptArtist)
+            {
+                string suffix = Separator + artist;
+                var (head, elements) = Fit(text[..split], MaxLength - suffix.Length - Ellipsis.Length);
+                if (elements >= MinTitleElements) return head + Ellipsis + suffix;
+            }
+        }
+
+        var (kept, count) = Fit(text, MaxLength - Ellipsis.Length);
+        return count == 0 ? null : kept + Ellipsis;
+    }
+
+    /// <summary>Control characters become spaces, whitespace runs one space, trimmed.</summary>
+    private static string Clean(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        var sb = new StringBuilder(s.Length);
+        bool space = false;
+        foreach (char c in s)
+        {
+            if (char.IsControl(c) || char.IsWhiteSpace(c))
+            {
+                space = true;
+                continue;
+            }
+            if (space && sb.Length > 0) sb.Append(' ');
+            space = false;
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Whole text elements of <paramref name="s"/> within <paramref name="budget"/> units, trailing spaces and dashes trimmed.</summary>
+    private static (string Text, int Elements) Fit(string s, int budget)
+    {
+        var sb = new StringBuilder();
+        var e = StringInfo.GetTextElementEnumerator(s);
+        while (e.MoveNext())
+        {
+            string element = e.GetTextElement();
+            if (sb.Length + element.Length > budget) break;
+            sb.Append(element);
+        }
+        string kept = sb.ToString().TrimEnd(' ', '-');
+        return (kept, new StringInfo(kept).LengthInTextElements);
+    }
+}

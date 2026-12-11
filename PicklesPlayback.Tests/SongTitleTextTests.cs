@@ -1,0 +1,152 @@
+using System.Globalization;
+using PicklesPlayback.Honorific;
+using PicklesPlayback.Library;
+using Xunit;
+
+namespace PicklesPlayback.Tests;
+
+public class SongTitleTextTests
+{
+    private static string? F(string baseName) => SongTitleText.Format(baseName);
+
+    /// <summary>Honorific's own rules (CustomTitle.IsValid): at most 32 UTF-16 units, no control character.</summary>
+    private static void AssertHonorificValid(string? title)
+    {
+        Assert.NotNull(title);
+        Assert.InRange(title!.Length, 1, SongTitleText.MaxLength);
+        Assert.DoesNotContain(title, char.IsControl);
+    }
+
+    private static bool HasLoneSurrogate(string s)
+    {
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (char.IsHighSurrogate(s[i]))
+            {
+                if (i + 1 >= s.Length || !char.IsLowSurrogate(s[i + 1])) return true;
+                i++;
+            }
+            else if (char.IsLowSurrogate(s[i])) return true;
+        }
+        return false;
+    }
+
+    [Fact] // [AC-honorific-title-1][EDGE-honorific-title-1]
+    public void Format_StripsStats_KeepsTitleDashArtist_NoArtistIsNameAlone()
+    {
+        Assert.Equal("Title - Artist", SongTitleText.Format(SongNameParser.Parse("Title - Artist (124 BPM) [8B C] (00:03:04)")));
+        Assert.Equal("Song - Art", SongTitleText.Format(SongNameParser.Parse("Song - Art [E7] (128 BPM) [8A Am] (00:03:00)")));
+        Assert.Equal("Solo", SongTitleText.Format(SongNameParser.Parse("Solo (00:01:00)")));
+    }
+
+    [Fact] // [AC-honorific-title-6][EDGE-honorific-title-3]
+    public void Format_Exactly32Kept_33NoArtistEndCutTo32WithDots_TrailingDashTrimmed()
+    {
+        const string exactly32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456";
+        Assert.Equal(32, exactly32.Length);
+        Assert.Equal(exactly32, F(exactly32));
+
+        Assert.Equal("ABCDEFGHIJKLMNOPQRSTUVWXYZ123...", F(exactly32 + "7"));
+        AssertHonorificValid(F(exactly32 + "7"));
+
+        // artist over 14 units: the end cut lands on " - ", which is trimmed before the dots
+        string title = F("abcdefghijklmnopqrstuvwxyz - Fifteen Letters")!;
+        Assert.Equal("abcdefghijklmnopqrstuvwxyz...", title);
+        Assert.DoesNotContain(" -...", title);
+    }
+
+    [Fact] // [AC-honorific-title-10]
+    public void Format_LongTitleShortArtist_KeepsArtist()
+    {
+        string title = F("A Very Long Song Title That Goes On - Artist")!;
+        Assert.Equal("A Very Long Song Tit... - Artist", title);
+        Assert.Equal(32, title.Length);
+        AssertHonorificValid(title);
+
+        // a space before the cut is trimmed too
+        Assert.Equal("A Very Long Song... - Nine Char", F("A Very Long Song Title That Goes On - Nine Char"));
+        AssertHonorificValid(F("A Very Long Song Title That Goes On - Nine Char"));
+    }
+
+    [Fact] // [EDGE-honorific-title-22]
+    public void Format_ArtistOver14_FallsBackToEndCut()
+    {
+        string title = F("Short Title Long Enough - An Artist Of Fifteen+")!;
+        Assert.Equal("Short Title Long Enough - An...", title);
+        AssertHonorificValid(title);
+    }
+
+    [Fact] // [EDGE-honorific-title-23]
+    public void Format_TitlePartUnder4Elements_FallsBackToEndCut()
+    {
+        const string flag = "\U0001F1EF\U0001F1F5";   // one text element, 4 UTF-16 units
+        Assert.Equal(1, new StringInfo(flag).LengthInTextElements);
+        string flags = string.Concat(Enumerable.Repeat(flag, 6));
+        string title = F(flags + " - Fourteen Chars")!;   // the artist is 14 units: the title budget is 12, so 3 flags < 4
+        Assert.Equal(flags + " - Fo...", title);
+        AssertHonorificValid(title);
+        Assert.False(HasLoneSurrogate(title));
+
+        const string family = "\U0001F468‍\U0001F469‍\U0001F467";   // a ZWJ family: one element, 8 units
+        Assert.Equal(1, new StringInfo(family).LengthInTextElements);
+        string families = string.Concat(Enumerable.Repeat(family, 3));
+        Assert.Equal(families + " - Fo...", F(families + " - Fourteen Chars"));
+    }
+
+    [Fact] // [EDGE-honorific-title-24]
+    public void Format_ThreeSegments_KeepsLastSegment()
+    {
+        Assert.Equal("Song Name That Is Quit... - DJ X", F("Song Name That Is Quite Long - Remix - DJ X"));
+    }
+
+    [Fact] // [AC-honorific-title-6][EDGE-honorific-title-4]
+    public void Format_NeverSplitsSurrogateZwjFlagOrCombining_NothingFitsIsNull()
+    {
+        string a28 = new('a', 28);
+        // end cut: the emoji would end at unit 30, so it is left out whole
+        string emoji = F(a28 + "\U0001F600" + "bbbbb")!;
+        Assert.Equal(a28 + "...", emoji);
+        Assert.False(HasLoneSurrogate(emoji));
+        // a combining sequence (e + acute) is one element: kept whole or not at all
+        Assert.Equal(a28 + "...", F(a28 + "é" + "zzzz"));
+        // artist-keeping cut: the title budget is 32 - 9 - 3 = 20 units, and the emoji would take units 20-21
+        string head = new string('t', 19) + "\U0001F600" + "tail text";
+        string kept = F(head + " - Artist")!;
+        Assert.Equal(new string('t', 19) + "... - Artist", kept);
+        Assert.False(HasLoneSurrogate(kept));
+
+        // one text element longer than the end cut's 29 units: nothing fits
+        Assert.Null(F("a" + new string('́', 40)));
+    }
+
+    [Fact] // [AC-honorific-title-6][EDGE-honorific-title-5]
+    public void Format_ControlCharsToSpace_Collapsed_ResultPassesHonorificRules()
+    {
+        Assert.Equal("Title - Artist X", F("Title\n-\tArtist\u0002 X"));
+        Assert.Equal("A B", F("  A \u0002\u0003  B \r\n"));
+        var samples = new[]
+        {
+            "Title\n-\tArtist\u0002 X", "\u0002\u0003", "Long\u0002Long\u0002Long\u0002Long\u0002Long\u0002Long\u0002Long - Art",
+            new string('x', 80), "x - " + new string('y', 80), new string('\n', 10) + "a", "Ça va - Café ☕ \u0007 bell",
+            "Πολύ μεγάλος τίτλος τραγουδιού εδώ - Καλλιτέχνης", "とても長い曲のタイトルですとても長い曲のタイトルですとても長い - アーティスト",
+        };
+        foreach (var name in samples)
+        {
+            string? title = F(name);
+            if (title == null) continue;
+            AssertHonorificValid(title);
+            Assert.False(title.StartsWith(' ') || title.EndsWith(' '));
+            Assert.DoesNotContain("  ", title);
+        }
+        Assert.Null(F("\u0002\u0003"));
+    }
+
+    [Fact] // [EDGE-honorific-title-2]
+    public void Format_EmptyOrWhitespace_IsNull()
+    {
+        Assert.Null(F(""));
+        Assert.Null(F(" "));
+        Assert.Equal("", SongNameParser.Parse(" (00:01:00)").Base);
+        Assert.Null(SongTitleText.Format(SongNameParser.Parse(" (00:01:00)")));
+    }
+}

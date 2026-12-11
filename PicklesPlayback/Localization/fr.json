@@ -791,6 +791,26 @@
     "message": "Expression",
     "description": ""
   },
+  "Settings.HeadHonorific": {
+    "message": "Titre Honorific",
+    "description": ""
+  },
+  "Settings.HonorificTitle": {
+    "message": "Afficher le morceau en cours comme mon titre",
+    "description": ""
+  },
+  "Settings.HonorificAbove": {
+    "message": "L'afficher au-dessus de mon nom",
+    "description": ""
+  },
+  "Settings.HonorificHelp": {
+    "message": "Pendant qu'un morceau joue, ton titre affiche son nom et son artiste via le plugin Honorific, coupé à 32 caractères. Les joueurs synchronisés avec toi le voient aussi. Stop, la fin de la file ou décocher ceci rend ton propre titre.",
+    "description": ""
+  },
+  "Settings.HonorificMissing": {
+    "message": "Nécessite le plugin Honorific (installé et à jour) ; sans lui, aucun titre n'est mis.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Filtrer les compatibles",
     "description": ""

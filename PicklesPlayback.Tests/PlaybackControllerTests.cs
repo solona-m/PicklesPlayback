@@ -34,6 +34,7 @@ internal sealed class ControllerRig : IDisposable
     public readonly List<bool> ScanFull = new();
     public PlaybackController Controller = null!;
     public FakeSeekFiles? Seeks;   // SeekControllerTests
+    public readonly FakeHonorific Honorific = new();   // HonorificTitleTests
 
     public ControllerRig(Configuration? config = null)
     {
@@ -61,7 +62,7 @@ internal sealed class ControllerRig : IDisposable
             if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
-            windowOpen: () => WindowOpen, seeks: Seeks);
+            windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific);
         return Controller;
     }
 

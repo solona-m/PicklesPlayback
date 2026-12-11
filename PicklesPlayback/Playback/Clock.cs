@@ -19,4 +19,7 @@ internal sealed class StopwatchClock : IClock
 public interface IGameState
 {
     bool PlayerPresent { get; }
+
+    /// <summary>Logged in (false at the title screen and character select); stays true through a zone change.</summary>
+    bool LoggedIn { get; }
 }
