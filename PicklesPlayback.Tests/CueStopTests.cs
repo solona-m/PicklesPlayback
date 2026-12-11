@@ -1,3 +1,4 @@
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Library;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
@@ -633,31 +634,36 @@ public class CueStopTests
         return r;
     }
 
-    [Fact] // [AC-dances-vfx-14][EDGE-dances-vfx-33]
-    public void DanceChange_RerunsOnPlayEmote_BeforeExpression()
+    [Fact] // [AC-dances-vfx-14][EDGE-dances-vfx-33][AC-dance-loops-1][AC-dance-loops-2][AC-dance-loops-3][EDGE-dance-loops-7][EDGE-dance-loops-10]
+    public void DanceChange_RestartsOnPlayEmoteLoop_NoSecondPlay()
     {
         using (var r = EmoteRig())
         {
             r.Play(0);
             r.R.Wait(2);
             Assert.Equal(new[] { StepDance }, r.R.Emote.Played);
-            r.Do(new Cmd.Next());   // the dance changes: the emote runs again after the redraw
+            int unlocks = r.R.Emote.UnlockCalls, cans = r.R.Emote.CanPlayCalls;
+            r.Do(new Cmd.Next());   // the dance changes: the loop restarts after the redraw
             r.R.Wait(0.5);
-            Assert.Single(r.R.Emote.Played);   // not before it settles
+            Assert.Empty(r.R.Emote.Restarted);   // not before it settles
             r.R.Wait(1);
-            Assert.Equal(new[] { StepDance, StepDance }, r.R.Emote.Played);
+            Assert.Equal(new[] { (StepDance, (ushort)1101) }, r.R.Emote.Restarted);
+            Assert.Single(r.R.Emote.Played);   // the full emote isn't run again: no intro, nothing sent
+            Assert.Equal((unlocks, cans), (r.R.Emote.UnlockCalls, r.R.Emote.CanPlayCalls));
             r.Do(new Cmd.Next());   // no dance change at #3
             r.R.Wait(2);
-            Assert.Equal(2, r.R.Emote.Played.Count);
+            Assert.Single(r.R.Emote.Restarted);
+            Assert.Single(r.R.Emote.Played);
         }
-        // Play from stop on a dance-change song: once, not twice.
+        // Play from stop on a dance-change song: the full emote once, no restart.
         using (var r = EmoteRig())
         {
             r.Play(1);
             r.R.Wait(3);
             Assert.Single(r.R.Emote.Played);
+            Assert.Empty(r.R.Emote.Restarted);
         }
-        // The setting off: no re-run.
+        // The setting off: no restart.
         using (var r = EmoteRig(x => x.R.Config.CueRerunEmote = false))
         {
             r.Play(0);
@@ -665,8 +671,9 @@ public class CueStopTests
             r.Do(new Cmd.Next());
             r.R.Wait(2);
             Assert.Single(r.R.Emote.Played);
+            Assert.Empty(r.R.Emote.Restarted);
         }
-        // The emote isn't running any more (the DJ moved): no re-run.
+        // The emote isn't running any more (the DJ moved): no restart.
         using (var r = EmoteRig())
         {
             r.Play(0);
@@ -675,8 +682,9 @@ public class CueStopTests
             r.Do(new Cmd.Next());
             r.R.Wait(2);
             Assert.Single(r.R.Emote.Played);
+            Assert.Equal(0, r.R.Emote.RestartCalls);
         }
-        // After Stop: nothing Cue-cumber started is running, so a later dance change has nothing to re-run.
+        // After Stop: nothing Cue-cumber started is running, so a later dance change has nothing to restart.
         using (var r = EmoteRig())
         {
             r.Play(0);
@@ -689,20 +697,80 @@ public class CueStopTests
             r.Do(new Cmd.Next());
             r.R.Wait(2);
             Assert.Empty(r.R.Emote.Played);
+            Assert.Equal(0, r.R.Emote.RestartCalls);
         }
     }
 
-    [Fact] // [EDGE-dances-vfx-53]
+    [Fact] // [EDGE-dances-vfx-53][AC-dance-loops-6][EDGE-dance-loops-2]
     public void Rerun_FailsToStart_StopStillHandsOver()
     {
         using var r = EmoteRig();
         r.Play(0);
         r.R.Wait(2);
-        r.R.Emote.PlayResult = false;
+        r.R.Emote.RestartResult = false;
         r.Do(new Cmd.Next());
         r.R.Wait(2);
-        Assert.Equal(2, r.R.Emote.PlayCalls);
+        Assert.Equal(1, r.R.Emote.RestartCalls);
+        Assert.Equal(1, r.R.Emote.PlayCalls);
+        Assert.Contains(r.R.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("loop didn't restart"));
         r.Do(new Cmd.Stop(), 1);
         Assert.Equal(new[] { StepDance }, r.R.Emote.Stopped);
+    }
+
+    [Fact] // [AC-dance-loops-6]
+    public void Restart_Succeeds_StopAndQueueEndStillHandOver()
+    {
+        using (var r = EmoteRig())
+        {
+            r.Play(0);
+            r.R.Wait(2);
+            r.Do(new Cmd.Next());
+            r.R.Wait(2);
+            Assert.Single(r.R.Emote.Restarted);
+            r.Do(new Cmd.Stop(), 1);
+            Assert.Equal(new[] { StepDance }, r.R.Emote.Stopped);
+        }
+        // The queue's end after the restart: the same hand-over.
+        using (var r = EmoteRig())
+        {
+            r.Play(0);
+            r.R.Wait(2);
+            r.Do(new Cmd.Next());
+            r.R.Wait(2);
+            Assert.Single(r.R.Emote.Restarted);
+            r.Do(new Cmd.Next());   // to #3, the last song
+            for (int i = 0; i < 2000 && !r.R.Snap.Playback.Stopping; i++) r.R.Wait(0.25);   // #3 plays out: the queue runs out
+            Assert.True(r.R.Snap.Playback.Stopping);
+            r.R.Wait(1);
+            Assert.Equal(new[] { StepDance }, r.R.Emote.Stopped);
+        }
+    }
+
+    [Fact] // [AC-dance-loops-5]
+    public void DanceChange_LoopRestartThenExpressionLaterFrame()
+    {
+        const ushort Smile = 70;
+        var catalog = EmoteCatalog.Build(
+            new[] { new EmoteRow(Smile, "Smile", "/smile", 3), new EmoteRow(StepDance, "Step Dance", "/stepdance", 2, LoopTimelineId: 1101) },
+            new (uint, IReadOnlyList<string>)[] { (Smile, new[] { "/smile" }), (StepDance, new[] { "/stepdance" }) });
+        var r = new CueRig(emotes: catalog);
+        r.R.Config.StopEmoteEnabled = false;
+        r.Cue(1, Set("Pickles", "Dances", RunItDown));
+        using (r)
+        {
+            r.Play(0);
+            r.R.Wait(3);
+            int smiles = r.R.Emote.Played.Count(p => p == Smile);
+            Assert.Equal(1, smiles);
+            r.Do(new Cmd.Next());
+            int restartFrame = -1, smileFrame = -1;
+            for (int f = 0; f < 40; f++)
+            {
+                r.R.Wait(0.1, 0.1);
+                if (restartFrame < 0 && r.R.Emote.Restarted.Count == 1) restartFrame = f;
+                if (smileFrame < 0 && r.R.Emote.Played.Count(p => p == Smile) == smiles + 1) smileFrame = f;
+            }
+            Assert.True(restartFrame >= 0 && smileFrame > restartFrame, $"restart {restartFrame}, smile {smileFrame}");
+        }
     }
 }

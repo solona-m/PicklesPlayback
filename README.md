@@ -154,8 +154,10 @@ full window, ends it (a tour paused by the mini player waits for the full window
     Paste cue.
   - The changes go in with the song switch, as temporary settings, with the song's redraw. Apply now writes the
     playing song's changes at once; it redraws you, so the song starts again. Stop, and the queue running out, also
-    take dances and VFX back to your saved settings (see Penumbra settings). When the dance changes, the On Play emote
-    runs again; you can turn that off in Settings. Saved queues keep their songs' changes.
+    take dances and VFX back to your saved settings (see Penumbra settings). When the dance changes, the On Play emote's
+    loop starts again on your screen, without its intro. Nothing is sent to the server for it, so people watching you
+    see the new dance only through their sync tool's redraw, and may see the old dance or be out of step until your
+    next full emote. You can turn that off in Settings. Saved queues keep their songs' changes.
 
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`. They work with the
 window closed too; autoplay runs only while it's open.

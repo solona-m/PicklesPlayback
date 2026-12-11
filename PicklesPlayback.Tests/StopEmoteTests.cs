@@ -602,6 +602,28 @@ public class StopEmoteTests
         Assert.Equal(calls, quiet.Calls);
     }
 
+    [Fact] // [EDGE-dance-loops-4]
+    public void QuietFail_RestartLoop_TurnsEmotesOff()
+    {
+        var s = new Sched();
+        var quiet = new QuietFailPlayer { FailOn = "RestartLoop" };
+        var guard = new EmoteGuard(quiet, s.Log);
+        var play = new PlayEmote(quiet, FakeEmotePlayer.Catalog, s.Clock, s.Game, s.Log, guard);
+        var stop = new StopEmote(quiet, FakeEmotePlayer.Catalog, s.Clock, s.Game, s.Log, guard);
+        play.OnPlayStarted(s.Config);
+        for (int i = 0; i < 20; i++) { s.Clock.Advance(0.1); play.Tick(true); }
+        play.OnDanceChanged(s.Config);
+        for (int i = 0; i < 20; i++) { s.Clock.Advance(0.1); play.Tick(true); }
+        Assert.Equal(1, quiet.RestartCalls);
+        Assert.False(play.Pending);
+        int calls = quiet.Calls;
+        play.OnPlayStarted(s.Config);
+        play.OnDanceChanged(s.Config);
+        stop.OnStop(play.OnStop(), s.Config);
+        for (int i = 0; i < 30; i++) { s.Clock.Advance(0.1); play.Tick(true); stop.Tick(true, false); }
+        Assert.Equal(calls, quiet.Calls);
+    }
+
     /// <summary>Like GameEmotePlayer: a failing call returns false and turns itself off, without throwing.</summary>
     private sealed class QuietFailPlayer : IEmotePlayer
     {
@@ -622,6 +644,8 @@ public class StopEmoteTests
         public bool Play(ushort id) { PlayCalls++; return Answer(nameof(Play), true); }
         public bool IsDoing(ushort id) => Answer(nameof(IsDoing), true);
         public bool StopIfDoing(ushort id) { StopCalls++; return Answer(nameof(StopIfDoing), false); }
+        public int RestartCalls;
+        public bool RestartLoop(ushort emoteId, ushort loopTimelineId) { RestartCalls++; return Answer(nameof(RestartLoop), true); }
     }
 
     [Fact] // [AC-stop-emote-6][EDGE-stop-emote-6]

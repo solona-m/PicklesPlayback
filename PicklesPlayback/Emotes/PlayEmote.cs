@@ -13,7 +13,8 @@ internal sealed record PlayEmoteView(bool Enabled, int ConfiguredId, EmoteChoice
 
 /// <summary>
 /// The emote done when Play starts a song from stop: tried from 1 s after the redraw until 5 s after it, played at most once,
-/// skipped quietly when it can't run. None of its methods throw.
+/// skipped quietly when it can't run. After a dance change only its loop animation is restarted, on this client (no intro,
+/// nothing sent to the server). None of its methods throw.
 /// </summary>
 internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, IClock clock, IGameState game, ILogSink log, EmoteGuard? guard = null)
 {
@@ -22,14 +23,17 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     public static readonly TimeSpan Settle = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(5);
 
-    private ushort? pendingId;
+    /// <summary>The run waiting for the settle: the full emote, or (LoopOnly) its loop restarted after a dance change.</summary>
+    private readonly record struct PendingRun(ushort Id, bool LoopOnly);
+
+    private PendingRun? pending;
     private ushort? playedId;   // the emote we started, until Stop hands it over
     private TimeSpan redrawAt;
     private bool unlockStale = true;
     private bool? unlocked;
     private ushort? unlockFor;
 
-    public bool Pending => pendingId != null;
+    public bool Pending => pending != null;
 
     /// <summary>On after a game call failed: no more calls this session (shared with the Stop emote).</summary>
     public bool Disabled => emoteGuard.Disabled;
@@ -39,25 +43,26 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     public void OnPlayStarted(Configuration config)
     {
         if (Off || !config.PlayEmoteEnabled || catalog.Effective(config.PlayEmoteId) is not { } e) return;
-        pendingId = e.Id;
+        pending = new PendingRun(e.Id, LoopOnly: false);
         playedId = null;
         redrawAt = clock.Now;
     }
 
     /// <summary>
-    /// A song's dances &amp; VFX changed the dance: run the emote Cue-cumber started again after the redraw, so the new
-    /// dance file is used. Only while that emote is still running, and never on a Play from stop (OnPlayStarted runs
-    /// then). Keeps the played id, so Stop still hands it over if the re-run doesn't start.
+    /// A song's dances &amp; VFX changed the dance: restart the loop of the emote Cue-cumber started, after the redraw, so the
+    /// new dance file is used without the emote's intro and without sending the emote to the server again. Only while that
+    /// emote is still running, and never on a Play from stop (OnPlayStarted runs then). Keeps the played id, so Stop still
+    /// hands it over if the loop doesn't restart.
     /// </summary>
     public void OnDanceChanged(Configuration config)
     {
-        if (Off || !config.CueRerunEmote || playedId is not { } id || pendingId != null) return;
+        if (Off || !config.CueRerunEmote || playedId is not { } id || pending != null) return;
         if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing) || !doing) return;
-        pendingId = id;
+        pending = new PendingRun(id, LoopOnly: true);
         redrawAt = clock.Now;
     }
 
-    public void Cancel() => pendingId = null;
+    public void Cancel() => pending = null;
 
     /// <summary>Playback went idle or silent without a Stop (the window closed at a song's end, or a command ran past the
     /// queue's end): a later Stop must not end the DJ's own emote.</summary>
@@ -69,7 +74,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// </summary>
     public ushort? OnStop()
     {
-        pendingId = null;
+        pending = null;
         var id = playedId;
         playedId = null;
         return id;
@@ -77,8 +82,9 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     public void Tick(bool songPlaying)
     {
-        if (pendingId is not { } id) return;
-        if (Off || !songPlaying) { pendingId = null; return; }
+        if (pending is not { } run) return;
+        var id = run.Id;
+        if (Off || !songPlaying) { pending = null; return; }
         var now = clock.Now;
         if (now < redrawAt + Settle) return;
         if (!game.PlayerPresent)
@@ -86,12 +92,13 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             if (now >= redrawAt + GiveUp) Drop(id, "couldn't run within 5 s");
             return;
         }
+        if (run.LoopOnly) { RestartLoop(id); return; }
         if (!Guard(() => player.IsUnlocked(id), out bool isUnlocked)) return;
         if (!isUnlocked) { Drop(id, "not unlocked"); return; }
         if (!Guard(() => player.CanPlay(id), out bool can)) return;
         if (can)
         {
-            pendingId = null;   // exactly one Play, even if it returns false
+            pending = null;   // exactly one Play, even if it returns false
             if (Guard(() => player.Play(id), out bool started))
             {
                 if (started) playedId = id;
@@ -126,16 +133,26 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
                                  WrongList: config.PlayEmoteId != 0 && catalog.IsExpression(config.PlayEmoteId));
     }
 
+    // One attempt, no retry and never the full emote: no loop animation or a refused restart leaves the dance as it is.
+    private void RestartLoop(ushort id)
+    {
+        pending = null;
+        if (catalog.LoopTimeline(id) is not { } loop) { log.Debug($"[Pickles] Emote {id} skipped: no loop animation."); return; }
+        if (!Guard(() => player.RestartLoop(id, loop), out bool restarted)) return;
+        log.Debug(restarted ? $"[Pickles] Emote {id}: loop restarted (timeline {loop})."
+                            : $"[Pickles] Emote {id} loop didn't restart (not in its loop, blocked or not drawn).");
+    }
+
     private void Drop(ushort id, string why)
     {
-        pendingId = null;
+        pending = null;
         log.Debug($"[Pickles] Emote {id} skipped: {why}.");
     }
 
     private bool Guard(Func<bool> call, out bool result)
     {
         if (emoteGuard.Try(call, out result)) return true;
-        pendingId = null;
+        pending = null;
         return false;
     }
 }

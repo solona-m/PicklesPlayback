@@ -10,6 +10,8 @@ namespace PicklesPlayback.Emotes;
 /// <summary>
 /// The only place that calls the game for emotes, by id (never through chat). Framework thread only.
 /// A failed call (e.g. a signature that didn't resolve after a patch) turns emotes off for the session.
+/// A dance-change re-run only restarts the emote's loop animation on this client (<see cref="RestartLoop"/>): no intro, nothing
+/// broadcast. Only managed exceptions are caught, so the native call is reached only past the gates before it.
 /// </summary>
 internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTable objects, ICondition condition, ILogSink log) : IEmotePlayer
 {
@@ -65,6 +67,19 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTa
             var chara = (Character*)me.Address;
             if (!Looping(chara, id)) return false;
             chara->SetMode(CharacterModes.Normal, 0);
+            return true;
+        }
+        catch (Exception e) { return Fail(e); }
+    }
+
+    public bool RestartLoop(ushort emoteId, ushort loopTimelineId)
+    {
+        if (unavailable || !clientState.IsLoggedIn || clientState.IsGPosing || Blocked() || objects.LocalPlayer is not { } me) return false;
+        try
+        {
+            var chara = (Character*)me.Address;
+            if (chara->DrawObject == null || !Looping(chara, emoteId)) return false;
+            chara->Timeline.TimelineSequencer.PlayTimeline(loopTimelineId, null);
             return true;
         }
         catch (Exception e) { return Fail(e); }
