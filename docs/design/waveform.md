@@ -59,8 +59,13 @@ frames `floor(i·F/N)` up to, not including, `floor((i+1)·F/N)`.
 - **Buckets:** write exactly `N = 1024`. A stream with fewer than 1024 frames gets no file.
 - **When:** every song in the DJ mod gets a file, with no user action beyond what already runs the stats pass. The
   background stats pass writes it alongside energy, and also fills in songs whose energy is already cached but which
-  have no envelope file for their current hash (existing libraries are back-filled). A song added, replaced or
-  re-encoded gets a new file the next time the pass reaches it.
+  have no envelope file for their current hash (existing libraries are back-filled). Importing a song also writes
+  its envelope, next to the energy measurement import already does, so a new song doesn't wait for the next pass. A
+  song replaced or re-encoded gets a new file the next time the pass reaches it.
+- **Which file:** an option can map several `.scd` game paths. The song's file is the source of `sound/bpmloop.scd`
+  when the option maps it, otherwise the source of the ordinally first `.scd` game path (lower-cased, ordinal
+  comparison). The reader uses the same rule. If the editor's own pick (its baseline key) is a different file, it
+  writes an envelope for that file too; the extra file is harmless.
 - **Hash:** of the `.scd` exactly as it sits in the DJ mod folder: the file the option's Files map points at, which is
   the file the plugin hashes. Never of an editor-side source, download or temp copy whose bytes can differ (a re-mux or
   a loop-point rewrite would leave the song without a waveform forever). If the editor rewrites that file, the old
@@ -86,8 +91,8 @@ frames `floor(i·F/N)` up to, not including, `floor((i+1)·F/N)`.
 ## The reader (Cue-cumber)
 
 - Finds the song's source `.scd` the way seeking does (`SeekFileStore`): from the option's Files map, strictly inside
-  the mod folder, no junctions or symlinks, at most 64 MB. With several `.scd` game paths, it uses the source of the
-  ordinally first one.
+  the mod folder, no junctions or symlinks, at most 64 MB. With several `.scd` game paths, it picks the file by the
+  writer's "Which file" rule: `sound/bpmloop.scd` if mapped, else the ordinally first.
 - Hashes it off the UI thread, caches the hash in memory per file (path, size, last write time), and reads
   `waveforms\<hash>.json`.
 - Treats the file as untrusted: at most 64 KiB; `format` and `version` must match exactly; `sampleRate` and `frames`
