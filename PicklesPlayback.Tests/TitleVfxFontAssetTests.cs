@@ -16,7 +16,7 @@ public class TitleVfxFontAssetTests
     [Fact] // [AC-title-scroller-10]
     public void Font_EmbeddedBytesPinned_LicenceBesideIt()
     {
-        var font = TitleVfxTuning.ReadResource("PicklesPlayback.TitleVfx.Fredoka-SemiBold.ttf");
+        var font = TitleVfxTuning.ReadResource("PicklesPlayback.TitleVfx.Fonts.Fredoka-SemiBold.ttf");
         Assert.Equal(50_104, font.Length);
         Assert.Equal(FontSha, Sha(font));
         Assert.Equal(LicenceSha, Sha(File.ReadAllBytes(RepoFile("PicklesPlayback", "TitleVfx", "Fonts", "OFL.txt"))));

@@ -37,6 +37,8 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
     private bool lastEnabled;
     private bool started;
     private bool applyPending;          // turned on mid-song: apply once Penumbra and the character are there
+    private bool offPending;            // unticked while Penumbra or the character was away: handled once reachable
+    private bool fontWaitLogged;        // "the font is still loading" logged once per wait
     private bool removeRefused;         // Penumbra refused a removal: not retried every frame, only at the next trigger
     private (Song Song, string? Text)? formatted;
     private PenumbraStatus lastStatus = PenumbraStatus.Available;
@@ -73,6 +75,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         lastEnabled = f.Enabled;
         started = true;
         applyPending = f.Enabled && (applyPending || turnedOn);
+        offPending = !f.Enabled && (offPending || turnedOff);
         if (turnedOn) textures.Preload();
         if (turnedOn || turnedOff || f.SongSwitched || f.SongStarted || f.Events != PenumbraEvents.None) removeRefused = false;
 
@@ -85,8 +88,9 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
         if (!recovered) Recover();
 
-        if (turnedOff)
+        if (offPending)
         {
+            offPending = false;
             if (currentId != null) Remove("the setting turned off", deleteNow: true);
             textures.Release();
             SetProblem(TitleVfxProblem.None);
@@ -95,8 +99,8 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         if (!f.Enabled) return;
 
         bool songActive = (f.State is PlaybackState.Switching or PlaybackState.Playing) && !f.Stopping && f.Current != null;
-        if (songActive && (f.SongSwitched || applyPending)) Apply(f.Current!);   // turned on mid-song: no redraw is forced, the next one shows it
-        applyPending = false;
+        // Turned on mid-song: no redraw is forced, the next one shows it. While the font loads, the song waits for it.
+        applyPending = songActive && (f.SongSwitched || applyPending) && !Apply(f.Current!);
 
         if (f.SongStarted)
         {
@@ -126,27 +130,32 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
     // ------------------------------------------------------------------ apply
 
-    private void Apply(Song song)
+    /// <summary>Sets the song's mod. False only while the font is still loading: try again on a later frame.</summary>
+    private bool Apply(Song song)
     {
         string text = TextOf(song) ?? "";
-        if (currentId != null && text == currentText) return;   // the same text: the mod in place already shows it
+        if (currentId != null && text == currentText) return true;   // the same text: the mod in place already shows it
 
         var tex = textures.Build(text);
+        if (tex.Status == TitleTextureStatus.NotReady)
+        {
+            if (!fontWaitLogged) log.Debug("[Pickles] Title scroller: the font is still loading; the song waits for it.");
+            fontWaitLogged = true;
+            return false;
+        }
+        fontWaitLogged = false;
         switch (tex.Status)
         {
-            case TitleTextureStatus.NotReady:
-                log.Debug("[Pickles] Title scroller: the font is still loading; this song has no scroller.");
-                return;
             case TitleTextureStatus.NoFont:
                 SetProblem(TitleVfxProblem.NoFont);
-                return;
+                return true;
             case TitleTextureStatus.Empty:
                 if (currentId != null) Remove("an empty title", deleteNow: false);
-                return;
+                return true;
         }
 
         var collection = penumbra.PlayerCollection();
-        if (!collection.Ok) return;
+        if (!collection.Ok) return true;
         string? root = penumbra.ModDirectory();
         string id = newId();
         var written = files.Write(root, id, TitleVfxAsset.ForId(id), tex.Atex!);
@@ -158,7 +167,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
                 TitleWriteFailure.PathTooLong => TitleVfxProblem.PathTooLong,
                 _ => TitleVfxProblem.WriteRefused,
             });
-            return;
+            return true;
         }
 
         var set = penumbra.SetTitleVfx(collection.Id, PenumbraIpc.TitleModTagPrefix + id, written.Map);
@@ -189,6 +198,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
                 Log("not set: Penumbra refused the temporary mod.");
                 break;
         }
+        return true;
     }
 
     private string? TextOf(Song song)

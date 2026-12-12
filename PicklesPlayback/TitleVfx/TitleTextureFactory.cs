@@ -22,7 +22,7 @@ public enum FontState
 /// </summary>
 internal sealed class FontLoader(Func<byte[]> fredokaBytes, Func<Task<Stream>> notoStream, ILogSink log) : IDisposable
 {
-    public const string FredokaResource = "PicklesPlayback.TitleVfx.Fredoka-SemiBold.ttf";
+    public const string FredokaResource = "PicklesPlayback.TitleVfx.Fonts.Fredoka-SemiBold.ttf";
 
     private Task<(StbFace Fredoka, StbFace Noto)?>? task;
     private (StbFace Fredoka, StbFace Noto)? faces;
@@ -55,9 +55,11 @@ internal sealed class FontLoader(Func<byte[]> fredokaBytes, Func<Task<Stream>> n
     private async Task<(StbFace, StbFace)?> Load()
     {
         StbFace? fredoka = null;
+        string loading = "Fredoka";
         try
         {
             fredoka = new StbFace("Fredoka", fredokaBytes());
+            loading = "Noto Sans CJK";
             byte[] noto;
             await using (var stream = await notoStream().ConfigureAwait(false))
             using (var ms = new MemoryStream())
@@ -70,7 +72,7 @@ internal sealed class FontLoader(Func<byte[]> fredokaBytes, Func<Task<Stream>> n
         catch (Exception e)
         {
             fredoka?.Dispose();
-            log.Warning("[Pickles] Title scroller: the font couldn't be loaded: " + e.GetType().Name);
+            log.Warning($"[Pickles] Title scroller: the font {loading} couldn't be loaded: " + LogText.Describe(e));
             return null;
         }
     }
@@ -150,7 +152,7 @@ internal sealed class TitleTextureFactory(FontLoader fonts, ILogSink log, TitleS
     internal static MipLevel? DrawStrip(string text, GlyphShaper shaper, IGlyphSource glyphs, TitleStyle style)
     {
         var shaped = shaper.Shape(text);
-        float em = 1000 * shaper.ScaleOf(shaper.Fredoka);   // the gap between copies: at least one em
+        float em = shaper.EmPixels;   // the gap between copies: one em
         var layout = TitleStripLayout.Lay(shaped, shaper.Ellipsis(), style.Width, minGap: em);
         if (layout.Copies == 0) return null;
         var fredoka = shaper.Fredoka;

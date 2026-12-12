@@ -55,7 +55,8 @@ derived from Rainbow Adventure and the particle and material derived from Test 2
 
 `TitleTextureFactory` draws the cleaned `Title - Artist` (`SongTitleText.Full`, no 32-character cut) on the switch
 frame, in a few tens of milliseconds; the fonts load once, on a background task, when the setting turns on. Until they
-are loaded a song is skipped, and if either can't be read Settings shows the font hint.
+are loaded the song waits (it gets its mod on the frame they are ready, with no extra redraw), and if either can't be
+read Settings shows the font hint.
 
 - **Fonts.** Fredoka SemiBold (SIL OFL 1.1, bundled; built reproducibly by `tools/title-vfx/make_font.py`, its licence
   shipped as `Fredoka-OFL.txt`), then Dalamud's Noto Sans CJK Medium for anything Fredoka lacks, scaled so its capital
@@ -64,8 +65,9 @@ are loaded a song is skipped, and if either can't be read Settings shows the fon
   one face with its accents placed by their ink boxes (only on Latin, Greek and Cyrillic letters, and kept inside the
   line box), else the base letter alone (ș → s), else the element is left out whole (emoji, flags, keycaps). Joiners and
   variation selectors are never drawn. No kerning.
-- **Layout** (`TitleStripLayout`): spaces collapsed; a short title repeats k times across the 4096-px strip with at
-  least one em between copies, so the strip wraps seamlessly; a long one is squeezed down to 70% width, then cut with
+- **Layout** (`TitleStripLayout`): spaces collapsed; a short title repeats k times across the 4096-px strip, so it
+  wraps seamlessly, with a gap of one em or more (one more copy when the gap would be over two ems, if that still leaves
+  half an em); a long one is squeezed down to 70% width, then cut with
   "…".
 - **Rainbow** (`TitleStripRenderer`): each column has the hue HSV(x/1024, 0.75, 1), so the 1024-px panel always shows
   one whole rainbow and the colours ride with the letters as the effect scrolls them (Honorific moves colours through

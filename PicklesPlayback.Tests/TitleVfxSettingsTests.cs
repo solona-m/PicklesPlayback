@@ -65,7 +65,7 @@ public class TitleVfxSettingsTests
         Assert.Equal(expected, SettingsViewModel.TitleVfxHint(s with { TitleVfxEnabled = true }));
     }
 
-    [Fact] // [AC-title-scroller-1][AC-title-scroller-6]
+    [Fact] // [AC-title-scroller-1][AC-title-scroller-6][AC-title-scroller-7]
     public void SettingsWindow_DrawsScrollerSection_AfterHonorific()
     {
         var src = Src(Path.Combine("Gui", "SettingsWindow.cs"));
@@ -97,7 +97,7 @@ public class TitleVfxSettingsTests
         Assert.False(r.Engine.TakeSongSwitch());   // silence
     }
 
-    [Theory] // [EDGE-title-scroller-4][EDGE-title-scroller-36]
+    [Theory] // [EDGE-title-scroller-4][AC-title-scroller-3]
     [InlineData("Song - Artist", "Song - Artist")]
     [InlineData("A Very Long Song Title That Honorific Would Cut - Some Artist", "A Very Long Song Title That Honorific Would Cut - Some Artist")]
     [InlineData("  ", null)]
@@ -105,4 +105,57 @@ public class TitleVfxSettingsTests
     [InlineData("夜に駆ける - YOASOBI", "夜に駆ける - YOASOBI")]
     public void SongTitleText_Full_NoCut_CleanedOrNull(string baseName, string? expected) =>
         Assert.Equal(expected, SongTitleText.Full(baseName));
+
+    private static string Flat(string path) =>
+        System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "..", path)), @"\s+", " ");
+
+    [Fact] // [AC-title-scroller-7]
+    public void Readme_DocumentsTitleScroller_Pickles20SlotAndLimits()
+    {
+        string readme = Flat("README.md");
+        Assert.Contains("**Song title scroller** (off by default)", readme);
+        Assert.Contains("`vfx/pickles20.avfx`", readme);
+        Assert.Contains("Your DJ mod isn't changed.", readme);
+        Assert.Contains("`Cue-cumber title` folder", readme);
+        foreach (var lang in new[] { "en", "de", "es", "fr", "ja", "ko", "ru", "zh" })
+        {
+            string json = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Localization", lang + ".json"));
+            foreach (var key in new[] { "HeadTitleVfx", "TitleVfx", "TitleVfxHelp", "TitleVfxNoFont", "TitleVfxFolder", "TitleVfxPathTooLong",
+                                        "TitleVfxRefused", "TitleVfxNotApplied", "TitleVfxConflict" })
+                Assert.Contains($"\"Settings.{key}\"", json);
+        }
+    }
+
+    [Fact] // [AC-title-scroller-7][AC-title-scroller-8]
+    public void DesignDoc_RecordsAvfxSourcesAndSignOff_NoReservationItem()
+    {
+        string doc = Flat("docs/design/title-scroller.md");
+        Assert.Contains("`vfx/pickles7.avfx`", doc);
+        Assert.Contains("Test 22", doc);
+        Assert.Contains("Before any public release, Pickles' sign-off is needed", doc);
+        Assert.DoesNotContain("ask Pickles to reserve", doc);
+    }
+
+    [Fact] // [EDGE-title-scroller-26]
+    public void Readme_LimitsNamePickles20AndTwoDances()
+    {
+        string readme = Flat("README.md");
+        Assert.Contains("whose loop calls `vfx/pickles20.avfx`", readme);
+        Assert.Contains("except TMP: BPM Breakdown and TMP: BeatzBunny", readme);
+        Assert.Contains("that mod wins and Settings says so", readme);
+    }
+
+    [Fact] // [EDGE-title-scroller-34]
+    public void Readme_NotesSyncTransientListGrowth()
+    {
+        Assert.Contains("see one more per song for the session", Flat("README.md"));
+        Assert.Contains("one more path per song for the session", Flat("docs/design/title-scroller.md"));
+    }
+
+    [Fact] // [EDGE-title-scroller-36]
+    public void Readme_DesignDoc_NotePanelStartsWithLoop_NotIntro()
+    {
+        Assert.Contains("It starts with the dance's loop, not its intro", Flat("README.md"));
+        Assert.Contains("it appears when the loop starts, not during the intro", Flat("docs/design/title-scroller.md"));
+    }
 }

@@ -48,9 +48,14 @@ def main() -> None:
 
     FONTS.mkdir(parents=True, exist_ok=True)
     out = FONTS / "Fredoka-SemiBold.ttf"
-    args = [x.format(src=str(a.src.resolve()), out=str(out)) for x in INSTANCER_ARGS]
-    subprocess.run([sys.executable, *args], check=True, cwd=here)
-    need("the output font's SHA-256", sha(out), OUTPUT_SHA)
+    part = FONTS / "Fredoka-SemiBold.ttf.part"   # checked before it replaces the committed font
+    args = [x.format(src=str(a.src.resolve()), out=str(part)) for x in INSTANCER_ARGS]
+    try:
+        subprocess.run([sys.executable, *args], check=True, cwd=here)
+        need("the output font's SHA-256", sha(part), OUTPUT_SHA)
+        part.replace(out)
+    finally:
+        part.unlink(missing_ok=True)
 
     licence = FONTS / "OFL.txt"
     shutil.copyfile(a.licence, licence)

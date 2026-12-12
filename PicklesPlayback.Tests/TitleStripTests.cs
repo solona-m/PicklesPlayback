@@ -139,6 +139,24 @@ public class TitleStripTests
             Assert.Single(e.Glyphs.Select(g => g.Face).Distinct());   // never split across faces
     }
 
+    [DalamudFontFact] // [EDGE-title-scroller-41]
+    public void GlyphShaper_SequenceWithDrawableFirstCodePoint_DroppedWhole()
+    {
+        var shaper = TitleFonts.Shaper(true);
+        Assert.Empty(shaper.Shape("\u2764\uFE0F\u200D\U0001F525"));   // ❤️‍🔥
+        Assert.Empty(shaper.Shape("\u270C\U0001F3FD"));                 // ✌ + a skin tone
+        Assert.Empty(shaper.Shape("\U0001F44D\U0001F3FD"));
+    }
+
+    [Fact] // [EDGE-title-scroller-42]
+    public void GlyphShaper_IpaBase_MarkPlaced()
+    {
+        var f = TitleFonts.Fredoka;
+        Assert.True(GlyphShaper.MarksPlaceable(0x0259));   // ə
+        Assert.False(GlyphShaper.MarksPlaceable(0x30BB));  // セ
+        if (f.Glyph(0x0259) != 0) Assert.Equal(2, Assert.Single(TitleFonts.Shaper(false).Shape("\u0259\u0301")).Glyphs.Count);
+    }
+
     [Fact] // [EDGE-title-scroller-42]
     public void GlyphShaper_NfcFirst_DecomposedEqualsPrecomposed()
     {
@@ -247,14 +265,38 @@ public class TitleStripTests
     [Fact] // [AC-title-scroller-3][EDGE-title-scroller-7]
     public void Renderer_StripPeriodic_SeamContinuous()
     {
-        var m = Strip("Dancing Queen - ABBA");
-        int ink = 0;
-        for (int y = 0; y < 128; y++) ink += A(m, 4095, y) + A(m, 0, y);
-        Assert.True(ink >= 0);
-        // Every copy is the same text one period apart, so coverage repeats; across the seam the hue is continuous.
-        var (r0, g0, b0) = Rainbow.ColumnRgb(Style, 0);
-        var (r1, g1, b1) = Rainbow.ColumnRgb(Style, 4095);
-        Assert.True(Math.Abs(r0 - r1) + Math.Abs(g0 - g1) + Math.Abs(b0 - b1) <= 12);
+        // "Dancing Queen - ABBA" lays out as 4 copies, 1024 px apart: the coverage repeats exactly, copy to copy and
+        // across the seam (the last copy's gap runs into the first copy).
+        const string text = "Dancing Queen - ABBA";
+        var shaper = TitleFonts.Shaper(false);
+        var layout = TitleStripLayout.Lay(shaper.Shape(text), shaper.Ellipsis(), 4096, shaper.EmPixels);
+        Assert.Equal(4, layout.Copies);
+        var m = Strip(text);
+        for (int x = 0; x < 4096; x++)
+            for (int y = 0; y < 128; y++)
+                Assert.Equal(A(m, x, y), A(m, (x + 1024) % 4096, y));
+        // With 4 copies of 1024 px the colour repeats too, so the strip is periodic in RGB as well.
+        for (int y = 0; y < 128; y++)
+            Assert.Equal(Rgb(m, 4095, y), Rgb(m, 1023, y));
+    }
+
+    [Fact] // [AC-title-scroller-3][AC-title-scroller-11]
+    public void PackedTexture_SeamContinuousAfterBc3()
+    {
+        var level = Strip("Waterloo - ABBA");
+        var back = Bc3Decoder.Decode(Bc3Encoder.Encode(level), level.Width, level.Height);
+        int Step(int x0, int x1, int y)
+        {
+            int a = (y * 4096 + x0) * 4, b = (y * 4096 + x1) * 4, d = 0;
+            for (int c = 0; c < 4; c++) d = Math.Max(d, Math.Abs(back[a + c] - back[b + c]));
+            return d;
+        }
+        for (int y = 0; y < 128; y++)
+        {
+            int largest = 0;
+            for (int x = 0; x < 4095; x++) largest = Math.Max(largest, Step(x, x + 1, y));
+            Assert.True(Step(4095, 0, y) <= largest + 8, $"row {y}: the wrap is no bigger a step than any inside the strip");
+        }
     }
 
     [Fact] // [EDGE-title-scroller-7]
@@ -267,6 +309,17 @@ public class TitleStripTests
         int wrapped = 0;
         for (int y = 0; y < 128; y++) for (int x = 0; x < 30; x++) wrapped += rgba[(y * 4096 + x) * 4 + 3];
         Assert.True(wrapped > 0, "the W's right part is drawn at the strip's start");
+
+        // The glow wraps too: a glyph ending exactly at the seam has its glow on the other side.
+        var w = Glyphs.Bitmap(e[0].Glyphs[0], 1);
+        var edge = new StripLayout([new LaidElement(e[0], 4096 - w.OffsetX - w.Width)], 1, 4096, 1, false);
+        var glow = TitleStripRenderer.Render(edge, Glyphs, Style, 98);
+        var none = TitleStripRenderer.Render(edge, Glyphs, Style with { GlowAlpha = 0 }, 98);
+        int glowAtStart = 0;
+        for (int y = 0; y < 128; y++)
+            for (int x = 0; x < Style.GlowRadiusPx; x++)
+                glowAtStart += glow[(y * 4096 + x) * 4 + 3] - none[(y * 4096 + x) * 4 + 3];
+        Assert.True(glowAtStart > 0, "the glow crosses the seam");
     }
 
     [Fact] // [AC-title-scroller-11]
@@ -285,7 +338,7 @@ public class TitleStripTests
         foreach (var text in new[] { "Dancing Queen - ABBA", "Waterloo" })
         {
             var m = Strip(text);
-            for (int x = 0; x < 4096; x += 3)
+            for (int x = 0; x < 4096; x++)
             {
                 var c = Rainbow.ColumnRgb(Style, x);
                 for (int y = 0; y < 128; y++)
@@ -293,9 +346,10 @@ public class TitleStripTests
                     int a = A(m, x, y);
                     if (a < 64) continue;
                     var (r, g, b) = Rgb(m, x, y);
-                    Assert.InRange(r * 255 / a - c.R, -4, 4);
-                    Assert.InRange(g * 255 / a - c.G, -4, 4);
-                    Assert.InRange(b * 255 / a - c.B, -4, 4);
+                    int Back(int v) => (int)Math.Round(v * 255.0 / a);
+                    Assert.InRange(Back(r) - c.R, -2, 2);
+                    Assert.InRange(Back(g) - c.G, -2, 2);
+                    Assert.InRange(Back(b) - c.B, -2, 2);
                 }
             }
         }
@@ -344,7 +398,7 @@ public class TitleStripTests
     public void Renderer_TextPeriodNotHuePeriod_StripStillPeriodicInW()
     {
         var shaper = TitleFonts.Shaper(false);
-        StripLayout Lay(string t) => TitleStripLayout.Lay(shaper.Shape(t), shaper.Ellipsis(), 4096, 1000 * shaper.ScaleOf(TitleFonts.Fredoka));
+        StripLayout Lay(string t) => TitleStripLayout.Lay(shaper.Shape(t), shaper.Ellipsis(), 4096, shaper.EmPixels);
         // A title whose copy period is not a whole number of hue periods (k = 3, say).
         string text = new[] { "Waterloo - ABBA", "Mamma Mia - ABBA", "Gimme! Gimme! Gimme! - ABBA", "Take a Chance on Me - ABBA" }
             .First(t => Lay(t).Copies % 4 != 0 && Lay(t).Copies > 1);
@@ -597,5 +651,72 @@ public class TitleStripTests
         Assert.Equal(TitleTextureStatus.Ready, tex.Status);
         Assert.Equal(699_456, tex.Atex!.Length);
         Assert.True(watch.ElapsedMilliseconds < 150, $"{watch.ElapsedMilliseconds} ms");
+    }
+
+    [Fact] // [EDGE-title-scroller-30]
+    public void StbGlyphSource_LruEvictsOldest()
+    {
+        var source = new StbGlyphSource(capacity: 3);
+        var f = TitleFonts.Fredoka;
+        PlacedGlyph G(char c) => new(f, f.Glyph(c), 0.05f, 0, 0);
+        var a = source.Bitmap(G('A'), 1);
+        source.Bitmap(G('B'), 1);
+        source.Bitmap(G('C'), 1);
+        Assert.Same(a, source.Bitmap(G('A'), 1));   // a hit refreshes A
+        source.Bitmap(G('D'), 1);                    // evicts B, the oldest
+        Assert.Equal(3, source.Count);
+        Assert.Same(a, source.Bitmap(G('A'), 1));
+    }
+
+    private static FontLoader Loader(FakeLog log, Func<Task<Stream>> noto) =>
+        new(() => TitleVfxTuning.ReadResource(FontLoader.FredokaResource), noto, log);
+
+    [Fact] // [EDGE-title-scroller-21][EDGE-title-scroller-49]
+    public void FontLoader_NotoFails_NoFont_FaceNamedInWarning()
+    {
+        var log = new FakeLog();
+        using var throws = Loader(log, () => throw new IOException(@"C:\secret\path missing"));
+        throws.Start();
+        Assert.True(SpinWait.SpinUntil(() => throws.State != FontState.Loading, 5000));
+        Assert.Equal(FontState.NoFont, throws.State);
+        var warning = Assert.Single(log.Lines, l => l.Level == "Warning");
+        Assert.Contains("Noto Sans CJK", warning.Text);
+        Assert.DoesNotContain(@"C:\secret", warning.Text);
+
+        using var garbage = Loader(log, () => Task.FromResult<Stream>(new MemoryStream([1, 2, 3, 4])));
+        garbage.Start();
+        Assert.True(SpinWait.SpinUntil(() => garbage.State != FontState.Loading, 5000));
+        Assert.Equal(FontState.NoFont, garbage.State);
+    }
+
+    [Fact] // [EDGE-title-scroller-21]
+    public void FontLoader_ReleaseThenStart_ReloadsAfterNoFont()
+    {
+        bool broken = true;
+        var log = new FakeLog();
+        using var loader = Loader(log, () => broken ? throw new IOException("gone") : Task.FromResult<Stream>(new MemoryStream(TitleVfxTuning.ReadResource(FontLoader.FredokaResource))));
+        using var factory = new TitleTextureFactory(loader, log);
+        factory.Preload();
+        Assert.True(SpinWait.SpinUntil(() => loader.State != FontState.Loading, 5000));
+        Assert.Equal(TitleTextureStatus.NoFont, factory.Build("Waterloo").Status);
+        broken = false;
+        factory.Release();
+        Assert.Equal(FontState.NotStarted, loader.State);
+        factory.Preload();
+        Assert.True(SpinWait.SpinUntil(() => loader.State != FontState.Loading, 5000));
+        Assert.Equal(FontState.Ready, loader.State);   // (Fredoka stands in for Noto here)
+        Assert.Equal(TitleTextureStatus.Ready, factory.Build("Waterloo").Status);
+    }
+
+    [Fact] // [EDGE-title-scroller-4]
+    public void Factory_AllDropped_Empty()
+    {
+        var log = new FakeLog();
+        using var loader = Loader(log, () => Task.FromResult<Stream>(new MemoryStream(TitleVfxTuning.ReadResource(FontLoader.FredokaResource))));
+        using var factory = new TitleTextureFactory(loader, log);
+        factory.Preload();
+        Assert.True(SpinWait.SpinUntil(() => loader.State == FontState.Ready, 5000));
+        Assert.Equal(TitleTextureStatus.Empty, factory.Build("😀 🇯🇵").Status);
+        Assert.Equal(TitleTextureStatus.Ready, factory.Build("😀 A").Status);
     }
 }

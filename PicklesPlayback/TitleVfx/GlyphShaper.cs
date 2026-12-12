@@ -46,6 +46,9 @@ internal sealed class GlyphShaper
 
     public IShapingFace Fredoka => fredoka;
 
+    /// <summary>Fredoka's em in pixels at the shaping scale.</summary>
+    public float EmPixels => fredokaScale / fredoka.ScaleForEm(1);
+
     public float ScaleOf(IShapingFace face) => ReferenceEquals(face, fredoka) ? fredokaScale : notoScale;
 
     /// <summary>"…" from Fredoka (three dots if it ever lacks U+2026).</summary>
@@ -87,8 +90,11 @@ internal sealed class GlyphShaper
         var face = fredoka.Glyph(nfd[0]) != 0 ? fredoka : noto != null && noto.Glyph(nfd[0]) != 0 ? noto : null;
         if (face == null) return null;
         foreach (int cp in nfd.Skip(1))
-            if (IsMark(cp) && face.Glyph(cp) == 0 && Rune.GetUnicodeCategory(new Rune(cp)) == UnicodeCategory.EnclosingMark)
+        {
+            if (!IsMark(cp)) return null;   // a sequence (❤️‍🔥, a skin tone): not one letter with accents
+            if (face.Glyph(cp) == 0 && Rune.GetUnicodeCategory(new Rune(cp)) == UnicodeCategory.EnclosingMark)
                 return null;   // an undrawable enclosing mark (a keycap) is the point of the element
+        }
         return Element(element, [nfd[0]], face);
     }
 
@@ -156,9 +162,9 @@ internal sealed class GlyphShaper
     internal static bool IsMark(int cp) =>
         Rune.GetUnicodeCategory(new Rune(cp)) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark;
 
-    /// <summary>Latin, Greek and Cyrillic bases get marks placed; others are drawn alone.</summary>
+    /// <summary>Latin (with IPA), Greek and Cyrillic bases get marks placed; others are drawn alone.</summary>
     internal static bool MarksPlaceable(int cp) =>
-        cp is (>= 0x0020 and <= 0x024F) or (>= 0x1E00 and <= 0x1EFF) or (>= 0x2C60 and <= 0x2C7F) or (>= 0xA720 and <= 0xA7FF)
+        cp is (>= 0x0020 and <= 0x02AF) or (>= 0x1E00 and <= 0x1EFF) or (>= 0x2C60 and <= 0x2C7F) or (>= 0xA720 and <= 0xA7FF)
             or (>= 0x0370 and <= 0x03FF) or (>= 0x1F00 and <= 0x1FFF)
             or (>= 0x0400 and <= 0x052F) or (>= 0x1C80 and <= 0x1C8F) or (>= 0x2DE0 and <= 0x2DFF) or (>= 0xA640 and <= 0xA69F);
 }

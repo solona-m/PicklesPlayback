@@ -518,17 +518,82 @@ public class TitleVfxTests
     }
 
     [Fact] // [EDGE-title-scroller-30]
-    public void FontNotReady_SongSkipped_NeverBlocks()
+    public void FontNotReady_SongWaits_NeverBlocks_AddedOnceLoaded()
     {
         using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.NotReady);
         s.Play();
+        s.R.Update(10);
         Assert.Empty(s.Pen.TitleCalls.Where(c => c.StartsWith("TitleAdd")));
-        Assert.Contains(s.R.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("the font is still loading"));
+        Assert.Single(s.R.Log.Lines, l => l.Level == "Debug" && l.Text.Contains("the font is still loading"));   // once, not per frame
         Assert.Equal(TitleVfxProblem.None, s.R.Controller.Snapshot.TitleVfxProblem);
+        int redraws = s.Pen.Redraws;
         s.Textures.Status = TitleTextureStatus.Ready;
-        s.R.Controller.Post(new Cmd.Next());
-        s.R.Update(2);
-        Assert.Contains(s.Pen.TitleCalls, c => c.StartsWith("TitleAdd"));
+        s.R.Update();
+        Assert.Equal(new[] { "TitleAdd Cue-cumber title " + Scroller.Id(1) }, s.Pen.TitleCalls);   // the same song, no switch
+        Assert.Equal(redraws, s.Pen.Redraws);
+        s.R.Update(10);
+        Assert.Single(s.Pen.TitleCalls);
+    }
+
+    [Fact] // [EDGE-title-scroller-1][EDGE-title-scroller-30]
+    public void EnableMidSong_FontStillLoading_AddedWhenLoaded()
+    {
+        using var s = new Scroller(enabled: false);
+        s.Play();
+        s.Textures.Status = TitleTextureStatus.NotReady;
+        s.R.Controller.Post(new Edit.SetTitleVfx(true));
+        s.R.Update(5);
+        Assert.Empty(s.Pen.TitleCalls);
+        s.Textures.Status = TitleTextureStatus.Ready;
+        s.R.Update();
+        Assert.Equal(new[] { "TitleAdd Cue-cumber title " + Scroller.Id(1) }, s.Pen.TitleCalls);
+    }
+
+    [Fact] // [EDGE-title-scroller-30]
+    public void FontStillLoading_StopBeforeLoaded_NothingAdded()
+    {
+        using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.NotReady);
+        s.Play();
+        s.R.Controller.Post(new Cmd.Stop());
+        s.R.Update(3);
+        s.Textures.Status = TitleTextureStatus.Ready;
+        s.R.Update(5);
+        Assert.DoesNotContain(s.Pen.TitleCalls, c => c.StartsWith("TitleAdd"));
+    }
+
+    [Fact] // [AC-title-scroller-5][EDGE-title-scroller-2][EDGE-title-scroller-29]
+    public void SettingOff_WhilePenumbraUnavailableOrCharacterAway_RemovedOnceReachable()
+    {
+        using (var s = new Scroller())
+        {
+            s.Play();
+            s.Pen.NextStatus = PenumbraStatus.ModsDisabled;
+            s.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+            s.R.Update();
+            s.R.Controller.Post(new Edit.SetTitleVfx(false));
+            s.R.Update(3);
+            Assert.DoesNotContain("TitleClear", s.Pen.TitleCalls);
+            s.Pen.NextStatus = PenumbraStatus.Available;
+            s.Pen.PendingEvents = PenumbraEvents.EnabledChanged;
+            s.R.Update(2);
+            Assert.Contains("TitleClear", s.Pen.TitleCalls);
+            Assert.Empty(s.Pen.TitleMods);
+            Assert.Empty(s.Files());
+            Assert.Equal(1, s.Textures.Releases);
+        }
+        using (var s = new Scroller())
+        {
+            s.Play();
+            s.R.Game.PlayerPresent = false;   // a loading screen
+            s.R.Controller.Post(new Edit.SetTitleVfx(false));
+            s.R.Update(3);
+            Assert.DoesNotContain("TitleClear", s.Pen.TitleCalls);
+            s.R.Game.PlayerPresent = true;
+            s.R.Update();
+            Assert.Contains("TitleClear", s.Pen.TitleCalls);
+            Assert.Empty(s.Pen.TitleMods);
+            Assert.Equal(1, s.Textures.Releases);
+        }
     }
 
     [Fact] // [EDGE-title-scroller-21]
