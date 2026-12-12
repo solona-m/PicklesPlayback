@@ -24,3 +24,5 @@ Thumbs.db
 /dalamud_dist/
 /latest.zip
 TestResults/
+
+__pycache__/
