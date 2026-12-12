@@ -298,3 +298,7 @@ language, which is when Dalamud loads those glyphs.
 
 MIT. Penumbra IPC labels and signatures are copied from Penumbra.Api (MIT). The song name format and Camelot mapping
 follow the Pickles Playlist Editor.
+
+The bundled font (PicklesPlayback/TitleVfx/Fonts/Fredoka-SemiBold.ttf) is not covered by the MIT licence; it is under the SIL OFL 1.1 (Fredoka-OFL.txt).
+Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One). It is a static SemiBold instance
+of Fredoka made by `tools/title-vfx/make_font.py`.

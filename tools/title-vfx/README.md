@@ -101,3 +101,31 @@ as long as the effect runs; no respawn, so no gap.
 
 Pickles' sign-off is needed before a public release that ships this derived
 structure.
+
+## Font: Fredoka SemiBold
+
+The scroller draws Latin text in Fredoka SemiBold, bundled as `PicklesPlayback/TitleVfx/Fonts/Fredoka-SemiBold.ttf`
+(an embedded resource) with its licence `PicklesPlayback/TitleVfx/Fonts/OFL.txt`, which ships at the package root as
+`Fredoka-OFL.txt` (`tools/check-package.ps1` fails a zip without it). Characters Fredoka lacks come from Dalamud's
+Noto Sans CJK Medium.
+
+| | Value |
+| --- | --- |
+| Source | Google Fonts `ofl/fredoka/Fredoka[wdth,wght].ttf` (https://github.com/google/fonts/tree/main/ofl/fredoka), 159,184 bytes, `2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8` |
+| Licence | SIL OFL 1.1, no Reserved Font Name; `ofl/fredoka/OFL.txt`, 4,388 bytes, `5c9e7eee5c6b25f4b05b8d53b2e470ea4962f9ced742d044a98f7d95d1375bab` |
+| Tool | fontTools 4.66.1 (`requirements-dev.txt`) |
+| Command | `python -I -m fontTools.varLib.instancer <src> wght=600 wdth=100 --update-name-table --no-recalc-timestamp -o <out>` (`INSTANCER_ARGS` in `make_font.py`) |
+| Output | `Fredoka-SemiBold.ttf`, 50,104 bytes, `2663f28819e41dab4dc7c62dd7526982a024ba443dd3fc87535d955cf44e4cce` |
+
+The output SHA changes only together with the command and the fontTools version. Without `--no-recalc-timestamp` each
+run differs (the head table's modified time); without `--update-name-table` the instance is named "Fredoka Light".
+
+```sh
+python -m venv .venv && .venv/Scripts/python -m pip install -r tools/title-vfx/requirements-dev.txt
+.venv/Scripts/python -I tools/title-vfx/make_font.py --src "<Fredoka[wdth,wght].ttf>" --licence "<OFL.txt>"
+```
+
+Metrics (1000 units per em): 'H' ink −9…690, font box −246…986, cap height 700. Coverage: Latin-1 except U+00AD; Latin
+Extended-A only 10 of 128 (the rest come from Noto, are built from a base letter and Fredoka's combining marks, or
+fall back to the base letter); no Greek, Cyrillic or CJK (Noto). Rejected: Baloo 2 Bold (422 KB, similar look) and
+Righteous (Reserved Font Name, so a modified copy can't keep its name).

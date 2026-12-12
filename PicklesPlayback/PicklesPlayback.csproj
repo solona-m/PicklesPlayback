@@ -56,6 +56,11 @@
     <EmbeddedResource Include="TitleVfx\title-vfx.json" LogicalName="PicklesPlayback.TitleVfx.title-vfx.json" />
     <EmbeddedResource Include="TitleVfx\title_scroller.avfx" LogicalName="PicklesPlayback.TitleVfx.title_scroller.avfx" />
     <EmbeddedResource Include="..\tools\title-vfx\test_strip.atex" LogicalName="PicklesPlayback.TitleVfx.test_strip.atex" />
+    <!-- Fredoka SemiBold (SIL OFL 1.1, made by tools/title-vfx/make_font.py). The OFL must travel with the font, so it ships
+         at the package root as Fredoka-OFL.txt. -->
+    <EmbeddedResource Include="TitleVfx\Fonts\Fredoka-SemiBold.ttf" LogicalName="PicklesPlayback.TitleVfx.Fredoka-SemiBold.ttf" />
+    <None Include="TitleVfx\Fonts\OFL.txt" Link="Fredoka-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="StbTrueTypeSharp" Version="1.26.13" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Dalamud.NET.Sdk" />
