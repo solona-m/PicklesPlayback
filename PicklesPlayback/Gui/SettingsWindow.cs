@@ -126,6 +126,15 @@ internal sealed class SettingsWindow : Window
         if (SettingsViewModel.HonorificHint(s) is { } hint) Wrapped(hint.Warn ? p.Warn : p.TextDim, hint.Text);
     }
 
+    private void DrawTitleVfx(ControllerSnapshot s)
+    {
+        Shiny.SectionHeading(p, Strings.Settings.HeadTitleVfx);
+        bool on = s.TitleVfxEnabled;
+        if (ImGui.Checkbox(Strings.Settings.TitleVfxCheck, ref on)) vm.ToggleTitleVfx(s);
+        Wrapped(p.TextDim, Strings.Settings.TitleVfxHelp);
+        if (SettingsViewModel.TitleVfxHint(s) is { } hint) Wrapped(p.Warn, hint);
+    }
+
     // Each picker passes its own ImGui ids, so the pickers never share open or search state.
     private void DrawEmoteCombo(string comboLabel, string searchId, PlayEmoteView e, string filter, Action<string> setFilter, Action<ushort> pick,
                                 bool expressionList = false)
@@ -303,6 +312,9 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         DrawHonorific(s);
+
+        ImGui.Spacing();
+        DrawTitleVfx(s);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);

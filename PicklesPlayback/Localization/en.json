@@ -811,6 +811,42 @@
     "message": "Needs the Honorific plugin (installed and up to date); without it no title is set.",
     "description": "Hint shown while the Honorific plugin isn't installed, loaded or a supported version. Keep Honorific in Latin letters."
   },
+  "Settings.HeadTitleVfx": {
+    "message": "Song title scroller",
+    "description": "Settings heading for the song title scroller: a panel above the character's head that scrolls the song's name."
+  },
+  "Settings.TitleVfx": {
+    "message": "Scroll the playing song's title above my head",
+    "description": "Checkbox: while a song plays, a VFX panel above the character's head scrolls the song's name and artist."
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "While you dance one of the DJ Pickles dances, a panel above your head scrolls the song's full name and artist. People synced to you see it too. It starts with the dance's loop, not its intro, and doesn't show in TMP: BPM Breakdown or TMP: BeatzBunny. Cue-cumber adds it as its own temporary Penumbra mod for each song; your DJ mod isn't changed.",
+    "description": "Help under the title scroller checkbox. Keep DJ Pickles, the dance names TMP: BPM Breakdown and TMP: BeatzBunny, Penumbra and Cue-cumber in Latin letters."
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "The font for the scroller couldn't be loaded, so no title is shown.",
+    "description": "Warning: the font used to draw the title couldn't be loaded."
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "The scroller's folder in your Penumbra mod folder can't be used (a link or a mod is in the way), so no title is shown.",
+    "description": "Warning: the scroller's folder inside Penumbra's mod folder can't be used. Keep Penumbra in Latin letters."
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "Your Penumbra mod folder's path is too long for the scroller's files, so no title is shown.",
+    "description": "Warning: the path of Penumbra's mod folder is too long. Keep Penumbra in Latin letters."
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "The scroller's files couldn't be written, or Penumbra refused its temporary mod. The next song tries again.",
+    "description": "Warning: the scroller's files couldn't be written or Penumbra refused its temporary mod. Keep Penumbra in Latin letters."
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "The scroller's mod is set, but your character doesn't use it. Check that Penumbra gives your character the collection Cue-cumber plays songs in.",
+    "description": "Warning: the scroller's temporary mod is set but the character doesn't use it. Keep Penumbra and Cue-cumber in Latin letters."
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.",
+    "description": "Warning: another enabled mod maps the same VFX path and wins. Keep the path vfx/pickles20.avfx as it is."
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Filter compatible",
     "description": "Settings heading; the same words as the menu item."

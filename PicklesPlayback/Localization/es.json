@@ -811,6 +811,42 @@
     "message": "Necesita el plugin Honorific (instalado y actualizado); sin él no se pone ningún título.",
     "description": ""
   },
+  "Settings.HeadTitleVfx": {
+    "message": "Título desplazable",
+    "description": ""
+  },
+  "Settings.TitleVfx": {
+    "message": "Desplazar el título de la canción sobre mi cabeza",
+    "description": ""
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "Mientras bailas uno de los bailes de DJ Pickles, un panel sobre tu cabeza desplaza el nombre completo y el artista de la canción. Quienes están sincronizados contigo también lo ven. Empieza con el bucle del baile, no con su intro, y no aparece en TMP: BPM Breakdown ni en TMP: BeatzBunny. Cue-cumber lo añade como su propio mod temporal de Penumbra para cada canción; tu mod de DJ no cambia.",
+    "description": ""
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "No se pudo cargar la fuente del título desplazable, así que no se muestra ningún título.",
+    "description": ""
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "No se puede usar la carpeta del título desplazable en tu carpeta de mods de Penumbra (un enlace o un mod lo impide), así que no se muestra ningún título.",
+    "description": ""
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "La ruta de tu carpeta de mods de Penumbra es demasiado larga para los archivos del título desplazable, así que no se muestra ningún título.",
+    "description": ""
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "No se pudieron escribir los archivos del título desplazable, o Penumbra rechazó su mod temporal. La siguiente canción lo vuelve a intentar.",
+    "description": ""
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "El mod del título desplazable está puesto, pero tu personaje no lo usa. Comprueba que Penumbra le da a tu personaje la colección en la que Cue-cumber reproduce las canciones.",
+    "description": ""
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "Otro mod que tienes activado ocupa el mismo hueco (vfx/pickles20.avfx) y gana al título desplazable. Desactiva esa opción para ver el título.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Filtrar compatibles",
     "description": ""

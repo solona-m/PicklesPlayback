@@ -8,6 +8,7 @@ using Dalamud.Plugin.Services;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui;
 using PicklesPlayback.Honorific;
+using PicklesPlayback.TitleVfx;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
@@ -74,7 +75,9 @@ public sealed class Plugin : IDalamudPlugin
                                             // "seek" folder is earlier builds' cut folder: swept once, never written.
                                             seeks: new SeekFileStore(() => penumbra.ModDirectory(),
                                                                      Path.Combine(PluginInterface.GetPluginConfigDirectory(), "seek"), log),
-                                            honorific: honorific);
+                                            honorific: honorific,
+                                            // The title scroller's files also go to the Penumbra mod folder, for sync.
+                                            titleFiles: new TitleVfxFileStore(log), titleTextures: new FixedTestTexture());
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,

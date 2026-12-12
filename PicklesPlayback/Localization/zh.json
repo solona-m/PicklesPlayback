@@ -811,6 +811,42 @@
     "message": "需要 Honorific 插件(已安装且为最新版本);没有它就不会设置称号。",
     "description": ""
   },
+  "Settings.HeadTitleVfx": {
+    "message": "歌名滚动",
+    "description": ""
+  },
+  "Settings.TitleVfx": {
+    "message": "在我头顶滚动显示正在播放的歌名",
+    "description": ""
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "当你跳 DJ Pickles 的某支舞时,头顶的面板会滚动显示歌曲的完整名称和艺术家。与你同步的人也能看到。它从舞蹈的循环部分开始,而不是前奏,在 TMP: BPM Breakdown 和 TMP: BeatzBunny 中不显示。Cue-cumber 会为每首歌添加一个自己的 Penumbra 临时模组;你的 DJ 模组不会被修改。",
+    "description": ""
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "无法加载滚动用的字体,因此不显示歌名。",
+    "description": ""
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "无法使用 Penumbra 模组文件夹中的滚动文件夹(有链接或模组占用),因此不显示歌名。",
+    "description": ""
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "Penumbra 模组文件夹的路径对滚动文件来说太长,因此不显示歌名。",
+    "description": ""
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "无法写入滚动文件,或 Penumbra 拒绝了它的临时模组。下一首歌会再试一次。",
+    "description": ""
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "滚动模组已设置,但你的角色没有使用它。请检查 Penumbra 给你的角色分配的是否是 Cue-cumber 播放歌曲的合集。",
+    "description": ""
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "你启用的另一个模组占用了同一个位置(vfx/pickles20.avfx)并优先于滚动显示。关闭该选项即可看到滚动歌名。",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "筛选相配",
     "description": ""

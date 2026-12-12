@@ -811,6 +811,42 @@
     "message": "Nécessite le plugin Honorific (installé et à jour) ; sans lui, aucun titre n'est mis.",
     "description": ""
   },
+  "Settings.HeadTitleVfx": {
+    "message": "Défilement du titre",
+    "description": ""
+  },
+  "Settings.TitleVfx": {
+    "message": "Faire défiler le titre du morceau au-dessus de ma tête",
+    "description": ""
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "Pendant que tu danses l'une des danses DJ Pickles, un panneau au-dessus de ta tête fait défiler le nom complet et l'artiste du morceau. Les personnes synchronisées avec toi le voient aussi. Il commence avec la boucle de la danse, pas son intro, et n'apparaît pas dans TMP: BPM Breakdown ni TMP: BeatzBunny. Cue-cumber l'ajoute comme son propre mod temporaire Penumbra pour chaque morceau ; ton mod DJ n'est pas modifié.",
+    "description": ""
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "La police du défilement n'a pas pu être chargée, donc aucun titre n'est affiché.",
+    "description": ""
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "Le dossier du défilement dans ton dossier de mods Penumbra ne peut pas être utilisé (un lien ou un mod gêne), donc aucun titre n'est affiché.",
+    "description": ""
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "Le chemin de ton dossier de mods Penumbra est trop long pour les fichiers du défilement, donc aucun titre n'est affiché.",
+    "description": ""
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "Les fichiers du défilement n'ont pas pu être écrits, ou Penumbra a refusé son mod temporaire. Le morceau suivant réessaie.",
+    "description": ""
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "Le mod du défilement est en place, mais ton personnage ne l'utilise pas. Vérifie que Penumbra donne à ton personnage la collection dans laquelle Cue-cumber joue les morceaux.",
+    "description": ""
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "Un autre mod activé occupe le même emplacement (vfx/pickles20.avfx) et l'emporte sur le défilement. Désactive cette option pour voir le défilement.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Filtrer les compatibles",
     "description": ""

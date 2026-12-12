@@ -2,6 +2,7 @@ using PicklesPlayback.Emotes;
 using PicklesPlayback.Library;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
+using PicklesPlayback.TitleVfx;
 using PicklesPlayback.Tests.Support;
 using Xunit;
 using static PicklesPlayback.Tests.Support.ModFixtures;
@@ -35,6 +36,9 @@ internal sealed class ControllerRig : IDisposable
     public PlaybackController Controller = null!;
     public FakeSeekFiles? Seeks;   // SeekControllerTests
     public readonly FakeHonorific Honorific = new();   // HonorificTitleTests
+    public ITitleVfxFiles? TitleFiles;                 // TitleVfxTests
+    public ITitleTextureFactory? TitleTextures;
+    public Func<string>? TitleIds;
 
     public ControllerRig(Configuration? config = null)
     {
@@ -62,7 +66,8 @@ internal sealed class ControllerRig : IDisposable
             if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
-            windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific);
+            windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific,
+            titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds);
         return Controller;
     }
 

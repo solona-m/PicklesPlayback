@@ -33,6 +33,7 @@ public class PenumbraIpcLabelTests
     [InlineData(PenumbraIpc.LabelModSettingChanged, "Penumbra.ModSettingChanged.V5")]
     [InlineData(PenumbraIpc.LabelAddTemporaryMod, "Penumbra.AddTemporaryMod.V5")]         // [AC-song-seek-4]
     [InlineData(PenumbraIpc.LabelRemoveTemporaryMod, "Penumbra.RemoveTemporaryMod.V5")]   // [AC-song-seek-4]
+    [InlineData(PenumbraIpc.LabelResolvePlayerPath, "Penumbra.ResolvePlayerPath")]          // [AC-title-scroller-6]
     public void Labels_EqualLiteralPenumbraApiStrings(string actual, string expected) => Assert.Equal(expected, actual);
 
     [Fact] // [AC-playback-plugin-1][AC-penumbra-temp-settings-1]
@@ -56,7 +57,8 @@ public class PenumbraIpcLabelTests
         Assert.Equal("Int32,Int32,Object", Sig(PenumbraIpc.LabelRedrawObject));
         Assert.Equal("Object,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
         Assert.Equal("String,String,Object", Sig(PenumbraIpc.LabelModMoved));
-        Assert.Equal(22, pi.Gates.Count);   // + Query and Remove for dances & VFX [AC-dances-vfx-13]; + Add/RemoveTemporaryMod for seek [AC-song-seek-4]
+        Assert.Equal("String,String", Sig(PenumbraIpc.LabelResolvePlayerPath));   // [AC-title-scroller-6]
+        Assert.Equal(23, pi.Gates.Count);   // + Query and Remove for dances & VFX [AC-dances-vfx-13]; + Add/RemoveTemporaryMod for seek [AC-song-seek-4]; + ResolvePlayerPath for the title scroller
     }
 
     [Theory] // [AC-playback-plugin-1][EDGE-playback-plugin-2][EDGE-playback-plugin-3]

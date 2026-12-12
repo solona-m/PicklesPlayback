@@ -1,0 +1,122 @@
+# Design: the song title scroller
+
+Status: built on branch solona-m/other-features. Phase A (the effect, a fixed test texture and the whole lifecycle)
+is in place; Phase B draws the real title. The in-game and paired-viewer checks are still to do (see Open questions).
+
+## Goal
+
+Honorific's 32 characters cut most song titles. While a song plays, a small panel above the DJ's head scrolls the
+whole cleaned `Title - Artist` as a marquee, and people synced to the DJ see it too. Off by default (Settings > Song
+title scroller): it changes what everyone around the DJ sees.
+
+## The trigger: `vfx/pickles20.avfx`
+
+The effect isn't tied to gear. The DJ Pickles dance loops call a fixed list of `vfx/pickles*.avfx` paths from their
+animation (a C012 VFX command in each loop PAP). The DJ Pickles Base Mod Pack V5.0.7 fills some of them and leaves
+others empty. Cue-cumber fills `vfx/pickles20.avfx`, which it leaves empty, through its own temporary Penumbra mod.
+The DJ mod is never edited and no new mod pack is made. The slot is recorded as reserved for Cue-cumber in
+dj-pickles-vfx's `AGENTS.md`.
+
+From the read-only scan (`tools/title-vfx/scan_trigger_paps.py`, numbers in `tools/title-vfx/README.md`): no option
+maps the slot; 35 dance loop PAPs call it, each once at frame 1; no intro PAP calls it. So the panel shows during
+every dance except TMP: BPM Breakdown and TMP: BeatzBunny, and it appears when the loop starts, not during the intro.
+Outside those dances nothing calls the slot and nothing shows.
+
+If a pack ever maps `vfx/pickles20.avfx`, it wins: Cue-cumber's mod has the lowest priority (`int.MinValue`), and
+Settings shows the Conflict hint.
+
+## The effect
+
+Built once offline by `tools/title-vfx/build_title_avfx.py`, checked by `check_title_avfx.py` on every build and by
+`TitleVfxAssetTests` on every test run, and embedded in the plugin. It is spliced from two confirmed-working sources:
+
+- **Shell** from Rainbow Adventure's `vfx/pickles7.avfx` (DJ pack V5.0.7): the root, the binder (Bind Point Id 0
+  "(null)", Origin, as Pickles asked), the scheduler with its trigger and kill/end/rest timelines, and the emitter.
+  The binder ties the panel to the character's position, not a bone, so it doesn't bob with the dance.
+- **Particle and material** from particle 39 of `effects/night_100.avfx` in the owner-approved Test 22 parent
+  (DJ_Pickles_Three_Heart_Laser_Volume_Test_22.pmp): a textured Model particle with the approved material (draw mode
+  8, TC1 Add/Max, Repeat, texture bound through `TLst`). Its emitter's lifecycle comes with it: emitter life -1, one
+  creation, particle life -1, so exactly one panel lives as long as the effect, with no respawn gap.
+
+The build changes only what it must, and the checker fails on anything else: one emitter, one particle, one quad
+model (x ±1.0, y ±0.125, centred UVs copied into all four sets, white), one texture; billboard on Y at height 2.7;
+alpha one constant key, no RGB track; the UV set scales X to 1024/4096 and scrolls X linearly 0 → 1 over 480 frames,
+repeating. The scrolling is the effect's own UV scroll: the game animates it, and Cue-cumber never touches the
+effect during a song.
+
+The texture path inside the effect is `vfx/cuecumber/title-0000000000000000.atex`. Each song's copy has the 16
+zeros overwritten in place with that song's id (`TitleVfxAsset.ForId`), so no chunk size changes.
+
+Both sources are Pickles' work. **Before any public release, Pickles' sign-off is needed** to ship the structure
+derived from Rainbow Adventure and the particle and material derived from Test 22.
+
+## A new mod for every song
+
+Pickles: replacing a texture under the same path shows white to synced players. So nothing is ever reused. At each
+song switch, with the setting on:
+
+1. A new id: 16 lowercase hex characters from the system's cryptographic generator.
+2. The title is drawn into a 4096×128 BC3 ATEX with 11 mips (Phase A: a fixed test strip).
+3. `TitleVfxFileStore` writes `scroller-<id>.avfx` and `title-<id>.atex` into
+   `<Penumbra mod root>\Cue-cumber title\`, each as `.part` and then renamed. Sync plugins only share files under
+   Penumbra's mod folder, as for the seek's cuts (docs/design/song-seek.md).
+4. `PenumbraIpc.SetTitleVfx` removes the previous song's temporary mod (`Cue-cumber title <old id>`), then adds
+   `Cue-cumber title <id>` in the character's collection at priority `int.MinValue`, mapping
+   `vfx/pickles20.avfx` → the new effect and `vfx/cuecumber/title-<id>.atex` → the new texture. If the removal fails,
+   nothing is added and the new files are discarded.
+5. This happens on the frame of the switch (`PlaybackEngine.TakeSongSwitch`); the song's redraw is always on a later
+   frame, so it picks the new mod up. The previous song's files are deleted after that redraw.
+
+When the same text plays again straight after, the mod in place is kept (nothing changed under any path).
+
+Sync tools that keep a list of the paths they've shared see one more path per song for the session. That is the cost
+of never reusing a path.
+
+## When it's removed
+
+| Event | Mod | Files |
+|---|---|---|
+| Stop (also before the switch's redraw) | removed on the Stop frame, before the silence redraw | after the silence redraw |
+| End of the queue, every song failing, a song ending with the window closed | removed when the queue goes idle | at once |
+| Unticking the setting | removed at once, no redraw (the panel goes at the next one) | at once; the font is released |
+| Logout | removed (no character needed) | at once |
+| A zone change | kept | kept |
+| Penumbra gone, or a Disposed/Initialized event | forgotten (its temporary mods went with it) | deleted |
+| Mods disabled, or an incompatible Penumbra | kept tracked; removed once Penumbra is reachable again | after the removal |
+| Unload | every tracked tag removed in Penumbra's cleanup | deleted after; held files swept at the next start |
+
+A file the game still holds is retried at the next cleanup. A refused removal is retried at the next change (a
+switch, a song start, a toggle, a Penumbra event) and at unload, never every frame.
+
+## Leftovers from a crash
+
+A crash loses the session's ids, and Penumbra keeps a temporary mod until it restarts. So once per session, at the
+first frame with Penumbra and the character there, whatever the setting, Cue-cumber resolves `vfx/pickles20.avfx`.
+If it points at `Cue-cumber title\scroller-<x>.avfx` in our folder, it removes `Cue-cumber title <x>` (the id is read
+back from the file name). Only then does it sweep leftover `scroller-*`/`title-*` files (and their `.part`) from the
+folder. The same resolve after each song-start redraw reports what wins: ours clears the hint; another leftover of
+ours is removed and logged as a cleanup, never as a conflict; another file is Conflict; the bare path is NotApplied.
+
+## Settings
+
+A "Song title scroller" section after the Honorific title: the checkbox, help, and one hint for the current problem
+(font, folder, path too long, refused, not applied, conflict). The folder is refused when it is a junction or symlink,
+a file sits at its path, or it holds a `meta.json`. A local path must stay under Penumbra's 2048-byte game path limit.
+Log lines never carry a path or a collection id.
+
+## Open questions (the user's checks)
+
+In-game check 1 (UNVERIFIED):
+
+- one panel, not several, after several loops;
+- the panel ends when the dance stops;
+- the scroll is readable and seamless;
+- the texture is not white or grey, locally or for a paired viewer (the Test 22 material on the Rainbow Adventure
+  shell is a new combination), and transparent parts stay transparent under the Add blend;
+- the next song's new mod shows over sync;
+- nothing during the dance intro, the panel appearing once the loop starts, and one panel across the intro→loop
+  handoff;
+- no blink or flash while it runs.
+
+If the texture shows missing or white for a paired viewer, the documented next step is to map the files in the Default
+collection as well. The VFXEditor round-trip of the effect is also unchecked.

@@ -342,6 +342,15 @@ internal sealed class SettingsStrings
     public readonly string HonorificAbove = PicklesLoc.Localize("Settings.HonorificAbove", "Show it above my name");
     public readonly string HonorificHelp = PicklesLoc.Localize("Settings.HonorificHelp", "While a song plays, your title shows its name and artist through the Honorific plugin, cut to 32 characters. People synced to you see it too. Stop, the end of the queue, or unticking this brings your own title back.");
     public readonly string HonorificMissing = PicklesLoc.Localize("Settings.HonorificMissing", "Needs the Honorific plugin (installed and up to date); without it no title is set.");
+    public readonly string HeadTitleVfx = PicklesLoc.Localize("Settings.HeadTitleVfx", "Song title scroller");
+    public readonly string TitleVfx = PicklesLoc.Localize("Settings.TitleVfx", "Scroll the playing song's title above my head");
+    public readonly string TitleVfxHelp = PicklesLoc.Localize("Settings.TitleVfxHelp", "While you dance one of the DJ Pickles dances, a panel above your head scrolls the song's full name and artist. People synced to you see it too. It starts with the dance's loop, not its intro, and doesn't show in TMP: BPM Breakdown or TMP: BeatzBunny. Cue-cumber adds it as its own temporary Penumbra mod for each song; your DJ mod isn't changed.");
+    public readonly string TitleVfxNoFont = PicklesLoc.Localize("Settings.TitleVfxNoFont", "The font for the scroller couldn't be loaded, so no title is shown.");
+    public readonly string TitleVfxFolder = PicklesLoc.Localize("Settings.TitleVfxFolder", "The scroller's folder in your Penumbra mod folder can't be used (a link or a mod is in the way), so no title is shown.");
+    public readonly string TitleVfxPathTooLong = PicklesLoc.Localize("Settings.TitleVfxPathTooLong", "Your Penumbra mod folder's path is too long for the scroller's files, so no title is shown.");
+    public readonly string TitleVfxRefused = PicklesLoc.Localize("Settings.TitleVfxRefused", "The scroller's files couldn't be written, or Penumbra refused its temporary mod. The next song tries again.");
+    public readonly string TitleVfxNotApplied = PicklesLoc.Localize("Settings.TitleVfxNotApplied", "The scroller's mod is set, but your character doesn't use it. Check that Penumbra gives your character the collection Cue-cumber plays songs in.");
+    public readonly string TitleVfxConflict = PicklesLoc.Localize("Settings.TitleVfxConflict", "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.");
     public readonly string HeadSongMods = PicklesLoc.Localize("Settings.HeadSongMods", "Song mods");
     public readonly string EmoteOnPlay = PicklesLoc.Localize("Settings.EmoteOnPlay", "Do an emote when I press Play");
     public readonly string Emote = PicklesLoc.Localize("Settings.Emote", "Emote");
@@ -389,6 +398,7 @@ internal sealed class SettingsStrings
     public readonly string AutoFilterCompatibleCheck;
     public readonly string HonorificTitleCheck;
     public readonly string HonorificAboveCheck;
+    public readonly string TitleVfxCheck;
     public readonly string EnergyRangeSlider;
     public readonly string SaveLogsButton;
 
@@ -405,6 +415,7 @@ internal sealed class SettingsStrings
         AutoFilterCompatibleCheck = Strings.Msg.AutoFilterCompatibleLabel + "###autofiltercompatible";
         HonorificTitleCheck = HonorificTitle + "###honorifictitle";
         HonorificAboveCheck = HonorificAbove + "###honorificabove";
+        TitleVfxCheck = TitleVfx + "###titlevfx";
         EnergyRangeSlider = Strings.Msg.CompatibleEnergyRangeLabel + "###energyrange";
         SaveLogsButton = SaveLogs + "###savelogs";
     }

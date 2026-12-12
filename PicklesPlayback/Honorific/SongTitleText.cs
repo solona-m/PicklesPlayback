@@ -24,6 +24,18 @@ internal static class SongTitleText
 
     public static string? Format(ParsedSongName parsed) => Format(parsed.Base);
 
+    /// <summary>
+    /// The whole cleaned base name ("Title - Artist"), not cut, for the title scroller; null when nothing is left. Cleaned
+    /// as <see cref="Format(string)"/> cleans, so the scroller can't show reordered or hidden text either.
+    /// </summary>
+    public static string? Full(ParsedSongName parsed) => Full(parsed.Base);
+
+    internal static string? Full(string baseName)
+    {
+        string text = Clean(baseName);
+        return text.Length == 0 ? null : text;
+    }
+
     /// <summary>The title for this base name, or null when nothing is left to show.</summary>
     internal static string? Format(string baseName)
     {
