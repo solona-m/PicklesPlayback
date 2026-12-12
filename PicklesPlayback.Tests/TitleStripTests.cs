@@ -664,26 +664,6 @@ public class TitleStripTests
         Assert.Equal(TitleTextureStatus.NoFont, factory.Build("Waterloo").Status);
     }
 
-    [DalamudFontFact] // [EDGE-title-scroller-30]
-    [Trait("Speed", "Slow")]
-    public void FactoryBuild_LongCjkTitle_UnderCeiling()
-    {
-        var log = new FakeLog();
-        using var loader = new FontLoader(() => TitleVfxTuning.ReadResource(FontLoader.FredokaResource),
-                                          () => Task.FromResult<Stream>(File.OpenRead(TitleFonts.NotoPath!)), log);
-        using var factory = new TitleTextureFactory(loader, log);
-        factory.Preload();
-        Assert.True(SpinWait.SpinUntil(() => loader.State == FontState.Ready, 10000));
-        factory.Build("warm-up");
-        string title = string.Concat(Enumerable.Repeat("夜に駆ける 한국어 漢字 ", 12)) + "- Artist";
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        var tex = factory.Build(title);
-        watch.Stop();
-        Assert.Equal(TitleTextureStatus.Ready, tex.Status);
-        Assert.Equal(699_456, tex.Atex!.Length);
-        Assert.True(watch.ElapsedMilliseconds < 150, $"{watch.ElapsedMilliseconds} ms");
-    }
-
     [Fact] // [EDGE-title-scroller-30]
     public void StbGlyphSource_LruEvictsOldest()
     {
@@ -749,5 +729,36 @@ public class TitleStripTests
         Assert.True(SpinWait.SpinUntil(() => loader.State == FontState.Ready, 5000));
         Assert.Equal(TitleTextureStatus.Empty, factory.Build("😀 🇯🇵").Status);
         Assert.Equal(TitleTextureStatus.Ready, factory.Build("😀 A").Status);
+    }
+}
+
+/// <summary>
+/// The build-time ceiling is about one build's own cost, so it is measured on its own: this collection runs after the
+/// parallel ones, not while the rest of the suite competes for the CPU.
+/// </summary>
+[CollectionDefinition(nameof(TitleStripBuildTimingTests), DisableParallelization = true)]
+public sealed class TitleStripBuildTimingCollection { }
+
+[Collection(nameof(TitleStripBuildTimingTests))]
+public class TitleStripBuildTimingTests
+{
+    [DalamudFontFact] // [EDGE-title-scroller-30]
+    [Trait("Speed", "Slow")]
+    public void FactoryBuild_LongCjkTitle_UnderCeiling()
+    {
+        var log = new FakeLog();
+        using var loader = new FontLoader(() => TitleVfxTuning.ReadResource(FontLoader.FredokaResource),
+                                          () => Task.FromResult<Stream>(File.OpenRead(TitleFonts.NotoPath!)), log);
+        using var factory = new TitleTextureFactory(loader, log);
+        factory.Preload();
+        Assert.True(SpinWait.SpinUntil(() => loader.State == FontState.Ready, 10000));
+        factory.Build("warm-up");
+        string title = string.Concat(Enumerable.Repeat("夜に駆ける 한국어 漢字 ", 12)) + "- Artist";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var tex = factory.Build(title);
+        watch.Stop();
+        Assert.Equal(TitleTextureStatus.Ready, tex.Status);
+        Assert.Equal(699_456, tex.Atex!.Length);
+        Assert.True(watch.ElapsedMilliseconds < 150, $"{watch.ElapsedMilliseconds} ms");
     }
 }
