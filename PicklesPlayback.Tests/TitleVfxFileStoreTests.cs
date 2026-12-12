@@ -21,6 +21,30 @@ public class TitleVfxFileStoreTests : IDisposable
 
     private string[] Names() => Directory.Exists(Folder) ? Directory.GetFiles(Folder).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray()! : [];
 
+    [Fact] // [EDGE-title-scroller-17]
+    public void Sweep_ReadOnlyLeftoverDeleted()
+    {
+        Directory.CreateDirectory(Folder);
+        string f = Path.Combine(Folder, $"title-{Old}.atex");
+        File.WriteAllBytes(f, [1]);
+        File.SetAttributes(f, FileAttributes.ReadOnly);
+        new TitleVfxFileStore(log).SweepLeftovers(root);
+        Assert.Empty(Names());
+    }
+
+    [Fact] // [EDGE-title-scroller-17]
+    public void Sweep_FolderUnusableAtFirst_SweptOnceUsable()
+    {
+        File.WriteAllBytes(Path.Combine(root, TitleVfxFileStore.FolderName), [0]);   // a file where the folder goes
+        var store = new TitleVfxFileStore(log);
+        store.SweepLeftovers(root);
+        File.Delete(Path.Combine(root, TitleVfxFileStore.FolderName));
+        Directory.CreateDirectory(Folder);
+        File.WriteAllBytes(Path.Combine(Folder, $"scroller-{Old}.avfx"), [1]);
+        store.SweepLeftovers(root);
+        Assert.Empty(Names());
+    }
+
     [Fact] // [AC-title-scroller-2][EDGE-title-scroller-24][EDGE-title-scroller-28]
     public void FileStore_PartThenRename()
     {

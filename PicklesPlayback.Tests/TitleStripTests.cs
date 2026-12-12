@@ -153,6 +153,32 @@ public class TitleStripTests
         Assert.Empty(shaper.Shape("\U0001F44D\U0001F3FD"));
     }
 
+    [Fact] // [EDGE-title-scroller-41]
+    public void GlyphShaper_HebrewRunInReadingOrder_LatinUntouched()
+    {
+        var shaper = TitleFonts.Shaper(false);
+        string Drawn(string t) => string.Concat(shaper.Shape(t).Select(e => e.Text));
+        Assert.Equal("\u05DD\u05DC\u05D5\u05E2 \u05DD\u05D5\u05DC\u05E9 - Artist", Drawn("\u05E9\u05DC\u05D5\u05DD \u05E2\u05D5\u05DC\u05DD - Artist"));
+        Assert.Equal("Abc - Def", Drawn("Abc - Def"));
+    }
+
+    [Fact] // [EDGE-title-scroller-41]
+    public void GlyphShaper_DroppedPart_LeavesNoDanglingSeparator()
+    {
+        var shaper = TitleFonts.Shaper(false);
+        string Drawn(string t) => string.Concat(shaper.Shape(t).Select(e => e.Text));
+        Assert.Equal("Artist", Drawn("\u0645\u0631\u062D\u0628\u0627 - Artist"));
+        Assert.Equal("Title", Drawn("Title - \U0001F600"));
+        Assert.Equal("- Intro -", Drawn("- Intro -"));   // nothing dropped: kept as written
+    }
+
+    [Fact] // [EDGE-title-scroller-4]
+    public void GlyphShaper_LoneSurrogate_DroppedNotThrown()
+    {
+        var shaper = TitleFonts.Shaper(false);
+        Assert.Equal("abc", string.Concat(shaper.Shape("\uD800abc\uDC00").Select(e => e.Text)));
+    }
+
     [Fact] // [EDGE-title-scroller-42]
     public void GlyphShaper_IpaBase_MarkPlaced()
     {

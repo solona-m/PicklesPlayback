@@ -115,8 +115,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
 - **Song title scroller** (off by default): tick Scroll the playing song's title above my head in Settings and, while
   you dance a DJ Pickles dance, a panel above your head scrolls the whole `Title - Artist`, however long, in rainbow
   colours and the rounded Fredoka font (Japanese, Chinese, Korean, Cyrillic and Greek come from the game's own font;
-  emoji are left out). People synced to you see it too. It works through `vfx/pickles20.avfx`, a slot the DJ Pickles dance loops call but the DJ mod
-  leaves empty: for each song Cue-cumber adds its own temporary Penumbra mod that fills it, with a new copy of the
+  emoji and Arabic are left out; Hebrew reads right to left). People synced to you see it too. Drawing the title can
+  make the game hitch for a moment at each song switch. It works through `vfx/pickles20.avfx`, a slot the DJ Pickles
+  dance loops call but the DJ mod leaves empty: for each song Cue-cumber adds its own temporary Penumbra mod that fills it, with a new copy of the
   effect and the title's picture. Your DJ mod isn't changed. Stop, the end of the queue, unticking it, or logging out
   removes it.
 - **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its

@@ -61,11 +61,53 @@ internal sealed class GlyphShaper
     public List<ShapedElement> Shape(string text)
     {
         var list = new List<ShapedElement>();
-        string nfc = text.Normalize(NormalizationForm.FormC);
+        string nfc = WithoutLoneSurrogates(text).Normalize(NormalizationForm.FormC);
         var e = StringInfo.GetTextElementEnumerator(nfc);
+        bool dropped = false;
         while (e.MoveNext())
             if (ShapeElement(e.GetTextElement()) is { } shaped) list.Add(shaped);
+            else dropped = true;
+        if (dropped) TrimSeparators(list);
+        ReverseRightToLeftRuns(list);
         return list;
+    }
+
+    private static string WithoutLoneSurrogates(string s)
+    {
+        var b = new StringBuilder(s.Length);
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { b.Append(s, i, 2); i++; }
+            else if (!char.IsSurrogate(s[i])) b.Append(s[i]);
+        }
+        return b.Length == s.Length ? s : b.ToString();
+    }
+
+    /// <summary>A part left out whole (an Arabic title, say) doesn't leave its " - " behind at either end.</summary>
+    private static void TrimSeparators(List<ShapedElement> list)
+    {
+        static bool Sep(ShapedElement x) => x.IsSpace || x.Text is "-" or "\u2013" or "\u2014" or "|" or "/" or "\u00B7";
+        while (list.Count > 0 && Sep(list[0])) list.RemoveAt(0);
+        while (list.Count > 0 && Sep(list[^1])) list.RemoveAt(list.Count - 1);
+    }
+
+    /// <summary>
+    /// A run of Hebrew (with the spaces inside it) is drawn in reading order, right to left: a strip is drawn left to
+    /// right, so the run is reversed. No full bidi: digits and punctuation inside a run keep their place in it.
+    /// </summary>
+    internal static void ReverseRightToLeftRuns(List<ShapedElement> list)
+    {
+        static bool Rtl(ShapedElement x) => x.Text.Length > 0 && char.ConvertToUtf32(x.Text, 0) is (>= 0x0590 and <= 0x08FF) or (>= 0xFB1D and <= 0xFDFF) or (>= 0xFE70 and <= 0xFEFF);
+        int i = 0;
+        while (i < list.Count)
+        {
+            if (!Rtl(list[i])) { i++; continue; }
+            int end = i;   // the last RTL element of the run; spaces between RTL elements belong to it
+            for (int j = i + 1; j < list.Count && (Rtl(list[j]) || list[j].IsSpace); j++)
+                if (Rtl(list[j])) end = j;
+            list.Reverse(i, end - i + 1);
+            i = end + 1;
+        }
     }
 
     internal ShapedElement? ShapeElement(string element)

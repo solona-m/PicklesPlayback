@@ -500,9 +500,12 @@ internal sealed class FakeTitleTextures : ITitleTextureFactory
     public int Releases { get; private set; }
     public bool Disposed { get; private set; }
 
+    public Exception? Throw { get; set; }
+
     public TitleTexture Build(string text)
     {
         Builds.Add(text);
+        if (Throw != null) throw Throw;
         if (text.Length == 0 || EmptyFor.Contains(text)) return new TitleTexture(TitleTextureStatus.Empty, null);
         return Status == TitleTextureStatus.Ready ? TitleTexture.Of(System.Text.Encoding.UTF8.GetBytes("ATEX:" + text)) : new TitleTexture(Status, null);
     }

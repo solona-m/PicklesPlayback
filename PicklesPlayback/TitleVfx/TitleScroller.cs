@@ -146,7 +146,18 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         string text = TextOf(song) ?? "";
         if (currentId != null && text == currentText) return true;   // the same text: the mod in place already shows it
 
-        var tex = textures.Build(text);
+        TitleTexture tex;
+        try
+        {
+            tex = textures.Build(text);
+        }
+        catch (Exception e)
+        {
+            // Never every frame: the song goes without a title, and the earlier one isn't left naming it.
+            log.Warning("[Pickles] Title scroller: the title couldn't be drawn: " + LogText.Describe(e));
+            if (currentId != null) Remove("the title couldn't be drawn", deleteNow: false);
+            return true;
+        }
         if (tex.Status == TitleTextureStatus.NotReady)
         {
             if (!fontWaitLogged) log.Debug("[Pickles] Title scroller: the font is still loading; the song waits for it.");
@@ -165,12 +176,17 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         }
 
         var collection = penumbra.PlayerCollection();
-        if (!collection.Ok) return true;
+        if (!collection.Ok)
+        {
+            if (currentId != null) Remove("the new title couldn't be set", deleteNow: false);   // not the last song's title over this one
+            return true;
+        }
         string? root = penumbra.ModDirectory();
         string id = newId();
         var written = files.Write(root, id, TitleVfxAsset.ForId(id), tex.Atex!);
         if (!written.Ok)
         {
+            if (currentId != null) Remove("the new title couldn't be written", deleteNow: false);   // not the last song's title over this one
             SetProblem(written.Failure switch
             {
                 TitleWriteFailure.FolderUnusable => TitleVfxProblem.FolderUnusable,

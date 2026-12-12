@@ -1,8 +1,8 @@
 # Design: the song title scroller
 
 Status: built on branch solona-m/other-features. In-game check 1 (a fixed test strip) passed locally at panel height
-2.7, which was then lowered to 2.2. Check 2 (the real title) and the paired-viewer check are still to do (see Open
-questions).
+2.7, which was then lowered to 2.2; check 2 (the real title in Fredoka and a rainbow, at 2.2) passed locally on
+2026-12-12, on the build before the review fixes. The paired-viewer check is still to do (see Open questions).
 
 ## Goal
 
@@ -64,7 +64,9 @@ read Settings shows the font hint.
 - **Per text element** (`GlyphShaper`): Fredoka if it has the whole element, else Noto, else the decomposed form from
   one face with its accents placed by their ink boxes (only on Latin, Greek and Cyrillic letters, and kept inside the
   line box), else the base letter alone (ș → s), else the element is left out whole (emoji, flags, keycaps). Joiners and
-  variation selectors are never drawn. No kerning.
+  variation selectors are never drawn. No kerning. When something is left out, a separator it leaves at either end
+  (" - ") goes too. A run of Hebrew is reversed so it reads right to left (no full bidi; Arabic, which neither face has,
+  is left out). Lone surrogates are dropped before anything else.
 - **Layout** (`TitleStripLayout`): spaces collapsed; a short title repeats k times across the 4096-px strip, so it
   wraps seamlessly, with a gap of one em or more (one more copy when the gap would be over two ems, if that still leaves
   half an em); a long one is squeezed down to 70% width, then cut with
@@ -77,7 +79,9 @@ read Settings shows the font hint.
   mips average those values; Cue-cumber's own BC3 encoder (`TitleTextureCodec.cs`) packs them. `straightRgbFill` in `title-vfx.json`
   switches to the hue everywhere if check 2 shows dark fringes.
 
-All the tuning (strip size, bands, glow, rainbow) is in `title-vfx.json`.
+All the tuning (strip size, bands, glow, rainbow) is in `title-vfx.json`. Drawing costs about 70–110 ms on the switch
+frame (known issue #60). If drawing throws, the song goes without a title (a Warning, once), and if the new title can't
+be written or set, the last song's mod is removed rather than left naming the wrong song.
 
 ## A new mod for every song
 
@@ -135,7 +139,7 @@ Log lines never carry a path or a collection id.
 
 ## Open questions (the user's checks)
 
-In-game check 2 (UNVERIFIED): the Fredoka title is readable at height 2.2; the rainbow shows and rides with the scroll;
+In-game check 2 (passed locally on 2026-12-12; the paired viewer is still UNVERIFIED): the Fredoka title is readable at height 2.2; the rainbow shows and rides with the scroll;
 no seam; no coloured or dark rectangle around the text in daylight (if there is one, the material needs re-planning,
 not `straightRgbFill`); readable against a bright sky; the glow is a soft halo with no dark fringe (if there is one,
 set `straightRgbFill`); Japanese, Korean and accented Latin ("Őrült Café", "Și") at matching sizes with accents inside

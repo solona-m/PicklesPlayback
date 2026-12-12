@@ -455,6 +455,37 @@ public class TitleVfxTests
     // ---------------------------------------------------------------- failures
 
     [Fact] // [EDGE-title-scroller-18]
+    public void WriteFails_NextSong_EarlierTitleRemoved_HintIsTheFolder()
+    {
+        using var s = new Scroller();
+        s.Play();
+        Assert.Single(s.Pen.TitleMods);
+        s.Pen.Root = null;
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update(3);
+        Assert.Empty(s.Pen.TitleMods);   // not song a's title over song b
+        Assert.Contains("TitleClear", s.Pen.TitleCalls);
+        Assert.Equal(TitleVfxProblem.FolderUnusable, s.R.Controller.Snapshot.TitleVfxProblem);
+    }
+
+    [Fact] // [EDGE-title-scroller-20]
+    public void BuildThrows_SongSkipped_OnceNotEveryFrame_ControllerKeepsPublishing()
+    {
+        using var s = new Scroller(enabled: false);
+        s.Play();
+        s.Textures.Throw = new InvalidOperationException("boom");
+        s.R.Controller.Post(new Edit.SetTitleVfx(true));
+        s.R.Update(10);
+        Assert.Single(s.Textures.Builds);
+        Assert.Single(s.R.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("the title couldn't be drawn"));
+        Assert.True(s.R.Controller.Snapshot.TitleVfxEnabled);   // the snapshot still updates
+        s.Textures.Throw = null;
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update(2);
+        Assert.Contains(s.Pen.TitleCalls, c => c.StartsWith("TitleAdd"));
+    }
+
+    [Fact] // [EDGE-title-scroller-18]
     public void NoModRoot_NothingWritten()
     {
         using var s = new Scroller();

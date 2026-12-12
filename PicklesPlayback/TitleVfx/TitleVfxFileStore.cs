@@ -176,8 +176,10 @@ internal sealed class TitleVfxFileStore(ILogSink log, int maxPathBytes = TitleVf
         try
         {
             if (string.IsNullOrWhiteSpace(modRoot)) return;
-            if (!sweptRoots.Add(Path.TrimEndingDirectorySeparator(modRoot))) return;
-            if (!Folder(modRoot, out string dir) || !Directory.Exists(dir)) return;
+            if (sweptRoots.Contains(Path.TrimEndingDirectorySeparator(modRoot))) return;
+            if (!Folder(modRoot, out string dir)) return;   // unusable now: swept once it is usable
+            sweptRoots.Add(Path.TrimEndingDirectorySeparator(modRoot));
+            if (!Directory.Exists(dir)) return;
             dirs.Add(dir);
             var mine = new HashSet<string>(files.Select(Path.GetFileName)!, StringComparer.OrdinalIgnoreCase);
             foreach (var f in Directory.GetFiles(dir).Where(IsScrollerFile))
@@ -249,7 +251,15 @@ internal sealed class TitleVfxFileStore(ILogSink log, int maxPathBytes = TitleVf
     {
         try
         {
-            File.Delete(path);
+            try
+            {
+                File.Delete(path);
+            }
+            catch (UnauthorizedAccessException) when (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
+            {
+                File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);   // only scroller files reach here
+                File.Delete(path);
+            }
             return true;
         }
         catch (DirectoryNotFoundException)
