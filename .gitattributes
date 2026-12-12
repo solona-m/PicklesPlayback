@@ -1,2 +1,4 @@
 *.avfx binary
 *.atex binary
+*.ttf binary
+PicklesPlayback/TitleVfx/Fonts/OFL.txt -text
