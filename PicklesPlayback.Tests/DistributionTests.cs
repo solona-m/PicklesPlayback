@@ -198,7 +198,7 @@ public class PackageCheckScriptTests : IDisposable
         Directory.Delete(dir, true);
     }
 
-    private string Zip(string? internalName = "PicklesPlayback", string version = "2612.1.0.0", string? changelog = null, bool dll = true, int padBytes = 0)
+    private string Zip(string? internalName = "PicklesPlayback", string version = "2612.1.0.0", string? changelog = null, bool dll = true, int padBytes = 0, bool licence = true)
     {
         string path = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".zip");
         using var z = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -210,6 +210,7 @@ public class PackageCheckScriptTests : IDisposable
             w.Write(JsonSerializer.Serialize(manifest));
         }
         if (dll) using (var s = z.CreateEntry("PicklesPlayback.dll", CompressionLevel.NoCompression).Open()) s.Write(new byte[16 + padBytes]);
+        if (licence) using (var w = new StreamWriter(z.CreateEntry("Fredoka-OFL.txt").Open())) w.Write("SIL OPEN FONT LICENSE Version 1.1");
         return path;
     }
 
@@ -267,6 +268,14 @@ public class PackageCheckScriptTests : IDisposable
         var (code, err) = Run(Zip(name, version, dll: dll), "2612.1.0.0");
         Assert.Equal(1, code);
         Assert.Contains(check, err);
+    }
+
+    [Fact] // [AC-title-scroller-10]
+    public void MissingFontLicence_Fails_NamingLicence()
+    {
+        var (code, err) = Run(Zip(licence: false), "2612.1.0.0");
+        Assert.Equal(1, code);
+        Assert.Contains("licence", err);
     }
 
     [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-82]

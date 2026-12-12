@@ -1,0 +1,22 @@
+{
+  "trigger": "vfx/pickles20.avfx",
+  "texturePrefix": "vfx/cuecumber/title-",
+  "textureSuffix": ".atex",
+  "placeholderId": "0000000000000000",
+  "stripWidth": 4096,
+  "stripHeight": 128,
+  "visibleWidth": 1024,
+  "panelWidth": 2.0,
+  "panelHeight": 0.25,
+  "panelY": 2.2,
+  "scrollFrames": 480,
+  "alpha": 1.0,
+  "rainbowPeriodPx": 1024,
+  "rainbowSaturation": 0.75,
+  "rainbowValue": 1.0,
+  "rainbowPhase": 0.0,
+  "glowRadiusPx": 3,
+  "glowAlpha": 0.3,
+  "textBandPx": 4,
+  "straightRgbFill": false
+}

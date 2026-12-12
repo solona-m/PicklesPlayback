@@ -5,6 +5,7 @@ using System.Linq;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Localization;
+using PicklesPlayback.TitleVfx;
 
 namespace PicklesPlayback.Gui;
 
@@ -188,6 +189,20 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     public void ToggleHonorificTitle(ControllerSnapshot s) => post(new EditCommand.SetHonorificTitle(!s.HonorificTitleEnabled));
 
     public void ToggleHonorificAbove(ControllerSnapshot s) => post(new EditCommand.SetHonorificTitleAbove(!s.HonorificTitleAbove));
+
+    public void ToggleTitleVfx(ControllerSnapshot s) => post(new EditCommand.SetTitleVfx(!s.TitleVfxEnabled));
+
+    /// <summary>Why the ticked scroller isn't showing, or null (unticked, or nothing wrong; Penumbra missing shows elsewhere).</summary>
+    public static string? TitleVfxHint(ControllerSnapshot s) => !s.TitleVfxEnabled ? null : s.TitleVfxProblem switch
+    {
+        TitleVfxProblem.NoFont => Strings.Settings.TitleVfxNoFont,
+        TitleVfxProblem.FolderUnusable => Strings.Settings.TitleVfxFolder,
+        TitleVfxProblem.PathTooLong => Strings.Settings.TitleVfxPathTooLong,
+        TitleVfxProblem.WriteRefused => Strings.Settings.TitleVfxRefused,
+        TitleVfxProblem.NotApplied => Strings.Settings.TitleVfxNotApplied,
+        TitleVfxProblem.Conflict => Strings.Settings.TitleVfxConflict,
+        _ => null,
+    };
 
     /// <summary>The "needs Honorific" hint while it isn't available: in the warning colour when the title is ticked.</summary>
     public static (string Text, bool Warn)? HonorificHint(ControllerSnapshot s) =>

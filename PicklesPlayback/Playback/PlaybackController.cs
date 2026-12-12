@@ -11,6 +11,7 @@ using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Queues;
 using PicklesPlayback.Localization;
+using PicklesPlayback.TitleVfx;
 
 namespace PicklesPlayback.Playback;
 
@@ -50,7 +51,8 @@ internal sealed record ControllerSnapshot(
     PlayEmoteView? PlayEmote = null, EnergyOverrides? Energy = null, bool TourSeen = true, bool AutoFilterCompatible = true,
     int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null,
     CueView? Cue = null, bool ShowCueNotice = false, string? ModRoot = null, bool HonorificTitleEnabled = false,
-    bool HonorificTitleAbove = false, bool HonorificAvailable = false)
+    bool HonorificTitleAbove = false, bool HonorificAvailable = false, bool TitleVfxEnabled = false,
+    TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -94,6 +96,8 @@ internal sealed class PlaybackController : IDisposable
     private readonly ExpressionEmote expressionEmote;
     private readonly CueApplier cues;
     private readonly HonorificTitle titles;
+    private readonly TitleScroller? scroller;   // null when no file store was given (tests that don't exercise it)
+    private PenumbraEvents frameEvents;         // the Penumbra events RefreshIfDue took this frame, for the scroller
     private readonly Func<bool> windowOpen;
     private readonly ConcurrentQueue<EditCommand> edits = new();
     private readonly ConcurrentQueue<PlaybackCommand> commands = new();
@@ -152,8 +156,10 @@ internal sealed class PlaybackController : IDisposable
                               ILogSink log, ScanFunc? scanFunc = null, Func<DateTime>? utcNow = null,
                               IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false,
                               IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null,
-                              ISeekFiles? seeks = null, IHonorificService? honorific = null)
+                              ISeekFiles? seeks = null, IHonorificService? honorific = null,
+                              ITitleVfxFiles? titleFiles = null, ITitleTextureFactory? titleTextures = null, Func<string>? titleIds = null)
     {
+        if (titleFiles != null && titleTextures != null) scroller = new TitleScroller(penumbra, titleFiles, titleTextures, log, titleIds);
         this.seeks = seeks;
         holdSaves = holdSavesUntilEdit;
         this.watcher = watcher ?? new NullModWatcher();
@@ -221,6 +227,10 @@ internal sealed class PlaybackController : IDisposable
         if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
         titles.Update(new TitleFrame(config.HonorificTitleEnabled, config.HonorificTitleAbove, Engine.State, Engine.Stopping, Engine.CurrentSong,
                                      songStart, songStart || cueRedraw || seekRedraw, game.PlayerPresent, game.LoggedIn));
+        bool songSwitch = Engine.TakeSongSwitch();   // taken every frame, so a stale switch never applies later
+        scroller?.Update(new TitleVfxFrame(config.TitleVfxEnabled, Engine.State, Engine.Stopping, Engine.CurrentSong, songSwitch, songStart,
+                                           game.PlayerPresent, game.LoggedIn, penumbra.Status, frameEvents));
+        frameEvents = PenumbraEvents.None;
         if (Queue.Version != queueVersion)
         {
             config.CurrentQueue = Queue.ToData();
@@ -253,6 +263,7 @@ internal sealed class PlaybackController : IDisposable
     private void RefreshIfDue()
     {
         var events = penumbra.TakeEvents();
+        frameEvents |= events;
         NoteModChanges(events);
         bool player = game.PlayerPresent;
         bool due = !started || (events & ~PenumbraEvents.ModsChanged) != PenumbraEvents.None || clock.Now - lastRefresh >= RefreshInterval || (player && !lastPlayerPresent);
@@ -577,6 +588,11 @@ internal sealed class PlaybackController : IDisposable
                 config.HonorificTitleEnabled = ht.Enabled;
                 dirty = true;
                 return null;
+            case EditCommand.SetTitleVfx tv:
+                if (tv.Enabled == config.TitleVfxEnabled) return null;
+                config.TitleVfxEnabled = tv.Enabled;
+                dirty = true;
+                return null;
             case EditCommand.SetHonorificTitleAbove ha:
                 if (ha.Above == config.HonorificTitleAbove) return null;
                 config.HonorificTitleAbove = ha.Above;
@@ -830,7 +846,8 @@ internal sealed class PlaybackController : IDisposable
             config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView(),
             // held while the first-run tour is still to come, so a new DJ never gets the two at once
             config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot,
-            config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available);
+            config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available, config.TitleVfxEnabled,
+            scroller?.Problem ?? TitleVfxProblem.None);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;
@@ -879,6 +896,7 @@ internal sealed class PlaybackController : IDisposable
         expressionEmote.Cancel();
         watcher.Dispose();
         seeks?.DeleteAll();   // any still held by the game are swept at the next start
+        scroller?.Dispose();  // the title mods went in Penumbra's cleanup; their files and the font go now
     }
 }
 

@@ -811,6 +811,42 @@
     "message": "Нужен плагин Honorific (установленный и обновлённый); без него титул не задаётся.",
     "description": ""
   },
+  "Settings.HeadTitleVfx": {
+    "message": "Бегущая строка с названием",
+    "description": ""
+  },
+  "Settings.TitleVfx": {
+    "message": "Показывать название песни бегущей строкой над головой",
+    "description": ""
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "Пока вы танцуете один из танцев DJ Pickles, над головой бежит полное название песни и исполнитель. Синхронизированные с вами игроки тоже это видят. Строка появляется с цикла танца, а не со вступления, и не показывается в TMP: BPM Breakdown и TMP: BeatzBunny. Cue-cumber добавляет её как собственный временный мод Penumbra для каждой песни; ваш DJ-мод не меняется.",
+    "description": ""
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "Не удалось загрузить шрифт бегущей строки, поэтому название не показывается.",
+    "description": ""
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "Папку бегущей строки в папке модов Penumbra нельзя использовать (мешает ссылка или мод), поэтому название не показывается.",
+    "description": ""
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "Путь к папке модов Penumbra слишком длинный для файлов бегущей строки, поэтому название не показывается.",
+    "description": ""
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "Не удалось записать файлы бегущей строки, или Penumbra отклонил её временный мод. Следующая песня попробует снова.",
+    "description": ""
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "Мод бегущей строки установлен, но ваш персонаж его не использует. Проверьте, что Penumbra назначает вашему персонажу коллекцию, в которой Cue-cumber включает песни.",
+    "description": ""
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "Другой включённый мод занимает тот же слот (vfx/pickles20.avfx) и перекрывает бегущую строку. Выключите эту опцию, чтобы увидеть строку.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Фильтр совместимых",
     "description": ""

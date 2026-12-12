@@ -279,6 +279,13 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(nameof(HonorificTitleAbove))]
     private JToken? HonorificTitleAboveJson { get => HonorificTitleAbove; set => HonorificTitleAbove = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
 
+    /// <summary>Scroll the playing song's title above the DJ's head as a VFX (docs/design/title-scroller.md). Off by default: others see it.</summary>
+    [JsonIgnore]
+    public bool TitleVfxEnabled { get; set; }
+
+    [JsonProperty(nameof(TitleVfxEnabled))]
+    private JToken? TitleVfxEnabledJson { get => TitleVfxEnabled; set => TitleVfxEnabled = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
+
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<string> SongModDirectories { get; set; } = [];
 

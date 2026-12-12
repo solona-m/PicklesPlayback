@@ -811,6 +811,42 @@
     "message": "Honorific プラグイン(インストール済みで最新)が必要です。ない場合、称号は設定されません。",
     "description": ""
   },
+  "Settings.HeadTitleVfx": {
+    "message": "曲名スクロール",
+    "description": ""
+  },
+  "Settings.TitleVfx": {
+    "message": "再生中の曲名を頭上でスクロール表示",
+    "description": ""
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "DJ Pickles のダンスを踊っている間、頭上のパネルに曲のフルタイトルとアーティストがスクロール表示されます。シンクしている人にも見えます。表示はダンスのイントロではなくループから始まり、TMP: BPM Breakdown と TMP: BeatzBunny では表示されません。Cue-cumber は曲ごとに専用の Penumbra 一時 Mod として追加します。DJ Mod は変更されません。",
+    "description": ""
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "スクロール用のフォントを読み込めなかったため、曲名は表示されません。",
+    "description": ""
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "Penumbra の Mod フォルダー内のスクロール用フォルダーが使えない(リンクか Mod があります)ため、曲名は表示されません。",
+    "description": ""
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "Penumbra の Mod フォルダーのパスがスクロール用ファイルには長すぎるため、曲名は表示されません。",
+    "description": ""
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "スクロール用ファイルを書き込めなかったか、Penumbra が一時 Mod を拒否しました。次の曲で再試行します。",
+    "description": ""
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "スクロール用 Mod は設定されていますが、キャラクターが使っていません。Penumbra がキャラクターに、Cue-cumber が曲を再生するコレクションを割り当てているか確認してください。",
+    "description": ""
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "有効な別の Mod が同じスロット(vfx/pickles20.avfx)を使っていて、スクロールより優先されています。スクロールを表示するにはそのオプションをオフにしてください。",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "相性の良い曲で絞り込み",
     "description": ""

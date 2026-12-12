@@ -4,6 +4,7 @@ using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
+using PicklesPlayback.TitleVfx;
 
 namespace PicklesPlayback.Tests.Support;
 
@@ -268,9 +269,78 @@ internal sealed class FakePenumbra : IPenumbraService
         return IpcResult.Success;
     }
 
+    // ------------------------------------------------------------------ title scroller temporary mods
+    // SetTitleVfx records "TitleRemove <old tag>" (when one is tracked there) then "TitleAdd <tag>"; RemoveTitleVfx records
+    // "TitleClear"; RemoveTitleVfxTag records "TitleRemoveTag <tag>"; ResolvePlayerPath records "Resolve <path>".
+
+    /// <summary>Collection -> the title mod there (its tag and map), as Penumbra holds it.</summary>
+    public Dictionary<Guid, (string Tag, IReadOnlyDictionary<string, string> Map)> TitleMods { get; } = new();
+    /// <summary>Title mods Penumbra holds that Cue-cumber doesn't track (a previous session's), by tag.</summary>
+    public Dictionary<string, IReadOnlyDictionary<string, string>> UntrackedTitleMods { get; } = new();
+    public int? FailTitleRemove { get; set; }
+    public int? FailTitleAdd { get; set; }
+    public int? FailTitleClear { get; set; }
+    public int? FailTitleRemoveTag { get; set; }
+    /// <summary>What ResolvePlayerPath answers, overriding the mods (null result: the call failed).</summary>
+    public Func<string, string?>? Resolver { get; set; }
+    /// <summary>A file another mod maps for a game path; loses to nothing (the title mod's priority is the lowest).</summary>
+    public Dictionary<string, string> OtherMappings { get; } = new(StringComparer.Ordinal);
+    public bool ResolveThrows { get; set; }
+
+    public TitleVfxSet SetTitleVfx(Guid collection, string tag, IReadOnlyDictionary<string, string> files)
+    {
+        bool removed = false;
+        if (TitleMods.TryGetValue(collection, out var old))
+        {
+            Calls.Add("TitleRemove " + old.Tag);
+            if (FailTitleRemove is int rc) return new TitleVfxSet(SeekRedirectOutcome.RemoveFailed, new IpcResult(rc));
+            TitleMods.Remove(collection);
+            removed = true;
+        }
+        Calls.Add("TitleAdd " + tag);
+        if (FailTitleAdd is int ac)
+            return new TitleVfxSet(removed ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, new IpcResult(ac));
+        foreach (var other in TitleMods.Keys.Where(c => c != collection).ToList()) TitleMods.Remove(other);   // a collection change
+        TitleMods[collection] = (tag, new Dictionary<string, string>(files));
+        return new TitleVfxSet(SeekRedirectOutcome.Set, IpcResult.Success);
+    }
+
+    public IpcResult RemoveTitleVfx()
+    {
+        Calls.Add("TitleClear");
+        if (TitleMods.Count == 0) return new IpcResult(1);
+        if (FailTitleClear is int c) return new IpcResult(c);
+        TitleMods.Clear();
+        return IpcResult.Success;
+    }
+
+    public bool RemoveTitleVfxTag(Guid collection, string tag)
+    {
+        Calls.Add("TitleRemoveTag " + tag);
+        if (FailTitleRemoveTag is not null) return false;
+        UntrackedTitleMods.Remove(tag);
+        return true;
+    }
+
+    public string? ResolvePlayerPath(string gamePath)
+    {
+        Calls.Add("Resolve " + gamePath);
+        if (ResolveThrows) throw new InvalidOperationException("resolve");
+        if (Resolver != null) return Resolver(gamePath);
+        if (OtherMappings.TryGetValue(gamePath, out var other)) return other;   // any real mod beats the lowest priority
+        if (TitleMods.TryGetValue(Collection, out var mine) && mine.Map.TryGetValue(gamePath, out var p)) return p;
+        foreach (var (_, map) in UntrackedTitleMods)
+            if (map.TryGetValue(gamePath, out var q)) return q;
+        return gamePath;
+    }
+
+    /// <summary>The title calls only.</summary>
+    public List<string> TitleCalls => Calls.Where(c => c.StartsWith("Title")).ToList();
+
     /// <summary>A call that changes Penumbra: every "no write" check counts these, so a stray removal can't slip by.</summary>
     public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call == "Restore"
-                                                       || call.StartsWith("SetOptions ") || call.StartsWith("Remove ") || call.StartsWith("Seek");
+                                                       || call.StartsWith("SetOptions ") || call.StartsWith("Remove ") || call.StartsWith("Seek")
+                                                       || call.StartsWith("Title");
     public int WriteCalls => Calls.Count(IsPenumbraWrite);
 
     public string? Selected(string mod, string group) => Mods.TryGetValue(mod, out var s) ? s?.SelectedIn(group) : null;
@@ -419,4 +489,32 @@ internal sealed class FakeHonorific : IHonorificService
 
     /// <summary>The Set and Clear calls only.</summary>
     public List<string> Writes => Calls.Where(c => c != "Refresh").ToList();
+}
+
+/// <summary>A title texture factory: a small fixed "ATEX" per text, a status to answer with, and the calls made.</summary>
+internal sealed class FakeTitleTextures : ITitleTextureFactory
+{
+    public TitleTextureStatus Status { get; set; } = TitleTextureStatus.Ready;
+    public HashSet<string> EmptyFor { get; } = new();
+    public List<string> Builds { get; } = new();
+    public int Releases { get; private set; }
+    public bool Disposed { get; private set; }
+
+    public Exception? Throw { get; set; }
+
+    public TitleTexture Build(string text)
+    {
+        Builds.Add(text);
+        if (Throw != null) throw Throw;
+        if (text.Length == 0 || EmptyFor.Contains(text)) return new TitleTexture(TitleTextureStatus.Empty, null);
+        return Status == TitleTextureStatus.Ready ? TitleTexture.Of(System.Text.Encoding.UTF8.GetBytes("ATEX:" + text)) : new TitleTexture(Status, null);
+    }
+
+    public void Release() => Releases++;
+
+    public int Preloads { get; private set; }
+
+    public void Preload() => Preloads++;
+
+    public void Dispose() => Disposed = true;
 }

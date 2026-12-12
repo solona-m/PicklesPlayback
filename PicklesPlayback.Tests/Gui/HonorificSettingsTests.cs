@@ -89,6 +89,6 @@ public class HonorificSettingsTests
         int temp = call.IndexOf("penumbra.RemoveTemporarySettings", StringComparison.Ordinal);
         Assert.True(updates >= 0 && @try > updates && clear > @try && @finally > clear && dispose > @finally && temp > dispose,
                     "the title step: after updates stop, before the temporary settings; Honorific always disposed");
-        Assert.Matches(new Regex(@"honorific: honorific\)"), src);
+        Assert.Matches(new Regex(@"honorific: honorific[,)]"), src);
     }
 }

@@ -811,6 +811,42 @@
     "message": "Honorific 플러그인(설치되어 있고 최신 버전)이 필요합니다. 없으면 칭호가 설정되지 않습니다.",
     "description": ""
   },
+  "Settings.HeadTitleVfx": {
+    "message": "곡 제목 스크롤",
+    "description": ""
+  },
+  "Settings.TitleVfx": {
+    "message": "재생 중인 곡 제목을 머리 위에 스크롤",
+    "description": ""
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "DJ Pickles 댄스 중 하나를 추는 동안 머리 위 패널에 곡의 전체 제목과 아티스트가 스크롤됩니다. 나와 싱크된 사람들도 볼 수 있습니다. 댄스의 인트로가 아니라 반복 부분부터 시작하며, TMP: BPM Breakdown과 TMP: BeatzBunny에서는 표시되지 않습니다. Cue-cumber가 곡마다 자체 Penumbra 임시 모드로 추가하며, DJ 모드는 바뀌지 않습니다.",
+    "description": ""
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "스크롤용 글꼴을 불러올 수 없어 제목이 표시되지 않습니다.",
+    "description": ""
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "Penumbra 모드 폴더 안의 스크롤 폴더를 사용할 수 없어(링크나 모드가 있음) 제목이 표시되지 않습니다.",
+    "description": ""
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "Penumbra 모드 폴더 경로가 스크롤 파일에는 너무 길어서 제목이 표시되지 않습니다.",
+    "description": ""
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "스크롤 파일을 쓸 수 없었거나 Penumbra가 임시 모드를 거부했습니다. 다음 곡에서 다시 시도합니다.",
+    "description": ""
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "스크롤 모드는 설정되었지만 캐릭터가 사용하지 않습니다. Penumbra가 캐릭터에 Cue-cumber가 곡을 재생하는 컬렉션을 지정하는지 확인하세요.",
+    "description": ""
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "활성화된 다른 모드가 같은 슬롯(vfx/pickles20.avfx)을 사용해 스크롤보다 우선합니다. 스크롤을 보려면 그 옵션을 끄세요.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "호환 곡 필터",
     "description": ""

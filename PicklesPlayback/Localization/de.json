@@ -811,6 +811,42 @@
     "message": "Braucht das Plugin Honorific (installiert und aktuell); ohne es wird kein Titel gesetzt.",
     "description": ""
   },
+  "Settings.HeadTitleVfx": {
+    "message": "Songtitel-Laufschrift",
+    "description": ""
+  },
+  "Settings.TitleVfx": {
+    "message": "Titel des laufenden Songs über meinem Kopf scrollen",
+    "description": ""
+  },
+  "Settings.TitleVfxHelp": {
+    "message": "Während du einen der DJ-Pickles-Tänze tanzt, läuft über deinem Kopf der volle Name und Künstler des Songs durch. Wer mit dir synchronisiert ist, sieht ihn auch. Er beginnt mit der Schleife des Tanzes, nicht mit dem Intro, und erscheint nicht bei TMP: BPM Breakdown und TMP: BeatzBunny. Cue-cumber fügt ihn für jeden Song als eigenen temporären Penumbra-Mod hinzu; dein DJ-Mod bleibt unverändert.",
+    "description": ""
+  },
+  "Settings.TitleVfxNoFont": {
+    "message": "Die Schrift für die Laufschrift konnte nicht geladen werden, daher wird kein Titel gezeigt.",
+    "description": ""
+  },
+  "Settings.TitleVfxFolder": {
+    "message": "Der Ordner der Laufschrift in deinem Penumbra-Mod-Ordner kann nicht benutzt werden (ein Link oder ein Mod steht im Weg), daher wird kein Titel gezeigt.",
+    "description": ""
+  },
+  "Settings.TitleVfxPathTooLong": {
+    "message": "Der Pfad deines Penumbra-Mod-Ordners ist für die Dateien der Laufschrift zu lang, daher wird kein Titel gezeigt.",
+    "description": ""
+  },
+  "Settings.TitleVfxRefused": {
+    "message": "Die Dateien der Laufschrift konnten nicht geschrieben werden, oder Penumbra hat ihren temporären Mod abgelehnt. Der nächste Song versucht es erneut.",
+    "description": ""
+  },
+  "Settings.TitleVfxNotApplied": {
+    "message": "Der Mod der Laufschrift ist gesetzt, aber dein Charakter benutzt ihn nicht. Prüfe, ob Penumbra deinem Charakter die Sammlung gibt, in der Cue-cumber Songs spielt.",
+    "description": ""
+  },
+  "Settings.TitleVfxConflict": {
+    "message": "Ein anderer aktivierter Mod belegt denselben Platz (vfx/pickles20.avfx) und setzt sich gegen die Laufschrift durch. Schalte diese Option aus, um die Laufschrift zu sehen.",
+    "description": ""
+  },
   "Settings.HeadFilterCompatible": {
     "message": "Passende filtern",
     "description": ""

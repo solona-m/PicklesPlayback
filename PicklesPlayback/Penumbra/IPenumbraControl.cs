@@ -91,6 +91,9 @@ public enum SeekRedirectOutcome
 /// <summary>A seek redirect's outcome, and Penumbra's answer to the call that decided it.</summary>
 public readonly record struct SeekRedirect(SeekRedirectOutcome Outcome, IpcResult Result);
 
+/// <summary>A title scroller mod's outcome (as a seek's), and Penumbra's answer to the call that decided it.</summary>
+public readonly record struct TitleVfxSet(SeekRedirectOutcome Outcome, IpcResult Result);
+
 /// <summary>A settings read: the call's result, and the state when it succeeded.</summary>
 public readonly record struct SettingsRead(IpcResult Result, ModState? State)
 {
@@ -165,4 +168,27 @@ public interface IPenumbraControl
     /// when none is tracked; otherwise the first failure, or Success. A collection whose removal succeeds is untracked.
     /// </summary>
     IpcResult RemoveSeekRedirects();
+
+    /// <summary>
+    /// Points game paths at the title scroller's files as a new Cue-cumber title temporary mod named <paramref name="tag"/>
+    /// in the collection (docs/design/title-scroller.md): removes the tracked one there first, then adds the new one, at
+    /// the lowest priority, so any mod that maps the same path wins. A temporary mod is never saved. On Set the tag is
+    /// tracked; title mods tracked in other collections are removed (a collection change).
+    /// </summary>
+    TitleVfxSet SetTitleVfx(Guid collection, string tag, IReadOnlyDictionary<string, string> files);
+
+    /// <summary>
+    /// Removes every tracked title temporary mod (no character needed). Code 1 when none is tracked; otherwise the first
+    /// failure, or Success. A collection whose removal succeeds is untracked.
+    /// </summary>
+    IpcResult RemoveTitleVfx();
+
+    /// <summary>
+    /// Removes an untracked title temporary mod by its tag (a previous session's, found through
+    /// <see cref="ResolvePlayerPath"/>). Changes no tracking. False if Penumbra refused or the call failed.
+    /// </summary>
+    bool RemoveTitleVfxTag(Guid collection, string tag);
+
+    /// <summary>The file the game path resolves to for the local player (Penumbra.ResolvePlayerPath), or null if the call failed.</summary>
+    string? ResolvePlayerPath(string gamePath);
 }

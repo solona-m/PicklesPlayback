@@ -86,6 +86,7 @@ internal sealed class PlaybackEngine
     private bool attemptedThisFrame;
     private bool playArmed, playStarted;   // a Play from stop, until its redraw (for the emote)
     private bool songStarted;              // any song start's redraw (for the expression), not silence
+    private bool songSwitched;             // a switch to a song wrote Penumbra this frame; its redraw comes later (title scroller)
     private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
     private int failureStreak;
     private bool queueEnded;             // autoplay ran out of songs this frame: the controller treats it as Stop
@@ -157,6 +158,17 @@ internal sealed class PlaybackEngine
         bool started = playStarted;
         playStarted = false;
         return started;
+    }
+
+    /// <summary>
+    /// True once, on the frame a switch to a song wrote Penumbra (never for silence). That switch's redraw is on a later
+    /// frame, so a change made on this frame (the title scroller's temporary mod) lands in it.
+    /// </summary>
+    public bool TakeSongSwitch()
+    {
+        bool switched = songSwitched;
+        songSwitched = false;
+        return switched;
     }
 
     /// <summary>True once on the redraw frame of any song start (Play, Next, Prev, autoplay, a row's Play); never for silence.</summary>
@@ -406,6 +418,7 @@ internal sealed class PlaybackEngine
             CurrentSong = song;
             State = PlaybackState.Switching;
             redrawAt = clock.Now + (kind == AttemptKind.Auto ? delay() : TimeSpan.Zero); // only autoplay waits
+            songSwitched = true;
             warnings = result.Warnings;
             Message = null;
             pendingDanceChange = false;

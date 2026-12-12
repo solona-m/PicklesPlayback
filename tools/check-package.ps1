@@ -62,6 +62,8 @@ if ($size -gt $MaxBytes) {
 
 if ($null -eq $manifestText) { Fail 'PicklesPlayback.json' 'there is no PicklesPlayback.json at the root of the zip' }
 if (-not ($entries | Where-Object { $_.Name -ceq 'PicklesPlayback.dll' })) { Fail 'PicklesPlayback.dll' 'there is no PicklesPlayback.dll at the root of the zip' }
+# The bundled Fredoka font is under the SIL OFL 1.1, which must travel with it.
+if (-not ($entries | Where-Object { $_.Name -ceq 'Fredoka-OFL.txt' -and $_.Length -gt 0 })) { Fail 'licence' 'there is no Fredoka-OFL.txt at the root of the zip (the bundled font''s licence)' }
 
 $manifest = $manifestText | ConvertFrom-Json
 if ($manifest.InternalName -cne 'PicklesPlayback') { Fail 'InternalName' "the manifest's InternalName is '$($manifest.InternalName)', not 'PicklesPlayback'" }

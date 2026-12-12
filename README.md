@@ -12,6 +12,7 @@ waits a moment (2 seconds by default), and redraws your character so the new son
   `Title - Artist (124 BPM) [8B C] (00:03:04)`. Songs without a length still play, but won't move on by themselves:
   press Next.
 - Optional: [Honorific](https://github.com/Caraxi/Honorific), to show the playing song as your title.
+- Optional: the DJ Pickles dances, for the song title scroller.
 
 ## Install
 
@@ -111,6 +112,14 @@ full window, ends it (a tour paused by the mini player waits for the full window
   characters is cut with "...", keeping a short artist (`Very Long Song Ti... - Artist`). People synced to you see it
   through Honorific's title sharing. While it's on it replaces your own Honorific title. Without Honorific, Settings
   says so and nothing else happens.
+- **Song title scroller** (off by default): tick Scroll the playing song's title above my head in Settings and, while
+  you dance a DJ Pickles dance, a panel above your head scrolls the whole `Title - Artist`, however long, in rainbow
+  colours and the rounded Fredoka font (Japanese, Chinese, Korean, Cyrillic and Greek come from the game's own font;
+  emoji and Arabic are left out; Hebrew reads right to left). People synced to you see it too. Drawing the title can
+  make the game hitch for a moment at each song switch. It works through `vfx/pickles20.avfx`, a slot the DJ Pickles
+  dance loops call but the DJ mod leaves empty: for each song Cue-cumber adds its own temporary Penumbra mod that fills it, with a new copy of the
+  effect and the title's picture. Your DJ mod isn't changed. Stop, the end of the queue, unticking it, or logging out
+  removes it.
 - **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
   lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
@@ -205,6 +214,14 @@ language, which is when Dalamud loads those glyphs.
 - The Honorific title follows the queue, not what Penumbra has selected: it stays while the queue is interrupted (a
   zone change, Penumbra stopping) until Stop, and clears when a song ends with the window closed even though that song
   stays selected. Logging out ends it; it comes back at the next song you play.
+- The song title scroller shows only while you dance a DJ Pickles dance whose loop calls `vfx/pickles20.avfx`: every
+  dance in DJ Pickles Base Mod Pack V5.0.7 except TMP: BPM Breakdown and TMP: BeatzBunny. It starts with the dance's
+  loop, not its intro, and turns on or off with the next redraw (the next song), not at once. If another mod you have
+  enabled fills `vfx/pickles20.avfx`, that mod wins and Settings says so. Its files sit in a `Cue-cumber title` folder
+  in your Penumbra mod folder (sync plugins only share files from there); it isn't a mod, Penumbra doesn't list it,
+  and anything left behind after a crash is cleared at the next start. Each song is a new file under a new name, as
+  it has to be for synced players to see it, so sync plugins that keep a list of the files they've sent see one more
+  per song for the session.
 - Honorific shares title changes at most about once every 5 seconds, so quick skips reach people synced to you late;
   the last title wins. A title another plugin set on you through Honorific is replaced while Cue-cumber's is on, and
   Stop clears it without bringing it back. Unloading Cue-cumber during a loading screen can leave the song's title on
@@ -283,3 +300,7 @@ language, which is when Dalamud loads those glyphs.
 
 MIT. Penumbra IPC labels and signatures are copied from Penumbra.Api (MIT). The song name format and Camelot mapping
 follow the Pickles Playlist Editor.
+
+The bundled font (PicklesPlayback/TitleVfx/Fonts/Fredoka-SemiBold.ttf) is not covered by the MIT licence; it is under the SIL OFL 1.1 (Fredoka-OFL.txt).
+Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One). It is a static SemiBold instance
+of Fredoka made by `tools/title-vfx/make_font.py`.
