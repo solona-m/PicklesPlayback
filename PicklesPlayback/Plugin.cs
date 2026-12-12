@@ -24,6 +24,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static IPluginLog Log { get; private set; } = null!;
     [PluginService] public static IFramework Framework { get; private set; } = null!;
     [PluginService] public static IClientState ClientState { get; private set; } = null!;
+    [PluginService] public static Dalamud.Storage.Assets.IDalamudAssetManager Assets { get; private set; } = null!;
     [PluginService] public static IObjectTable ObjectTable { get; private set; } = null!;
     [PluginService] public static IChatGui Chat { get; private set; } = null!;
     [PluginService] public static IDataManager Data { get; private set; } = null!;
@@ -77,7 +78,9 @@ public sealed class Plugin : IDalamudPlugin
                                                                      Path.Combine(PluginInterface.GetPluginConfigDirectory(), "seek"), log),
                                             honorific: honorific,
                                             // The title scroller's files also go to the Penumbra mod folder, for sync.
-                                            titleFiles: new TitleVfxFileStore(log), titleTextures: new FixedTestTexture());
+                                            titleFiles: new TitleVfxFileStore(log),
+                                            titleTextures: new TitleTextureFactory(
+                                                FontLoader.ForPlugin(() => Assets.CreateStreamAsync(Dalamud.DalamudAsset.NotoSansCjkMedium), log), log));
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,

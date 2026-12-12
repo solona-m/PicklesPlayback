@@ -10,5 +10,13 @@
   "panelHeight": 0.25,
   "panelY": 2.2,
   "scrollFrames": 480,
-  "alpha": 1.0
+  "alpha": 1.0,
+  "rainbowPeriodPx": 1024,
+  "rainbowSaturation": 0.75,
+  "rainbowValue": 1.0,
+  "rainbowPhase": 0.0,
+  "glowRadiusPx": 3,
+  "glowAlpha": 0.3,
+  "textBandPx": 4,
+  "straightRgbFill": false
 }

@@ -25,23 +25,9 @@ internal interface ITitleTextureFactory : IDisposable
 {
     TitleTexture Build(string text);
 
+    /// <summary>Starts loading the font in the background (the setting turned on), so the first song can be drawn.</summary>
+    void Preload();
+
     /// <summary>Lets go of the font (the setting turned off); a later <see cref="Build"/> loads it again.</summary>
     void Release();
-}
-
-/// <summary>
-/// Phase A's texture: the fixed test strip (tools/title-vfx/test_strip.atex) for every song, to check the effect in game
-/// before any text is drawn.
-/// </summary>
-internal sealed class FixedTestTexture : ITitleTextureFactory
-{
-    public const string ResourceName = "PicklesPlayback.TitleVfx.test_strip.atex";
-
-    private readonly Lazy<byte[]> atex = new(() => TitleVfxTuning.ReadResource(ResourceName));
-
-    public TitleTexture Build(string text) => text.Length == 0 ? new(TitleTextureStatus.Empty, null) : TitleTexture.Of(atex.Value);
-
-    public void Release() { }
-
-    public void Dispose() { }
 }

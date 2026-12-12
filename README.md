@@ -113,8 +113,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   through Honorific's title sharing. While it's on it replaces your own Honorific title. Without Honorific, Settings
   says so and nothing else happens.
 - **Song title scroller** (off by default): tick Scroll the playing song's title above my head in Settings and, while
-  you dance a DJ Pickles dance, a panel above your head scrolls the whole `Title - Artist`, however long. People synced
-  to you see it too. It works through `vfx/pickles20.avfx`, a slot the DJ Pickles dance loops call but the DJ mod
+  you dance a DJ Pickles dance, a panel above your head scrolls the whole `Title - Artist`, however long, in rainbow
+  colours and the rounded Fredoka font (Japanese, Chinese, Korean, Cyrillic and Greek come from the game's own font;
+  emoji are left out). People synced to you see it too. It works through `vfx/pickles20.avfx`, a slot the DJ Pickles dance loops call but the DJ mod
   leaves empty: for each song Cue-cumber adds its own temporary Penumbra mod that fills it, with a new copy of the
   effect and the title's picture. Your DJ mod isn't changed. Stop, the end of the queue, unticking it, or logging out
   removes it.

@@ -32,6 +32,9 @@ internal static class TitleVfxTuning
 
     public const int IdLength = 16;
 
+    /// <summary>How the title is drawn: strip size, bands, glow and rainbow.</summary>
+    public static readonly TitleStyle Style;
+
     static TitleVfxTuning()
     {
         using var stream = typeof(TitleVfxTuning).Assembly.GetManifestResourceStream(ResourceName)
@@ -45,6 +48,15 @@ internal static class TitleVfxTuning
         StripWidth = root.GetProperty("stripWidth").GetInt32();
         StripHeight = root.GetProperty("stripHeight").GetInt32();
         VisibleWidth = root.GetProperty("visibleWidth").GetInt32();
+        Style = new TitleStyle(StripWidth, StripHeight,
+                               root.GetProperty("textBandPx").GetInt32(),
+                               root.GetProperty("glowRadiusPx").GetInt32(),
+                               root.GetProperty("glowAlpha").GetSingle(),
+                               root.GetProperty("rainbowPeriodPx").GetInt32(),
+                               root.GetProperty("rainbowSaturation").GetSingle(),
+                               root.GetProperty("rainbowValue").GetSingle(),
+                               root.GetProperty("rainbowPhase").GetSingle(),
+                               root.GetProperty("straightRgbFill").GetBoolean());
     }
 
     /// <summary>The texture's game path for a song's id.</summary>

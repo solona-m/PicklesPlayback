@@ -257,7 +257,7 @@ public class TitleVfxAssetTests
     [Fact] // [AC-title-scroller-4]
     public void TestStripAtex_PassesHeaderAndMipChecks()
     {
-        var atex = TitleVfxTuning.ReadResource(FixedTestTexture.ResourceName);
+        var atex = File.ReadAllBytes(Path.Combine(PlayEmoteTests.SourceRoot(), "..", "tools", "title-vfx", "test_strip.atex"));
         Assert.Equal(699_456, atex.Length);
         Assert.Equal(0x00800000u, BinaryPrimitives.ReadUInt32LittleEndian(atex));
         Assert.Equal(0x3431u, BinaryPrimitives.ReadUInt32LittleEndian(atex.AsSpan(4)));

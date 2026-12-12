@@ -358,8 +358,10 @@ public class TitleVfxTests
         s.R.Update();
         Assert.Equal(new[] { "TitleAdd Cue-cumber title " + Scroller.Id(1) }, s.Pen.TitleCalls);
         Assert.Equal(redraws, s.Pen.Redraws);
+        Assert.Equal(1, s.Textures.Preloads);   // the font starts loading as the setting turns on
         s.R.Update(10);
         Assert.Single(s.Pen.TitleCalls);
+        Assert.Equal(1, s.Textures.Preloads);
     }
 
     [Fact] // [EDGE-title-scroller-1][EDGE-title-scroller-37]

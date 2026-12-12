@@ -1,7 +1,8 @@
 # Design: the song title scroller
 
-Status: built on branch solona-m/other-features. Phase A (the effect, a fixed test texture and the whole lifecycle)
-is in place; Phase B draws the real title. The in-game and paired-viewer checks are still to do (see Open questions).
+Status: built on branch solona-m/other-features. In-game check 1 (a fixed test strip) passed locally at panel height
+2.7, which was then lowered to 2.2. Check 2 (the real title) and the paired-viewer check are still to do (see Open
+questions).
 
 ## Goal
 
@@ -50,13 +51,39 @@ zeros overwritten in place with that song's id (`TitleVfxAsset.ForId`), so no ch
 Both sources are Pickles' work. **Before any public release, Pickles' sign-off is needed** to ship the structure
 derived from Rainbow Adventure and the particle and material derived from Test 22.
 
+## The text
+
+`TitleTextureFactory` draws the cleaned `Title - Artist` (`SongTitleText.Full`, no 32-character cut) on the switch
+frame, in a few tens of milliseconds; the fonts load once, on a background task, when the setting turns on. Until they
+are loaded a song is skipped, and if either can't be read Settings shows the font hint.
+
+- **Fonts.** Fredoka SemiBold (SIL OFL 1.1, bundled; built reproducibly by `tools/title-vfx/make_font.py`, its licence
+  shipped as `Fredoka-OFL.txt`), then Dalamud's Noto Sans CJK Medium for anything Fredoka lacks, scaled so its capital
+  height matches and on the same baseline. StbTrueTypeSharp draws both.
+- **Per text element** (`GlyphShaper`): Fredoka if it has the whole element, else Noto, else the decomposed form from
+  one face with its accents placed by their ink boxes (only on Latin, Greek and Cyrillic letters, and kept inside the
+  line box), else the base letter alone (ș → s), else the element is left out whole (emoji, flags, keycaps). Joiners and
+  variation selectors are never drawn. No kerning.
+- **Layout** (`TitleStripLayout`): spaces collapsed; a short title repeats k times across the 4096-px strip with at
+  least one em between copies, so the strip wraps seamlessly; a long one is squeezed down to 70% width, then cut with
+  "…".
+- **Rainbow** (`TitleStripRenderer`): each column has the hue HSV(x/1024, 0.75, 1), so the 1024-px panel always shows
+  one whole rainbow and the colours ride with the letters as the effect scrolls them (Honorific moves colours through
+  still text; that would need a material change, a possible follow-up). A soft glow of the same hue (radius 3 px, at
+  most 30% alpha) surrounds the letters. No dark outline.
+- **Texels** are premultiplied: RGB = hue × alpha, so everything transparent is black, as Pickles' textures are. The
+  mips average those values; Cue-cumber's own BC3 encoder (`TitleTextureCodec.cs`) packs them. `straightRgbFill` in `title-vfx.json`
+  switches to the hue everywhere if check 2 shows dark fringes.
+
+All the tuning (strip size, bands, glow, rainbow) is in `title-vfx.json`.
+
 ## A new mod for every song
 
 Pickles: replacing a texture under the same path shows white to synced players. So nothing is ever reused. At each
 song switch, with the setting on:
 
 1. A new id: 16 lowercase hex characters from the system's cryptographic generator.
-2. The title is drawn into a 4096×128 BC3 ATEX with 11 mips (Phase A: a fixed test strip).
+2. The title is drawn into a 4096×128 BC3 ATEX with 11 mips (see "The text").
 3. `TitleVfxFileStore` writes `scroller-<id>.avfx` and `title-<id>.atex` into
    `<Penumbra mod root>\Cue-cumber title\`, each as `.part` and then renamed. Sync plugins only share files under
    Penumbra's mod folder, as for the seek's cuts (docs/design/song-seek.md).
@@ -106,7 +133,14 @@ Log lines never carry a path or a collection id.
 
 ## Open questions (the user's checks)
 
-In-game check 1 (UNVERIFIED):
+In-game check 2 (UNVERIFIED): the Fredoka title is readable at height 2.2; the rainbow shows and rides with the scroll;
+no seam; no coloured or dark rectangle around the text in daylight (if there is one, the material needs re-planning,
+not `straightRgbFill`); readable against a bright sky; the glow is a soft halo with no dark fringe (if there is one,
+set `straightRgbFill`); Japanese, Korean and accented Latin ("Őrült Café", "Și") at matching sizes with accents inside
+the panel; an emoji leaves no box.
+
+In-game check 1 passed locally on 2026-12-12 (one panel, scrolling, the texture showing) at height 2.7, which was then
+lowered to 2.2. Its items below are still open for a paired viewer:
 
 - one panel, not several, after several loops;
 - the panel ends when the dance stops;

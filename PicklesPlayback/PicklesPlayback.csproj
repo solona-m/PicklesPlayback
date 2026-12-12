@@ -51,11 +51,9 @@
     <Reference Include="CheapLoc" Private="false" />
     <!-- The string tables ride inside the DLL as PicklesPlayback.Localization.{lang}.json: no loose files to lose. -->
     <EmbeddedResource Include="Localization\*.json" />
-    <!-- The title scroller (docs/design/title-scroller.md): its constants, the effect built by tools/title-vfx, and the
-         Phase A test strip. -->
+    <!-- The title scroller (docs/design/title-scroller.md): its constants and the effect built by tools/title-vfx. -->
     <EmbeddedResource Include="TitleVfx\title-vfx.json" LogicalName="PicklesPlayback.TitleVfx.title-vfx.json" />
     <EmbeddedResource Include="TitleVfx\title_scroller.avfx" LogicalName="PicklesPlayback.TitleVfx.title_scroller.avfx" />
-    <EmbeddedResource Include="..\tools\title-vfx\test_strip.atex" LogicalName="PicklesPlayback.TitleVfx.test_strip.atex" />
     <!-- Fredoka SemiBold (SIL OFL 1.1, made by tools/title-vfx/make_font.py). The OFL must travel with the font, so it ships
          at the package root as Fredoka-OFL.txt. -->
     <EmbeddedResource Include="TitleVfx\Fonts\Fredoka-SemiBold.ttf" LogicalName="PicklesPlayback.TitleVfx.Fredoka-SemiBold.ttf" />

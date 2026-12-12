@@ -509,5 +509,9 @@ internal sealed class FakeTitleTextures : ITitleTextureFactory
 
     public void Release() => Releases++;
 
+    public int Preloads { get; private set; }
+
+    public void Preload() => Preloads++;
+
     public void Dispose() => Disposed = true;
 }

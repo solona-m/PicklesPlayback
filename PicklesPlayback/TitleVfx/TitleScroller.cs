@@ -73,6 +73,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         lastEnabled = f.Enabled;
         started = true;
         applyPending = f.Enabled && (applyPending || turnedOn);
+        if (turnedOn) textures.Preload();
         if (turnedOn || turnedOff || f.SongSwitched || f.SongStarted || f.Events != PenumbraEvents.None) removeRefused = false;
 
         if (!f.LoggedIn)
