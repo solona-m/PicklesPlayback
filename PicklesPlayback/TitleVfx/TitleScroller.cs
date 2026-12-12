@@ -47,12 +47,14 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
     public void Update(in TitleVfxFrame f)
     {
+        offPending = !f.Enabled && (offPending || lastEnabled);   // unticked: handled once Penumbra and the character are back
         bool wentMissing = f.Status == PenumbraStatus.Missing && lastStatus != PenumbraStatus.Missing;
         lastStatus = f.Status;
         if (f.Status == PenumbraStatus.Missing && !wentMissing && (f.Events & (PenumbraEvents.Disposed | PenumbraEvents.Initialized)) == 0)
         {
             SetProblem(f.Enabled ? TitleVfxProblem.PenumbraMissing : TitleVfxProblem.None);
             lastEnabled = f.Enabled;
+            ReleaseIfOffWhileMissing();
             return;   // still gone: nothing to do each frame
         }
         if (wentMissing || (f.Events & (PenumbraEvents.Disposed | PenumbraEvents.Initialized)) != 0)
@@ -65,6 +67,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
             {
                 SetProblem(f.Enabled ? TitleVfxProblem.PenumbraMissing : TitleVfxProblem.None);
                 lastEnabled = f.Enabled;
+                ReleaseIfOffWhileMissing();
                 return;
             }
         }
@@ -75,7 +78,6 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         lastEnabled = f.Enabled;
         started = true;
         applyPending = f.Enabled && (applyPending || turnedOn);
-        offPending = !f.Enabled && (offPending || turnedOff);
         if (turnedOn) textures.Preload();
         if (turnedOn || turnedOff || f.SongSwitched || f.SongStarted || f.Events != PenumbraEvents.None) removeRefused = false;
 
@@ -90,8 +92,8 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
         if (offPending)
         {
-            offPending = false;
             if (currentId != null) Remove("the setting turned off", deleteNow: true);
+            offPending = currentId != null;   // a refused removal is tried again at the next change
             textures.Release();
             SetProblem(TitleVfxProblem.None);
             return;
@@ -126,6 +128,14 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
                 files.KeepOnly(null);
             }
         }
+    }
+
+    /// <summary>Unticked while Penumbra is gone: its mods went with it, so only the fonts are left to let go.</summary>
+    private void ReleaseIfOffWhileMissing()
+    {
+        if (!offPending || currentId != null) return;
+        offPending = false;
+        textures.Release();
     }
 
     // ------------------------------------------------------------------ apply

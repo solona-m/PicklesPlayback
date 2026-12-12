@@ -561,6 +561,34 @@ public class TitleVfxTests
         Assert.DoesNotContain(s.Pen.TitleCalls, c => c.StartsWith("TitleAdd"));
     }
 
+    [Fact] // [AC-title-scroller-5][EDGE-title-scroller-2]
+    public void SettingOff_RemovalRefused_RetriedAtNextChange()
+    {
+        using var s = new Scroller();
+        s.Play();
+        s.Pen.FailTitleClear = 6;
+        s.R.Controller.Post(new Edit.SetTitleVfx(false));
+        s.R.Update(5);
+        Assert.NotEmpty(s.Pen.TitleMods);
+        s.Pen.FailTitleClear = null;
+        s.Pen.PendingEvents = PenumbraEvents.EnabledChanged;   // a change: the refusal is tried again
+        s.R.Update(2);
+        Assert.Equal(2, s.Pen.TitleCalls.Count(c => c == "TitleClear"));   // tried once at untick, once at the change, not every frame
+        Assert.Empty(s.Pen.TitleMods);
+    }
+
+    [Fact] // [AC-title-scroller-5][EDGE-title-scroller-2]
+    public void SettingOff_WhilePenumbraMissing_FontsReleased()
+    {
+        using var s = new Scroller();
+        s.Play();
+        s.Pen.NextStatus = PenumbraStatus.Missing;
+        s.R.Update(2);
+        s.R.Controller.Post(new Edit.SetTitleVfx(false));
+        s.R.Update(3);
+        Assert.Equal(1, s.Textures.Releases);
+    }
+
     [Fact] // [AC-title-scroller-5][EDGE-title-scroller-2][EDGE-title-scroller-29]
     public void SettingOff_WhilePenumbraUnavailableOrCharacterAway_RemovedOnceReachable()
     {

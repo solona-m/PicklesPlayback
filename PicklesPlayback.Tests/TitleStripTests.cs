@@ -143,6 +143,11 @@ public class TitleStripTests
     public void GlyphShaper_SequenceWithDrawableFirstCodePoint_DroppedWhole()
     {
         var shaper = TitleFonts.Shaper(true);
+        // The base is drawable here (♥ is in Noto, A in Fredoka), so only the sequence rule drops them.
+        Assert.NotEqual(0, TitleFonts.Noto.Glyph(0x2665));
+        Assert.Empty(shaper.Shape("\u2665\u200D\U0001F525"));         // ♥ ZWJ 🔥: one cluster
+        Assert.Empty(shaper.Shape("A\U0001F3FD"));                      // A + a skin tone: one cluster
+        Assert.Equal("AB", string.Concat(shaper.Shape("AB").Select(e => e.Text)));
         Assert.Empty(shaper.Shape("\u2764\uFE0F\u200D\U0001F525"));   // ❤️‍🔥
         Assert.Empty(shaper.Shape("\u270C\U0001F3FD"));                 // ✌ + a skin tone
         Assert.Empty(shaper.Shape("\U0001F44D\U0001F3FD"));
