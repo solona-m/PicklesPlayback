@@ -736,11 +736,11 @@ public class TitleStripTests
 /// The build-time ceiling is about one build's own cost, so it is measured on its own: this collection runs after the
 /// parallel ones, not while the rest of the suite competes for the CPU.
 /// </summary>
-[CollectionDefinition(nameof(TitleBuildTimingTests), DisableParallelization = true)]
-public sealed class TitleBuildTimingCollection { }
+[CollectionDefinition(nameof(TitleStripBuildTimingTests), DisableParallelization = true)]
+public sealed class TitleStripBuildTimingCollection { }
 
-[Collection(nameof(TitleBuildTimingTests))]
-public class TitleBuildTimingTests
+[Collection(nameof(TitleStripBuildTimingTests))]
+public class TitleStripBuildTimingTests
 {
     [DalamudFontFact] // [EDGE-title-scroller-30]
     [Trait("Speed", "Slow")]
