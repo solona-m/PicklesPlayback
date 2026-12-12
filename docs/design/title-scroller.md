@@ -39,7 +39,7 @@ Built once offline by `tools/title-vfx/build_title_avfx.py`, checked by `check_t
   creation, particle life -1, so exactly one panel lives as long as the effect, with no respawn gap.
 
 The build changes only what it must, and the checker fails on anything else: one emitter, one particle, one quad
-model (x ±1.0, y ±0.125, centred UVs copied into all four sets, white), one texture; billboard on Y at height 2.7;
+model (x ±1.0, y ±0.125, centred UVs copied into all four sets, white), one texture; billboard on Y at height 2.2;
 alpha one constant key, no RGB track; the UV set scales X to 1024/4096 and scrolls X linearly 0 → 1 over 480 frames,
 repeating. The scrolling is the effect's own UV scroll: the game animates it, and Cue-cumber never touches the
 effect during a song.

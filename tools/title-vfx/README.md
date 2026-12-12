@@ -73,7 +73,7 @@ From the shell:
 
 From the donor particle:
 
-- Billboard on Y (`RBDT` 4); position (0, 2.7, 0); scale 1; rotation 0.
+- Billboard on Y (`RBDT` 4); position (0, 2.2, 0); scale 1; rotation 0.
 - Alpha one constant key, 1.0; no RGB track.
 - UV set: the donor's `CUvT`, then scale X = 1024/4096 and a linear scroll X
   0 → 1 over 480 frames, repeating.
@@ -91,12 +91,12 @@ as long as the effect runs; no respawn, so no gap.
 
 | File | Bytes | SHA-256 |
 | --- | --- | --- |
-| `PicklesPlayback/TitleVfx/title_scroller.avfx` | 11,344 | `596e58dd9417f5dfee4bb418f039d3727c68e43c29e0c328decc16522ec9e5e1` |
+| `PicklesPlayback/TitleVfx/title_scroller.avfx` | 11,344 | `2c51354231ff26de59cf37fe92051f9b2bc4b1f32d65b0508eafca983f55b707` |
 | `tools/title-vfx/test_strip.atex` | 699,456 | `9ed4eb2dcacafeeddad91cc459b6d65f458a3fd822b7ddd0157781d696885471` |
 
 - offline parse: PASS (`check_title_avfx.py`, and `TitleVfxAssetTests` re-checks the embedded bytes)
 - VFXEditor round-trip: UNVERIFIED
-- in game: UNVERIFIED
+- in game: UNVERIFIED at panelY 2.2. The previous build (panelY 2.7) was checked by the user on 2026-12-12: the test strip showed and scrolled, readable, but far above the name, so it was lowered.
 - paired viewer: UNVERIFIED
 
 Pickles' sign-off is needed before a public release that ships this derived
