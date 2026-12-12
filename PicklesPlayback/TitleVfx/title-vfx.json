@@ -1,0 +1,14 @@
+{
+  "trigger": "vfx/pickles20.avfx",
+  "texturePrefix": "vfx/cuecumber/title-",
+  "textureSuffix": ".atex",
+  "placeholderId": "0000000000000000",
+  "stripWidth": 4096,
+  "stripHeight": 128,
+  "visibleWidth": 1024,
+  "panelWidth": 2.0,
+  "panelHeight": 0.25,
+  "panelY": 2.7,
+  "scrollFrames": 480,
+  "alpha": 1.0
+}
