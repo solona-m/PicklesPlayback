@@ -468,7 +468,7 @@ public class TitleVfxTests
         Assert.Equal(TitleVfxProblem.FolderUnusable, s.R.Controller.Snapshot.TitleVfxProblem);
     }
 
-    [Fact] // [EDGE-title-scroller-20]
+    [Fact] // [EDGE-title-scroller-23]
     public void BuildThrows_SongSkipped_OnceNotEveryFrame_ControllerKeepsPublishing()
     {
         using var s = new Scroller(enabled: false);
