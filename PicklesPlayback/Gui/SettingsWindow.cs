@@ -135,6 +135,15 @@ internal sealed class SettingsWindow : Window
         if (SettingsViewModel.TitleVfxHint(s) is { } hint) Wrapped(p.Warn, hint);
     }
 
+    private void DrawSongSwap(ControllerSnapshot s)
+    {
+        Shiny.SectionHeading(p, Strings.Settings.HeadExperimental);
+        bool on = s.SongSwapEnabled;
+        if (ImGui.Checkbox(Strings.Settings.SongSwapCheck, ref on)) vm.ToggleSongSwap(s);
+        Wrapped(p.TextDim, Strings.Settings.SongSwapHelp);
+        if (SettingsViewModel.SongSwapHint(s) is { } hint) Wrapped(p.Warn, hint);
+    }
+
     // Each picker passes its own ImGui ids, so the pickers never share open or search state.
     private void DrawEmoteCombo(string comboLabel, string searchId, PlayEmoteView e, string filter, Action<string> setFilter, Action<ushort> pick,
                                 bool expressionList = false)
@@ -315,6 +324,9 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         DrawTitleVfx(s);
+
+        ImGui.Spacing();
+        DrawSongSwap(s);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);

@@ -111,7 +111,7 @@ of never reusing a path.
 |---|---|---|
 | Stop (also before the switch's redraw) | removed on the Stop frame, before the silence redraw | after the silence redraw |
 | End of the queue, every song failing, a song ending with the window closed | removed when the queue goes idle | at once |
-| Unticking the setting | removed at once, no redraw (the panel goes at the next one) | at once; the font is released |
+| Unticking the setting | removed at once, no redraw (the panel goes at the next redraw; with Switch songs without redrawing on, the next switch redraws for it) | at once; the font is released |
 | Logout | removed (no character needed) | at once |
 | A zone change | kept | kept |
 | Penumbra gone, or a Disposed/Initialized event | forgotten (its temporary mods went with it) | deleted |

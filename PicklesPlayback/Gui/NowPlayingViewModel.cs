@@ -43,6 +43,7 @@ internal sealed class NowPlayingViewModel
                 ElapsedText = Format.Time(TimeSpan.Zero);
                 if (s.Stopping) Title = Strings.NowPlaying.Stopping;
                 StateText = s.WaitingForCharacter ? Messages.WaitingForCharacter
+                    : s.Swapping ? Strings.NowPlaying.Swapping   // a song swap: no redraw is counted down
                     : string.Format(s.Stopping ? Strings.NowPlaying.StoppingRedrawFmt : Strings.NowPlaying.SwitchingRedrawFmt,
                                     (int)Math.Ceiling(Math.Max(0, (s.RedrawIn ?? TimeSpan.Zero).TotalSeconds)));
                 break;

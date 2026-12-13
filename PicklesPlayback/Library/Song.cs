@@ -49,9 +49,13 @@ public enum FileKinds
 /// </summary>
 internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, FileKinds Kinds = FileKinds.None,
                                   IReadOnlyList<string>? DancePaths = null, bool HasFiles = false,
-                                  IReadOnlyDictionary<string, string>? SongFiles = null)
+                                  IReadOnlyDictionary<string, string>? SongFiles = null, bool HasManipulations = false)
 {
     public bool IsSong => GamePaths.Count > 0;
+
+    /// <summary>The option changes nothing but sounds: no dance, VFX or other file and no manipulation (an empty option
+    /// counts). A switch between sound-only options can swap the song without a redraw (docs/design/song-swap.md).</summary>
+    public bool SoundOnly => (Kinds & ~FileKinds.Song) == 0 && !HasManipulations;
     public IReadOnlyList<string> Dances => DancePaths ?? Array.Empty<string>();
 }
 

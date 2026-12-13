@@ -707,6 +707,10 @@
     "message": "Переключение, перерисовка через {0} с",
     "description": ""
   },
+  "NowPlaying.Swapping": {
+    "message": "Смена песни",
+    "description": ""
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "Играет (длина неизвестна, нажми «Следующая»)",
     "description": ""
@@ -841,6 +845,26 @@
   },
   "Settings.TitleVfxNotApplied": {
     "message": "Мод бегущей строки установлен, но ваш персонаж его не использует. Проверьте, что Penumbra назначает вашему персонажу коллекцию, в которой Cue-cumber включает песни.",
+    "description": ""
+  },
+  "Settings.HeadExperimental": {
+    "message": "Экспериментальное",
+    "description": ""
+  },
+  "Settings.SongSwap": {
+    "message": "Менять песни без перерисовки",
+    "description": ""
+  },
+  "Settings.SongSwapHelp": {
+    "message": "Когда меняется только песня (без смены танца или VFX), Cue-cumber меняет её без перерисовки персонажа: танец продолжается, и песня не пропустит начало. Всё остальное по-прежнему перерисовывает, как и воспроизведение после остановки. Экспериментально: перехватывает функции игры и не используется, пока включена бегущая строка с названием. Синхронизированные с вами игроки услышат новую песню, только если их плагин синхронизации заново отправит ваши файлы при смене опции песни; PlayerSync пока этого не делает. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": ""
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "Смена песни без перерисовки отключена на этот сеанс: нужные функции игры не найдены или перестали работать (возможно, их сдвинуло обновление игры). Песни переключаются с перерисовкой; перезапуск игры попробует снова.",
+    "description": ""
+  },
+  "Settings.SongSwapScroller": {
+    "message": "Включена бегущая строка с названием, поэтому песни меняются с перерисовкой.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

@@ -239,9 +239,9 @@ internal static class ModReader
                 else kinds |= FileKinds.Other;
             }
         }
-        if (o.TryGetProperty("Manipulations", out var manips) && manips.ValueKind == JsonValueKind.Array && manips.GetArrayLength() > 0)
-            hasFiles = true;
-        return new OptionInfo(name, songs, kinds, dances, hasFiles, songFiles);
+        bool manipulations = o.TryGetProperty("Manipulations", out var manips) && manips.ValueKind == JsonValueKind.Array && manips.GetArrayLength() > 0;
+        if (manipulations) hasFiles = true;
+        return new OptionInfo(name, songs, kinds, dances, hasFiles, songFiles, manipulations);
     }
 
     // DefaultSettings: a Single group's option index (anything else is the first option), a Multi group's bit mask

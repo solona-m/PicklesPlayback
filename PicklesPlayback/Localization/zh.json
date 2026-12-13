@@ -707,6 +707,10 @@
     "message": "正在切换，{0} 秒后重绘",
     "description": ""
   },
+  "NowPlaying.Swapping": {
+    "message": "正在切换歌曲",
+    "description": ""
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "正在播放（时长未知，请用下一首）",
     "description": ""
@@ -841,6 +845,26 @@
   },
   "Settings.TitleVfxNotApplied": {
     "message": "滚动模组已设置,但你的角色没有使用它。请检查 Penumbra 给你的角色分配的是否是 Cue-cumber 播放歌曲的合集。",
+    "description": ""
+  },
+  "Settings.HeadExperimental": {
+    "message": "实验功能",
+    "description": ""
+  },
+  "Settings.SongSwap": {
+    "message": "切换歌曲时不重绘我",
+    "description": ""
+  },
+  "Settings.SongSwapHelp": {
+    "message": "只有歌曲改变时（舞蹈和VFX不变），Cue-cumber 会在不重绘角色的情况下切换歌曲：舞蹈继续，歌曲也不会错过开头。其他情况仍会重绘，停止后播放也一样。实验功能：它会挂钩游戏函数，歌曲标题滚动条开启时不使用。与你同步的人只有在其同步插件于歌曲选项变化时重新发送你的文件后才会听到新歌；PlayerSync 目前还不支持。Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": ""
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "本次会话中歌曲切换已关闭：未找到所需的游戏函数，或这些函数已停止工作（游戏更新可能移动了它们）。歌曲将通过重绘切换；重启游戏会再次尝试。",
+    "description": ""
+  },
+  "Settings.SongSwapScroller": {
+    "message": "歌曲标题滚动条已开启，因此歌曲会通过重绘切换。",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

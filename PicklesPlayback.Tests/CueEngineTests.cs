@@ -18,10 +18,23 @@ internal sealed class CueRig : IDisposable
     public PlaybackController C => R.Controller;
     public static readonly string[] Songs = { "a (00:01:00)", "b (00:01:00)", "c (00:01:00)" };
 
-    public CueRig(bool mixed = false, bool mixedOn = true, ModState? pickles = null, FakeSeekFiles? seeks = null, EmoteCatalog? emotes = null)
+    public CueRig(bool mixed = false, bool mixedOn = true, ModState? pickles = null, FakeSeekFiles? seeks = null, EmoteCatalog? emotes = null,
+                  ISongEmitter? emitter = null)
     {
         R = CueControllerTests.PicklesRig();
         R.Seeks = seeks;
+        if (emitter != null)
+        {
+            // The song swap on (SongSwapCueTests): Penumbra resolves the song path to the cut, else the selected song's file.
+            R.SongEmitter = emitter;
+            R.Config.ExperimentalSongSwap = true;
+            Pen.Resolver = p =>
+            {
+                if (p != SwapSongs.GamePath) return p;
+                if (Pen.SeekMods.TryGetValue(FakePenumbra.Collection, out var cut) && cut.TryGetValue(p, out var f)) return f;
+                return Pen.Selected("Muzik", "Love") is { Length: > 3 } s ? Path.GetFullPath(Path.Combine(R.Mods.Root, "Muzik", s[..1] + ".scd")) : p;
+            };
+        }
         if (emotes != null) R.Emotes = emotes;
         R.Config.SongModDirectories.Add("Muzik");
         R.Config.SongModsChosen = true;

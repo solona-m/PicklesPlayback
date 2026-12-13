@@ -707,6 +707,10 @@
     "message": "전환하는 중, {0}초 후 다시 그리기",
     "description": ""
   },
+  "NowPlaying.Swapping": {
+    "message": "곡 바꾸는 중",
+    "description": ""
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "재생 중(길이 모름, 다음을 누르세요)",
     "description": ""
@@ -841,6 +845,26 @@
   },
   "Settings.TitleVfxNotApplied": {
     "message": "스크롤 모드는 설정되었지만 캐릭터가 사용하지 않습니다. Penumbra가 캐릭터에 Cue-cumber가 곡을 재생하는 컬렉션을 지정하는지 확인하세요.",
+    "description": ""
+  },
+  "Settings.HeadExperimental": {
+    "message": "실험적 기능",
+    "description": ""
+  },
+  "Settings.SongSwap": {
+    "message": "다시 그리지 않고 곡 바꾸기",
+    "description": ""
+  },
+  "Settings.SongSwapHelp": {
+    "message": "곡만 바뀔 때(춤이나 VFX 변경 없음) Cue-cumber는 캐릭터를 다시 그리지 않고 곡을 바꿉니다. 춤은 계속되고 곡이 시작을 놓치지 않습니다. 그 밖의 경우는 여전히 다시 그리며, 정지 후 재생도 마찬가지입니다. 실험적 기능: 게임 함수를 후킹하며, 곡 제목 스크롤러가 켜져 있는 동안에는 사용되지 않습니다. 동기화된 사람들은 곡 옵션이 바뀔 때 동기화 플러그인이 내 파일을 다시 보내야만 새 곡을 듣습니다. PlayerSync는 아직 지원하지 않습니다. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": ""
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "이번 세션에서는 곡 전환이 꺼져 있습니다. 필요한 게임 함수를 찾지 못했거나 작동이 멈췄습니다(게임 업데이트로 위치가 바뀌었을 수 있습니다). 곡은 다시 그리기로 전환되며, 게임을 다시 시작하면 다시 시도합니다.",
+    "description": ""
+  },
+  "Settings.SongSwapScroller": {
+    "message": "곡 제목 스크롤러가 켜져 있어 곡은 다시 그리기로 바뀝니다.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

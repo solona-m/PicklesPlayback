@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using PicklesPlayback.Library;
 using PicklesPlayback.Localization;
@@ -30,7 +31,7 @@ public enum PlaybackState { Idle, Switching, Playing, Interrupted }
 internal sealed record PlaybackSnapshot(
     PlaybackState State, Guid? CurrentEntryId, Guid? LastPlayedEntryId, Song? Song, bool Stopping,
     TimeSpan Elapsed, TimeSpan? Length, TimeSpan? RedrawIn, bool WaitingForCharacter,
-    string? Message, IReadOnlyList<string> Warnings)
+    string? Message, IReadOnlyList<string> Warnings, bool Swapping = false)
 {
     public static readonly PlaybackSnapshot Initial =
         new(PlaybackState.Idle, null, null, null, false, TimeSpan.Zero, null, null, false, null, Array.Empty<string>());
@@ -51,6 +52,9 @@ internal enum ApplyNowResult { Applied, NothingToChange, Failed, NotPlaying }
 /// temporary mod, then redraws on the next frame and times the song from the cut's start. That mod goes at the next song
 /// switch, Stop, interruption or an idle Stop; its files go after the redraw that moves off them (or at once when none
 /// follows).
+/// With the experimental song swap on (docs/design/song-swap.md), a switch or seek that changed only the song's sound
+/// replaces its redraw with a <see cref="SongSwapper"/> swap: the dance's sound is held and replayed, so the game
+/// resolves the new file without a redraw. Anything it can't do falls back to the redraw.
 /// </summary>
 internal sealed class PlaybackEngine
 {
@@ -81,6 +85,14 @@ internal sealed class PlaybackEngine
     private ChangeCause? seekCause;
     private string? cleanupWarning;          // the exact "couldn't remove the jump's temporary mod" text shown, if any
 
+    // Song swap (docs/design/song-swap.md).
+    private enum SwapKind { Switch, Seek }
+    private readonly SongSwapper? swapper;
+    private readonly Func<string?> modRoot;
+    private bool redrawOwed;                 // Penumbra changed beyond the song's sound since the last confirmed redraw
+    private string? owedWhy;                 // the first reason it did, for the "not tried" Debug line
+    private SwapKind swapKind;
+
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
     private bool attemptedThisFrame;
@@ -109,8 +121,11 @@ internal sealed class PlaybackEngine
 
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
                           IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null,
-                          CueApplier? cues = null, ISeekFiles? seeks = null)
+                          CueApplier? cues = null, ISeekFiles? seeks = null, SongSwapper? swapper = null,
+                          Func<string?>? modRoot = null)
     {
+        this.swapper = swapper;
+        this.modRoot = modRoot ?? (() => null);
         this.cues = cues;
         this.seeks = seeks;
         isSongMod = dir => library().Songs.Any(s => s.Key.ModDirectory == dir);
@@ -187,6 +202,17 @@ internal sealed class PlaybackEngine
         return changed;
     }
 
+    /// <summary>Something outside the engine changed Penumbra beyond the song's sound (the title scroller): the next
+    /// switch redraws instead of swapping.</summary>
+    public void MarkRedrawOwed() => Owe(true, "the title scroller changed its mod");
+
+    private void Owe(bool owed, string why)
+    {
+        if (!owed) return;
+        if (!redrawOwed) owedWhy = why;
+        redrawOwed = true;
+    }
+
     /// <summary>True once, on the frame of the redraw Apply now asked for (the song restarts; the expression runs again).</summary>
     public bool TakeCueRedraw()
     {
@@ -207,9 +233,11 @@ internal sealed class PlaybackEngine
         var r = cues.Apply(queue, entryId);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
-        if (!r.Wrote)   // a refusal is in the warnings
+        if (!r.Wrote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
+        CancelSwap();   // its redraw (shared with a pending seek's) replaces the swap
         pendingDanceChange |= r.DanceChanged;
+        Owe(true, "a dance or VFX cue was applied");
         cueRedrawPending = true;
         cueCause = cause;
         return ApplyNowResult.Applied;
@@ -385,6 +413,9 @@ internal sealed class PlaybackEngine
     private void Attempt(Guid entryId, AttemptKind kind, ChangeCause cause)
     {
         attemptedThisFrame = true;
+        Owe(cueRedrawPending, "a dance or VFX cue was applied");   // Apply now's writes never got their redraw
+        CancelSwap();
+        bool wasLive = State == PlaybackState.Playing || (State == PlaybackState.Switching && !stopping);
         cueRedrawPending = false;
         DropSeekRedraw();
         var entry = queue.Find(entryId);
@@ -430,9 +461,14 @@ internal sealed class PlaybackEngine
                 changeLog.Cued(cause, song!, cr, chainNoOffLogged);
                 if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
                 pendingDanceChange = cr.DanceChanged;
+                Owe(cr.Wrote, "the song's dance or VFX cue changed");
             }
+            // Play from stop keeps its redraw (the On Play emote is timed to it); so does anything beyond sounds.
+            Owe(!wasLive, "nothing was playing (Play from stop always redraws)");
+            Owe(!result.SoundOnly, "the song's option changes more than its sound");
             return;
         }
+        Owe(result.Writes.Any(w => w.Result.Ok), "a failed switch still changed Penumbra");   // its accepted writes (a mod enabled, a group Off)
         if (!result.EntryProblem)
         {
             FlushHeld();   // the summary comes before the line that ends the chain
@@ -520,6 +556,7 @@ internal sealed class PlaybackEngine
             return;
         }
         attemptedThisFrame = true;
+        CancelSwap();
         cueRedrawPending = false;
         DropSeekRedraw();
         FlushHeld();
@@ -562,6 +599,7 @@ internal sealed class PlaybackEngine
     private void ApplySeek(PlaybackCommand.Seek cmd)
     {
         if (seeks == null || SeekTarget(cmd) is not var (song, resolved, at, collection)) return;
+        CancelSwap();   // a second jump during a jump's swap: the new one swaps (or redraws) on its own
         var cause = ChangeCause.Of(cmd);
         if (at < TimeSpan.FromSeconds(1))
         {
@@ -739,6 +777,7 @@ internal sealed class PlaybackEngine
 
     private void GoIdle(string? message)
     {
+        swapper?.Release();
         if (trimAfterRedraw) Trim();   // the redraw it waited for isn't coming
         DropSeekRedraw();
         if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;
@@ -768,6 +807,7 @@ internal sealed class PlaybackEngine
     {
         TickCore();
         KeepArm();
+        KeepHold();
         if (retryAfter == null) FlushHeld();
     }
 
@@ -801,21 +841,43 @@ internal sealed class PlaybackEngine
             return;
         }
 
+        if (swapper != null && (swapper.Active || swapper.Watching) && CurrentSong is { } swapping)
+        {
+            bool watching = swapper.Watching;
+            var step = swapper.Tick();
+            if (step == SwapStep.Started)
+            {
+                bool seekSwap = watching || swapKind == SwapKind.Seek;
+                changeLog.SwapStarted(swapping, seekSwap ? MappedStart : null);
+                if (watching) startedAt = clock.Now - MappedStart;   // the mapped file restarted then
+                else if (swapKind == SwapKind.Seek) CompleteMappedRestart(seek: true, cue: false);
+                else
+                {
+                    if (trimAfterRedraw) Trim();
+                    CompleteSongStart();
+                }
+                return;
+            }
+            if (step == SwapStep.Failed)
+            {
+                changeLog.SwapFellBack(swapping, swapper.LastFailure);
+                Owe(true, "the last swap fell back");
+                if (watching || swapKind == SwapKind.Seek) seekRedrawPending = true;   // the mapped file's restart is still owed
+                // A switch's fallback is the switch redraw below, this same tick.
+            }
+            else if (!watching) return;
+        }
+
         if (State == PlaybackState.Switching && !switchedThisFrame && clock.Now >= redrawAt)
         {
             if (!game.PlayerPresent) return; // held until the character is back
+            if (!stopping && CurrentSong is { } next && TryBeginSwap(SwapKind.Switch, next)) return;
             bool redrawn = penumbra.Redraw();
+            AfterRedraw(redrawn);
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
             if (trimAfterRedraw) Trim();   // the game is off the old cut now
             if (stopping) { var kept = warnings; GoIdle(Message); warnings = kept; return; }   // a refused restore stays shown
-            playStarted |= playArmed;
-            playArmed = false;
-            songStarted = true;
-            danceChanged = pendingDanceChange;
-            pendingDanceChange = false;
-            State = PlaybackState.Playing;
-            startedAt = clock.Now;
-            if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;
+            CompleteSongStart();
             return;
         }
 
@@ -825,24 +887,23 @@ internal sealed class PlaybackEngine
             // Apply now's or a seek's redraw (one serves both): the mapped file starts again, so the song's end is timed
             // from here, less where that file starts in the song.
             bool cue = cueRedrawPending, seek = seekRedrawPending;
+            if (seek && !cue && CurrentSong is { } song && TryBeginSwap(SwapKind.Seek, song))
+            {
+                seekRedrawPending = false;
+                return;
+            }
             cueRedrawPending = false;
             seekRedrawPending = false;
             bool ok = penumbra.Redraw();
+            AfterRedraw(ok);
             var from = MappedStart;   // a cut still mapped (Apply now after a jump, or a failed switch since) keeps its timing
             changeLog.Redraw(seek ? seekCause : cueCause, CurrentSong, ok, cue: cue, seekTo: seek ? from : null);
-            startedAt = clock.Now - from;
-            if (trimAfterRedraw) Trim();
-            if (seek) seekRedrawn = true;
-            if (cue)
-            {
-                cueRedrawn = true;
-                danceChanged = pendingDanceChange;
-                pendingDanceChange = false;
-            }
+            CompleteMappedRestart(seek, cue);
             return;
         }
 
         if (State == PlaybackState.Playing && !switchedThisFrame && CurrentSong?.Parsed.Length is { } length
+            && swapper?.Active != true && swapper?.Watching != true   // a jump's swap times the song at its start
             && clock.Now >= startedAt + length)
         {
             failureStreak = 0;
@@ -858,8 +919,124 @@ internal sealed class PlaybackEngine
         }
     }
 
+    /// <summary>A switch's song starts: at its redraw, or at its swap's confirmed start.</summary>
+    private void CompleteSongStart()
+    {
+        playStarted |= playArmed;
+        playArmed = false;
+        songStarted = true;
+        danceChanged = pendingDanceChange;
+        pendingDanceChange = false;
+        State = PlaybackState.Playing;
+        startedAt = clock.Now;
+        if (CurrentEntryId != null) LastPlayedEntryId = CurrentEntryId;
+    }
+
+    /// <summary>The mapped file starts again (Apply now's or a seek's redraw, or a seek's swap): timed from its start.</summary>
+    private void CompleteMappedRestart(bool seek, bool cue)
+    {
+        startedAt = clock.Now - MappedStart;
+        if (trimAfterRedraw) Trim();
+        if (seek) seekRedrawn = true;
+        if (cue)
+        {
+            cueRedrawn = true;
+            danceChanged = pendingDanceChange;
+            pendingDanceChange = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ song swap
+
+    /// <summary>A redraw replaced the emitters when Penumbra took it; a refused one leaves a hold to be replayed.</summary>
+    private void AfterRedraw(bool ok)
+    {
+        if (swapper == null) return;
+        if (ok)
+        {
+            swapper.Forget();
+            redrawOwed = false;
+        }
+        else swapper.Release();
+    }
+
+    /// <summary>Starts a swap in place of a redraw, when everything it needs is there (docs/design/song-swap.md, D8).</summary>
+    private bool TryBeginSwap(SwapKind kind, Song song)
+    {
+        if (swapper == null || !swapper.Allowed) return false;   // setting off or scroller on: no swap, no log line
+        if (redrawOwed) { NoSwap(song, owedWhy ?? "Penumbra changed since the last redraw"); return false; }
+        if (!swapper.CanSwap(song.GamePaths, out string path))
+        {
+            NoSwap(song, swapper.Status != SongEmitterStatus.Ready ? "its game hooks aren't ready" : "the dance's song sound isn't known yet");
+            return false;
+        }
+        if (ExpectedFile(song, path, kind == SwapKind.Seek) is not { } expected) { NoSwap(song, "the song's file couldn't be located"); return false; }
+        swapKind = kind;
+        swapper.Begin(FileReady(path, expected));
+        changeLog.SwapHeld(kind == SwapKind.Seek ? seekCause : switchCause, song, kind == SwapKind.Seek ? MappedStart : null);
+        return true;
+    }
+
+    /// <summary>The file the song's game path should resolve to: the seek's cut while one is mapped, else the song's own
+    /// file, built as the seek store builds it. Null when it can't be located.</summary>
+    private string? ExpectedFile(Song song, string path, bool seek)
+    {
+        try
+        {
+            string key = path.ToLowerInvariant();
+            if (seek && seekActive && currentCut != null)
+            {
+                foreach (var (k, file) in currentCut.Files)
+                    if (string.Equals(k, key, StringComparison.OrdinalIgnoreCase)) return file;
+                return null;
+            }
+            if (modRoot() is not { Length: > 0 } root || song.SongFiles == null) return null;
+            if (!song.SongFiles.TryGetValue(key, out string? source)) return null;
+            return SongSource.TryResolve(root, song.Key.ModDirectory, source, out string full) ? full : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private void NoSwap(Song song, string why) => changeLog.SwapNotTried(song, why);
+
+    /// <summary>Penumbra resolves the game path to the expected file now. Never throws: any error is "not yet".</summary>
+    private Func<bool> FileReady(string path, string expected) => () =>
+    {
+        try
+        {
+            if (penumbra.ResolvePlayerPath(path) is not { Length: > 0 } resolved) return false;
+            return string.Equals(Path.GetFullPath(resolved), Path.GetFullPath(expected), StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    };
+
+    /// <summary>A command took over a running swap: it stops with no game write; a seek's restart stays owed.</summary>
+    private void CancelSwap()
+    {
+        if (swapper == null) return;
+        if (swapper.Active && swapKind == SwapKind.Seek) seekRedrawPending = true;
+        swapper.Cancel();
+    }
+
+    /// <summary>A hold nobody will finish (a cancelled swap whose command didn't replace it): watched to its start while
+    /// a song plays, else replayed.</summary>
+    private void KeepHold()
+    {
+        if (swapper == null || !swapper.Unsettled || swapper.Active || swapper.Watching) return;
+        if (State == PlaybackState.Switching || seekRedrawPending || cueRedrawPending) return;   // a redraw or swap is coming
+        if (State == PlaybackState.Playing) swapper.Watch();
+        else swapper.Release();
+    }
+
     private void Interrupt(string message)
     {
+        swapper?.Release();
         DropSeekRedraw();
         if (penumbra.Status == PenumbraStatus.Available) ClearSeek(new ChangeCause(ChangeReason.Interrupted), redrawComing: false);
         if (trimAfterRedraw) Trim();   // no redraw is coming
@@ -874,10 +1051,13 @@ internal sealed class PlaybackEngine
     {
         var now = clock.Now;
         TimeSpan elapsed = State == PlaybackState.Playing ? now - startedAt : TimeSpan.Zero;
+        bool seekSwap = swapper != null && (swapper.Watching || (swapper.Active && swapKind == SwapKind.Seek));
+        if (seekSwap && State == PlaybackState.Playing) elapsed = MappedStart;   // the bar shows where the song carries on
+        bool swapping = swapper?.Active == true && swapKind == SwapKind.Switch && State == PlaybackState.Switching;
         TimeSpan? redrawIn = State == PlaybackState.Switching ? (redrawAt > now ? redrawAt - now : TimeSpan.Zero) : null;
         bool waiting = State == PlaybackState.Switching && redrawAt <= now && !game.PlayerPresent;
         return new PlaybackSnapshot(State, CurrentEntryId, LastPlayedEntryId, stopping ? null : CurrentSong, stopping,
                                     elapsed, stopping ? null : CurrentSong?.Parsed.Length, redrawIn, waiting,
-                                    waiting ? Messages.WaitingForCharacter : Message, warnings);
+                                    waiting ? Messages.WaitingForCharacter : Message, warnings, swapping);
     }
 }
