@@ -59,6 +59,12 @@
     <EmbeddedResource Include="TitleVfx\Fonts\Fredoka-SemiBold.ttf" LogicalName="PicklesPlayback.TitleVfx.Fonts.Fredoka-SemiBold.ttf" />
     <None Include="TitleVfx\Fonts\OFL.txt" Link="Fredoka-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="StbTrueTypeSharp" Version="1.26.13" />
+    <!-- Headphone mode (docs/design/headphone-mode.md): NVorbis decodes a song's Ogg Vorbis, NAudio plays it on the default
+         output. All MIT; their licences ship in THIRD-PARTY-NOTICES.txt. -->
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+    <PackageReference Include="NAudio.Core" Version="2.4.0" />
+    <PackageReference Include="NAudio.WinMM" Version="2.4.0" />
+    <None Include="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Dalamud.NET.Sdk" />

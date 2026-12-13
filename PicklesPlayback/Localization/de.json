@@ -607,6 +607,78 @@
     "message": " BPM, Tonarten, Name und Interpret bleiben.",
     "description": ""
   },
+  "Library.Preview.PlayTip": {
+    "message": "Kopfhörermodus: Diesen Song auf deinem eigenen Computer abspielen. Andere Spieler hören ihn nicht, und die Warteschlange läuft weiter.",
+    "description": ""
+  },
+  "Library.Preview.StopTip": {
+    "message": "Die Kopfhörer-Vorschau stoppen.",
+    "description": ""
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "Dieser Song hat keine Sounddatei für eine Vorschau.",
+    "description": ""
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "Der Kopfhörermodus wartet auf den Mod-Ordner von Penumbra.",
+    "description": ""
+  },
+  "Library.Preview.Idle": {
+    "message": "Kopfhörermodus: Drücke die Play-Taste eines Songs, um ihn selbst zu hören.",
+    "description": ""
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "{0} wird geladen ...",
+    "description": ""
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "In deinen Kopfhörern: {0}",
+    "description": ""
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "{0} konnte nicht abgespielt werden. {1}",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "Er hat keine Sounddatei.",
+    "description": ""
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "Seine Datei liegt außerhalb seines Mod-Ordners oder hinter einem Link.",
+    "description": ""
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "Seine Datei ist zu groß.",
+    "description": ""
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "Seine Datei konnte nicht gelesen werden.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "Seine Datei ist kein Sound, den der Kopfhörermodus abspielen kann.",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "Keine Soundausgabe verfügbar.",
+    "description": ""
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "Die Wiedergabe wurde mit einem Fehler beendet.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "Etwas ist schiefgelaufen.",
+    "description": ""
+  },
+  "Library.Preview.Volume": {
+    "message": "Lautstärke",
+    "description": ""
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "Lautstärke des Kopfhörermodus. Der FFXIV-Eintrag im Windows-Lautstärkemixer ändert sie ebenfalls.",
+    "description": ""
+  },
   "Queue.StopFirst": {
     "message": "Erst stoppen oder Anhängen nutzen.",
     "description": ""

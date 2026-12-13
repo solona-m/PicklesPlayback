@@ -14,6 +14,7 @@ using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Preview;
 using PicklesPlayback.Localization;
 
 namespace PicklesPlayback;
@@ -33,7 +34,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static IGameInteropProvider GameInterop { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 15;
+    public const int BuildNumber = 16;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
@@ -49,6 +50,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CommandInfo commandInfo;
     private readonly RepeatLimiter updateFailures;
     private readonly WaveformStore waveforms;
+    private readonly SongPreview preview;
 
     private static void KeepBadConfigCopy()
     {
@@ -92,7 +94,9 @@ public sealed class Plugin : IDalamudPlugin
                                  redact: LogSaver.UserNames());
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour);
         waveforms = new WaveformStore(WaveformStore.DefaultDirectory(), clock, log);
-        mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms);
+        // Headphone mode: plays a library song on the PC's own output only; never through the controller or Penumbra.
+        preview = new SongPreview(new NAudioPreviewAudio(), log);
+        mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms, preview);
         windows.AddWindow(mainWindow);
         windows.AddWindow(settingsWindow);
 
@@ -152,6 +156,7 @@ public sealed class Plugin : IDalamudPlugin
         ShutdownSequence.Run(
             controller.CancelScan,
             () => Framework.Update -= OnUpdate,
+            preview.Dispose,
             songEmitter.Dispose,   // a held song plays again and the hooks go, before Penumbra's settings are removed
             () => { try { controller.ClearHonorificTitle(); } finally { honorific.Dispose(); } },
             penumbra.RemoveTemporarySettings,

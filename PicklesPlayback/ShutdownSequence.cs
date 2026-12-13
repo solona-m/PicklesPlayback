@@ -5,7 +5,8 @@ using PicklesPlayback.Logging;
 namespace PicklesPlayback;
 
 /// <summary>
-/// The plugin's dispose order: cancel the scan (bounded wait), stop updates, release the song swap (a held song plays
+/// The plugin's dispose order: cancel the scan (bounded wait), stop updates, stop headphone mode's preview (its sound
+/// closed, other closes waited for up to <c>SongPreview.ShutdownWait</c>), release the song swap (a held song plays
 /// again and its game hooks go), clear the Honorific title Cue-cumber set and
 /// release Honorific, remove Cue-cumber's own temporary settings
 /// and seek temporary mod in Penumbra (its only Penumbra writes here, and no redraw), release Penumbra (the controller's
@@ -16,7 +17,7 @@ internal static class ShutdownSequence
 {
     public static readonly TimeSpan ScanWait = TimeSpan.FromSeconds(2);
 
-    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action releaseSongSwap, Action clearHonorificTitle, Action removeTemporarySettings, Action disposePenumbra, Action unhookUi,
+    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action stopPreview, Action releaseSongSwap, Action clearHonorificTitle, Action removeTemporarySettings, Action disposePenumbra, Action unhookUi,
                            Action removeCommand, Action removeWindows, Action flushConfig, ILogSink log, TimeSpan? scanWait = null)
     {
         Step("scan", () =>
@@ -26,6 +27,7 @@ internal static class ShutdownSequence
             catch (AggregateException) { /* cancelled or failed: stopped either way */ }
         }, log);
         Step("updates", stopUpdates, log);
+        Step("headphone preview", stopPreview, log);
         Step("song swap", releaseSongSwap, log);
         Step("Honorific title", clearHonorificTitle, log);
         Step("Penumbra temporary settings", removeTemporarySettings, log);

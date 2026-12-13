@@ -607,6 +607,78 @@
     "message": " BPM, 키, 이름, 아티스트 필터는 유지됩니다.",
     "description": ""
   },
+  "Library.Preview.PlayTip": {
+    "message": "헤드폰 모드: 이 곡을 내 컴퓨터에서 재생합니다. 다른 플레이어에게는 들리지 않고, 대기열은 계속 재생됩니다.",
+    "description": ""
+  },
+  "Library.Preview.StopTip": {
+    "message": "헤드폰 미리 듣기를 멈춥니다.",
+    "description": ""
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "이 곡에는 미리 들을 사운드 파일이 없습니다.",
+    "description": ""
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "헤드폰 모드가 Penumbra의 모드 폴더를 기다리는 중입니다.",
+    "description": ""
+  },
+  "Library.Preview.Idle": {
+    "message": "헤드폰 모드: 곡의 재생 버튼을 누르면 혼자 들을 수 있습니다.",
+    "description": ""
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "{0} 불러오는 중...",
+    "description": ""
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "헤드폰에서 재생 중: {0}",
+    "description": ""
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "{0}을(를) 재생할 수 없습니다. {1}",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "사운드 파일이 없습니다.",
+    "description": ""
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "파일이 모드 폴더 밖에 있거나 링크 뒤에 있습니다.",
+    "description": ""
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "파일이 너무 큽니다.",
+    "description": ""
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "파일을 읽을 수 없습니다.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "파일이 헤드폰 모드에서 재생할 수 있는 사운드가 아닙니다.",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "사용할 수 있는 사운드 출력이 없습니다.",
+    "description": ""
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "오류로 재생이 멈췄습니다.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "문제가 발생했습니다.",
+    "description": ""
+  },
+  "Library.Preview.Volume": {
+    "message": "볼륨",
+    "description": ""
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "헤드폰 모드의 볼륨입니다. Windows 볼륨 믹서의 FFXIV 항목으로도 바뀝니다.",
+    "description": ""
+  },
   "Queue.StopFirst": {
     "message": "먼저 정지하거나 뒤에 추가를 사용하세요.",
     "description": ""

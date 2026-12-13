@@ -234,6 +234,11 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Filter compatible's energy reach on either side of the song; 0 = the same energy only.</summary>
     public int CompatibleEnergyRange { get; set; } = DefaultCompatibleEnergyRange;
 
+    public const int DefaultPreviewVolume = 50;
+
+    /// <summary>Headphone mode's volume, 0..100 % (docs/design/headphone-mode.md).</summary>
+    public int PreviewVolume { get; set; } = DefaultPreviewVolume;
+
     /// <summary>Emote sheet row id; 0 = the default (/stepdance).</summary>
     public int PlayEmoteId { get; set; }
 
@@ -354,6 +359,8 @@ public sealed class Configuration : IPluginConfiguration
 
     public static int ClampEnergyRange(int range) => Math.Clamp(range, 0, MaxCompatibleEnergyRange);
 
+    public static int ClampPreviewVolume(int percent) => Math.Clamp(percent, 0, 100);
+
     /// <summary>1..65535 kept; any other int means the default.</summary>
     public static int ClampEmoteId(int id) => id is >= 1 and <= ushort.MaxValue ? id : 0;
 
@@ -421,6 +428,7 @@ public sealed class Configuration : IPluginConfiguration
         StopEmoteId = ClampEmoteId(StopEmoteId);
         ExpressionEmoteId = ClampEmoteId(ExpressionEmoteId);
         CompatibleEnergyRange = ClampEnergyRange(CompatibleEnergyRange);
+        PreviewVolume = ClampPreviewVolume(PreviewVolume);
         SongModDirectories = (SongModDirectories ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();

@@ -607,6 +607,78 @@
     "message": " Le BPM, les tonalités, le nom et l'artiste sont conservés.",
     "description": ""
   },
+  "Library.Preview.PlayTip": {
+    "message": "Mode casque : joue cette chanson sur ton propre ordinateur. Les autres joueurs ne l'entendent pas, et la file continue.",
+    "description": ""
+  },
+  "Library.Preview.StopTip": {
+    "message": "Arrêter l'écoute au casque.",
+    "description": ""
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "Cette chanson n'a pas de fichier son à écouter.",
+    "description": ""
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "Le mode casque attend le dossier des mods de Penumbra.",
+    "description": ""
+  },
+  "Library.Preview.Idle": {
+    "message": "Mode casque : appuie sur le bouton lecture d'une chanson pour l'écouter toi-même.",
+    "description": ""
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "Chargement de {0}...",
+    "description": ""
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "Dans ton casque : {0}",
+    "description": ""
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "Impossible de jouer {0}. {1}",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "Elle n'a pas de fichier son.",
+    "description": ""
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "Son fichier est hors de son dossier de mod ou derrière un lien.",
+    "description": ""
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "Son fichier est trop gros.",
+    "description": ""
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "Son fichier n'a pas pu être lu.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "Son fichier n'est pas un son que le mode casque peut jouer.",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "Aucune sortie audio n'est disponible.",
+    "description": ""
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "La lecture s'est arrêtée sur une erreur.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "Un problème est survenu.",
+    "description": ""
+  },
+  "Library.Preview.Volume": {
+    "message": "Volume du casque",
+    "description": ""
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "Volume du mode casque. L'entrée FFXIV du mélangeur de volume de Windows le change aussi.",
+    "description": ""
+  },
   "Queue.StopFirst": {
     "message": "Arrête d'abord la lecture, ou utilise Ajouter à la suite.",
     "description": ""

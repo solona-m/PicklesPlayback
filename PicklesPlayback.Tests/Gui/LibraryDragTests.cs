@@ -431,7 +431,9 @@ public class LibraryDragTests
         foreach (var sig in new[] { "private void DrawSongRow", "private void DrawFolderRow" })
         {
             var row = Method(src, sig);
-            int sel = row.IndexOf("ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)", StringComparison.Ordinal);
+            // the song row's Selectable also lets headphone mode's button overlap it, and ignores a press on that button
+            int sel = row.IndexOf(sig == "private void DrawSongRow" ? "ImGuiSelectableFlags.AllowItemOverlap) && !library.Dragging && !overPreview)"
+                                                                    : "ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)", StringComparison.Ordinal);
             int drag = row.IndexOf("ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)", StringComparison.Ordinal);
             Assert.True(sel > 0 && drag > sel, sig);
         }
@@ -496,7 +498,7 @@ public class LibraryDragTests
     public void Tooltips_HiddenDuringLibraryDrag()
     {
         var src = Src("MainWindow.cs");
-        Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);", Method(src, "private void DrawSongRow"));
+        Assert.Contains("if (!overPreview && !library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);", Method(src, "private void DrawSongRow"));
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.FolderRowTip);", Method(src, "private void DrawFolderRow"));
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(LibraryViewModel.EnergyTooltip(energy, own));", Method(src, "private void DrawSongRow"));
         var queueRow = Method(src, "private void DrawQueueRow");

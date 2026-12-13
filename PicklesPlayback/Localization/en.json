@@ -607,6 +607,78 @@
     "message": " BPM, keys, name and artist stay.",
     "description": "Last sentence. Keep the leading space in languages that use one."
   },
+  "Library.Preview.PlayTip": {
+    "message": "Headphone mode: play this song on your own computer. Other players don't hear it, and the queue keeps playing.",
+    "description": "Tooltip on the small play button at the start of each library song."
+  },
+  "Library.Preview.StopTip": {
+    "message": "Stop the headphone preview.",
+    "description": "Tooltip on the stop button of the song being previewed, and on the headphone line's stop button."
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "This song has no sound file to preview.",
+    "description": "Tooltip on a disabled preview button."
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "Headphone mode is waiting for Penumbra's mod folder.",
+    "description": "Tooltip on a disabled preview button while Penumbra hasn't answered yet."
+  },
+  "Library.Preview.Idle": {
+    "message": "Headphone mode: press a song's play button to hear it yourself.",
+    "description": "The headphone line under the library when nothing is previewing."
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "Loading {0}...",
+    "description": "The headphone line while a song loads. {0} = song name."
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "In your headphones: {0}",
+    "description": "The headphone line while a song previews. {0} = song name."
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "Couldn't play {0}. {1}",
+    "description": "The headphone line when a preview failed. {0} = song name, {1} = one of the reason sentences."
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "It has no sound file.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "Its file is outside its mod folder or behind a link.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "Its file is too big.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "Its file couldn't be read.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "Its file isn't a sound headphone mode can play.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "No sound output is available.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "Playback stopped with an error.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "Something went wrong.",
+    "description": "Why a preview failed; a full sentence."
+  },
+  "Library.Preview.Volume": {
+    "message": "Volume",
+    "description": "Slider label on the headphone line; keep it short."
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "Headphone mode's volume. The FFXIV entry in the Windows volume mixer changes it too.",
+    "description": "Tooltip on the headphone line's volume slider."
+  },
   "Queue.StopFirst": {
     "message": "Stop first, or use Append.",
     "description": "Why Load is unavailable. 'Append' is the button's name: use its translation."
