@@ -939,6 +939,38 @@
     "message": "Der Songtitel-Laufschrift ist an, daher wechseln Songs mit Neuzeichnen.",
     "description": ""
   },
+  "Settings.CueSwap": {
+    "message": "Tänze und VFX ändern, ohne mich neu zu zeichnen",
+    "description": ""
+  },
+  "Settings.CueSwapLoop": {
+    "message": "Die Tanzschleife still neu starten (nur auf deinem Bildschirm)",
+    "description": ""
+  },
+  "Settings.CueSwapChosen": {
+    "message": "Ein gewähltes Emote spielen (andere sehen es)",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteCombo": {
+    "message": "Zu spielendes Emote",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNone": {
+    "message": "Kein Emote gewählt, daher zeichnen Tanz- und VFX-Änderungen dich neu.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotUnlocked": {
+    "message": "Auf diesem Charakter nicht freigeschaltet, daher zeichnen Tanz- und VFX-Änderungen dich neu.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotLooping": {
+    "message": "Dieses Emote läuft nicht in Schleife, daher zeichnen Tanz- und VFX-Änderungen dich neu. Wähle ein Tanz-Emote in Schleife, das dein DJ-Mod ersetzt.",
+    "description": ""
+  },
+  "Settings.CueSwapHelp": {
+    "message": "Wenn die Tänze & VFX eines Songs (oder Jetzt anwenden) nur Tanz- und VFX-Optionen ändern und du noch das Tanz-Emote machst, das Cue-cumber gestartet oder zuletzt gespielt hat, macht Cue-cumber ein Tanz-Emote erneut, statt dich neu zu zeichnen. Braucht Songs wechseln, ohne mich neu zu zeichnen. Alles andere zeichnet weiterhin neu: ein Mod an- oder ausgeschaltet, andere Dateien, Abspielen nach Stopp, Stopp. Die Tanzschleife still neu starten startet deinen Tanz nur auf deinem Bildschirm neu, ohne Anfangsteil. Ein gewähltes Emote spielen spielt das hier gewählte Emote über das Spiel, sodass andere es sehen; wähle ein Tanz-Emote in Schleife, das dein DJ-Mod mit seinem Song-Effekt ersetzt, und eines ohne Anfangsteil. Wenn sich Tanz oder VFX nicht ändern, probiere den anderen Modus. Mit dir synchronisierte Spieler sehen die Änderung, wenn ihr Sync-Plugin deine Dateien neu sendet; PlayerSync tut das, wenn der neue Tanz oder die neuen VFX eine Datei laden, die es von dir noch nicht gesehen hat, und zeichnet dich dann auf ihrer Seite neu.",
+    "description": ""
+  },
   "Settings.TitleVfxConflict": {
     "message": "Ein anderer aktivierter Mod belegt denselben Platz (vfx/pickles20.avfx) und setzt sich gegen die Laufschrift durch. Schalte diese Option aus, um die Laufschrift zu sehen.",
     "description": ""
@@ -1465,6 +1497,10 @@
   },
   "Cue.ApplyNowTip": {
     "message": "Schreibt die Änderungen jetzt und zeichnet neu. Der Song beginnt von vorn.",
+    "description": ""
+  },
+  "Cue.ApplyNowTipMaybeNoRedraw": {
+    "message": "Schreibt die Änderungen jetzt. Es zeichnet dich neu und der Song beginnt von vorn, außer Tänze und VFX ändern, ohne mich neu zu zeichnen kann stattdessen dein Tanz-Emote erneut machen.",
     "description": ""
   },
   "Cue.ApplyNowPlayingOnly": {

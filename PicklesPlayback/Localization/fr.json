@@ -939,6 +939,38 @@
     "message": "Le défilement du titre est activé, donc les chansons changent avec un redessin.",
     "description": ""
   },
+  "Settings.CueSwap": {
+    "message": "Changer danses et VFX sans me redessiner",
+    "description": ""
+  },
+  "Settings.CueSwapLoop": {
+    "message": "Relancer la boucle de danse discrètement (sur ton écran seulement)",
+    "description": ""
+  },
+  "Settings.CueSwapChosen": {
+    "message": "Faire une emote choisie (les autres la voient)",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteCombo": {
+    "message": "Emote à faire",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNone": {
+    "message": "Aucune emote choisie, donc les changements de danse et de VFX te redessinent.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotUnlocked": {
+    "message": "Pas débloquée sur ce personnage, donc les changements de danse et de VFX te redessinent.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotLooping": {
+    "message": "Cette emote ne tourne pas en boucle, donc les changements de danse et de VFX te redessinent. Choisis une emote de danse en boucle que ton mod de DJ remplace.",
+    "description": ""
+  },
+  "Settings.CueSwapHelp": {
+    "message": "Quand les danses et VFX d'une chanson (ou Appliquer maintenant) ne changent que des options de danse et de VFX, et que tu fais encore l'emote de danse que Cue-cumber a lancée ou faite en dernier, Cue-cumber refait une emote de danse au lieu de te redessiner. Nécessite Changer de chanson sans me redessiner. Tout le reste redessine toujours : un mod activé ou désactivé, d'autres fichiers, Lire après Arrêter, Arrêter. Relancer la boucle de danse discrètement relance ta danse sur ton écran seulement, sans la partie de début. Faire une emote choisie fait l'emote choisie ici via le jeu, donc les autres la voient ; choisis une emote de danse en boucle que ton mod de DJ remplace, avec son effet de chanson, et une sans partie de début. Si la danse ou les VFX ne changent pas, essaie l'autre mode. Les personnes synchronisées avec toi voient le changement quand leur plugin de synchro renvoie tes fichiers ; PlayerSync le fait quand la nouvelle danse ou les nouveaux VFX chargent un fichier qu'il n'a pas encore vu de toi, puis te redessine de leur côté.",
+    "description": ""
+  },
   "Settings.TitleVfxConflict": {
     "message": "Un autre mod activé occupe le même emplacement (vfx/pickles20.avfx) et l'emporte sur le défilement. Désactive cette option pour voir le défilement.",
     "description": ""
@@ -1465,6 +1497,10 @@
   },
   "Cue.ApplyNowTip": {
     "message": "Écrit les changements maintenant et réaffiche. Le morceau recommence.",
+    "description": ""
+  },
+  "Cue.ApplyNowTipMaybeNoRedraw": {
+    "message": "Écrit les changements maintenant. Te redessine et le morceau recommence, sauf si Changer danses et VFX sans me redessiner peut refaire ton emote de danse à la place.",
     "description": ""
   },
   "Cue.ApplyNowPlayingOnly": {

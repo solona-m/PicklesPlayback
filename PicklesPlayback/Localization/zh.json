@@ -939,6 +939,38 @@
     "message": "歌曲标题滚动条已开启，因此歌曲会通过重绘切换。",
     "description": ""
   },
+  "Settings.CueSwap": {
+    "message": "不重绘我就更换舞蹈和特效",
+    "description": ""
+  },
+  "Settings.CueSwapLoop": {
+    "message": "悄悄重新开始舞蹈循环（仅在我的屏幕上）",
+    "description": ""
+  },
+  "Settings.CueSwapChosen": {
+    "message": "做一个选定的情感动作（其他人能看到）",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteCombo": {
+    "message": "要做的情感动作",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNone": {
+    "message": "未选择情感动作，因此更换舞蹈和特效时会重绘你。",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotUnlocked": {
+    "message": "此角色尚未解锁，因此更换舞蹈和特效时会重绘你。",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotLooping": {
+    "message": "此情感动作不会循环，因此更换舞蹈和特效时会重绘你。请选择你的 DJ 模组替换的循环舞蹈情感动作。",
+    "description": ""
+  },
+  "Settings.CueSwapHelp": {
+    "message": "当一首歌的舞蹈和特效（或立即应用）只更改舞蹈和特效选项，并且你仍在做 Cue-cumber 开始或最后做的舞蹈情感动作时，Cue-cumber 会再做一次舞蹈情感动作，而不是重绘你。需要开启“切换歌曲时不重绘我”。其他情况仍会重绘：开启或关闭模组、其他文件、停止后播放、停止。“悄悄重新开始舞蹈循环”只在你的屏幕上重新开始舞蹈，没有开头部分。“做一个选定的情感动作”会通过游戏做你在这里选的情感动作，因此其他人能看到；请选择你的 DJ 模组连同歌曲效果一起替换的循环舞蹈情感动作，并且没有开头部分。如果舞蹈或特效没有变化，请试试另一种方式。与你同步的人会在他们的同步插件重新发送你的文件时看到变化；当新的舞蹈或特效加载了它还没从你那里见过的文件时，PlayerSync 会重新发送，然后在他们那边重绘你。",
+    "description": ""
+  },
   "Settings.TitleVfxConflict": {
     "message": "你启用的另一个模组占用了同一个位置(vfx/pickles20.avfx)并优先于滚动显示。关闭该选项即可看到滚动歌名。",
     "description": ""
@@ -1465,6 +1497,10 @@
   },
   "Cue.ApplyNowTip": {
     "message": "立即写入更改并重绘。歌曲会重新开始。",
+    "description": ""
+  },
+  "Cue.ApplyNowTipMaybeNoRedraw": {
+    "message": "立即写入更改。会重绘你，歌曲从头开始，除非“不重绘我就更换舞蹈和特效”可以改为再做一次你的舞蹈情感动作。",
     "description": ""
   },
   "Cue.ApplyNowPlayingOnly": {

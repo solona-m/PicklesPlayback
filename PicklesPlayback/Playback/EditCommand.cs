@@ -38,6 +38,10 @@ public abstract record EditCommand
     public sealed record SetTitleVfx(bool Enabled) : EditCommand;
     /// <summary>Settings: the experimental song swap (docs/design/song-swap.md).</summary>
     public sealed record SetSongSwap(bool Enabled) : EditCommand;
+    /// <summary>Settings: dances and VFX without a redraw, its mode and chosen emote (docs/design/dance-vfx-swap.md).</summary>
+    public sealed record SetCueSwap(bool Enabled) : EditCommand;
+    public sealed record SetCueSwapMode(DanceRerunMode Mode) : EditCommand;
+    public sealed record SetCueSwapEmoteId(int EmoteId) : EditCommand;
     public sealed record SetCompatibleEnergyRange(int Range) : EditCommand;
     /// <summary>Headphone mode's volume, 0..100 %. Only the setting: the preview itself never goes through the controller.</summary>
     public sealed record SetPreviewVolume(int Percent) : EditCommand;

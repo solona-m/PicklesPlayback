@@ -128,11 +128,20 @@ full window, ends it (a tour paused by the mini player waits for the full window
   removes it.
 - **Switch songs without redrawing me** (Settings → Experimental, off by default): when only the song changes, Cue-cumber
   stops the dance's song sound and lets it play again, so the game picks up the new song without redrawing you. Your
-  dance keeps going and the song can't miss its start. Dance or VFX changes, Play from Stop, Stop and Apply now still
-  redraw, and so does every switch while the song title scroller is on. Anything it can't do falls back to a redraw.
+  dance keeps going and the song can't miss its start. Dance or VFX changes (unless Change dances and VFX without
+  redrawing me is on), Play from Stop, Stop and Apply now still redraw, and so does every switch while the song title
+  scroller is on. Anything it can't do falls back to a redraw.
   It hooks game functions, so a game update can turn it off (Settings says so). People synced to you hear the new
   song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet, so for now
   they keep hearing the old song. See `docs/design/song-swap.md`.
+- **Change dances and VFX without redrawing me** (under the song swap, off by default): when a song's dances & VFX, or
+  Apply now, change only dance and VFX options and you're still in the dance emote Cue-cumber started, Cue-cumber does a
+  dance emote again instead of redrawing you. Two ways: restart the dance loop quietly (your screen only, no start
+  part), or play an emote you pick (sent to the server, so others see it; pick a looping dance emote your DJ mod
+  replaces, with its song effect, and one with no start part). Anything else, or anything it can't do, redraws. If the
+  dance or VFX doesn't change, try the other way. People synced to you see the change when their sync plugin re-sends
+  your files: PlayerSync does that when the new dance or VFX loads a file it hasn't seen from you yet, then redraws you
+  on their side. See `docs/design/dance-vfx-swap.md`.
 - **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
   lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
@@ -184,7 +193,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
     changes, above the queue, swaps the lines for small icons. Right-click a song for Edit dances & VFX, Copy cue and
     Paste cue.
   - The changes go in with the song switch, as temporary settings, with the song's redraw. Apply now writes the
-    playing song's changes at once; it redraws you, so the song starts again. Stop, and the queue running out, also
+    playing song's changes at once; it redraws you, so the song starts again (or, with the experimental Change dances
+    and VFX without redrawing me, a dance emote runs again instead: quietly on your screen, or your chosen emote, which
+    is sent to the server so others see it). Stop, and the queue running out, also
     take dances and VFX back to your saved settings (see Penumbra settings). When the dance changes, the On Play emote's
     loop starts again on your screen, without its intro. Nothing is sent to the server for it, so people watching you
     see the new dance only through their sync tool's redraw, and may see the old dance or be out of step until your
@@ -282,10 +293,10 @@ language, which is when Dalamud loads those glyphs.
 - A dance or VFX change replaces a temporary setting you or another plugin had on that mod, as song switches do, and
   it isn't restored when you press Stop or Cue-cumber unloads.
 - Apply now does nothing when the playing song changes nothing; it says so.
-- Not yet checked in game: whether the redraw alone swaps a dance you're already doing (when Cue-cumber started the
-  On Play emote it runs it again; a dance you started yourself may need starting again), whether VFX pick up the
-  change at the redraw, whether dances and VFX go back at Stop's redraw, and whether people synced to you see a
-  change before they re-sync.
+- Checked in game: changing a dance or VFX option without a redraw doesn't change what plays, and typing the dance
+  emote again loads the new dance and VFX with no redraw. Not yet checked in game: whether the quiet loop restart does
+  the same, whether a chosen emote keeps the song, whether dances and VFX go back at Stop's redraw, and whether people
+  synced to you see a change before they re-sync (see `docs/design/dance-vfx-swap.md`).
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.
 - Your own energy values are lost if an older Cue-cumber build (without energy) saves its settings.

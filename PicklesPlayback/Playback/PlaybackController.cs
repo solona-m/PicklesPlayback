@@ -53,7 +53,9 @@ internal sealed record ControllerSnapshot(
     CueView? Cue = null, bool ShowCueNotice = false, string? ModRoot = null, bool HonorificTitleEnabled = false,
     bool HonorificTitleAbove = false, bool HonorificAvailable = false, bool TitleVfxEnabled = false,
     TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None, bool SongSwapEnabled = false,
-    SongEmitterStatus SongSwapStatus = SongEmitterStatus.Off, int PreviewVolume = Configuration.DefaultPreviewVolume)
+    SongEmitterStatus SongSwapStatus = SongEmitterStatus.Off, int PreviewVolume = Configuration.DefaultPreviewVolume,
+    bool CueSwapEnabled = false, DanceRerunMode CueSwapMode = DanceRerunMode.RestartLoop, PlayEmoteView? CueSwapEmote = null,
+    bool? CueSwapEmoteLoops = null)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -93,6 +95,7 @@ internal sealed class PlaybackController : IDisposable
     private readonly ScanFunc scanFunc;
     private readonly SavedQueueStore store;
     private readonly PlayEmote playEmote;
+    private readonly CueSwapEmote cueSwapEmote;
     private readonly StopEmote stopEmote;
     private readonly ExpressionEmote expressionEmote;
     private readonly CueApplier cues;
@@ -185,6 +188,7 @@ internal sealed class PlaybackController : IDisposable
         playEmote = new PlayEmote(player, catalog, clock, game, log, emoteGuard);
         stopEmote = new StopEmote(player, catalog, clock, game, log, emoteGuard);
         expressionEmote = new ExpressionEmote(player, catalog, clock, game, log, emoteGuard);
+        cueSwapEmote = new CueSwapEmote(player, catalog, emoteGuard);
         this.windowOpen = windowOpen ?? (() => true);
         cues = new CueApplier(penumbra, () => cueCatalog);
         titles = new HonorificTitle(honorific ?? new NullHonorific(), log);
@@ -193,7 +197,11 @@ internal sealed class PlaybackController : IDisposable
                                     windowOpen, log, cues, seeks,   // the DJ's window is open; while false only commands change Penumbra
                                     // the song swap: only while the title scroller is off (its per-song mod needs the redraw)
                                     new SongSwapper(this.songEmitter, clock, () => config.ExperimentalSongSwap && !config.TitleVfxEnabled),
-                                    () => penumbra.ModDirectory());
+                                    () => penumbra.ModDirectory(),
+                                    // dances & VFX without a redraw: the emote Cue-cumber started runs again, in the chosen mode
+                                    playEmote,
+                                    () => config.ExperimentalCueSwap
+                                        ? new DanceRerun(config.CueSwapMode, (ushort)Configuration.ClampEmoteId(config.CueSwapEmoteId)) : null);
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
@@ -225,9 +233,10 @@ internal sealed class PlaybackController : IDisposable
         bool cueRedraw = Engine.TakeCueRedraw();
         bool seekRedraw = Engine.TakeSeekRedraw();
         bool danceChange = Engine.TakeDanceChange();
+        bool chosenRun = Engine.TakeChosenEmoteRun();   // a new emote may clear the expression, as a redraw does
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
         else if (danceChange) playEmote.OnDanceChanged(config);   // the new dance needs the emote's loop again; before the expression
-        if (songStart || cueRedraw || seekRedraw) expressionEmote.OnSongStarted(config);   // a redraw clears the expression
+        if (songStart || cueRedraw || seekRedraw || chosenRun) expressionEmote.OnSongStarted(config);   // a redraw clears the expression
         // Before the On Play emote's tick: while it is still to run, the expression waits, so the two never share a frame.
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
@@ -280,6 +289,7 @@ internal sealed class PlaybackController : IDisposable
         playEmote.Refresh(due, player, config);
         stopEmote.Refresh(due, player, config);
         expressionEmote.Refresh(due, player, config);
+        cueSwapEmote.Refresh(due, player, config);
         if (!due) return;
 
         bool wasAvailable = penumbra.Status == PenumbraStatus.Available;
@@ -607,6 +617,25 @@ internal sealed class PlaybackController : IDisposable
                 config.ExperimentalSongSwap = sw.Enabled;
                 dirty = true;
                 return null;
+            case EditCommand.SetCueSwap cs:
+                if (cs.Enabled == config.ExperimentalCueSwap) return null;
+                config.ExperimentalCueSwap = cs.Enabled;
+                dirty = true;
+                cueSwapEmote.MarkUnlockStale();
+                return null;
+            case EditCommand.SetCueSwapMode cm:
+                if (!Enum.IsDefined(cm.Mode) || cm.Mode == config.CueSwapMode) return null;
+                config.CueSwapMode = cm.Mode;
+                dirty = true;
+                cueSwapEmote.MarkUnlockStale();
+                return null;
+            case EditCommand.SetCueSwapEmoteId ce:
+                int cueEmote = Configuration.ClampEmoteId(ce.EmoteId);
+                if (cueEmote == config.CueSwapEmoteId) return null;
+                config.CueSwapEmoteId = cueEmote;
+                dirty = true;
+                cueSwapEmote.MarkUnlockStale();
+                return null;
             case EditCommand.SetHonorificTitleAbove ha:
                 if (ha.Above == config.HonorificTitleAbove) return null;
                 config.HonorificTitleAbove = ha.Above;
@@ -867,7 +896,8 @@ internal sealed class PlaybackController : IDisposable
             // held while the first-run tour is still to come, so a new DJ never gets the two at once
             config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot,
             config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available, config.TitleVfxEnabled,
-            scroller?.Problem ?? TitleVfxProblem.None, config.ExperimentalSongSwap, songEmitter.Status, config.PreviewVolume);
+            scroller?.Problem ?? TitleVfxProblem.None, config.ExperimentalSongSwap, songEmitter.Status, config.PreviewVolume,
+            config.ExperimentalCueSwap, config.CueSwapMode, cueSwapEmote.View(config), cueSwapEmote.Loops(config));
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

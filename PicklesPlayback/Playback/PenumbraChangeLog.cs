@@ -139,6 +139,26 @@ internal sealed class PenumbraChangeLog(ILogSink log)
     public void SwapNotTried(Song song, string why) =>
         log.Debug(LogText.StripPaths($"{Prefix} song swap not tried for \"{song.Key.OptionName}\": {why}; redrawing."));
 
+    /// <summary>A dance emote ran in place of a redraw for a dance/VFX-only cue (docs/design/dance-vfx-swap.md).</summary>
+    public void RanAgain(ChangeCause? cause, Song song, DanceRerun request, ushort emoteId)
+    {
+        string how = request.Mode == DanceRerunMode.ChosenEmote ? $"emote {emoteId} played, sent to the server" : "its loop restarted, this client only";
+        Info($"{Prefix} a dance emote ran instead of a redraw for \"{song.Key.OptionName}\" ({how}). Trigger: {cause?.Describe() ?? "?"}.");
+    }
+
+    public void RerunFallback(Song song, string why) =>
+        Info($"{Prefix} dances & VFX for \"{song.Key.OptionName}\" need a redraw: {why}.");
+
+    public void SongRestartedWithDance(Song song) =>
+        Info($"{Prefix} the song \"{song.Key.OptionName}\" restarted with the dance; timed from here.");
+
+    public void ChosenEmoteNotRunning(ushort emoteId) =>
+        Warning($"{Prefix} the dance emote {emoteId} isn't running any more: pick a looping dance emote your DJ mod replaces.");
+
+    public void ChosenEmoteLostSong(Song song, ushort emoteId) =>
+        Warning($"{Prefix} the song \"{song.Key.OptionName}\" stopped after emote {emoteId} played: pick a looping dance emote your DJ mod replaces, " +
+                "with its song effect. The next switch, or Apply now with a changed cue, redraws you.");
+
     private static string SwapWhat(Song song, TimeSpan? seekTo) =>
         seekTo is { } at ? $"jump in \"{song.Key.OptionName}\" to {Time(at)}" : $"\"{song.Key.OptionName}\"";
 

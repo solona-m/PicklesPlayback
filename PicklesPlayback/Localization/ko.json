@@ -939,6 +939,38 @@
     "message": "곡 제목 스크롤러가 켜져 있어 곡은 다시 그리기로 바뀝니다.",
     "description": ""
   },
+  "Settings.CueSwap": {
+    "message": "다시 그리지 않고 춤과 VFX 바꾸기",
+    "description": ""
+  },
+  "Settings.CueSwapLoop": {
+    "message": "춤 반복을 조용히 다시 시작 (내 화면에서만)",
+    "description": ""
+  },
+  "Settings.CueSwapChosen": {
+    "message": "고른 감정 표현 실행 (다른 사람도 봄)",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteCombo": {
+    "message": "실행할 감정 표현",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNone": {
+    "message": "고른 감정 표현이 없어서 춤과 VFX가 바뀌면 다시 그립니다.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotUnlocked": {
+    "message": "이 캐릭터에서 해금되지 않아 춤과 VFX가 바뀌면 다시 그립니다.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotLooping": {
+    "message": "이 감정 표현은 반복되지 않아 춤과 VFX가 바뀌면 다시 그립니다. DJ 모드가 바꾸는 반복 춤 감정 표현을 고르세요.",
+    "description": ""
+  },
+  "Settings.CueSwapHelp": {
+    "message": "곡의 춤 & VFX(또는 지금 적용)가 춤과 VFX 옵션만 바꾸고, Cue-cumber가 시작했거나 마지막으로 실행한 춤 감정 표현을 아직 하고 있으면, Cue-cumber는 다시 그리는 대신 춤 감정 표현을 다시 실행합니다. 다시 그리지 않고 곡 바꾸기가 필요합니다. 그 밖의 경우는 계속 다시 그립니다: 모드 켜기/끄기, 다른 파일, 정지 후 재생, 정지. 춤 반복을 조용히 다시 시작은 시작 부분 없이 내 화면에서만 춤을 다시 시작합니다. 고른 감정 표현 실행은 여기서 고른 감정 표현을 게임을 통해 실행하므로 다른 사람도 봅니다. DJ 모드가 곡 효과와 함께 바꾸는 반복 춤 감정 표현 중 시작 부분이 없는 것을 고르세요. 춤이나 VFX가 바뀌지 않으면 다른 방식을 써 보세요. 나와 동기화된 사람은 그 사람의 동기화 플러그인이 내 파일을 다시 보낼 때 변화를 봅니다. PlayerSync는 새 춤이나 VFX가 아직 나에게서 본 적 없는 파일을 불러올 때 다시 보내고, 그쪽에서 나를 다시 그립니다.",
+    "description": ""
+  },
   "Settings.TitleVfxConflict": {
     "message": "활성화된 다른 모드가 같은 슬롯(vfx/pickles20.avfx)을 사용해 스크롤보다 우선합니다. 스크롤을 보려면 그 옵션을 끄세요.",
     "description": ""
@@ -1465,6 +1497,10 @@
   },
   "Cue.ApplyNowTip": {
     "message": "변경을 지금 쓰고 다시 그립니다. 곡이 처음부터 다시 시작됩니다.",
+    "description": ""
+  },
+  "Cue.ApplyNowTipMaybeNoRedraw": {
+    "message": "변경을 지금 씁니다. 다시 그리고 곡이 처음부터 시작됩니다. 다만 다시 그리지 않고 춤과 VFX 바꾸기가 대신 춤 감정 표현을 다시 실행할 수 있으면 그렇게 합니다.",
     "description": ""
   },
   "Cue.ApplyNowPlayingOnly": {

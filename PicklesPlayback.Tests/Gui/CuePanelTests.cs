@@ -352,7 +352,7 @@ public class CuePanelTests
         Assert.False(p.CanApplyNow(r.Snap()));
         Assert.Contains("starts again", Strings.Cue.ApplyNowTip);
         Assert.Equal("playing song only", Strings.Cue.ApplyNowPlayingOnly);
-        Assert.Contains("ImGui.TextColored(p.TextDim, can ? Strings.Cue.ApplyNowTip : Strings.Cue.ApplyNowPlayingOnly);", Src("CuePanel.cs"));
+        Assert.Contains("ImGui.TextColored(p.TextDim, can ? CuePanelViewModel.ApplyNowTip(s) : Strings.Cue.ApplyNowPlayingOnly);", Src("CuePanel.cs"));
     }
 
     [Fact] // [EDGE-dances-vfx-22][EDGE-dances-vfx-23]

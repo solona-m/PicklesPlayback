@@ -34,6 +34,10 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
 {
     public static readonly TimeSpan Slide = TimeSpan.FromMilliseconds(150);
 
+    /// <summary>Apply now's tip: it may run the dance emote again instead of redrawing while that setting can apply.</summary>
+    public static string ApplyNowTip(ControllerSnapshot s) =>
+        s.SongSwapEnabled && s.CueSwapEnabled ? Strings.Cue.ApplyNowTipMaybeNoRedraw : Strings.Cue.ApplyNowTip;
+
     public bool Open { get; private set; }
 
     /// <summary>The slide's linear progress, 0 (bar only) to 1 (covers the library column).</summary>

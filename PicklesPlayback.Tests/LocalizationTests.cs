@@ -490,7 +490,7 @@ public class LocalizationTests
         Assert.True(calls > 30, $"only {calls} widget calls found");
         var settings = ScanTargets().Single(t => t.File == "Gui/SettingsWindow.cs").Src;
         var combos = Regex.Matches(settings, @"DrawEmoteCombo\(([^,]+),").Select(x => x.Groups[1].Value.Trim()).Where(a => !a.StartsWith("string ")).ToList();
-        Assert.Equal(new[] { "Strings.Settings.EmoteCombo", "Strings.Settings.StopEmoteCombo", "Strings.Settings.ExpressionCombo" }, combos);
+        Assert.Equal(new[] { "Strings.Settings.EmoteCombo", "Strings.Settings.StopEmoteCombo", "Strings.Settings.ExpressionCombo", "Strings.Settings.CueSwapEmoteCombo" }, combos);
         Assert.True(problems.Count == 0, "Widget labels without a stable id:\n" + string.Join("\n", problems));
     }
 

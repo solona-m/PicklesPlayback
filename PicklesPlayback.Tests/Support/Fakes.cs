@@ -366,7 +366,7 @@ internal sealed class FakeMainModSource : IMainModSource
 internal sealed class FakeEmotePlayer : IEmotePlayer
 {
     public static readonly EmoteCatalog Catalog = EmoteCatalog.Build(
-        new[] { new EmoteRow(101, "Step Dance", "/stepdance", LoopTimelineId: 1101), new EmoteRow(5, "Dance", "/dance", LoopTimelineId: 1005),
+        new[] { new EmoteRow(101, "Step Dance", "/stepdance", LoopTimelineId: 1101, ModeId: 1), new EmoteRow(5, "Dance", "/dance", LoopTimelineId: 1005, ModeId: 1),
                 new EmoteRow(16, "Wave", "/wave", LoopTimelineId: 1016), new EmoteRow(7, "Bow", "/bow", LoopTimelineId: 1007) },
         new (uint, IReadOnlyList<string>)[] { (101, new[] { "/stepdance", "" }), (5, new[] { "/dance" }), (16, new[] { "/wave" }), (7, new[] { "/bow" }) });
 
@@ -391,7 +391,9 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool IsUnlocked(ushort id) { UnlockCalls++; UnlockIds.Add(id); MaybeThrow(nameof(IsUnlocked)); return UnlockedFor?.Invoke(id) ?? Unlocked; }
     public List<ushort> CanPlayIds { get; } = new();
     public bool CanPlay(ushort id) { CanPlayCalls++; CanPlayIds.Add(id); MaybeThrow(nameof(CanPlay)); return CanRun; }
-    public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); return PlayResult; }
+    /// <summary>Runs after each accepted Play (a chosen emote's run can re-create the song's effect).</summary>
+    public Action<ushort>? AfterPlay { get; set; }
+    public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); if (PlayResult) AfterPlay?.Invoke(id); return PlayResult; }
     public List<ushort> Stopped { get; } = new();
     public bool StillDoing { get; set; } = true;
     public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
@@ -399,12 +401,15 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     /// <summary>Each loop restart that went through: (emote id, loop timeline id).</summary>
     public List<(ushort Emote, ushort Loop)> Restarted { get; } = new();
     public bool RestartResult { get; set; } = true;
+    /// <summary>Runs after each accepted loop restart.</summary>
+    public Action<ushort>? AfterRestart { get; set; }
     public bool RestartLoop(ushort emoteId, ushort loopTimelineId)
     {
         RestartCalls++;
         MaybeThrow(nameof(RestartLoop));
         if (!RestartResult) return false;
         Restarted.Add((emoteId, loopTimelineId));
+        AfterRestart?.Invoke(emoteId);
         return true;
     }
 }

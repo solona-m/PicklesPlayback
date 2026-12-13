@@ -54,6 +54,12 @@ internal sealed class SongSwapper(ISongEmitter emitter, IClock clock, Func<bool>
         return true;
     }
 
+    /// <summary>New local emitters recorded for these paths (the dance emote run's song-restart watch).</summary>
+    public int Recorded(IReadOnlyCollection<string> paths) => emitter.Recorded(paths);
+
+    /// <summary>A live local emitter (playing, loading, or held by us) plays one of these paths.</summary>
+    public bool Covers(IReadOnlyCollection<string> paths) => emitter.CoveredPath(paths) != null;
+
     /// <summary>Starts a swap: the file wait, holding on the first tick <paramref name="ready"/> passes (maybe now).</summary>
     public void Begin(Func<bool> ready)
     {

@@ -8,7 +8,9 @@ namespace PicklesPlayback.Library;
 public enum CueRole { LeaveAlone, Dance, Vfx }
 
 /// <summary>One option of a dance or VFX group: its dance game paths (conflicts) and whether it changes anything.</summary>
-internal sealed record CueOption(string Name, IReadOnlyList<string> DancePaths, bool HasFiles);
+/// <param name="Refreshable">Only dance and VFX files (<see cref="OptionInfo.DanceVfxOnly"/>): a change to it can be shown by running the
+/// dance emote again instead of a redraw (docs/design/dance-vfx-swap.md).</param>
+internal sealed record CueOption(string Name, IReadOnlyList<string> DancePaths, bool HasFiles, bool Refreshable = false);
 
 /// <summary>
 /// A group of a ticked dance &amp; VFX mod. <see cref="Role"/> is the DJ's override, else <see cref="Guess"/>; a
@@ -110,7 +112,7 @@ internal sealed class CueModCatalog
                 var (guess, locked) = Guess(g);
                 bool hasOverride = !locked && overrides.ContainsKey(g.Name);
                 var role = hasOverride ? overrides[g.Name] : guess;
-                var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles)).ToList();
+                var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles, o.DanceVfxOnly)).ToList();
                 groups.Add(new CueGroup(t.ModDirectory, g.Name, g.Type, role, locked, !hasOverride, options, OffOf(g.Type, options),
                                         g.DefaultOptions ?? DefaultFirst(g.Type, options), guess));
             }

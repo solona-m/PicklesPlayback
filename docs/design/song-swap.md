@@ -50,13 +50,15 @@ Only when all of these hold; otherwise the switch redraws exactly as before:
 - the hooks are ready and a live local emitter plays one of the new song's game paths;
 - a song is playing (not Play from Stop or from Interrupted, whose redraw the On Play emote is timed to);
 - every option the switch wrote or replaced is sound-only (no dance, VFX or other file, no manipulation), and no mod
-  was enabled;
+  was enabled (a cue's dance/VFX-only writes may instead be shown by running the dance emote again:
+  `dance-vfx-swap.md`);
 - nothing else changed Penumbra since the last confirmed redraw ("redraw owed"): a dance or VFX cue, Apply now, the
-  scroller adding or removing its mod;
+  scroller adding or removing its mod (except a dance/VFX-only cue shown by a run, `dance-vfx-swap.md`);
 - the expected file can be located (a mod root, the song's `Files` entry, a source inside the mod folder).
 
-A jump (progress bar) swaps the same way against its cut, or the song's own file under 1 s. Stop, the end of the queue
-and Apply now always redraw.
+A jump (progress bar) swaps the same way against its cut, or the song's own file under 1 s. Stop and the end of the
+queue always redraw; Apply now redraws, unless Change dances and VFX without redrawing me runs the dance emote instead
+(`dance-vfx-swap.md`).
 
 ## What the DJ sees
 
@@ -87,9 +89,10 @@ and Apply now always redraw.
 
 ## Dances and VFX
 
-They still redraw. A dance's animation and its effects stay loaded while the dance runs, so changing the setting alone
-doesn't swap them; only the song's sound is asked for again every time it plays. Re-running the dance emote might load
-a new dance without a redraw, but that is untested.
+A dance's animation and its effects stay loaded while the dance runs, so changing the setting alone doesn't swap them;
+only the song's sound is asked for again every time it plays. Checked in game: typing the dance emote again loads the
+new dance and VFX with no redraw. Change dances and VFX without redrawing me builds on that: see `dance-vfx-swap.md`.
+Without it, dance and VFX changes redraw.
 
 ## Others
 
@@ -101,6 +104,10 @@ already a known transient path. The fix belongs in the sync plugin: re-send on `
 `TemporaryMod` changes in the player's collection. Listeners would then redraw the DJ as before, or swap with the demo
 code's listener side. Turning the song's mod off and on in Cue-cumber's temporary settings would not help: Penumbra
 reports that as `TemporarySetting` too, and permanent changes are off limits.
+
+PlayerSync also re-sends about 5 s after a handled file type loads under a game path it hasn't recorded for the DJ yet,
+which is how a dance or VFX run can reach listeners (`dance-vfx-swap.md`). A different file under a known path doesn't
+trigger it.
 
 A sound counts as live only while it plays or is still loading (as in the demo code): an emitter whose sound has finished
 is skipped. A resume restarts only an emitter with no sound, never one already playing.
@@ -116,7 +123,8 @@ is skipped. A resume restarts only an emitter with no sound, never one already p
 4. A jump: the bar shows the jump point at once, the song carries on from there with no redraw; under 1 s restarts it.
 5. The camera pointed away from the DJ during several switches: the song always starts.
 6. A dance-changing cue, Play from Stop, Stop, Apply now, and the title scroller on (and unticked mid-song, then Next):
-   each still redraws.
+   each still redraws. With Change dances and VFX without redrawing me on, a dance/VFX-only cue and Apply now run the
+   dance emote instead (`dance-vfx-swap.md`).
 7. The Honorific title changes and the Expression runs at a swapped start.
 8. The setting off mid-song, unloading mid-song, a zone change: no lasting silence, no crash.
 9. A dance loop restart during the Autoplay delay doesn't start the new song early.

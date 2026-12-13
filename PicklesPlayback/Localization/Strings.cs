@@ -381,6 +381,14 @@ internal sealed class SettingsStrings
     public readonly string SongSwapHelp = PicklesLoc.Localize("Settings.SongSwapHelp", "When only the song changes (no dance or VFX change), Cue-cumber switches it without redrawing you, so your dance keeps going and the song can't miss its start. Anything else still redraws, and so does Play from Stop. Experimental: it hooks game functions, and it isn't used while the song title scroller is on. People synced to you hear the new song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.");
     public readonly string SongSwapUnavailable = PicklesLoc.Localize("Settings.SongSwapUnavailable", "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.");
     public readonly string SongSwapScroller = PicklesLoc.Localize("Settings.SongSwapScroller", "The song title scroller is on, so songs switch with a redraw.");
+    public readonly string CueSwap = PicklesLoc.Localize("Settings.CueSwap", "Change dances and VFX without redrawing me");
+    public readonly string CueSwapLoop = PicklesLoc.Localize("Settings.CueSwapLoop", "Restart the dance loop quietly (your screen only)");
+    public readonly string CueSwapChosen = PicklesLoc.Localize("Settings.CueSwapChosen", "Play a chosen emote (others see it)");
+    public readonly string CueSwapEmote = PicklesLoc.Localize("Settings.CueSwapEmoteCombo", "Emote to play");
+    public readonly string CueSwapEmoteNone = PicklesLoc.Localize("Settings.CueSwapEmoteNone", "No emote chosen, so dance and VFX changes redraw you.");
+    public readonly string CueSwapEmoteNotUnlocked = PicklesLoc.Localize("Settings.CueSwapEmoteNotUnlocked", "Not unlocked on this character, so dance and VFX changes redraw you.");
+    public readonly string CueSwapEmoteNotLooping = PicklesLoc.Localize("Settings.CueSwapEmoteNotLooping", "This emote doesn't loop, so dance and VFX changes redraw you. Pick a looping dance emote your DJ mod replaces.");
+    public readonly string CueSwapHelp = PicklesLoc.Localize("Settings.CueSwapHelp", "When a song's dances & VFX (or Apply now) change only dance and VFX options, and you're still doing the dance emote Cue-cumber started or last played, Cue-cumber does a dance emote again instead of redrawing you. Needs Switch songs without redrawing me. Anything else still redraws: a mod turned on or off, other files, Play from Stop, Stop. Restart the dance loop quietly restarts your dance on your screen only, with no start part. Play a chosen emote plays the emote you pick here through the game, so others see it; pick a looping dance emote your DJ mod replaces, with its song effect, and one with no start part. If the dance or VFX doesn't change, try the other mode. People synced to you see the change when their sync plugin re-sends your files; PlayerSync does that when the new dance or VFX loads a file it hasn't seen from you yet, and then redraws you on their side.");
     public readonly string TitleVfxConflict = PicklesLoc.Localize("Settings.TitleVfxConflict", "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.");
     public readonly string HeadSongMods = PicklesLoc.Localize("Settings.HeadSongMods", "Song mods");
     public readonly string EmoteOnPlay = PicklesLoc.Localize("Settings.EmoteOnPlay", "Do an emote when I press Play");
@@ -431,6 +439,10 @@ internal sealed class SettingsStrings
     public readonly string HonorificAboveCheck;
     public readonly string TitleVfxCheck;
     public readonly string SongSwapCheck;
+    public readonly string CueSwapCheck;
+    public readonly string CueSwapLoopRadio;
+    public readonly string CueSwapChosenRadio;
+    public readonly string CueSwapEmoteCombo;
     public readonly string EnergyRangeSlider;
     public readonly string SaveLogsButton;
 
@@ -449,6 +461,10 @@ internal sealed class SettingsStrings
         HonorificAboveCheck = HonorificAbove + "###honorificabove";
         TitleVfxCheck = TitleVfx + "###titlevfx";
         SongSwapCheck = SongSwap + "###songswap";
+        CueSwapCheck = CueSwap + "###cueswap";
+        CueSwapLoopRadio = CueSwapLoop + "###cueswaploop";
+        CueSwapChosenRadio = CueSwapChosen + "###cueswapchosen";
+        CueSwapEmoteCombo = CueSwapEmote + "###cueswapemote";
         EnergyRangeSlider = Strings.Msg.CompatibleEnergyRangeLabel + "###energyrange";
         SaveLogsButton = SaveLogs + "###savelogs";
     }
@@ -567,6 +583,7 @@ internal sealed class CueStrings
     public readonly string PasteTip = PicklesLoc.Localize("Cue.PasteTip", "Replace the changes of every song you picked with the copied ones.");
     public readonly string PasteEmpty = PicklesLoc.Localize("Cue.PasteEmpty", "Nothing copied yet.");
     public readonly string ApplyNowTip = PicklesLoc.Localize("Cue.ApplyNowTip", "Writes the changes now and redraws. The song starts again.");
+    public readonly string ApplyNowTipMaybeNoRedraw = PicklesLoc.Localize("Cue.ApplyNowTipMaybeNoRedraw", "Writes the changes now. It redraws you and the song starts again, unless Change dances and VFX without redrawing me can do your dance emote again instead.");
     public readonly string ApplyNowPlayingOnly = PicklesLoc.Localize("Cue.ApplyNowPlayingOnly", "playing song only");
     public readonly string EmptyQueue = PicklesLoc.Localize("Cue.EmptyQueue", "Add songs to the queue, then pick one to give it dances and VFX.");
     public readonly string EmptyNoMods = PicklesLoc.Localize("Cue.EmptyNoMods", "Pick the mods that hold your dances and VFX in Settings.");

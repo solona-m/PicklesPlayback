@@ -69,6 +69,10 @@ internal sealed class ModFixtures : IDisposable
     public static string SongOption(string name, string file, string gamePath = "sound/bpmsolona.scd") =>
         $$"""{ "Name": {{Q(name)}}, "Files": { {{Q(gamePath)}}: {{Q(file)}} } }""";
 
+    /// <summary>An option with an attach file (.atch): VFX, but loaded with the character.</summary>
+    public static string AtchOption(string name) =>
+        $$"""{ "Name": {{Q(name)}}, "Files": { "chara/xls/attachoffset/c0101.atch": "a.atch" } }""";
+
     public static string PlainOption(string name) => $$"""{ "Name": {{Q(name)}}, "Files": { "chara/x.tex": "x.tex" } }""";
 
     public static string Q(string s) => System.Text.Json.JsonSerializer.Serialize(s);

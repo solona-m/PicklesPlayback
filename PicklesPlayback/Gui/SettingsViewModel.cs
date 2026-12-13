@@ -194,6 +194,33 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void ToggleSongSwap(ControllerSnapshot s) => post(new EditCommand.SetSongSwap(!s.SongSwapEnabled));
 
+    // Dances and VFX without a redraw (docs/design/dance-vfx-swap.md).
+    public void ToggleCueSwap(ControllerSnapshot s) => post(new EditCommand.SetCueSwap(!s.CueSwapEnabled));
+
+    public void PickCueSwapMode(DanceRerunMode mode) => post(new EditCommand.SetCueSwapMode(mode));
+
+    public string CueSwapEmoteFilter { get; set; } = "";
+
+    public void PickCueSwapEmote(ushort id)
+    {
+        post(new EditCommand.SetCueSwapEmoteId(id));
+        CueSwapEmoteFilter = "";
+    }
+
+    /// <summary>Why the chosen emote won't run, under its picker (only in the chosen-emote mode). <paramref name="loops"/>:
+    /// false when the chosen emote is known not to loop.</summary>
+    public static IEnumerable<string> CueSwapEmoteHints(PlayEmoteView e, bool? loops)
+    {
+        if (!e.Enabled) yield break;
+        if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
+        if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
+        if (e.ConfiguredId == 0) { yield return Strings.Settings.CueSwapEmoteNone; yield break; }
+        if (e.WrongList) { yield return Messages.EmoteIsExpression(e.ConfiguredId); yield break; }
+        if (e.Effective == null) { yield return Messages.EmoteNotInGame(e.ConfiguredId); yield break; }
+        if (loops == false) { yield return Strings.Settings.CueSwapEmoteNotLooping; yield break; }
+        if (e.Unlocked == false) yield return Strings.Settings.CueSwapEmoteNotUnlocked;
+    }
+
     /// <summary>Why the song swap won't happen, while it's on: its game functions weren't found, or the title scroller is on.</summary>
     public static string? SongSwapHint(ControllerSnapshot s) =>
         !s.SongSwapEnabled ? null

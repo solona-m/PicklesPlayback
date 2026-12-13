@@ -21,6 +21,10 @@ internal interface ISongEmitter
     /// <summary>The element of <paramref name="gamePaths"/> that a live local emitter plays, or null.</summary>
     string? CoveredPath(IReadOnlyCollection<string> gamePaths);
 
+    /// <summary>New local song emitters recorded for these paths since the hooks went in; never decreases (a dance emote run
+    /// that re-creates the song's effect shows up here: docs/design/dance-vfx-swap.md).</summary>
+    int Recorded(IReadOnlyCollection<string> gamePaths);
+
     /// <summary>Stops the live emitters' sound and keeps them from replaying. Idempotent: already-held emitters are left
     /// alone. True when any emitter is held afterwards.</summary>
     bool Hold();
@@ -45,6 +49,7 @@ internal sealed class NullSongEmitter : ISongEmitter
     public SongEmitterStatus Status => SongEmitterStatus.Off;
     public void Update(bool enabled) { }
     public string? CoveredPath(IReadOnlyCollection<string> gamePaths) => null;
+    public int Recorded(IReadOnlyCollection<string> gamePaths) => 0;
     public bool Hold() => false;
     public bool Resume() => false;
     public bool Started => false;
