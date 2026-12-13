@@ -10,6 +10,11 @@ playing, synced players hear nothing new, and no option, temporary setting or re
 `PicklesPlayback/Preview/` references no playback or Penumbra type, and the view model's only edit is the saved
 volume (`EditCommand.SetPreviewVolume`); tests pin both.
 
+The one game setting it changes is the music mute: the BGM flag `/bgm` toggles (`IsSndBgm` in the game's System
+config, true = muted, as working plugins use it). This is headphone mode's first write to persisted game state (the game
+saves that flag with its config). It is there because the DJ asked for /bgm, which is itself persistent, and only
+Cue-cumber's own mute is ever undone. See "The game's music" below.
+
 "Not broadcast" means not to other players. Anything capturing the PC's sound (stream, screen share, recording)
 captures the preview with the game, since it plays on the same output.
 
@@ -27,6 +32,30 @@ arrives late is disposed. Sounds are muted at once and closed off the UI thread,
 At unload `ShutdownSequence` runs the step "headphone preview" right after updates stop: it closes the sound and
 waits up to two seconds for any other close.
 
+## The game's music
+
+While a song plays, `GameMusicGuard` holds the game's music muted:
+
+- **Hold** (when a song starts playing, just before its sound plays): read the flag. Already muted: it's the DJ's, so
+  take no claim and write nothing. Otherwise write muted and claim it.
+- **Watch** (each update while held): a read showing the music on means the DJ (or the settings window, or another
+  plugin) turned it back on. The claim is dropped: no re-mute for the rest of that hold, and nothing written at the end,
+  even if they muted it again.
+- **Release**: not claimed, no read and no write. Claimed: write unmuted unless a read shows it's already on.
+- **When:** `SongPreview` applies one rule from a `finally` after every `Toggle`, `Stop` and `Update` (early returns
+  included): Playing → hold, Idle or Failed → release, Loading → as it was, so a switch keeps the music down while the
+  next song loads, and a failed switch brings it back on the frame the failure shows. `Dispose` releases first, before
+  anything waits on the device.
+- **Threading:** every call runs on the game's main thread (the UI draw and the framework update both do).
+  `Interop/GameMusic.cs` writes inline there. Off it, an unmute is queued with `RunOnFrameworkThread` (a restore is never
+  lost) and a mute is refused, so a late mute can't land after the claim is gone. Building it only captures lambdas, so
+  plugin load never touches `IGameConfig` (its sections block until Dalamud's first framework tick).
+- **`Tick`:** `Plugin.OnUpdate` calls `SongPreview.Tick()` each framework update, so a song's end is noticed, and the
+  music comes back, while the window is collapsed or the UI hidden.
+  `Tick` can start a sound while the window isn't drawn: a job that finishes then starts playing at once, and mutes
+  the music, without waiting for the window.
+- Log lines go to the Dalamud log only, with no song or path. A failed restore warns there to type /bgm.
+
 ## UI
 
 - A Play/Stop icon button at the start of the song's name cell, drawn over the row's Selectable (`AllowItemOverlap`).
@@ -38,3 +67,10 @@ waits up to two seconds for any other close.
 ## Limits
 
 No device choice (Windows' default output), no pause or seek, plays once. Log lines name no song or path.
+
+- If the game closes or crashes while a song plays, or the game's System Configuration window was open during it (its
+  OK or Apply may write the mute back), the music may stay muted: type /bgm. Nothing is detected on the next load: a
+  leftover can't be told apart from the DJ's own mute.
+- Whether /bgm (so this) silences the performed queue song (`sound/bpmloop.scd`, played by the dance's VFX) is
+  unverified. An offline look at the song SCDs was inconclusive: one song's header entry begins with the same bytes as a
+  VFX sound effect's, a weak hint that the song is filed as a sound effect rather than as music.

@@ -108,7 +108,7 @@ public class HeadphoneModeSourceTests
     public void Plugin_PassesPreviewDisposeToShutdown_AndPreviewToMainWindow()
     {
         string plugin = Read("PicklesPlayback/Plugin.cs");
-        Assert.Contains("preview = new SongPreview(new NAudioPreviewAudio(), log);", plugin);
+        Assert.Contains("preview = new SongPreview(new NAudioPreviewAudio(), log, music: GameMusic.For(GameConfig, Framework, log));", plugin);
         Assert.Contains("settingsWindow.Toggle, waveforms, preview);", plugin);
         int run = Needle.At(plugin, "ShutdownSequence.Run(");
         int updates = Needle.At(plugin, "() => Framework.Update -= OnUpdate,", run);
@@ -120,7 +120,8 @@ public class HeadphoneModeSourceTests
     [Fact] // [AC-headphone-mode-2]
     public void PreviewCode_ReferencesNoPlaybackOrPenumbra()
     {
-        string[] forbidden = ["PlaybackCommand", "EditCommand", "IPenumbra", "PenumbraIpc", "PlaybackController", "PlaybackEngine", "Gui.", "LibraryViewModel"];
+        string[] forbidden = ["PlaybackCommand", "EditCommand", "IPenumbra", "PenumbraIpc", "PlaybackController", "PlaybackEngine", "Gui.", "LibraryViewModel",
+                              "Dalamud.Game.Config", "IGameConfig"];   // [AC-headphone-bgm-mute-10]: the music seam stays Dalamud-free
         var files = Directory.GetFiles(Path.Combine(Repo.Root, "PicklesPlayback", "Preview"), "*.cs");
         Assert.True(files.Length >= 5, "the Preview folder's files");
         foreach (var f in files)
@@ -134,6 +135,102 @@ public class HeadphoneModeSourceTests
         // its only edit is the volume setting
         var edits = System.Text.RegularExpressions.Regex.Matches(vm, @"EditCommand\.(\w+)").Select(m => m.Groups[1].Value).Distinct().ToList();
         Assert.Equal(["SetPreviewVolume"], edits);
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-1]
+    public void Plugin_InjectsGameConfig_PassesGameMusicToPreview()
+    {
+        string plugin = Read("PicklesPlayback/Plugin.cs");
+        Assert.Contains("[PluginService] public static IGameConfig GameConfig { get; private set; } = null!;", plugin);
+        Assert.Contains("preview = new SongPreview(new NAudioPreviewAudio(), log, music: GameMusic.For(GameConfig, Framework, log));", plugin);
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-1]
+    public void GameMusicAdapter_UsesIsSndBgm_AndFrameworkThread()
+    {
+        string adapter = Read("PicklesPlayback/Interop/GameMusic.cs");
+        Assert.Contains("SystemConfigOption.IsSndBgm", adapter);
+        Assert.Contains("IsInFrameworkUpdateThread", adapter);
+        Assert.Contains("RunOnFrameworkThread", adapter);
+        foreach (var chat in new[] { "ProcessCommand", "SendMessage", "ProcessChatBox", "\"/bgm\"" }) Assert.DoesNotContain(chat, adapter);
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-8][EDGE-headphone-bgm-mute-19]
+    public void OnUpdate_TicksPreview()
+    {
+        Assert.Contains("try { preview.Tick(); }", Method(Read("PicklesPlayback/Plugin.cs"), "private void OnUpdate(IFramework framework)"));
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-9][EDGE-headphone-bgm-mute-24][EDGE-headphone-bgm-mute-31]
+    public void Plugin_NeverTouchesGameConfigAtLoad()
+    {
+        string plugin = Read("PicklesPlayback/Plugin.cs");
+        foreach (var eager in new[] { "GameConfig.System", "GameConfig.TryGet", "GameConfig.Set", "SetMuted", "IsSndBgm" })
+            Assert.DoesNotContain(eager, plugin);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(plugin, @"\bGameConfig\b(?! \{ get)"));   // only GameMusic.For(GameConfig, …)
+        string adapter = Read("PicklesPlayback/Interop/GameMusic.cs");
+        string forBody = adapter[Needle.At(adapter, "public static GameMusic For(")..Needle.At(adapter, "public bool TryGetMuted")];
+        Assert.DoesNotContain("config.System", forBody);
+        foreach (var line in forBody.Split('\n').Where(l => l.Contains("config.")))
+            Assert.True(line.IndexOf("=>", StringComparison.Ordinal) is >= 0 and var arrow && arrow < line.IndexOf("config.", StringComparison.Ordinal), line);
+        string ctor = Method(Read("PicklesPlayback/Preview/SongPreview.cs"), "public SongPreview(");
+        Assert.DoesNotContain("guard.", ctor);
+        Assert.DoesNotContain("guard?.", ctor);
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-3][EDGE-headphone-bgm-mute-28][EDGE-headphone-bgm-mute-29]
+    public void SongPreview_MusicSyncInFinally()
+    {
+        string src = Read("PicklesPlayback/Preview/SongPreview.cs");
+        foreach (var sig in new[] { "public void Toggle(", "public void Stop()", "public void Update(int volumePercent)" })
+            Assert.Contains("finally { AfterTransition(); }", Method(src, sig));
+        string update = Method(src, "public void Update(int volumePercent)");
+        Assert.True(Needle.At(update, "if (sound == null) return;") < Needle.At(update, "finally { AfterTransition(); }"));
+        string after = Method(src, "private void AfterTransition()");
+        Assert.True(Needle.At(after, "guard.Watch();") < Needle.At(after, "SyncMusic();"));
+        string drain = Method(src, "private void Drain()");
+        Assert.True(Needle.At(drain, "guard?.Hold();") < Needle.At(drain, "sound.Play();"));
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-7]
+    public void Shutdown_PreviewStepStillBeforeSongSwap_ReleaseFirstInDispose()
+    {
+        Assert.True(Needle.At(Read("PicklesPlayback/ShutdownSequence.cs"), "Step(\"headphone preview\"")
+                    < Needle.At(Read("PicklesPlayback/ShutdownSequence.cs"), "Step(\"song swap\""));
+        string dispose = Method(Read("PicklesPlayback/Preview/SongPreview.cs"), "public void Dispose()");
+        Assert.True(Needle.At(dispose, "guard?.Release();") < Needle.At(dispose, "root.Cancel();"));
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-10][EDGE-headphone-bgm-mute-24][EDGE-headphone-bgm-mute-32]
+    public void Readme_DocumentsMusicMuteCloseCrashAndSettingsWindow()
+    {
+        string readme = Read("README.md");
+        string bullet = readme[Needle.At(readme, "- **Headphone mode**")..Needle.At(readme, "- **Queue** (right)")];
+        Assert.Contains("/bgm", bullet);
+        Assert.Contains("game's music", bullet);
+        string limits = readme[Needle.At(readme, "## Limits")..];
+        foreach (var s in new[] { "closes or crashes", "System Configuration", "OK or Apply there may write the mute back", "type /bgm" })
+            Assert.Contains(s, limits);
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-10]
+    public void DesignDoc_RecordsIsSndBgm_Tick_PersistedState()
+    {
+        string design = Read("docs/design/headphone-mode.md");
+        foreach (var s in new[] { "IsSndBgm", "/bgm", "crash", "System Configuration", "first write to persisted game state",
+                                  "`Tick` can start a sound while the window isn't drawn" })
+            Assert.Contains(s, design);
+    }
+
+    [Fact] // [AC-headphone-bgm-mute-10][AC-headphone-bgm-mute-9]
+    public void MusicCode_NoStrings_NoChat()
+    {
+        foreach (var f in new[] { "PicklesPlayback/Preview/GameMusicGuard.cs", "PicklesPlayback/Interop/GameMusic.cs" })
+        {
+            string src = Read(f);
+            Assert.DoesNotContain("Strings.", src);
+            Assert.DoesNotContain("Chat", src);
+        }
     }
 
     [Fact] // [AC-headphone-mode-9]

@@ -142,6 +142,23 @@ public class PreviewViewModelTests
         Assert.Empty(Posted);
     }
 
+    [Fact] // [AC-headphone-bgm-mute-2][EDGE-headphone-bgm-mute-11]
+    public void VmStop_WindowCloseOrMini_RestoresMusic()
+    {
+        var music = new FakeGameMusic();
+        var (scd, _, _) = ScdFixtures.Wrap(VorbisFixture.Ogg(), ScdLayout.A);
+        var preview = new SongPreview(Audio, new FakeLog(), Runner.Run, (_, _, _) => new PreviewRead(scd, PreviewFailure.None),
+                                      a => { a(); return Task.CompletedTask; }, music: music);
+        var vm = new PreviewViewModel(preview, Posted.Add);
+        vm.Press(SongN(1), Root);
+        Runner.RunAll();
+        vm.Frame(Snap(50));
+        Assert.True(music.Muted);
+        vm.Stop();   // what OnClose and EnterMini call
+        Assert.False(music.Muted);
+        Assert.Equal([true, false], music.Writes);
+    }
+
     [Fact] // [EDGE-headphone-mode-5]
     public void Line_SongGoneFromLibrary_StillNamesItAndCanStop()
     {

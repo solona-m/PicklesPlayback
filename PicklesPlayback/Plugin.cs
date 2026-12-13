@@ -32,6 +32,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static IDataManager Data { get; private set; } = null!;
     [PluginService] public static ICondition Condition { get; private set; } = null!;
     [PluginService] public static IGameInteropProvider GameInterop { get; private set; } = null!;
+    [PluginService] public static IGameConfig GameConfig { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
     public const int BuildNumber = 16;
@@ -95,7 +96,8 @@ public sealed class Plugin : IDalamudPlugin
         settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour);
         waveforms = new WaveformStore(WaveformStore.DefaultDirectory(), clock, log);
         // Headphone mode: plays a library song on the PC's own output only; never through the controller or Penumbra.
-        preview = new SongPreview(new NAudioPreviewAudio(), log);
+        // While a song plays, the game's music is muted as /bgm does (only Cue-cumber's own mute is ever undone).
+        preview = new SongPreview(new NAudioPreviewAudio(), log, music: GameMusic.For(GameConfig, Framework, log));
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms, preview);
         windows.AddWindow(mainWindow);
         windows.AddWindow(settingsWindow);
@@ -137,6 +139,9 @@ public sealed class Plugin : IDalamudPlugin
             if (updateFailures.Allow(out int suppressed))
                 log.Error("[Pickles] Update failed: " + text + (suppressed > 0 ? $" ({suppressed} more suppressed)" : ""));
         }
+        // Headphone mode notices a song's end, and brings the game's music back, even while the window isn't drawn.
+        try { preview.Tick(); }
+        catch (Exception e) { log.Debug("[Pickles] Headphone mode: tick failed (" + e.GetType().Name + ")."); }
     }
 
     private void OnCommand(string command, string args)
