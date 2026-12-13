@@ -1,6 +1,7 @@
 # Song waveform: the editor writes it, the plugin draws it
 
-Cue-cumber draws the playing song's waveform in place of its progress bar. It never decodes audio itself: the Pickles
+Cue-cumber draws the playing song's waveform in place of its progress bar. It never decodes audio for the waveform (only
+headphone mode decodes a song, to play it; see [headphone-mode.md](headphone-mode.md)): the Pickles
 Playlist Editor, which already decodes every song for its stats pass (BPM, key, energy), also writes a small loudness
 envelope per song to a shared folder. The plugin reads it. A song with no envelope file shows the plain bar, with no
 fallback estimate.

@@ -129,6 +129,67 @@ internal static class ScdFixtures
         return new ScdFixture(d, spec, EntryOffset, oggOffset, ogg.Length, offsets, headerPages, extra);
     }
 
+    /// <summary>
+    /// A single-entry SCD around a real Ogg Vorbis stream (headphone mode decodes it), in either layout: A with a seek
+    /// table of the audio pages, B with the three header packets copied into its 880-byte extradata. Padded to 16.
+    /// </summary>
+    public static (byte[] Data, int OggOffset, int OggLength) Wrap(byte[] ogg, ScdLayout layout)
+    {
+        var pages = ReadPages(ogg);
+        // Header pages: up to the one where the third packet completes (a lacing value under 255 ends a packet).
+        var packets = new List<byte[]>();
+        var current = new List<byte>();
+        int headerPages = 0;
+        for (int i = 0; i < pages.Count && packets.Count < 3; i++)
+        {
+            int at = 0;
+            foreach (byte l in pages[i].Lacing)
+            {
+                current.AddRange(pages[i].Body.AsSpan(at, l).ToArray());
+                at += l;
+                if (l < 255) { packets.Add(current.ToArray()); current.Clear(); }
+            }
+            headerPages = i + 1;
+        }
+        if (packets.Count < 3) throw new InvalidDataException("not a Vorbis stream");
+        int rate = BinaryPrimitives.ReadInt32LittleEndian(packets[0].AsSpan(12));
+        int channels = packets[0][11];
+        byte[] extra;
+        if (layout == ScdLayout.A)
+        {
+            var table = new List<uint> { 0 };
+            for (int i = headerPages; i < pages.Count; i++) table.Add((uint)pages[i].Offset);
+            extra = new byte[0x20 + 4 * table.Count];
+            BinaryPrimitives.WriteSingleLittleEndian(extra.AsSpan(0x0c), (float)pages[headerPages].Granule / rate);
+            BinaryPrimitives.WriteUInt32LittleEndian(extra.AsSpan(0x10), (uint)(4 * table.Count));
+            for (int i = 0; i < table.Count; i++) BinaryPrimitives.WriteUInt32LittleEndian(extra.AsSpan(0x20 + 4 * i), table[i]);
+        }
+        else extra = LayoutB(packets[0], packets[1], packets[2]);
+
+        uint streamSize = layout == ScdLayout.A ? (uint)ogg.Length : (uint)ogg.Length - 16;
+        uint loopEnd = layout == ScdLayout.B ? (uint)ogg.Length : 0;
+        int oggOffset = EntryOffset + 0x20 + extra.Length;
+        int total = Align16(oggOffset + ogg.Length);
+        var d = new byte[total];
+        Encoding.ASCII.GetBytes("SEDBSSCF").CopyTo(d, 0);
+        BinaryPrimitives.WriteUInt32LittleEndian(d.AsSpan(0x08), 3);
+        BinaryPrimitives.WriteUInt16LittleEndian(d.AsSpan(0x0e), 0x30);
+        BinaryPrimitives.WriteUInt32LittleEndian(d.AsSpan(0x10), (uint)total);
+        BinaryPrimitives.WriteUInt16LittleEndian(d.AsSpan(0x34), 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(d.AsSpan(0x3c), 0x60);
+        BinaryPrimitives.WriteUInt32LittleEndian(d.AsSpan(0x60), EntryOffset);
+        var h = d.AsSpan(EntryOffset);
+        BinaryPrimitives.WriteUInt32LittleEndian(h, streamSize);
+        BinaryPrimitives.WriteInt32LittleEndian(h[4..], channels);
+        BinaryPrimitives.WriteInt32LittleEndian(h[8..], rate);
+        BinaryPrimitives.WriteInt32LittleEndian(h[12..], 6);
+        BinaryPrimitives.WriteUInt32LittleEndian(h[20..], loopEnd);
+        BinaryPrimitives.WriteUInt32LittleEndian(h[24..], (uint)extra.Length);
+        extra.CopyTo(d, EntryOffset + 0x20);
+        ogg.CopyTo(d, oggOffset);
+        return (d, oggOffset, ogg.Length);
+    }
+
     private static byte[] LayoutA(ScdSpec spec, List<int> offsets, int headerPages)
     {
         var table = new List<uint> { 0 };

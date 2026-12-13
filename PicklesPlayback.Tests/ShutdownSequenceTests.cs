@@ -14,6 +14,7 @@ public class ShutdownSequenceTests
         ShutdownSequence.Run(
             () => { order.Add("scan"); return Task.Delay(Timeout.Infinite); },
             () => order.Add("updates"),
+            () => { order.Add("preview"); throw new InvalidOperationException("device"); },
             () => { order.Add("swap"); throw new InvalidOperationException("hook"); },
             () => { order.Add("title"); throw new InvalidOperationException("honorific"); },
             () => { order.Add("temp"); throw new InvalidOperationException("gone"); },
@@ -23,7 +24,8 @@ public class ShutdownSequenceTests
             () => order.Add("windows"),
             () => order.Add("flush"),
             log, scanWait: TimeSpan.FromMilliseconds(10));
-        Assert.Equal(new[] { "scan", "updates", "swap", "title", "temp", "penumbra", "ui", "command", "windows", "flush" }, order);
+        Assert.Equal(new[] { "scan", "updates", "preview", "swap", "title", "temp", "penumbra", "ui", "command", "windows", "flush" }, order);
+        Assert.Contains(log.Lines, l => l.Level == "Warning" && l.Text.Contains("'headphone preview'"));   // [AC-headphone-mode-8][EDGE-headphone-mode-17]
         Assert.Contains(log.Lines, l => l.Level == "Warning" && l.Text.Contains("'song swap'"));
         Assert.Contains(log.Lines, l => l.Level == "Warning" && l.Text.Contains("'Honorific title'"));
         Assert.Contains(log.Lines, l => l.Level == "Warning" && l.Text.Contains("'Penumbra temporary settings'"));

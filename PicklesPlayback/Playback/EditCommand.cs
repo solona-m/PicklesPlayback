@@ -43,6 +43,8 @@ public abstract record EditCommand
     public sealed record SetCueSwapMode(DanceRerunMode Mode) : EditCommand;
     public sealed record SetCueSwapEmoteId(int EmoteId) : EditCommand;
     public sealed record SetCompatibleEnergyRange(int Range) : EditCommand;
+    /// <summary>Headphone mode's volume, 0..100 %. Only the setting: the preview itself never goes through the controller.</summary>
+    public sealed record SetPreviewVolume(int Percent) : EditCommand;
     public sealed record SetSongMods(IReadOnlyList<string> ModDirectories) : EditCommand;
     /// <summary>Full = look through every installed mod for song mods; otherwise re-read the chosen ones.</summary>
     public sealed record Rescan(bool Full) : EditCommand;

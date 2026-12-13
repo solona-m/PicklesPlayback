@@ -575,8 +575,8 @@ public class CompatEnergyPlaytimeTests
         var src = Src("MainWindow.cs");
         int state = src.IndexOf("library.UseQueueState(s.AutoFilterCompatible, s.CompatibleEnergyRange, s.Queue.Count, QueueViewModel.NextLandsAtEnd(s));", StringComparison.Ordinal);
         Assert.True(state >= 0 && state < src.IndexOf("library.Rows(s.Library)", StringComparison.Ordinal));
-        Assert.Contains("DrawSongRow(s.Library, folders[i].Song!, i, rowHeight)", src);
-        Assert.Contains("library.Add(lib, song.Key)", Method(src, "private void DrawSongRow(SongLibrary lib, Song song, int index, float rowHeight)"));
+        Assert.Contains("DrawSongRow(s.Library, folders[i].Song!, i, rowHeight, s.ModRoot)", src);
+        Assert.Contains("library.Add(lib, song.Key)", Method(src, "private void DrawSongRow(SongLibrary lib, Song song, int index, float rowHeight, string? modRoot)"));
     }
 
     [Fact] // [AC-compat-energy-playtime-6]

@@ -276,7 +276,7 @@ public class ShiftSelectTests
     {
         var src = Src("MainWindow.cs");
         int row = Needle.At(src, "private void DrawSongRow");
-        int guard = Needle.At(src, "ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)", row);
+        int guard = Needle.At(src, "ImGuiSelectableFlags.AllowItemOverlap) && !library.Dragging && !overPreview)", row);
         int dbl = Needle.At(src, "if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);", guard);
         int shift = Needle.At(src, "else if (ImGui.GetIO().KeyShift) library.SelectRange(lib, song.Key);", dbl);
         int ctrl = Needle.At(src, "else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl);", shift);

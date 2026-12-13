@@ -363,7 +363,7 @@ public class CueNoticeTests
         string plugin = Src("Plugin.cs");
         Assert.Contains("OpenConfigUi += settingsWindow.Toggle", plugin);
         Assert.Contains("case CommandKind.OpenSettings: settingsWindow.IsOpen = true;", plugin);
-        Assert.Contains("new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms)", plugin);
+        Assert.Contains("new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms, preview)", plugin);
         foreach (var file in new[] { "MainWindow.cs", "CuePanel.cs" }) Assert.DoesNotContain("settingsWindow", Src("Gui", file));
     }
 

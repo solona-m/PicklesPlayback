@@ -607,6 +607,78 @@
     "message": "BPM、调性、名称和艺人筛选保留。",
     "description": ""
   },
+  "Library.Preview.PlayTip": {
+    "message": "耳机模式：在你自己的电脑上播放这首歌。其他玩家听不到，队列也会继续播放。",
+    "description": ""
+  },
+  "Library.Preview.StopTip": {
+    "message": "停止耳机试听。",
+    "description": ""
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "这首歌没有可试听的声音文件。",
+    "description": ""
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "耳机模式正在等待 Penumbra 的 Mod 文件夹。",
+    "description": ""
+  },
+  "Library.Preview.Idle": {
+    "message": "耳机模式：按下歌曲的播放按钮即可自己试听。",
+    "description": ""
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "正在加载 {0}...",
+    "description": ""
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "耳机中：{0}",
+    "description": ""
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "无法播放 {0}。{1}",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "它没有声音文件。",
+    "description": ""
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "它的文件在 Mod 文件夹之外，或位于链接之后。",
+    "description": ""
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "它的文件太大。",
+    "description": ""
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "无法读取它的文件。",
+    "description": ""
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "它的文件不是耳机模式能播放的声音。",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "没有可用的声音输出。",
+    "description": ""
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "播放因错误而停止。",
+    "description": ""
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "出了点问题。",
+    "description": ""
+  },
+  "Library.Preview.Volume": {
+    "message": "音量",
+    "description": ""
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "耳机模式的音量。Windows 音量合成器中的 FFXIV 项也会改变它。",
+    "description": ""
+  },
   "Queue.StopFirst": {
     "message": "请先停止，或使用追加。",
     "description": ""
