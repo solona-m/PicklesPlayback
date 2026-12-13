@@ -20,7 +20,7 @@ public class SongSwapperTests
         for (int i = 0; i < n; i++) s.Tick();
     }
 
-    [Fact] // [EDGE-song-swap-17]
+    [Fact] // [AC-song-swap-9][EDGE-song-swap-32]
     public void Watch_EmitterGone_FailsAtNextTick()
     {
         var s = New();
