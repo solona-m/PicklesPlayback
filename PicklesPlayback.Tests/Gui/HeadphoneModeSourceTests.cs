@@ -79,7 +79,7 @@ public class HeadphoneModeSourceTests
         string draw = Method(src, "private void DrawPreviewLine(ControllerSnapshot s)");
         Assert.Contains("ImGui.SliderInt(Strings.Library.PreviewVolumeSlider, ref volume, 0, 100,", draw);
         Assert.Contains("if (ImGui.IsItemDeactivatedAfterEdit()) previewVm.VolumeDeactivated(s);", draw);
-        Assert.Contains("ImGuiComponents.IconButton(PreviewViewModel.StopLabel())) previewVm.Stop();", draw);
+        Assert.Contains("ImGuiComponents.IconButton(PreviewViewModel.StopLabel(), new Vector2(stopWidth / ImGuiHelpers.GlobalScale))) previewVm.Stop();", draw);
         Assert.Contains("ImGui.BeginDisabled(!stopEnabled);", draw);
         // placed against the library column, not the window (the line is in a table column), with the slider's label counted
         Assert.Contains("float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;", draw);

@@ -719,7 +719,7 @@ internal sealed class MainWindow : Window
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Library.PreviewVolumeTip);
         ImGui.SameLine();
         ImGui.BeginDisabled(!stopEnabled);
-        if (ImGuiComponents.IconButton(PreviewViewModel.StopLabel())) previewVm.Stop();
+        if (ImGuiComponents.IconButton(PreviewViewModel.StopLabel(), new Vector2(stopWidth / ImGuiHelpers.GlobalScale))) previewVm.Stop();
         ImGui.EndDisabled();
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Strings.Library.PreviewStopTip);
     }

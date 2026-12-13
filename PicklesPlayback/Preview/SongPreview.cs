@@ -275,7 +275,7 @@ internal sealed class SongPreview : IDisposable
     // outstanding work, so unload's bounded wait covers a job still opening a device.
     private void DisposeLate(Task<PreviewJobResult> job)
     {
-        var late = job.ContinueWith(t =>
+        var continuation = job.ContinueWith(t =>
         {
             if (t.Status == TaskStatus.RanToCompletion && t.Result?.Sound is { } late)
             {
@@ -283,6 +283,6 @@ internal sealed class SongPreview : IDisposable
                 catch (Exception e) { log.Debug("[Pickles] Headphone mode: closing the sound failed (" + e.GetType().Name + ")."); }
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        lock (outstandingGate) outstanding.Add(late);
+        lock (outstandingGate) outstanding.Add(continuation);
     }
 }
