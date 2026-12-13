@@ -294,9 +294,9 @@ language, which is when Dalamud loads those glyphs.
   it isn't restored when you press Stop or Cue-cumber unloads.
 - Apply now does nothing when the playing song changes nothing; it says so.
 - Checked in game: changing a dance or VFX option without a redraw doesn't change what plays, and typing the dance
-  emote again loads the new dance and VFX with no redraw. Not yet checked: whether the quiet loop restart does the same,
-  whether a chosen emote keeps the song, whether dances and VFX go back at Stop's redraw, and whether people synced to
-  you see a change before they re-sync (see `docs/design/dance-vfx-swap.md`).
+  emote again loads the new dance and VFX with no redraw. Not yet checked in game: whether the quiet loop restart does
+  the same, whether a chosen emote keeps the song, whether dances and VFX go back at Stop's redraw, and whether people
+  synced to you see a change before they re-sync (see `docs/design/dance-vfx-swap.md`).
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.
 - Your own energy values are lost if an older Cue-cumber build (without energy) saves its settings.
