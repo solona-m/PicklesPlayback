@@ -856,7 +856,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "曲だけが変わる場合（ダンスやVFXの変更なし）、Cue-cumberは再描画せずに曲を切り替えます。ダンスは続き、曲の開始を逃すこともありません。それ以外は従来どおり再描画し、停止からの再生も同様です。実験的機能：ゲームの関数をフックします。曲名スクローラーがオンの間は使われません。Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "曲だけが変わる場合（ダンスやVFXの変更なし）、Cue-cumberは再描画せずに曲を切り替えます。ダンスは続き、曲の開始を逃すこともありません。それ以外は従来どおり再描画し、停止からの再生も同様です。実験的機能：ゲームの関数をフックします。曲名スクローラーがオンの間は使われません。同期している相手に新しい曲が聞こえるのは、曲のオプション変更時にその同期プラグインがあなたのファイルを再送信する場合だけです。PlayerSyncはまだ対応していません。Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {

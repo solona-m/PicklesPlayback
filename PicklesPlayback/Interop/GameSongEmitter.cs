@@ -60,7 +60,7 @@ internal sealed unsafe class GameSongEmitter : ISongEmitter, IEmitterMemory
     private volatile bool capturedOnCurrent;
 
     // The local player, cached each framework tick for the detours (no object table access off the framework thread).
-    private nint player, playerDrawObject, previousDrawObject;
+    private volatile nint player, playerDrawObject, previousDrawObject;
     private uint lastTerritory;
     private bool lastLoggedIn;
     private int lastCount;
@@ -128,18 +128,16 @@ internal sealed unsafe class GameSongEmitter : ISongEmitter, IEmitterMemory
     {
         if (registry.Holding) registry.Resume();
         registry.Clear();
-        playCue?.Dispose();
+        playCue?.Dispose();   // the fields stay set: a detour still in flight calls OriginalDisposeSafe on a disposed hook
         destroy?.Dispose();
-        playCue = null;
-        destroy = null;
         Status = SongEmitterStatus.Off;
     }
 
     private void Disable()
     {
+        playCue?.Disable();   // no new captures first, then forget them; the destructor hook goes last
         if (registry.Holding) registry.Resume();
         registry.Clear();
-        playCue?.Disable();
         destroy?.Disable();
     }
 

@@ -135,6 +135,10 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         Info($"{Prefix} song swap for \"{song.Key.OptionName}\" fell back to a redraw: {reason}.");
     }
 
+    /// <summary>Debug: why a switch redraws although the song swap is on (for in-game diagnosis).</summary>
+    public void SwapNotTried(Song song, string why) =>
+        log.Debug(LogText.StripPaths($"{Prefix} song swap not tried for \"{song.Key.OptionName}\": {why}; redrawing."));
+
     private static string SwapWhat(Song song, TimeSpan? seekTo) =>
         seekTo is { } at ? $"jump in \"{song.Key.OptionName}\" to {Time(at)}" : $"\"{song.Key.OptionName}\"";
 

@@ -93,8 +93,14 @@ a new dance without a redraw, but that is untested.
 
 ## Others
 
-People synced to the DJ still get whatever their sync plugin does when the DJ's files change: a redraw on their side,
-unless a sync plugin learns to swap the way the demo code does.
+People synced to the DJ only hear a swapped song once their sync plugin re-sends the DJ's files. Tested in game: with
+today's PlayerSync they keep hearing the old song. PlayerSync re-sends on a redraw, on a mod turned on or off
+(`ModSettingChange.EnableState`), on some other plugins' changes, and on a newly loaded transient path; a temporary
+option change (`TemporarySetting`, or `TemporaryMod` for the jump's mod) is none of these, and `sound/bpmloop.scd` is
+already a known transient path. The fix belongs in the sync plugin: re-send on `Setting`, `TemporarySetting` and
+`TemporaryMod` changes in the player's collection. Listeners would then redraw the DJ as before, or swap with the demo
+code's listener side. Turning the song's mod off and on in Cue-cumber's temporary settings would not help: Penumbra
+reports that as `TemporarySetting` too, and permanent changes are off limits.
 
 A sound counts as live only while it plays or is still loading (as in the demo code): an emitter whose sound has finished
 is skipped. A resume restarts only an emitter with no sound, never one already playing.

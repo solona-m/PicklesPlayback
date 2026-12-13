@@ -118,8 +118,8 @@ internal sealed class SongSwapper(ISongEmitter emitter, IClock clock, Func<bool>
         if (Held)
         {
             Held = false;
-            emitter.Resume();
-            resumedAt = clock.Now;
+            bool resumed = emitter.Resume();
+            resumedAt = resumed ? clock.Now : clock.Now - StartTimeout;   // gone: fail at the next tick, not 2 s of silence
         }
         step = SwapStep.Waiting;
         Watching = true;

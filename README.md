@@ -124,7 +124,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   stops the dance's song sound and lets it play again, so the game picks up the new song without redrawing you. Your
   dance keeps going and the song can't miss its start. Dance or VFX changes, Play from Stop, Stop and Apply now still
   redraw, and so does every switch while the song title scroller is on. Anything it can't do falls back to a redraw.
-  It hooks game functions, so a game update can turn it off (Settings says so). See `docs/design/song-swap.md`.
+  It hooks game functions, so a game update can turn it off (Settings says so). People synced to you hear the new
+  song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet, so for now
+  they keep hearing the old song. See `docs/design/song-swap.md`.
 - **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
   lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's

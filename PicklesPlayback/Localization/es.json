@@ -856,7 +856,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "Cuando solo cambia la canción (sin cambio de baile ni de VFX), Cue-cumber la cambia sin volver a dibujarte: tu baile sigue y la canción no puede perderse su inicio. Todo lo demás sigue redibujando, igual que Reproducir tras Detener. Experimental: intercepta funciones del juego y no se usa mientras el desplazador del título esté activado. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "Cuando solo cambia la canción (sin cambio de baile ni de VFX), Cue-cumber la cambia sin volver a dibujarte: tu baile sigue y la canción no puede perderse su inicio. Todo lo demás sigue redibujando, igual que Reproducir tras Detener. Experimental: intercepta funciones del juego y no se usa mientras el desplazador del título esté activado. Quienes están sincronizados contigo solo oyen la nueva canción cuando su plugin de sincronización reenvía tus archivos al cambiar una opción de canción; PlayerSync aún no lo hace. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {

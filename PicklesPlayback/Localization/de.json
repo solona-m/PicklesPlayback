@@ -856,7 +856,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "Wenn sich nur der Song ändert (kein Tanz- oder VFX-Wechsel), wechselt Cue-cumber ihn, ohne dich neu zu zeichnen: Dein Tanz läuft weiter und der Song kann seinen Start nicht verpassen. Alles andere zeichnet weiterhin neu, ebenso Abspielen nach Stopp. Experimentell: Es greift in Spielfunktionen ein und wird nicht genutzt, solange der Songtitel-Laufschrift an ist. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "Wenn sich nur der Song ändert (kein Tanz- oder VFX-Wechsel), wechselt Cue-cumber ihn, ohne dich neu zu zeichnen: Dein Tanz läuft weiter und der Song kann seinen Start nicht verpassen. Alles andere zeichnet weiterhin neu, ebenso Abspielen nach Stopp. Experimentell: Es greift in Spielfunktionen ein und wird nicht genutzt, solange der Songtitel-Laufschrift an ist. Mit dir synchronisierte Spieler hören den neuen Song erst, wenn ihr Sync-Plugin deine Dateien bei einer geänderten Song-Option neu sendet; PlayerSync tut das noch nicht. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {

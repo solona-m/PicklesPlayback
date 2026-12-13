@@ -72,22 +72,36 @@ internal sealed class SongEmitterRegistry(IEmitterMemory memory)
     /// resumed by us), or null.</summary>
     public string? CoveredPath(IReadOnlyCollection<string> gamePaths)
     {
+        foreach (var (_, path, owned, clip) in Snapshot())
+        {
+            if (!owned && !Active(clip)) continue;   // the game's sound is asked about outside the lock
+            foreach (var p in gamePaths)
+                if (string.Equals(p, path, StringComparison.OrdinalIgnoreCase)) return p;
+        }
+        return null;
+    }
+
+    /// <summary>The entries as (emitter, path, held or resumed by us, clip), read under the lock.</summary>
+    private List<(nint Address, string Path, bool Owned, nint Clip)> Snapshot()
+    {
         lock (gate)
         {
-            foreach (var (address, e) in entries)
-            {
-                if (!Live(address, e)) continue;
-                foreach (var p in gamePaths)
-                    if (string.Equals(p, e.Path, StringComparison.OrdinalIgnoreCase)) return p;
-            }
-            return null;
+            var list = new List<(nint, string, bool, nint)>(entries.Count);
+            foreach (var (address, e) in entries) list.Add((address, e.Path, e.State != EntryState.Captured, memory.GetClip(address)));
+            return list;
         }
     }
+
+    private bool Active(nint clip) => clip != 0 && memory.IsClipActive(clip);
 
     /// <summary>Holds every live entry: its clip stopped and cleared, PlayTime -1. Already-held entries are left alone.
     /// True when any entry is held afterwards.</summary>
     public bool Hold()
     {
+        // Which captured sounds are playing is asked outside the lock (native calls); the hold re-checks the clip.
+        var playing = new HashSet<nint>();
+        foreach (var (address, _, owned, clip) in Snapshot())
+            if (!owned && Active(clip)) playing.Add(address);
         var clips = new List<nint>();
         bool any;
         lock (gate)
@@ -97,8 +111,8 @@ internal sealed class SongEmitterRegistry(IEmitterMemory memory)
             foreach (var (address, e) in entries)
             {
                 if (e.State == EntryState.Held) { any = true; continue; }
-                if (!Live(address, e)) continue;
                 nint clip = memory.GetClip(address);
+                if (e.State == EntryState.Captured && (clip == 0 || !playing.Contains(address))) continue;
                 if (clip != 0)
                 {
                     memory.ClearClip(address);
@@ -179,10 +193,5 @@ internal sealed class SongEmitterRegistry(IEmitterMemory memory)
         }
     }
 
-    private bool Live(nint address, Entry e)
-    {
-        if (e.State != EntryState.Captured) return true;
-        nint clip = memory.GetClip(address);
-        return clip != 0 && memory.IsClipActive(clip);
-    }
+
 }

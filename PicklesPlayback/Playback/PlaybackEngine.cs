@@ -222,12 +222,12 @@ internal sealed class PlaybackEngine
     {
         if (cues == null || State != PlaybackState.Playing || CurrentEntryId != entryId || CurrentSong is not { } song) return ApplyNowResult.NotPlaying;
         var cause = new ChangeCause(ChangeReason.ApplyCue, CommandSource.Window);
-        CancelSwap();
         var r = cues.Apply(queue, entryId);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
-        if (!r.Wrote)   // a refusal is in the warnings
+        if (!r.Wrote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
+        CancelSwap();   // its redraw (shared with a pending seek's) replaces the swap
         pendingDanceChange |= r.DanceChanged;
         redrawOwed = true;
         cueRedrawPending = true;
@@ -459,6 +459,7 @@ internal sealed class PlaybackEngine
             redrawOwed |= !wasLive || !result.SoundOnly;
             return;
         }
+        redrawOwed |= result.Writes.Any(w => w.Result.Ok);   // a failed switch's accepted writes (a mod enabled, a group Off)
         if (!result.EntryProblem)
         {
             FlushHeld();   // the summary comes before the line that ends the chain
@@ -953,9 +954,14 @@ internal sealed class PlaybackEngine
     /// <summary>Starts a swap in place of a redraw, when everything it needs is there (docs/design/song-swap.md, D8).</summary>
     private bool TryBeginSwap(SwapKind kind, Song song)
     {
-        if (swapper == null || redrawOwed) return false;
-        if (!swapper.CanSwap(song.GamePaths, out string path)) return false;
-        if (ExpectedFile(song, path, kind == SwapKind.Seek) is not { } expected) return false;
+        if (swapper == null) return false;
+        if (redrawOwed) { NoSwap(song, "something besides the song changed in Penumbra since the last redraw"); return false; }
+        if (!swapper.CanSwap(song.GamePaths, out string path))
+        {
+            NoSwap(song, swapper.Status != SongEmitterStatus.Ready ? "its game hooks aren't ready" : "the dance's song sound isn't known (or the title scroller is on)");
+            return false;
+        }
+        if (ExpectedFile(song, path, kind == SwapKind.Seek) is not { } expected) { NoSwap(song, "the song's file couldn't be located"); return false; }
         swapKind = kind;
         swapper.Begin(FileReady(path, expected));
         changeLog.SwapHeld(kind == SwapKind.Seek ? seekCause : switchCause, song, kind == SwapKind.Seek ? MappedStart : null);
@@ -979,11 +985,13 @@ internal sealed class PlaybackEngine
             if (!song.SongFiles.TryGetValue(key, out string? source)) return null;
             return SongSource.TryResolve(root, song.Key.ModDirectory, source, out string full) ? full : null;
         }
-        catch
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return null;
         }
     }
+
+    private void NoSwap(Song song, string why) => changeLog.SwapNotTried(song, why);
 
     /// <summary>Penumbra resolves the game path to the expected file now. Never throws: any error is "not yet".</summary>
     private Func<bool> FileReady(string path, string expected) => () =>

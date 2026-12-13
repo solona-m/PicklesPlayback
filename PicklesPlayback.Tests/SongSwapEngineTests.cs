@@ -7,6 +7,7 @@ using PicklesPlayback.Tests.Support;
 using Xunit;
 using static PicklesPlayback.Tests.SongLibraryTests;
 using Cmd = PicklesPlayback.Playback.PlaybackCommand;
+using Edit = PicklesPlayback.Playback.EditCommand;
 
 namespace PicklesPlayback.Tests;
 
@@ -660,14 +661,75 @@ public class SongSwapEngineTests
     [Fact] // [EDGE-song-swap-12]
     public void SongEndSkippedDuringSeekHoldAndWatch()
     {
-        var s = new FakeSeekFiles();
-        var x = new Rig(new FakeSongEmitter { StartOnResume = false }, s).Playing();
-        x.R.Frame(new Cmd.Seek(x.Ids[0], TimeSpan.FromSeconds(59.5)));
+        // During a jump's swap: a's old end (60 s) passes while the jump back to 10 s is held and waiting.
+        var x = new Rig(new FakeSongEmitter { StartOnResume = false }, new FakeSeekFiles()).Playing();
+        x.R.Wait(59.5);
+        x.R.Frame(new Cmd.Seek(x.Ids[0], TimeSpan.FromSeconds(10)));
         x.R.Frame();
-        x.R.Clock.Advance(1);   // past a's old end while the jump is held
-        x.R.Frame();
-        Assert.StartsWith("a", x.R.Selected);
         Assert.True(x.R.Swapper!.Active);
+        x.R.Wait(1);   // now 60.5 s after a started
+        Assert.StartsWith("a", x.R.Selected);
+        Assert.True(x.R.Swapper.Active);
+        Assert.DoesNotContain(x.R.Pen.Calls, c => c.StartsWith("Set M/P=b"));
+
+        // During a watch: the same, after a command that failed took the swap over.
+        var y = new Rig(new FakeSongEmitter { StartOnResume = false }, new FakeSeekFiles()).Playing();
+        y.R.Wait(59);
+        y.R.Frame(new Cmd.Seek(y.Ids[0], TimeSpan.FromSeconds(10)));
+        y.R.Frame();
+        y.R.Pen.Lookup = CollectionLookup.Failed;
+        y.R.Frame(NextCmd);
+        Assert.True(y.R.Swapper!.Watching);
+        y.R.Wait(1.5);   // 60.5 s after a started, inside the watch's 2 s
+        Assert.StartsWith("a", y.R.Selected);
+        Assert.True(y.R.Swapper.Watching);
+    }
+
+    [Fact] // [AC-song-swap-2][AC-song-swap-6]
+    public void SwapTimedFromConfirmedStart_NotFromBeginOrHold()
+    {
+        var x = new Rig().Playing();
+        x.Override = _ => SwapSongs.Full("a");
+        x.R.Frame(NextCmd);
+        x.R.Wait(1);   // the file wait, with the clock moving
+        x.Override = null;
+        int frames = 0;
+        do { x.R.Wait(0.25); frames++; }   // hold, settle, resume, start: every frame a quarter second
+        while (x.R.Swapper!.Active && frames < 20);
+        Assert.Equal(PlaybackState.Playing, x.Snap.State);
+        Assert.Equal(TimeSpan.Zero, x.Snap.Elapsed);   // not 1 s+ (Begin) or 0.25 s+ (the hold)
+        x.R.Clock.Advance(59.9);
+        x.R.Frame();
+        Assert.StartsWith("b", x.R.Selected);
+        x.R.Clock.Advance(0.1);
+        x.R.Frame();
+        Assert.StartsWith("c", x.R.Selected);
+    }
+
+    [Fact] // [AC-song-swap-4][EDGE-song-swap-18]
+    public void FailedSwitchAcceptedWrites_RetryRedraws()
+    {
+        // b and c in a disabled mod N: b's switch enables N, then fails on its option; the retry to c must redraw
+        // for the newly enabled mod even though c's own switch is sound-only.
+        const string NB = "nb (00:01:00)", NC = "nc (00:01:00)";
+        var x = new Rig();
+        x.R.Library = Lib(Mod("M", G("M", "P", OffOpt(), SwapSongs.Opt(A, "a"), SwapSongs.Opt(B, "b"), SwapSongs.Opt(C, "c"))),
+                          Mod("N", G("N", "P", OffOpt(), SwapSongs.Opt(NB, "nb"), SwapSongs.Opt(NC, "nc"))));
+        x.R.Pen.Mods["N"] = new ModState(false, Sel(("P", "Off")));
+        x.R.Queue.Add(new[] { new SongKey("N", "P", NB), new SongKey("N", "P", NC) });
+        x.Playing();
+        x.R.Frame(new Cmd.Play(x.Ids[2]));   // c, the last of M's: autoplay goes on to N's
+        x.Through();
+        x.E.Calls.Clear();
+        int redraws = x.Redraws;
+        x.R.Pen.FailSetOption[NB] = 5;
+        x.Override = _ => Path.GetFullPath("C:/mods/N/songs/nc.scd");
+        x.R.Wait(60);
+        x.R.Wait(5);
+        Assert.Equal(NC, x.R.Pen.Selected("N", "P"));
+        Assert.Contains("Enable N", x.R.Pen.Calls);
+        Assert.Equal(redraws + 1, x.Redraws);
+        Assert.Empty(x.E.Writes);
     }
 
     [Fact] // [EDGE-song-swap-16]
@@ -779,5 +841,91 @@ public class SongSwapEngineTests
         x.R.Wait(63);
         Assert.Empty(x.E.Writes);
         Assert.StartsWith("a", x.R.Selected);
+    }
+}
+
+/// <summary>The swap with dance/VFX cues and Apply now (through the controller, as the cue tests do).</summary>
+public class SongSwapCueTests
+{
+    [Fact] // [AC-song-swap-4]
+    public void CueWriteOnSwitch_Redraws()
+    {
+        var e = new FakeSongEmitter();
+        using var r = new CueRig(emitter: e);
+        r.Cue(1, CueFixtures.Set("Pickles", "Flamethrower", "Red"));
+        r.Play(0);
+        int redraws = r.Pen.Redraws;
+        r.Do(new Cmd.Next());
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+        Assert.Empty(e.Writes);
+
+        // A cue-less song after it: the cue's redraw paid it, so this one swaps.
+        r.Do(new Cmd.Next(), frames: 8);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+        Assert.Contains("Hold", e.Writes);
+    }
+
+    [Fact] // [AC-song-swap-4][EDGE-song-swap-6]
+    public void ApplyNowPending_ThenSwitch_Redraws()
+    {
+        var e = new FakeSongEmitter();
+        using var r = new CueRig(emitter: e);
+        r.Play(0);
+        r.Cue(0, CueFixtures.Set("Pickles", "Flamethrower", "Red"));
+        int redraws = r.Pen.Redraws;
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));   // its redraw is due next frame...
+        r.C.Post(new Cmd.Next());                  // ...but Next comes first
+        r.R.Update(2);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+        Assert.Empty(e.Writes);
+    }
+
+    [Fact] // [EDGE-song-swap-6]
+    public void ApplyNow_ThenNext_Redraws()
+    {
+        var e = new FakeSongEmitter();
+        using var r = new CueRig(emitter: e);
+        r.Play(0);
+        r.Cue(0, CueFixtures.Set("Pickles", "Flamethrower", "Red"));
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(2);   // Apply now's redraw
+        int redraws = r.Pen.Redraws;
+        r.Do(new Cmd.Next(), frames: 8);
+        Assert.Equal(redraws, r.Pen.Redraws);   // that redraw paid for the cue: the next song-only switch swaps
+        Assert.Contains("Hold", e.Writes);
+    }
+
+    [Fact] // [EDGE-song-swap-11]
+    public void ApplyNowDuringSeekSwap_OneSharedRedraw_Forgets()
+    {
+        var e = new FakeSongEmitter { StartOnResume = false };
+        using var r = new CueRig(seeks: new FakeSeekFiles(), emitter: e);
+        r.Play(0);
+        r.Cue(0, CueFixtures.Set("Pickles", "Flamethrower", "Red"));
+        int redraws = r.Pen.Redraws;
+        r.C.Post(new Cmd.Seek(r.Id(0), TimeSpan.FromSeconds(30)));
+        r.R.Update(2);   // the jump's swap holds
+        Assert.Equal(new[] { "Hold" }, e.Writes);
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(2);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);   // one redraw serves the jump and the cue
+        Assert.Equal(new[] { "Hold" }, e.Writes);
+        Assert.Contains("Forget", e.Calls);
+        Assert.Equal(TimeSpan.FromSeconds(29.9), r.Snap.Playback.Elapsed);
+    }
+
+    [Fact] // [EDGE-song-swap-11]
+    public void ApplyNowNothingToChange_DuringSeekSwap_SwapCarriesOn()
+    {
+        var e = new FakeSongEmitter();
+        using var r = new CueRig(seeks: new FakeSeekFiles(), emitter: e);
+        r.Play(0);
+        int redraws = r.Pen.Redraws;
+        r.C.Post(new Cmd.Seek(r.Id(0), TimeSpan.FromSeconds(30)));
+        r.R.Update(2);
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));   // no cue: nothing to change
+        r.R.Update(8);
+        Assert.Equal(redraws, r.Pen.Redraws);
+        Assert.Equal(new[] { "Hold", "Resume" }, e.Writes);
     }
 }
