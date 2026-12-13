@@ -15,6 +15,9 @@ public enum SwapFailure { None, EmitterGone, WrongFile, NotStarted, Unavailable 
 /// </summary>
 internal sealed class SongSwapper(ISongEmitter emitter, IClock clock, Func<bool> allowed)
 {
+    /// <summary>The setting is on and the title scroller off: only then is a swap considered (or a "not tried" line logged).</summary>
+    public bool Allowed => allowed();
+
     public const int SettleTicks = 3;
     public static readonly TimeSpan FileTimeout = TimeSpan.FromSeconds(2);
     public static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(2);
@@ -45,7 +48,7 @@ internal sealed class SongSwapper(ISongEmitter emitter, IClock clock, Func<bool>
     public bool CanSwap(IReadOnlyCollection<string> paths, out string path)
     {
         path = "";
-        if (!allowed() || emitter.Status != SongEmitterStatus.Ready) return false;
+        if (!Allowed || emitter.Status != SongEmitterStatus.Ready) return false;
         if (emitter.CoveredPath(paths) is not { } p) return false;
         path = p;
         return true;

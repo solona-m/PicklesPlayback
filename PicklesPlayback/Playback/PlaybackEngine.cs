@@ -90,6 +90,7 @@ internal sealed class PlaybackEngine
     private readonly SongSwapper? swapper;
     private readonly Func<string?> modRoot;
     private bool redrawOwed;                 // Penumbra changed beyond the song's sound since the last confirmed redraw
+    private string? owedWhy;                 // the first reason it did, for the "not tried" Debug line
     private SwapKind swapKind;
 
     private bool stopping;               // Switching towards silence rather than a song
@@ -203,7 +204,14 @@ internal sealed class PlaybackEngine
 
     /// <summary>Something outside the engine changed Penumbra beyond the song's sound (the title scroller): the next
     /// switch redraws instead of swapping.</summary>
-    public void MarkRedrawOwed() => redrawOwed = true;
+    public void MarkRedrawOwed() => Owe(true, "the title scroller changed its mod");
+
+    private void Owe(bool owed, string why)
+    {
+        if (!owed) return;
+        if (!redrawOwed) owedWhy = why;
+        redrawOwed = true;
+    }
 
     /// <summary>True once, on the frame of the redraw Apply now asked for (the song restarts; the expression runs again).</summary>
     public bool TakeCueRedraw()
@@ -229,7 +237,7 @@ internal sealed class PlaybackEngine
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
         CancelSwap();   // its redraw (shared with a pending seek's) replaces the swap
         pendingDanceChange |= r.DanceChanged;
-        redrawOwed = true;
+        Owe(true, "a dance or VFX cue was applied");
         cueRedrawPending = true;
         cueCause = cause;
         return ApplyNowResult.Applied;
@@ -405,7 +413,7 @@ internal sealed class PlaybackEngine
     private void Attempt(Guid entryId, AttemptKind kind, ChangeCause cause)
     {
         attemptedThisFrame = true;
-        redrawOwed |= cueRedrawPending;   // Apply now's writes never got their redraw
+        Owe(cueRedrawPending, "a dance or VFX cue was applied");   // Apply now's writes never got their redraw
         CancelSwap();
         bool wasLive = State == PlaybackState.Playing || (State == PlaybackState.Switching && !stopping);
         cueRedrawPending = false;
@@ -453,13 +461,14 @@ internal sealed class PlaybackEngine
                 changeLog.Cued(cause, song!, cr, chainNoOffLogged);
                 if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
                 pendingDanceChange = cr.DanceChanged;
-                redrawOwed |= cr.Wrote;
+                Owe(cr.Wrote, "the song's dance or VFX cue changed");
             }
             // Play from stop keeps its redraw (the On Play emote is timed to it); so does anything beyond sounds.
-            redrawOwed |= !wasLive || !result.SoundOnly;
+            Owe(!wasLive, "nothing was playing (Play from stop always redraws)");
+            Owe(!result.SoundOnly, "the song's option changes more than its sound");
             return;
         }
-        redrawOwed |= result.Writes.Any(w => w.Result.Ok);   // a failed switch's accepted writes (a mod enabled, a group Off)
+        Owe(result.Writes.Any(w => w.Result.Ok), "a failed switch still changed Penumbra");   // its accepted writes (a mod enabled, a group Off)
         if (!result.EntryProblem)
         {
             FlushHeld();   // the summary comes before the line that ends the chain
@@ -852,7 +861,7 @@ internal sealed class PlaybackEngine
             if (step == SwapStep.Failed)
             {
                 changeLog.SwapFellBack(swapping, swapper.LastFailure);
-                redrawOwed = true;
+                Owe(true, "the last swap fell back");
                 if (watching || swapKind == SwapKind.Seek) seekRedrawPending = true;   // the mapped file's restart is still owed
                 // A switch's fallback is the switch redraw below, this same tick.
             }
@@ -954,11 +963,11 @@ internal sealed class PlaybackEngine
     /// <summary>Starts a swap in place of a redraw, when everything it needs is there (docs/design/song-swap.md, D8).</summary>
     private bool TryBeginSwap(SwapKind kind, Song song)
     {
-        if (swapper == null) return false;
-        if (redrawOwed) { NoSwap(song, "something besides the song changed in Penumbra since the last redraw"); return false; }
+        if (swapper == null || !swapper.Allowed) return false;   // setting off or scroller on: no swap, no log line
+        if (redrawOwed) { NoSwap(song, owedWhy ?? "Penumbra changed since the last redraw"); return false; }
         if (!swapper.CanSwap(song.GamePaths, out string path))
         {
-            NoSwap(song, swapper.Status != SongEmitterStatus.Ready ? "its game hooks aren't ready" : "the dance's song sound isn't known (or the title scroller is on)");
+            NoSwap(song, swapper.Status != SongEmitterStatus.Ready ? "its game hooks aren't ready" : "the dance's song sound isn't known yet");
             return false;
         }
         if (ExpectedFile(song, path, kind == SwapKind.Seek) is not { } expected) { NoSwap(song, "the song's file couldn't be located"); return false; }

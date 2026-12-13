@@ -20,6 +20,19 @@ public class SongSwapperTests
         for (int i = 0; i < n; i++) s.Tick();
     }
 
+    [Fact] // [EDGE-song-swap-17]
+    public void Watch_EmitterGone_FailsAtNextTick()
+    {
+        var s = New();
+        s.Begin(() => true);
+        s.Tick();   // holds
+        s.Cancel();
+        e.ResumeResult = false;
+        s.Watch();
+        Assert.Equal(SwapStep.Failed, s.Tick());   // no clock advance: not 2 s of silence
+        Assert.Equal(SwapFailure.NotStarted, s.LastFailure);
+    }
+
     [Fact] // [AC-song-swap-1]
     public void Begin_WaitsForFile_Holds_Settles3Ticks_Rechecks_Resumes_StartedOnClip()
     {

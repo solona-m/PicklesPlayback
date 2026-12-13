@@ -658,6 +658,53 @@ public class SongSwapEngineTests
         Assert.Equal(TimeSpan.FromSeconds(29.9), x.Snap.Elapsed);
     }
 
+    private static string[] NotTried(EngineRig r) =>
+        r.Log.Lines.Where(l => l.Text.Contains("song swap not tried")).Select(l => l.Level + ": " + l.Text).ToArray();
+
+    [Fact] // [AC-song-swap-7]
+    public void SettingOff_NoNotTriedLine()
+    {
+        var x = new Rig(null, new FakeSeekFiles()) { Allowed = false }.Playing();
+        x.R.Frame(NextCmd);
+        x.R.Frame();
+        x.R.Frame(new Cmd.Seek(x.Ids[1], TimeSpan.FromSeconds(20)));
+        x.R.Frame();
+        Assert.Equal(3, x.Redraws);
+        Assert.Empty(NotTried(x.R));
+    }
+
+    [Fact] // [AC-song-swap-4]
+    public void NotTriedLine_SaysWhy()
+    {
+        string[] Why(Rig r, Action? before = null)
+        {
+            r.R.Log.Lines.Clear();
+            before?.Invoke();
+            r.R.Frame(NextCmd);
+            r.R.Frame();
+            return NotTried(r.R);
+        }
+
+        var stop = new Rig();
+        stop.R.Frame(new Cmd.Play(stop.Ids[0]));
+        stop.R.Frame();
+        Assert.Contains(NotTried(stop.R), l => l.StartsWith("Debug: ") && l.Contains("\"a (00:01:00)\"") && l.Contains("nothing was playing"));
+
+        var hooks = new Rig(new FakeSongEmitter()).Playing();
+        Assert.Contains(Why(hooks, () => hooks.E.Status = SongEmitterStatus.Unavailable), l => l.Contains("game hooks aren't ready"));
+
+        var unknown = new Rig(new FakeSongEmitter()).Playing();
+        Assert.Contains(Why(unknown, () => unknown.E.Covers = null), l => l.Contains("song sound isn't known yet"));
+
+        var owed = new Rig().Playing();
+        Assert.Contains(Why(owed, () => owed.R.Engine.MarkRedrawOwed()), l => l.Contains("title scroller changed"));
+
+        var file = new Rig(null, null, SwapSongs.Opt(A, "a"), SwapSongs.Opt(B, "b", source: "C:/abs/b.scd"), SwapSongs.Opt(C, "c")).Playing();
+        var lines = Why(file);
+        Assert.Contains(lines, l => l.Contains("file couldn't be located"));
+        Assert.DoesNotContain(file.R.Log.Lines, l => l.Text.Contains("C:/abs"));
+    }
+
     [Fact] // [EDGE-song-swap-12]
     public void SongEndSkippedDuringSeekHoldAndWatch()
     {
