@@ -36,6 +36,8 @@ public abstract record EditCommand
     public sealed record SetHonorificTitleAbove(bool Above) : EditCommand;
     /// <summary>Scroll the playing song's title above the DJ's head (docs/design/title-scroller.md).</summary>
     public sealed record SetTitleVfx(bool Enabled) : EditCommand;
+    /// <summary>Settings: the experimental song swap (docs/design/song-swap.md).</summary>
+    public sealed record SetSongSwap(bool Enabled) : EditCommand;
     public sealed record SetCompatibleEnergyRange(int Range) : EditCommand;
     /// <summary>Headphone mode's volume, 0..100 %. Only the setting: the preview itself never goes through the controller.</summary>
     public sealed record SetPreviewVolume(int Percent) : EditCommand;

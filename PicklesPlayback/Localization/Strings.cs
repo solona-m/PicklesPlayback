@@ -336,6 +336,7 @@ internal sealed class NowPlayingStrings
     public readonly string Stopping = PicklesLoc.Localize("NowPlaying.Stopping", "Stopping");
     public readonly string StoppingRedrawFmt = PicklesLoc.Localize("NowPlaying.StoppingRedraw.Fmt", "Stopping, redraw in {0} s");
     public readonly string SwitchingRedrawFmt = PicklesLoc.Localize("NowPlaying.SwitchingRedraw.Fmt", "Switching, redraw in {0} s");
+    public readonly string Swapping = PicklesLoc.Localize("NowPlaying.Swapping", "Switching songs");
     public readonly string PlayingUnknown = PicklesLoc.Localize("NowPlaying.PlayingUnknown", "Playing (length unknown, use Next)");
     public readonly string Playing = PicklesLoc.Localize("NowPlaying.Playing", "Playing");
     public readonly string Interrupted = PicklesLoc.Localize("NowPlaying.Interrupted", "Interrupted");
@@ -375,6 +376,11 @@ internal sealed class SettingsStrings
     public readonly string TitleVfxPathTooLong = PicklesLoc.Localize("Settings.TitleVfxPathTooLong", "Your Penumbra mod folder's path is too long for the scroller's files, so no title is shown.");
     public readonly string TitleVfxRefused = PicklesLoc.Localize("Settings.TitleVfxRefused", "The scroller's files couldn't be written, or Penumbra refused its temporary mod. The next song tries again.");
     public readonly string TitleVfxNotApplied = PicklesLoc.Localize("Settings.TitleVfxNotApplied", "The scroller's mod is set, but your character doesn't use it. Check that Penumbra gives your character the collection Cue-cumber plays songs in.");
+    public readonly string HeadExperimental = PicklesLoc.Localize("Settings.HeadExperimental", "Experimental");
+    public readonly string SongSwap = PicklesLoc.Localize("Settings.SongSwap", "Switch songs without redrawing me");
+    public readonly string SongSwapHelp = PicklesLoc.Localize("Settings.SongSwapHelp", "When only the song changes (no dance or VFX change), Cue-cumber switches it without redrawing you, so your dance keeps going and the song can't miss its start. Anything else still redraws, and so does Play from Stop. Experimental: it hooks game functions, and it isn't used while the song title scroller is on. People synced to you hear the new song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.");
+    public readonly string SongSwapUnavailable = PicklesLoc.Localize("Settings.SongSwapUnavailable", "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.");
+    public readonly string SongSwapScroller = PicklesLoc.Localize("Settings.SongSwapScroller", "The song title scroller is on, so songs switch with a redraw.");
     public readonly string TitleVfxConflict = PicklesLoc.Localize("Settings.TitleVfxConflict", "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.");
     public readonly string HeadSongMods = PicklesLoc.Localize("Settings.HeadSongMods", "Song mods");
     public readonly string EmoteOnPlay = PicklesLoc.Localize("Settings.EmoteOnPlay", "Do an emote when I press Play");
@@ -424,6 +430,7 @@ internal sealed class SettingsStrings
     public readonly string HonorificTitleCheck;
     public readonly string HonorificAboveCheck;
     public readonly string TitleVfxCheck;
+    public readonly string SongSwapCheck;
     public readonly string EnergyRangeSlider;
     public readonly string SaveLogsButton;
 
@@ -441,6 +448,7 @@ internal sealed class SettingsStrings
         HonorificTitleCheck = HonorificTitle + "###honorifictitle";
         HonorificAboveCheck = HonorificAbove + "###honorificabove";
         TitleVfxCheck = TitleVfx + "###titlevfx";
+        SongSwapCheck = SongSwap + "###songswap";
         EnergyRangeSlider = Strings.Msg.CompatibleEnergyRangeLabel + "###energyrange";
         SaveLogsButton = SaveLogs + "###savelogs";
     }

@@ -24,6 +24,11 @@ public sealed record SwitchResult(bool Ok, string? Error, IReadOnlyList<string> 
     /// <summary>Where a failed attempt stopped, and Penumbra's answer there.</summary>
     public SwitchStage FailedAt { get; init; }
     public IpcResult FailedResult { get; init; }
+
+    /// <summary>The switch changed sounds only: no mod enabled, and the options replaced and written (the song's and
+    /// any conflict turned Off) are all <see cref="OptionInfo.SoundOnly"/>. Such a switch may swap the song without a
+    /// redraw (docs/design/song-swap.md). False on a failure, and when a previous selection is unknown.</summary>
+    public bool SoundOnly { get; init; }
 }
 
 public enum PenumbraWriteKind { EnableMod, SetOption, SetOptions, RemoveTemporary, RemoveOwnTemporary }
@@ -67,8 +72,10 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
         var read = penumbra.CurrentSettings(coll.Id, key.ModDirectory, song.ModName);         // 2
         if (!read.Result.Ok) return Done(SwitchResult.Fail(read.Result.Message, read.Result.IsEntryProblem), SwitchStage.SettingsRead, read.Result);
         var own = read.State;
+        bool soundOnly = true;
         if (own is not { Enabled: true })
         {
+            soundOnly = false;   // enabling a mod changes everything it holds
             var enabled = penumbra.SetModEnabled(coll.Id, key.ModDirectory, song.ModName);   // 3
             writes.Add(new PenumbraWrite(PenumbraWriteKind.EnableMod, coll.Id, key.ModDirectory, null, null, enabled));
             if (!enabled.Ok) return Done(SwitchResult.Fail(enabled.Message, enabled.IsEntryProblem), SwitchStage.Write, enabled);
@@ -88,6 +95,7 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
                 noOff.Add((c.Group.ModDirectory, c.Group.Name));
                 continue;
             }
+            soundOnly &= IsSoundOnly(c.Group, c.Selected) && IsSoundOnly(c.Group, c.OffOption);
             var off = penumbra.SetOption(coll.Id, c.Group.ModDirectory, ModNameOf(library, c.Group.ModDirectory), c.Group.Name, c.OffOption);
             writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOption, coll.Id, c.Group.ModDirectory, c.Group.Name, c.OffOption, off));
             if (off.Ok) continue;
@@ -95,9 +103,25 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
             warnings.Add(string.Format(Strings.Queue.TurnOffFailedFmt, c.Group.Name, off.Message));
         }
 
+        if (library.GroupOf(key) is { } group)
+        {
+            string? previous = own?.SelectedIn(key.GroupName) ?? group.DefaultOptions?.FirstOrDefault();
+            soundOnly &= IsSoundOnly(group, previous) && IsSoundOnly(group, key.OptionName);
+        }
+        else soundOnly = false;
         var set = penumbra.SetOption(coll.Id, key.ModDirectory, song.ModName, key.GroupName, key.OptionName); // 7
         writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOption, coll.Id, key.ModDirectory, key.GroupName, key.OptionName, set));
-        return set.Ok ? Done(SwitchResult.Success(warnings)) : Done(SwitchResult.Fail(set.Message, set.IsEntryProblem), SwitchStage.Write, set);
+        return set.Ok ? Done(SwitchResult.Success(warnings)) with { SoundOnly = soundOnly }
+                      : Done(SwitchResult.Fail(set.Message, set.IsEntryProblem), SwitchStage.Write, set);
+    }
+
+    // The first option with this name (Penumbra's first-match rule); an unknown name is not sound-only.
+    private static bool IsSoundOnly(SongGroup group, string? option)
+    {
+        if (option == null) return false;
+        foreach (var o in group.Options)
+            if (string.Equals(o.Name, option, StringComparison.Ordinal)) return o.SoundOnly;
+        return false;
     }
 
     /// <summary>Removes Cue-cumber's temporary settings in the character's collection, so the saved settings apply at the next redraw.</summary>

@@ -39,6 +39,7 @@ internal sealed class ControllerRig : IDisposable
     public ITitleVfxFiles? TitleFiles;                 // TitleVfxTests
     public ITitleTextureFactory? TitleTextures;
     public Func<string>? TitleIds;
+    public ISongEmitter? SongEmitter;                  // SongSwapSettingsTests
 
     public ControllerRig(Configuration? config = null)
     {
@@ -67,7 +68,7 @@ internal sealed class ControllerRig : IDisposable
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
             windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific,
-            titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds);
+            titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds, songEmitter: SongEmitter);
         return Controller;
     }
 

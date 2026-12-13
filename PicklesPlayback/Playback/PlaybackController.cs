@@ -52,7 +52,8 @@ internal sealed record ControllerSnapshot(
     int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null,
     CueView? Cue = null, bool ShowCueNotice = false, string? ModRoot = null, bool HonorificTitleEnabled = false,
     bool HonorificTitleAbove = false, bool HonorificAvailable = false, bool TitleVfxEnabled = false,
-    TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None, int PreviewVolume = Configuration.DefaultPreviewVolume)
+    TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None, bool SongSwapEnabled = false,
+    SongEmitterStatus SongSwapStatus = SongEmitterStatus.Off, int PreviewVolume = Configuration.DefaultPreviewVolume)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -150,6 +151,7 @@ internal sealed class PlaybackController : IDisposable
     public QueueModel Queue { get; } = new();
     public PlaybackEngine Engine { get; }
     private readonly ISeekFiles? seeks;
+    private readonly ISongEmitter songEmitter;   // the song swap's game hooks (docs/design/song-swap.md)
     public ControllerSnapshot Snapshot => snapshot;
 
     public PlaybackController(IPenumbraService penumbra, IClock clock, IGameState game, Configuration config, Action save,
@@ -157,8 +159,10 @@ internal sealed class PlaybackController : IDisposable
                               IModWatcher? watcher = null, IMainModSource? mainMod = null, bool holdSavesUntilEdit = false,
                               IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null,
                               ISeekFiles? seeks = null, IHonorificService? honorific = null,
-                              ITitleVfxFiles? titleFiles = null, ITitleTextureFactory? titleTextures = null, Func<string>? titleIds = null)
+                              ITitleVfxFiles? titleFiles = null, ITitleTextureFactory? titleTextures = null, Func<string>? titleIds = null,
+                              ISongEmitter? songEmitter = null)
     {
+        this.songEmitter = songEmitter ?? NullSongEmitter.Instance;
         if (titleFiles != null && titleTextures != null) scroller = new TitleScroller(penumbra, titleFiles, titleTextures, log, titleIds);
         this.seeks = seeks;
         holdSaves = holdSavesUntilEdit;
@@ -186,7 +190,10 @@ internal sealed class PlaybackController : IDisposable
         titles = new HonorificTitle(honorific ?? new NullHonorific(), log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
-                                    windowOpen, log, cues, seeks);   // the DJ's window is open; while false only commands change Penumbra
+                                    windowOpen, log, cues, seeks,   // the DJ's window is open; while false only commands change Penumbra
+                                    // the song swap: only while the title scroller is off (its per-song mod needs the redraw)
+                                    new SongSwapper(this.songEmitter, clock, () => config.ExperimentalSongSwap && !config.TitleVfxEnabled),
+                                    () => penumbra.ModDirectory());
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
@@ -204,6 +211,7 @@ internal sealed class PlaybackController : IDisposable
     {
         int queueVersion = Queue.Version;
         RefreshIfDue();
+        songEmitter.Update(config.ExperimentalSongSwap);
         ApplyFinishedScan();
         StartScanIfPending();
         DrainEdits();
@@ -230,6 +238,7 @@ internal sealed class PlaybackController : IDisposable
         bool songSwitch = Engine.TakeSongSwitch();   // taken every frame, so a stale switch never applies later
         scroller?.Update(new TitleVfxFrame(config.TitleVfxEnabled, Engine.State, Engine.Stopping, Engine.CurrentSong, songSwitch, songStart,
                                            game.PlayerPresent, game.LoggedIn, penumbra.Status, frameEvents));
+        if (scroller?.TakePenumbraChanged() == true) Engine.MarkRedrawOwed();   // its mod change needs a redraw, not a swap
         frameEvents = PenumbraEvents.None;
         if (Queue.Version != queueVersion)
         {
@@ -593,6 +602,11 @@ internal sealed class PlaybackController : IDisposable
                 config.TitleVfxEnabled = tv.Enabled;
                 dirty = true;
                 return null;
+            case EditCommand.SetSongSwap sw:
+                if (sw.Enabled == config.ExperimentalSongSwap) return null;
+                config.ExperimentalSongSwap = sw.Enabled;
+                dirty = true;
+                return null;
             case EditCommand.SetHonorificTitleAbove ha:
                 if (ha.Above == config.HonorificTitleAbove) return null;
                 config.HonorificTitleAbove = ha.Above;
@@ -853,7 +867,7 @@ internal sealed class PlaybackController : IDisposable
             // held while the first-run tour is still to come, so a new DJ never gets the two at once
             config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot,
             config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available, config.TitleVfxEnabled,
-            scroller?.Problem ?? TitleVfxProblem.None, config.PreviewVolume);
+            scroller?.Problem ?? TitleVfxProblem.None, config.ExperimentalSongSwap, songEmitter.Status, config.PreviewVolume);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

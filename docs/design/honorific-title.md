@@ -27,7 +27,7 @@ The title follows the queue's playing state, not what Penumbra has selected.
 
 | Event | Title |
 |---|---|
-| A song's start redraw (Play, Next, Prev, autoplay, a row's Play) | that song |
+| A song's start redraw or swap (Play, Next, Prev, autoplay, a row's Play) | that song |
 | The autoplay delay, or a switch waiting for its redraw | the previous song's (none after Play from stop) |
 | Apply now's or a jump's redraw | the same title, sent again (logged at Debug) |
 | Zone change (still logged in, character gone; the queue is Interrupted) | kept; sent again when the character is back |

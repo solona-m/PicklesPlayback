@@ -25,14 +25,20 @@ internal sealed class EngineRig
     public EngineRig(params OptionInfo[] songs) : this(null, songs) { }
 
     /// <summary>With seek files (SeekEngineTests).</summary>
-    public EngineRig(FakeSeekFiles? seeks, params OptionInfo[] songs)
+    public EngineRig(FakeSeekFiles? seeks, params OptionInfo[] songs) : this(seeks, null, null, songs) { }
+
+    /// <summary>With a song swap over <paramref name="emitter"/> (SongSwapEngineTests).</summary>
+    public EngineRig(FakeSeekFiles? seeks, ISongEmitter? emitter, Func<bool>? swapAllowed, params OptionInfo[] songs)
     {
         Seeks = seeks;
+        if (emitter != null) Swapper = new SongSwapper(emitter, Clock, swapAllowed ?? (() => true));
         Library = SongLibraryTests.Lib(Mod("M", G("M", "P", new[] { OffOpt() }.Concat(songs).ToArray()), G("M", "Q", OffOpt(), S("q (00:01:00)"))));
         Pen.Mods["M"] = new ModState(true, Sel(("P", "Off"), ("Q", "Off")));
         Engine = new PlaybackEngine(Queue, () => Library, new SongSwitcher(Pen), Pen, Clock, Game, () => Delay, () => WindowOpen, Log,
-                                    seeks: seeks);
+                                    seeks: seeks, swapper: Swapper, modRoot: () => Pen.Root);
     }
+
+    public readonly SongSwapper? Swapper;
 
     public static EngineRig Abc() => new(S("a (00:01:00)"), S("b (00:01:00)"), S("c (00:01:00)"));
 

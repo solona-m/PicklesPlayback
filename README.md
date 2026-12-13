@@ -126,6 +126,13 @@ full window, ends it (a tour paused by the mini player waits for the full window
   dance loops call but the DJ mod leaves empty: for each song Cue-cumber adds its own temporary Penumbra mod that fills it, with a new copy of the
   effect and the title's picture. Your DJ mod isn't changed. Stop, the end of the queue, unticking it, or logging out
   removes it.
+- **Switch songs without redrawing me** (Settings → Experimental, off by default): when only the song changes, Cue-cumber
+  stops the dance's song sound and lets it play again, so the game picks up the new song without redrawing you. Your
+  dance keeps going and the song can't miss its start. Dance or VFX changes, Play from Stop, Stop and Apply now still
+  redraw, and so does every switch while the song title scroller is on. Anything it can't do falls back to a redraw.
+  It hooks game functions, so a game update can turn it off (Settings says so). People synced to you hear the new
+  song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet, so for now
+  they keep hearing the old song. See `docs/design/song-swap.md`.
 - **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
   lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
@@ -202,7 +209,8 @@ language, which is when Dalamud loads those glyphs.
 
 - No pause. Seeking (click or drag the progress bar in the full window; the mini player's bar only shows where the
   song is) needs a known song length and an unencrypted Ogg song file, as playlist songs are; other songs show why they
-  can't. A jump redraws you, so the song stops for a moment, and it lands a little before the point: usually under a
+  can't. A jump redraws you (or, with Switch songs without redrawing me on, swaps the song), so the song stops for a
+  moment, and it lands a little before the point: usually under a
   second, a few seconds in some songs (the bar shows where it really landed). A jump under a second in restarts the
   song. A jump near the end of a song whose name says it's longer than its audio fails with "past the end". If you
   change the song in Penumbra while a jump is on, the jumped song may keep playing until the next song or Stop.
@@ -216,6 +224,9 @@ language, which is when Dalamud loads those glyphs.
   PC's sound (stream, screen share, a recording) picks it up along with the game. It shows as a separate FFXIV entry in
   the Windows volume mixer. No pause or jump: it plays the song once from the start. It keeps playing while the game's UI
   is hidden. Only unencrypted Ogg song files, as playlist songs are, can play; other songs say why they can't.
+- The song swap is experimental: it only works with dances that play the song through their effect (the DJ Pickles
+  dances), only once the dance's song has played since the setting was turned on, and only for your own character.
+  People synced to you still get whatever their sync plugin does when your files change.
 - The waveform needs the Pickles Playlist Editor's analysis of the song. It analyses its DJ mod's songs, so songs from
   other mods show the plain bar. It follows the audio's real length, so a song whose name gives a different length
   shows a gap at the end or loses its tail. It shows in the full window only.
@@ -313,6 +324,9 @@ MIT. Penumbra IPC labels and signatures are copied from Penumbra.Api (MIT). The 
 follow the Pickles Playlist Editor.
 
 Headphone mode uses NVorbis and NAudio (both MIT); their licences ship in THIRD-PARTY-NOTICES.txt.
+
+The song swap is based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by
+Ottermandias.
 
 The bundled font (PicklesPlayback/TitleVfx/Fonts/Fredoka-SemiBold.ttf) is not covered by the MIT licence; it is under the SIL OFL 1.1 (Fredoka-OFL.txt).
 Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One). It is a static SemiBold instance

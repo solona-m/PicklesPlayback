@@ -192,6 +192,15 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
 
     public void ToggleTitleVfx(ControllerSnapshot s) => post(new EditCommand.SetTitleVfx(!s.TitleVfxEnabled));
 
+    public void ToggleSongSwap(ControllerSnapshot s) => post(new EditCommand.SetSongSwap(!s.SongSwapEnabled));
+
+    /// <summary>Why the song swap won't happen, while it's on: its game functions weren't found, or the title scroller is on.</summary>
+    public static string? SongSwapHint(ControllerSnapshot s) =>
+        !s.SongSwapEnabled ? null
+        : s.SongSwapStatus == SongEmitterStatus.Unavailable ? Strings.Settings.SongSwapUnavailable
+        : s.TitleVfxEnabled ? Strings.Settings.SongSwapScroller
+        : null;
+
     /// <summary>Why the ticked scroller isn't showing, or null (unticked, or nothing wrong; Penumbra missing shows elsewhere).</summary>
     public static string? TitleVfxHint(ControllerSnapshot s) => !s.TitleVfxEnabled ? null : s.TitleVfxProblem switch
     {

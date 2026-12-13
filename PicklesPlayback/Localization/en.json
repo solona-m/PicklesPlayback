@@ -779,6 +779,10 @@
     "message": "Switching, redraw in {0} s",
     "description": "Status or warning line. {0} = seconds."
   },
+  "NowPlaying.Swapping": {
+    "message": "Switching songs",
+    "description": "Status line while a song is switched without a redraw."
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "Playing (length unknown, use Next)",
     "description": "Status or warning line. 'Next' is the transport button."
@@ -914,6 +918,26 @@
   "Settings.TitleVfxNotApplied": {
     "message": "The scroller's mod is set, but your character doesn't use it. Check that Penumbra gives your character the collection Cue-cumber plays songs in.",
     "description": "Warning: the scroller's temporary mod is set but the character doesn't use it. Keep Penumbra and Cue-cumber in Latin letters."
+  },
+  "Settings.HeadExperimental": {
+    "message": "Experimental",
+    "description": "Settings section heading for experimental features."
+  },
+  "Settings.SongSwap": {
+    "message": "Switch songs without redrawing me",
+    "description": "Checkbox: when only the song changes, switch it without redrawing the character."
+  },
+  "Settings.SongSwapHelp": {
+    "message": "When only the song changes (no dance or VFX change), Cue-cumber switches it without redrawing you, so your dance keeps going and the song can't miss its start. Anything else still redraws, and so does Play from Stop. Experimental: it hooks game functions, and it isn't used while the song title scroller is on. People synced to you hear the new song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": "Help under the song swap checkbox. Keep Cue-cumber, Suterusu, PlayerSync, Penumbra and Ottermandias untranslated, in Latin letters."
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.",
+    "description": "Warning under the song swap checkbox."
+  },
+  "Settings.SongSwapScroller": {
+    "message": "The song title scroller is on, so songs switch with a redraw.",
+    "description": "Note under the song swap checkbox: the title scroller needs the redraw."
   },
   "Settings.TitleVfxConflict": {
     "message": "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.",

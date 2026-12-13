@@ -1,0 +1,128 @@
+# Song swap without a redraw (experimental)
+
+## Goal
+
+Every song switch has redrawn the DJ: Penumbra's new song file only plays once the game asks for it again, and a
+redraw is how Cue-cumber made it ask. The redraw restarts the dance and hitches the character, and a DJ reported that
+with the camera turned away from them, a redraw sometimes left the house music playing instead of the song.
+
+With **Settings → Experimental → Switch songs without redrawing me** on (off by default), a switch that changes only the
+song's sound replaces the redraw with a *swap*: the dance's own song sound is stopped, held for a few ticks, then
+played again from the start, so the game resolves the sound through Penumbra again and gets the new file. The dance
+keeps going.
+
+Credit: based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by
+Ottermandias. The implementation is Cue-cumber's own; the function signatures and field offsets come from those
+sources (Penumbra's `ApricotListenerSoundPlayCaller` and `VolatileOffsets`).
+
+## How it works
+
+The DJ Pickles dances play the song through an AVFX sound emitter inside the dance's effect, which plays a
+`sound/bpm*.scd` path (Cue-cumber's song slot is `sound/bpmloop.scd`). The game side, `Interop/GameSongEmitter.cs`,
+hooks two game functions once the setting is first turned on:
+
+- the emitter's **cue-play** function. Each call is filtered (a live cue, an instance with an owner, a `bpm*.scd`
+  file name, then the caster is the local player) and recorded in `SongEmitterRegistry`. Recording writes nothing.
+- the emitter's **destructor**, which drops the entry.
+
+Both detours catch everything and always call the original. A fault turns the swap off for the session ("Unavailable");
+songs then switch with a redraw.
+
+A swap (`Playback/SongSwapper.cs`), in place of the redraw:
+
+1. **File wait.** Penumbra is asked, each tick, what the song's game path resolves to for the character. Until it is
+   the new file (the song's own file, built the way the seek store builds it, or the jump's cut), nothing is touched and
+   the old song keeps playing. 2 s without a match → fall back to a redraw (no silence).
+2. **Hold.** The live emitters' sound is stopped and cleared, and their `PlayTime` set to −1 so the game doesn't replay
+   them. A hold is idempotent: a held emitter is left alone.
+3. **Settle.** 3 ticks.
+4. **Re-check** the file, then **resume**: `PlayTime = 0`. The game plays the cue again and resolves the new file.
+5. **Confirm.** The emitter has a sound again within 2 s → the song has started; otherwise fall back to a redraw.
+
+The song's start (Honorific title, Expression, elapsed time, song end) counts from the confirmed start, as it does from
+a redraw.
+
+## When it swaps
+
+Only when all of these hold; otherwise the switch redraws exactly as before:
+
+- the setting is on and the song title scroller is off (its per-song mod needs the redraw);
+- the hooks are ready and a live local emitter plays one of the new song's game paths;
+- a song is playing (not Play from Stop or from Interrupted, whose redraw the On Play emote is timed to);
+- every option the switch wrote or replaced is sound-only (no dance, VFX or other file, no manipulation), and no mod
+  was enabled;
+- nothing else changed Penumbra since the last confirmed redraw ("redraw owed"): a dance or VFX cue, Apply now, the
+  scroller adding or removing its mod;
+- the expected file can be located (a mod root, the song's `Files` entry, a source inside the mod folder).
+
+A jump (progress bar) swaps the same way against its cut, or the song's own file under 1 s. Stop, the end of the queue
+and Apply now always redraw.
+
+## What the DJ sees
+
+- During a switch swap (including the file wait) the now-playing line says **Switching songs** instead of a redraw
+  countdown. During the Autoplay delay before it, the countdown stays.
+- During a jump's swap the bar shows the jump point, not the old position.
+- The change log records each swap: held (with its trigger), started, or fell back to a redraw (with why).
+
+## Failures and fallbacks
+
+| Case | What happens |
+|---|---|
+| The hooks' functions not found (a game update) | Unavailable; Settings says so; every switch redraws |
+| The dance's sound isn't known (the setting turned on mid-dance, not dancing) | redraw; the sound is learnt when the dance's cue fires next |
+| Penumbra doesn't resolve the new file within 2 s | redraw; the old song played until then |
+| The file stops matching at the re-check | re-armed, then a redraw |
+| The emitter destroyed during the hold | redraw |
+| No sound 2 s after the resume | redraw (timed from the redraw) |
+| A command during a hold | the swap stops with no write; the new command swaps or redraws on its own |
+| A cancelled hold nobody finishes (a command that then failed) | re-armed and watched to its start, or a restart redraw |
+| Stop during a hold | the silence redraw; the hold is forgotten, never re-armed |
+| An interruption (Penumbra gone, the character gone) during a hold | re-armed, then Interrupted |
+| A redraw Penumbra refuses | the hold is re-armed; the redraw stays owed |
+| The setting turned off, or a hook fault, mid-swap | re-armed, then redrawn: the song restarts once |
+| Unload during a hold | the sound re-arms and plays what the saved settings select, since Cue-cumber's temporary settings are removed in the same unload |
+| A zone change or logout | the known emitters are dropped (no writes); the next switch redraws |
+| A fallback redraw Penumbra accepts but defers | silent until it runs |
+
+## Dances and VFX
+
+They still redraw. A dance's animation and its effects stay loaded while the dance runs, so changing the setting alone
+doesn't swap them; only the song's sound is asked for again every time it plays. Re-running the dance emote might load
+a new dance without a redraw, but that is untested.
+
+## Others
+
+People synced to the DJ only hear a swapped song once their sync plugin re-sends the DJ's files. Tested in game: with
+today's PlayerSync they keep hearing the old song. PlayerSync re-sends on a redraw, on a mod turned on or off
+(`ModSettingChange.EnableState`), on some other plugins' changes, and on a newly loaded transient path; a temporary
+option change (`TemporarySetting`, or `TemporaryMod` for the jump's mod) is none of these, and `sound/bpmloop.scd` is
+already a known transient path. The fix belongs in the sync plugin: re-send on `Setting`, `TemporarySetting` and
+`TemporaryMod` changes in the player's collection. Listeners would then redraw the DJ as before, or swap with the demo
+code's listener side. Turning the song's mod off and on in Cue-cumber's temporary settings would not help: Penumbra
+reports that as `TemporarySetting` too, and permanent changes are off limits.
+
+A sound counts as live only while it plays or is still loading (as in the demo code): an emitter whose sound has finished
+is skipped. A resume restarts only an emitter with no sound, never one already playing.
+
+## Open questions (in-game checks)
+
+1. Settings shows the Experimental section with no "unavailable" hint; `/xllog` has the Debug line saying the dance's
+   song sound is known.
+2. Next / Prev / a row's Play while a song plays: the new song starts with no redraw, "Switching songs" briefly, and
+   the change log shows "waiting" then "started".
+3. Autoplay: the old song plays through the delay and the new one starts at its end; the bar and the next song end
+   line up with the audio.
+4. A jump: the bar shows the jump point at once, the song carries on from there with no redraw; under 1 s restarts it.
+5. The camera pointed away from the DJ during several switches: the song always starts.
+6. A dance-changing cue, Play from Stop, Stop, Apply now, and the title scroller on (and unticked mid-song, then Next):
+   each still redraws.
+7. The Honorific title changes and the Expression runs at a swapped start.
+8. The setting off mid-song, unloading mid-song, a zone change: no lasting silence, no crash.
+9. A dance loop restart during the Autoplay delay doesn't start the new song early.
+10. Another DJ nearby with the same mod: their song is unaffected.
+11. A synced viewer still hears the new song.
+12. Penumbra's own sound resolution still works with both hooks on the same function.
+13. The dance keeps its phase while the song restarts: is that acceptable for bpm-synced dances?
+14. Someone else redrawing the DJ, then Next: a swap or a clean redraw, never silence.
+15. Does a held emitter's sound arrive late after a cancel during the wait for it (Next right as a swapped song starts)?

@@ -276,6 +276,52 @@ public class TitleVfxTests
         }
     }
 
+    [Fact] // [EDGE-song-swap-34]
+    public void TakePenumbraChanged_TrueOnceAfterSetOrRemove()
+    {
+        using var s = new Scroller(enabled: false);
+        s.Play();
+        var song = s.R.Controller.Engine.CurrentSong!;
+        var scroller = new TitleScroller(s.Pen, new TitleVfxFileStore(s.R.Log), s.Textures, s.R.Log, () => Scroller.Id(100 + ++s.NextId));
+        TitleVfxFrame F(bool on, bool sw) => new(on, PlaybackState.Playing, false, song, sw, sw, true, true, PenumbraStatus.Available, PenumbraEvents.None);
+        Assert.False(scroller.TakePenumbraChanged());
+        for (int i = 0; i < 20 && !s.Pen.TitleMods.Any(); i++) scroller.Update(F(true, i == 0 || !s.Pen.TitleMods.Any()));
+        Assert.NotEmpty(s.Pen.TitleMods);
+        Assert.True(scroller.TakePenumbraChanged());
+        Assert.False(scroller.TakePenumbraChanged());
+        scroller.Update(F(true, false));
+        Assert.False(scroller.TakePenumbraChanged());   // nothing written
+        scroller.Update(F(false, false));   // unticked: its mod removed
+        Assert.Empty(s.Pen.TitleMods);
+        Assert.True(scroller.TakePenumbraChanged());
+        Assert.False(scroller.TakePenumbraChanged());
+        scroller.Dispose();
+    }
+
+    [Fact] // [AC-song-swap-4][EDGE-song-swap-34]
+    public void ScrollerUntickedMidSong_ThenNext_Redraws()
+    {
+        var emitter = new FakeSongEmitter();
+        using var s = new Scroller(setup: x =>
+        {
+            x.R.Config.ExperimentalSongSwap = true;
+            x.R.SongEmitter = emitter;
+            x.Pen.Resolver = p => p == SwapSongs.GamePath && x.Pen.Selected("Muzik", "Love") is { Length: > 3 } sel ? Path.GetFullPath(Path.Combine(x.R.Mods.Root, "Muzik", sel[..1] + ".scd")) : p;
+        });
+        s.Play();
+        s.R.Controller.Post(new Edit.SetTitleVfx(false));
+        s.R.Update();
+        int redraws = s.Pen.Redraws;
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update(2);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);   // the scroller's removal is owed a redraw
+        Assert.DoesNotContain("Hold", emitter.Calls);
+        s.R.Controller.Post(new Cmd.Next());   // that redraw paid it: the next song-only switch swaps
+        s.R.Update(8);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        Assert.Contains("Hold", emitter.Calls);
+    }
+
     [Fact] // [AC-title-scroller-5][EDGE-title-scroller-2]
     public void SettingOff_RemovesDeletesReleasesFont()
     {

@@ -8,6 +8,7 @@ using Dalamud.Plugin.Services;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Gui;
 using PicklesPlayback.Honorific;
+using PicklesPlayback.Interop;
 using PicklesPlayback.TitleVfx;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
@@ -30,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static IChatGui Chat { get; private set; } = null!;
     [PluginService] public static IDataManager Data { get; private set; } = null!;
     [PluginService] public static ICondition Condition { get; private set; } = null!;
+    [PluginService] public static IGameInteropProvider GameInterop { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
     public const int BuildNumber = 16;
@@ -39,6 +41,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Configuration config;
     private readonly PenumbraIpc penumbra;
     private readonly HonorificIpc honorific;
+    private readonly GameSongEmitter songEmitter;
     private readonly PlaybackController controller;
     private readonly MainWindow mainWindow;
     private readonly SettingsWindow settingsWindow;
@@ -69,6 +72,7 @@ public sealed class Plugin : IDalamudPlugin
         updateFailures = new RepeatLimiter(TimeSpan.FromSeconds(5), () => clock.Now);
         penumbra = new PenumbraIpc(PluginInterface, log);
         honorific = new HonorificIpc(PluginInterface, log);   // subscribes only; no call into Honorific here
+        songEmitter = new GameSongEmitter(GameInterop, ClientState, ObjectTable, log, clock);   // no hook until the setting is on
         controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
                                             () => PluginInterface.SavePluginConfig(config), log,
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
@@ -82,7 +86,8 @@ public sealed class Plugin : IDalamudPlugin
                                             // The title scroller's files also go to the Penumbra mod folder, for sync.
                                             titleFiles: new TitleVfxFileStore(log),
                                             titleTextures: new TitleTextureFactory(
-                                                FontLoader.ForPlugin(() => Assets.CreateStreamAsync(Dalamud.DalamudAsset.NotoSansCjkMedium), log), log));
+                                                FontLoader.ForPlugin(() => Assets.CreateStreamAsync(Dalamud.DalamudAsset.NotoSansCjkMedium), log), log),
+                                            songEmitter: songEmitter);
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,
@@ -152,6 +157,7 @@ public sealed class Plugin : IDalamudPlugin
             controller.CancelScan,
             () => Framework.Update -= OnUpdate,
             preview.Dispose,
+            songEmitter.Dispose,   // a held song plays again and the hooks go, before Penumbra's settings are removed
             () => { try { controller.ClearHonorificTitle(); } finally { honorific.Dispose(); } },
             penumbra.RemoveTemporarySettings,
             () => { penumbra.Dispose(); controller.Dispose(); },

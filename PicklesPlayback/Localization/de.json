@@ -779,6 +779,10 @@
     "message": "Wechsle, Neuzeichnen in {0} s",
     "description": ""
   },
+  "NowPlaying.Swapping": {
+    "message": "Song wird gewechselt",
+    "description": ""
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "Läuft (Länge unbekannt, nutze Weiter)",
     "description": ""
@@ -913,6 +917,26 @@
   },
   "Settings.TitleVfxNotApplied": {
     "message": "Der Mod der Laufschrift ist gesetzt, aber dein Charakter benutzt ihn nicht. Prüfe, ob Penumbra deinem Charakter die Sammlung gibt, in der Cue-cumber Songs spielt.",
+    "description": ""
+  },
+  "Settings.HeadExperimental": {
+    "message": "Experimentell",
+    "description": ""
+  },
+  "Settings.SongSwap": {
+    "message": "Songs wechseln, ohne mich neu zu zeichnen",
+    "description": ""
+  },
+  "Settings.SongSwapHelp": {
+    "message": "Wenn sich nur der Song ändert (kein Tanz- oder VFX-Wechsel), wechselt Cue-cumber ihn, ohne dich neu zu zeichnen: Dein Tanz läuft weiter und der Song kann seinen Start nicht verpassen. Alles andere zeichnet weiterhin neu, ebenso Abspielen nach Stopp. Experimentell: Es greift in Spielfunktionen ein und wird nicht genutzt, solange der Songtitel-Laufschrift an ist. Mit dir synchronisierte Spieler hören den neuen Song erst, wenn ihr Sync-Plugin deine Dateien bei einer geänderten Song-Option neu sendet; PlayerSync tut das noch nicht. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": ""
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "Der Songwechsel ist für diese Sitzung aus: Die Spielfunktionen, die er braucht, wurden nicht gefunden oder funktionieren nicht mehr (ein Spielupdate hat sie vielleicht verschoben). Songs wechseln mit Neuzeichnen; ein Neustart des Spiels versucht es erneut.",
+    "description": ""
+  },
+  "Settings.SongSwapScroller": {
+    "message": "Der Songtitel-Laufschrift ist an, daher wechseln Songs mit Neuzeichnen.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

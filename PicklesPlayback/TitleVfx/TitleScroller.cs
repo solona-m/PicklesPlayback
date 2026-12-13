@@ -45,6 +45,17 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
     public TitleVfxProblem Problem { get; private set; }
 
+    private bool penumbraChanged;
+
+    /// <summary>True once after the scroller changed Penumbra (its mod set, or removed): that change needs a redraw, so
+    /// the song swap redraws the next switch (docs/design/song-swap.md).</summary>
+    public bool TakePenumbraChanged()
+    {
+        bool changed = penumbraChanged;
+        penumbraChanged = false;
+        return changed;
+    }
+
     public void Update(in TitleVfxFrame f)
     {
         offPending = !f.Enabled && (offPending || lastEnabled);   // unticked: handled once Penumbra and the character are back
@@ -197,6 +208,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         }
 
         var set = penumbra.SetTitleVfx(collection.Id, PenumbraIpc.TitleModTagPrefix + id, written.Map);
+        if (set.Outcome is SeekRedirectOutcome.Set or SeekRedirectOutcome.AddFailedAfterRemove) penumbraChanged = true;
         switch (set.Outcome)
         {
             case SeekRedirectOutcome.Set:
@@ -246,6 +258,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
             return;
         }
         Log($"removed ({why}).");
+        penumbraChanged = true;
         currentId = null;
         currentText = null;
         trimAfterRedraw = !deleteNow;   // otherwise its files go after the next song-start redraw (or the silence one)
@@ -290,6 +303,7 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         var collection = penumbra.PlayerCollection();
         if (!collection.Ok) return;
         bool ok = penumbra.RemoveTitleVfxTag(collection.Id, PenumbraIpc.TitleModTagPrefix + id);
+        if (ok) penumbraChanged = true;
         Log($"removed {whose} leftover mod: {(ok ? "OK" : "failed")}.");
     }
 
