@@ -102,15 +102,24 @@ public class DanceVfxSwapTests
 
     [Theory] // [AC-dance-vfx-swap-1][EDGE-dance-vfx-swap-35]
     [InlineData("next")]
+    [InlineData("prev")]
     [InlineData("row")]
     [InlineData("autoplay")]
     public void Switch_DanceCueOnly_SwapsSongThenRestartsLoop_NoRedraw(string how)
     {
         using var x = new Rig();
         x.R.Cue(1, RunItDown);
-        x.Playing();
+        if (how == "prev")
+        {
+            x.R.Cue(0, Set("Pickles", "Dances", "NoiraXIV: Maitake"));
+            x.R.Play(1);   // b first; Prev goes back to a, whose cue puts the dance back
+            x.R.R.Wait(1.5);
+            x.E.Calls.Clear();
+        }
+        else x.Playing();
         int redraws = x.Redraws;
-        if (how == "next") x.Next();
+        if (how == "prev") x.Do(new Cmd.Previous());
+        else if (how == "next") x.Next();
         else if (how == "row") x.Do(new Cmd.Play(x.R.Id(1)));
         else
         {
@@ -122,7 +131,21 @@ public class DanceVfxSwapTests
         Assert.Equal(new[] { (StepDance, (ushort)1101) }, x.Emote.Restarted);
         Assert.Equal(new[] { StepDance }, x.Danced);
         Assert.Single(x.Ran);
-        Assert.Equal("PA: Run It Down", x.R.Sel("Pickles", "Dances"));
+        Assert.Equal(how == "prev" ? "NoiraXIV: Maitake" : "PA: Run It Down", x.R.Sel("Pickles", "Dances"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-swap-2]
+    public void CueWritesNothing_NoRun_SongOnlySwitchSwaps()
+    {
+        using var x = new Rig();
+        x.R.Cue(1, Set("Pickles", "Dances", "NoiraXIV: Maitake"));   // what Penumbra already has
+        x.Playing();
+        int redraws = x.Redraws;
+        x.Next();
+        Assert.Equal(redraws, x.Redraws);
+        Assert.Equal(new[] { "Hold", "Resume" }, x.E.Writes);
+        Assert.Empty(x.Ran);
+        Assert.Empty(x.Emote.Restarted);
     }
 
     [Fact] // [AC-dance-vfx-swap-2]
@@ -247,10 +270,13 @@ public class DanceVfxSwapTests
 
         int after = x.R.R.Saves;
         x.R.C.Post(new Edit.SetCueSwap(true));   // unchanged: nothing to save
+        x.R.C.Post(new Edit.SetCueSwapMode(DanceRerunMode.ChosenEmote));
+        x.R.C.Post(new Edit.SetCueSwapMode((DanceRerunMode)7));   // not a mode: ignored
         x.R.C.Post(new Edit.SetCueSwapEmoteId(DanceId));
         x.R.R.Update();
         x.R.R.Wait(5);
         Assert.Equal(after, x.R.R.Saves);
+        Assert.Equal(DanceRerunMode.ChosenEmote, x.Config.CueSwapMode);
     }
 
     // ------------------------------------------------------------------ gates and refusals
@@ -321,7 +347,22 @@ public class DanceVfxSwapTests
         q.EditCue(new[] { q.Entries[0].EntryId }, new CueEdit.Replace(new Cue(new[] { change })), cat, 0);
         var r = new CueApplier(pen, () => cat).Apply(q, q.Entries[0].EntryId);
         Assert.Equal(refreshable, r.Refreshable);
-        if (what == "modon") Assert.True(r.Wrote);
+        if (what is "modon" or "other" or "dance" or "vfx") Assert.True(r.Wrote);   // false for the right reason: a write happened
+        if (what == "refused") Assert.NotEmpty(r.Writes);
+    }
+
+    [Fact] // [EDGE-dance-vfx-swap-6]
+    public void CueApplier_Refreshable_UnknownSelectedOption_False()
+    {
+        var pen = new FakePenumbra();
+        var cat = Catalog(Pickles());
+        pen.Mods["Pickles"] = On(("Dances", new[] { "Ghost Option" }), ("Flamethrower", new[] { "Off" }));   // renamed by a mod update
+        var q = new QueueModel();
+        q.Add(new[] { new SongKey("Muzik", "Love", "a") });
+        q.EditCue(new[] { q.Entries[0].EntryId }, new CueEdit.Replace(new Cue(new[] { RunItDown })), cat, 0);
+        var r = new CueApplier(pen, () => cat).Apply(q, q.Entries[0].EntryId);
+        Assert.True(r.Wrote);
+        Assert.False(r.Refreshable);
     }
 
     [Theory] // [EDGE-dance-vfx-swap-5]
@@ -419,8 +460,7 @@ public class DanceVfxSwapTests
         x.Emote.RestartResult = false;
         int redraws = x.Redraws;
         x.R.C.Post(new Edit.ApplyCueNow(x.R.Id(0)));
-        x.R.R.Update();
-        if (x.Redraws == redraws) x.R.R.Update();   // the apply's frame, then the tick that would have run the emote
+        x.R.R.Update();   // edits drain first, then the engine's tick: the refused run and its redraw, one Update
         Assert.Equal(redraws + 1, x.Redraws);
         Assert.Contains(x.Lines("need a redraw"), l => l.Contains("the game didn't run the emote"));
         Assert.Empty(x.Ran);
@@ -514,7 +554,9 @@ public class DanceVfxSwapTests
         x.Wait(2.5);
         Assert.Equal(redraws + 1, x.Redraws);
         Assert.Empty(x.Ran);
-        Assert.Empty(x.Emote.Restarted.Where(_ => x.Redraws == redraws));
+        Assert.Empty(x.Emote.Restarted);   // no run; only the loop restart after the redraw, once it settles
+        x.Wait(1.5);
+        Assert.Single(x.Emote.Restarted);
     }
 
     [Fact] // [EDGE-dance-vfx-swap-15][EDGE-dance-vfx-swap-18]
@@ -833,9 +875,13 @@ public class DanceVfxSwapTests
     [Fact] // [EDGE-dance-vfx-swap-31]
     public void Unload_RunDue_NoGameCall()
     {
-        using var x = new Rig().Playing();
+        using var x = new Rig(seeks: new FakeSeekFiles(), emitter: new FakeSongEmitter { StartOnResume = false }).Playing();
         x.R.Cue(0, RunItDown);
         x.R.C.Post(new Edit.ApplyCueNow(x.R.Id(0)));
+        x.R.C.Post(new Cmd.Seek(x.R.Id(0), TimeSpan.FromSeconds(30)));   // the run waits for the jump's swap
+        x.R.R.Update(4);
+        Assert.Empty(x.Ran);
+        Assert.Contains("Hold", x.E.Writes);
         int calls = x.Emote.Calls;
         x.R.C.Dispose();
         Assert.Equal(calls, x.Emote.Calls);
@@ -1034,6 +1080,47 @@ public class DanceVfxSwapTests
         Assert.Empty(x.Warnings);
     }
 
+    [Fact] // [EDGE-dance-vfx-swap-46]
+    public void PostRunCheck_DroppedByAcceptedRedraw()
+    {
+        using var x = new Rig(DanceRerunMode.ChosenEmote, lights: true);
+        x.R.Cue(1, RunItDown);
+        x.Playing();
+        x.Next();
+        Assert.Single(x.Ran);
+        x.Wait(2);
+        x.R.Cue(1, RunItDown, Set("Lights", "Model", "Big"));
+        int redraws = x.Redraws;
+        x.ApplyNow(1);   // not dance/VFX only: a redraw, which drops the watch and the check
+        Assert.Equal(redraws + 1, x.Redraws);
+        x.E.Covers = null;
+        x.E.Record();
+        x.Wait(4);
+        Assert.Empty(x.Warnings);
+        Assert.Empty(x.Lines("restarted with the dance"));
+        x.E.Covers = SwapSongs.GamePath;
+        x.E.Calls.Clear();
+        x.Next();   // nothing owed: c swaps
+        Assert.Equal(new[] { "Hold", "Resume" }, x.E.Writes);
+    }
+
+    [Theory] // [EDGE-dance-vfx-swap-46]
+    [InlineData("unavailable")]
+    [InlineData("songswapoff")]
+    public void PostRunCheck_SkippedWhenSongCantBeSeen(string what)
+    {
+        using var x = new Rig(DanceRerunMode.ChosenEmote);
+        x.R.Cue(1, RunItDown);
+        x.Playing();
+        x.Next();
+        Assert.Single(x.Ran);
+        if (what == "unavailable") x.E.Status = SongEmitterStatus.Unavailable;
+        else x.Config.ExperimentalSongSwap = false;
+        x.E.Covers = null;
+        x.Wait(6);
+        Assert.Empty(x.Warnings);
+    }
+
     [Fact] // [EDGE-dance-vfx-swap-49]
     public void ApplyNowAndRedrawingSeek_SameFrame_NoRunAfter()
     {
@@ -1132,6 +1219,8 @@ public class DanceVfxSwapTests
     [InlineData("cantplay", DanceRerunMode.ChosenEmote, DanceId, "the chosen emote can't play now")]
     [InlineData("ok", DanceRerunMode.ChosenEmote, DanceId, null)]
     [InlineData("throw", DanceRerunMode.RestartLoop, 0, "emotes are off")]
+    [InlineData("throwunlock", DanceRerunMode.ChosenEmote, DanceId, "emotes are off")]
+    [InlineData("throwcanplay", DanceRerunMode.ChosenEmote, DanceId, "emotes are off")]
     public void PlayEmote_CannotRunAgain_Reasons(string state, DanceRerunMode mode, int id, string? reason)
     {
         var x = new Runner(CatalogWith(loopTimeline: state != "noloop"), played: state != "notplayed");
@@ -1140,8 +1229,10 @@ public class DanceVfxSwapTests
         if (state == "locked") x.Player.Unlocked = false;
         if (state == "cantplay") x.Player.CanRun = false;
         if (state == "throw") x.Player.ThrowOn = "IsDoing";
+        if (state == "throwunlock") x.Player.ThrowOn = "IsUnlocked";
+        if (state == "throwcanplay") x.Player.ThrowOn = "CanPlay";
         Assert.Equal(reason, x.Emote.CannotRunAgain(new DanceRerun(mode, (ushort)id)));
-        if (state == "throw") Assert.Equal("emotes are off", x.Emote.CannotRunAgain(new DanceRerun(mode, 0)));   // off for the session
+        if (state.StartsWith("throw", StringComparison.Ordinal)) Assert.Equal("emotes are off", x.Emote.CannotRunAgain(new DanceRerun(mode, 0)));   // off for the session
     }
 
     [Fact] // [AC-dance-vfx-swap-1][AC-dance-vfx-swap-4]
@@ -1168,6 +1259,17 @@ public class DanceVfxSwapTests
         Assert.Equal(DanceId, x.Player.Played.Last());
         Assert.True(x.Emote.StillRunning());
         Assert.Equal(DanceId, x.Emote.OnStop());
+    }
+
+    [Fact] // [EDGE-dance-vfx-swap-11]
+    public void PlayEmote_ChosenPlayThrows_GuardOff_NoThrowOut()
+    {
+        var x = new Runner();
+        x.Player.ThrowOn = "Play";
+        Assert.False(x.Emote.RunAgain(new DanceRerun(DanceRerunMode.ChosenEmote, DanceId)));
+        x.Player.ThrowOn = null;
+        Assert.Equal("emotes are off", x.Emote.CannotRunAgain(new DanceRerun(DanceRerunMode.RestartLoop, 0)));
+        Assert.False(x.Emote.StillRunning());
     }
 
     [Fact] // [AC-dance-vfx-swap-4]

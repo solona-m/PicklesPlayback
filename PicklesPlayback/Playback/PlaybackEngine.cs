@@ -1124,6 +1124,7 @@ internal sealed class PlaybackEngine
         if (postCheckAt is { } at && clock.Now >= at)
         {
             postCheckAt = null;
+            if (!swapper.Allowed || swapper.Status != SongEmitterStatus.Ready) return;   // the song can't be seen: no advice
             if (rerunner?.StillRunning() != true) changeLog.ChosenEmoteNotRunning(postCheckEmote);
             else if (!swapper.Covers(song.GamePaths))
             {
