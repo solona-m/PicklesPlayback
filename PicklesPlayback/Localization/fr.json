@@ -860,7 +860,7 @@
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
-    "message": "Les fonctions du jeu dont le changement de chanson a besoin sont introuvables (une mise à jour du jeu les a peut-être déplacées), donc les chansons changent avec un redessin.",
+    "message": "Le changement de chanson est désactivé pour cette session : les fonctions du jeu dont il a besoin sont introuvables ou ne fonctionnent plus (une mise à jour du jeu les a peut-être déplacées). Les chansons changent avec un redessin ; relancer le jeu réessaie.",
     "description": ""
   },
   "Settings.SongSwapScroller": {

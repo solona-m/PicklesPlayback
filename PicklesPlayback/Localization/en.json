@@ -860,7 +860,7 @@
     "description": "Help under the song swap checkbox. Keep Cue-cumber, Suterusu, PlayerSync, Penumbra and Ottermandias untranslated, in Latin letters."
   },
   "Settings.SongSwapUnavailable": {
-    "message": "The game functions the song swap needs weren't found (a game update may have moved them), so songs switch with a redraw.",
+    "message": "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.",
     "description": "Warning under the song swap checkbox."
   },
   "Settings.SongSwapScroller": {

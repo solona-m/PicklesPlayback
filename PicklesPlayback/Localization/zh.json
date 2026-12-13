@@ -860,7 +860,7 @@
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
-    "message": "找不到切换歌曲所需的游戏函数（可能是游戏更新移动了它们），因此歌曲会通过重绘切换。",
+    "message": "本次会话中歌曲切换已关闭：未找到所需的游戏函数，或这些函数已停止工作（游戏更新可能移动了它们）。歌曲将通过重绘切换；重启游戏会再次尝试。",
     "description": ""
   },
   "Settings.SongSwapScroller": {

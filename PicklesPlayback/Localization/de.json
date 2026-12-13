@@ -860,7 +860,7 @@
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
-    "message": "Die Spielfunktionen, die der Songwechsel braucht, wurden nicht gefunden (ein Spielupdate hat sie vielleicht verschoben), daher wechseln Songs mit Neuzeichnen.",
+    "message": "Der Songwechsel ist für diese Sitzung aus: Die Spielfunktionen, die er braucht, wurden nicht gefunden oder funktionieren nicht mehr (ein Spielupdate hat sie vielleicht verschoben). Songs wechseln mit Neuzeichnen; ein Neustart des Spiels versucht es erneut.",
     "description": ""
   },
   "Settings.SongSwapScroller": {

@@ -860,7 +860,7 @@
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
-    "message": "No se encontraron las funciones del juego que necesita el cambio de canción (quizá una actualización las movió), así que las canciones cambian con un redibujado.",
+    "message": "El cambio de canción está desactivado en esta sesión: no se encontraron las funciones del juego que necesita o dejaron de funcionar (quizá una actualización las movió). Las canciones cambian con un redibujado; reiniciar el juego lo vuelve a intentar.",
     "description": ""
   },
   "Settings.SongSwapScroller": {
