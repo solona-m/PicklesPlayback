@@ -94,10 +94,10 @@ public class VorbisPreviewTests
     public void NAudioOpen_InitThrows_DisposesOutputThenDecoder_ThrowsNoDevice()
     {
         var log = new List<string>();
-        var audio = new NAudioPreviewAudio(() => new FakeWavePlayer(log) { ThrowOnInit = true });
+        var audio = new NAudioPreviewAudio(() => new FakeWavePlayer(log) { ThrowOnInit = true }, () => log.Add("decoder dispose"));
         var e = Assert.Throws<PreviewOpenException>(() => audio.Open(VorbisFixture.Ogg()));
         Assert.Equal(PreviewFailure.NoDevice, e.Failure);
-        Assert.Equal(["init", "output dispose"], log);
+        Assert.Equal(["init", "output dispose", "decoder dispose"], log);
     }
 
     [Fact] // [AC-headphone-mode-1]
@@ -123,12 +123,12 @@ public class VorbisPreviewTests
     {
         var log = new List<string>();
         FakeWavePlayer? player = null;
-        var audio = new NAudioPreviewAudio(() => player = new FakeWavePlayer(log));
+        var audio = new NAudioPreviewAudio(() => player = new FakeWavePlayer(log), () => log.Add("decoder dispose"));
         var sound = (NAudioPreviewSound)audio.Open(VorbisFixture.Ogg());
         var source = player!.Source!;
         sound.Dispose();
         sound.Dispose();   // idempotent
-        Assert.Equal(["init", "stop", "output dispose"], log);   // output first; the decoder after it
+        Assert.Equal(["init", "stop", "output dispose", "decoder dispose"], log);   // output first; the decoder after it
         Assert.Equal(0, player.Subscribers);
         sound.OnPlaybackStopped(player, new NAudio.Wave.StoppedEventArgs(new IOException("late")));
         sound.OnPlaybackStopped(player, new NAudio.Wave.StoppedEventArgs());
@@ -159,17 +159,26 @@ public class VorbisPreviewTests
     [Fact] // [EDGE-headphone-mode-29]
     public void Provider_ReadRacingDispose_NeverThrows()
     {
-        for (int round = 0; round < 20; round++)
+        var ogg = VorbisFixture.Ogg();
+        for (int round = 0; round < 200; round++)
         {
-            var p = new VorbisSampleProvider(VorbisFixture.Ogg());
+            var p = new VorbisSampleProvider(ogg);
+            using var firstRead = new ManualResetEventSlim();
             var reader = Task.Run(() =>
             {
-                var b = new float[1024];
-                while (p.Read(b, 0, b.Length) > 0) { }
+                var b = new float[256];
+                while (true)
+                {
+                    int n = p.Read(b, 0, b.Length);
+                    firstRead.Set();
+                    if (n <= 0) break;
+                }
             });
+            Assert.True(firstRead.Wait(TimeSpan.FromSeconds(10)));   // the reader is really reading when the dispose lands
             p.Dispose();
-            reader.Wait(TimeSpan.FromSeconds(10));
+            Assert.True(reader.Wait(TimeSpan.FromSeconds(10)));
             Assert.True(reader.IsCompletedSuccessfully);
+            Assert.Equal(0, p.Read(new float[256], 0, 256));   // every read after the dispose: nothing
         }
     }
 }

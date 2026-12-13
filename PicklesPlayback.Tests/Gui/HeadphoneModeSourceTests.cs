@@ -81,6 +81,11 @@ public class HeadphoneModeSourceTests
         Assert.Contains("if (ImGui.IsItemDeactivatedAfterEdit()) previewVm.VolumeDeactivated(s);", draw);
         Assert.Contains("ImGuiComponents.IconButton(PreviewViewModel.StopLabel())) previewVm.Stop();", draw);
         Assert.Contains("ImGui.BeginDisabled(!stopEnabled);", draw);
+        // placed against the library column, not the window (the line is in a table column), with the slider's label counted
+        Assert.Contains("float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;", draw);
+        Assert.Contains("float labelWidth = ImGui.CalcTextSize(Strings.Library.PreviewVolume).X + style.ItemInnerSpacing.X;", draw);
+        Assert.Contains("ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX() + style.ItemSpacing.X, right - controls));", draw);
+        Assert.DoesNotContain("GetWindowContentRegionMax", draw);
         Assert.Contains("PreviewVolumeSlider = PreviewVolume + \"###previewvolume\";", Read("PicklesPlayback/Localization/Strings.cs"));
     }
 

@@ -130,6 +130,18 @@ public class PreviewViewModelTests
         Assert.Equal(100, Vm.Volume);
     }
 
+    [Fact] // [EDGE-headphone-mode-16][EDGE-headphone-mode-20]
+    public void Stop_EndsADragTheWindowClosedUnder_SliderFollowsSavedAgain()
+    {
+        Vm.Frame(Snap(30));
+        Vm.VolumeChanged(70);   // mid-drag, the window closes (OnClose and EnterMini call Stop)
+        Vm.Stop();
+        Vm.Frame(Snap(30));
+        Assert.Equal(30, Vm.Volume);
+        Vm.VolumeDeactivated(Snap(30));
+        Assert.Empty(Posted);
+    }
+
     [Fact] // [EDGE-headphone-mode-5]
     public void Line_SongGoneFromLibrary_StillNamesItAndCanStop()
     {

@@ -698,16 +698,20 @@ internal sealed class MainWindow : Window
     {
         var style = ImGui.GetStyle();
         var (text, tone, stopEnabled) = previewVm.Line();
+        // the library column's right edge (the line is drawn in a table column, not a child window), and what sits
+        // against it: the slider, its visible label, and the stop button
+        float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
         float stopWidth = ImGui.GetFrameHeight();
         float sliderWidth = ImGui.GetFontSize() * 7;
-        float textWidth = Math.Max(0, ImGui.GetContentRegionAvail().X - sliderWidth - stopWidth - style.ItemSpacing.X * 2);
+        float labelWidth = ImGui.CalcTextSize(Strings.Library.PreviewVolume).X + style.ItemInnerSpacing.X;
+        float controls = sliderWidth + labelWidth + style.ItemSpacing.X + stopWidth;
+        float textWidth = Math.Max(0, ImGui.GetContentRegionAvail().X - controls - style.ItemSpacing.X);
         ImGui.AlignTextToFramePadding();
         var (shown, cut) = MiniMode.Ellipsize(text, textWidth, t => ImGui.CalcTextSize(t).X);
         ImGui.TextColored(ToneColor(tone), shown);
         if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(text);
         ImGui.SameLine(0, 0);
-        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX() + style.ItemSpacing.X,
-                                     ImGui.GetWindowContentRegionMax().X - sliderWidth - stopWidth - style.ItemSpacing.X));
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX() + style.ItemSpacing.X, right - controls));
         int volume = previewVm.Volume;
         ImGui.SetNextItemWidth(sliderWidth);
         if (ImGui.SliderInt(Strings.Library.PreviewVolumeSlider, ref volume, 0, 100, "%d", ImGuiSliderFlags.AlwaysClamp)) previewVm.VolumeChanged(volume);

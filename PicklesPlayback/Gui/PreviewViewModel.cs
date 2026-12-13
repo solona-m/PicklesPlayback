@@ -93,5 +93,10 @@ internal sealed class PreviewViewModel(SongPreview? preview, Action<EditCommand>
         preview?.Update(Volume);
     }
 
-    public void Stop() => preview?.Stop();
+    /// <summary>Stops the preview. Also ends a volume drag the window closed under (its release never comes).</summary>
+    public void Stop()
+    {
+        editing = false;
+        preview?.Stop();
+    }
 }

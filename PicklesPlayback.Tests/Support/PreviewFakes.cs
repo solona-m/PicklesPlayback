@@ -39,25 +39,34 @@ internal sealed class FakePreviewSound : IPreviewSound
     }
 }
 
-/// <summary>Records each Open (the bytes it got) and hands out <see cref="FakePreviewSound"/>s; can throw instead.</summary>
+/// <summary>
+/// Records each Open (the bytes it got) and hands out <see cref="FakePreviewSound"/>s; can throw instead. <see cref="DuringOpen"/>
+/// runs inside Open, after the sound exists and before it is returned: a press, stop or unload that lands while the
+/// device is opening.
+/// </summary>
 internal sealed class FakePreviewAudio : IPreviewAudio
 {
     public List<string> Events { get; } = new();
     public List<FakePreviewSound> Sounds { get; } = new();
     public List<byte[]> Opened { get; } = new();
     public Exception? Throw { get; set; }
+    public Action? DuringOpen { get; set; }
 
     public IPreviewSound Open(ReadOnlyMemory<byte> ogg)
     {
+        FakePreviewSound s;
         lock (this)
         {
             Opened.Add(ogg.ToArray());
             if (Throw != null) throw Throw;
-            var s = new FakePreviewSound(Events, Sounds.Count + 1);
+            s = new FakePreviewSound(Events, Sounds.Count + 1);
             Sounds.Add(s);
             Events.Add($"open {s.Id}");
-            return s;
         }
+        var during = DuringOpen;
+        DuringOpen = null;   // once
+        during?.Invoke();
+        return s;
     }
 }
 
@@ -67,6 +76,8 @@ internal sealed class PreviewRunner
     private readonly List<(Func<PreviewJobResult> Work, TaskCompletionSource<PreviewJobResult> Done)> pending = new();
     public int Invoked { get; private set; }
     public int Pending => pending.Count;
+    /// <summary>Runs after a job's work returned and before its task completes (once).</summary>
+    public Action? BeforeComplete { get; set; }
 
     public Task<PreviewJobResult> Run(Func<PreviewJobResult> work)
     {
@@ -82,8 +93,13 @@ internal sealed class PreviewRunner
         pending.Clear();
         foreach (var (work, done) in now)
         {
-            try { done.SetResult(work()); }
-            catch (Exception e) { done.SetException(e); }
+            PreviewJobResult result;
+            try { result = work(); }
+            catch (Exception e) { done.SetException(e); continue; }
+            var before = BeforeComplete;
+            BeforeComplete = null;
+            before?.Invoke();
+            done.SetResult(result);
         }
     }
 }

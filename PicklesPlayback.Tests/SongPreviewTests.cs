@@ -68,15 +68,16 @@ public class SongPreviewTests
         disposer.RunAll();
         Assert.Equal(1, audio.Sounds[0].Disposals);
 
-        // pressed again while loading: stop; the job's sound is never played
+        // pressed again while its device opens: stop; the job closes the sound it opened, never played
         p.Toggle(song, "Song 1", Root);
-        p.Toggle(song, "Song 1", Root);
-        Assert.Equal(PreviewState.Idle, p.View.State);
+        audio.DuringOpen = () => p.Toggle(song, "Song 1", Root);
         runner.RunAll();
+        Assert.Equal(PreviewState.Idle, p.View.State);
         p.Update(50);
         disposer.RunAll();
-        // the cancelled job stops before opening anything; whatever it did open is closed, never played
-        Assert.All(audio.Sounds.Skip(1), s => { Assert.Equal(0, s.Plays); Assert.Equal(1, s.Disposals); });
+        Assert.Equal(2, audio.Sounds.Count);
+        Assert.Equal(0, audio.Sounds[1].Plays);
+        Assert.Equal(1, audio.Sounds[1].Disposals);
         Assert.Equal(1, audio.Sounds[0].Plays);
     }
 
@@ -98,17 +99,19 @@ public class SongPreviewTests
     {
         var p = Make();
         p.Toggle(SongN(1), "Song 1", Root);
-        p.Toggle(SongN(2), "Song 2", Root);
+        audio.DuringOpen = () => p.Toggle(SongN(2), "Song 2", Root);   // pressed while song 1's device opens
+        runner.RunAll();   // the first job, cancelled after Open
         Assert.Equal(1, runner.Invoked);   // one job at a time: the second waits
         Assert.Equal(SongN(2).Key, p.View.Key);
-        runner.RunAll();   // the first job, cancelled
         p.Update(50);      // drains it, starts the queued one
         Assert.Equal(2, runner.Invoked);
         runner.RunAll();
         p.Update(50);
         disposer.RunAll();
-        Assert.All(audio.Sounds.Take(audio.Sounds.Count - 1), s => Assert.Equal(0, s.Plays));
-        Assert.Equal(1, audio.Sounds[^1].Plays);
+        Assert.Equal(2, audio.Sounds.Count);
+        Assert.Equal(0, audio.Sounds[0].Plays);
+        Assert.Equal(1, audio.Sounds[0].Disposals);
+        Assert.Equal(1, audio.Sounds[1].Plays);
         Assert.Equal(PreviewState.Playing, p.View.State);
         Assert.Equal("Song 2", p.View.Title);
     }
@@ -117,7 +120,9 @@ public class SongPreviewTests
     public void RapidToggles_OneJobAtATime_OnlyLastSurvives_AllStaleRetired()
     {
         var p = Make();
-        for (int i = 1; i <= 8; i++) p.Toggle(SongN(i), $"Song {i}", Root);
+        p.Toggle(SongN(1), "Song 1", Root);
+        audio.DuringOpen = () => { for (int i = 2; i <= 8; i++) p.Toggle(SongN(i), $"Song {i}", Root); };
+        runner.RunAll();
         Assert.Equal(1, runner.Invoked);
         for (int round = 0; round < 4; round++) { runner.RunAll(); p.Update(50); }
         disposer.RunAll();
@@ -126,6 +131,7 @@ public class SongPreviewTests
         Assert.Equal(PreviewState.Playing, p.View.State);
         var played = audio.Sounds.Where(s => s.Plays > 0).ToList();
         Assert.Single(played);
+        Assert.Equal(2, audio.Sounds.Count);   // song 1's, opened before the presses, and song 8's
         Assert.All(audio.Sounds.Except(played), s => Assert.Equal(1, s.Disposals));
     }
 
@@ -249,13 +255,15 @@ public class SongPreviewTests
     {
         var p = Make();
         p.Toggle(SongN(1), "Song 1", Root);
-        p.Stop();
+        audio.DuringOpen = p.Stop;   // stopped while the device opens
+        runner.RunAll();             // the job sees the cancel after Open and closes its own sound
         Assert.Equal(PreviewState.Idle, p.View.State);
-        runner.RunAll();   // the job sees the cancel after Open and closes its own sound
+        var sound = Assert.Single(audio.Sounds);
+        Assert.Equal(1, sound.Disposals);   // by the job itself, before any frame
         p.Update(50);
         disposer.RunAll();
-        Assert.All(audio.Sounds, s => Assert.Equal(0, s.Plays));
-        Assert.All(audio.Sounds, s => Assert.True(s.Disposals >= 1));
+        Assert.Equal(0, sound.Plays);
+        Assert.Equal(1, sound.Disposals);
         Assert.Equal(PreviewState.Idle, p.View.State);
     }
 
@@ -277,11 +285,28 @@ public class SongPreviewTests
     {
         var p = Make(TimeSpan.FromMilliseconds(50));
         p.Toggle(SongN(1), "Song 1", Root);
-        p.Dispose();
-        runner.RunAll();   // finishes after unload
+        audio.DuringOpen = p.Dispose;   // unloaded while the device opens: the job closes its own sound
+        runner.RunAll();
         p.Update(50);
-        Assert.All(audio.Sounds, s => Assert.Equal(0, s.Plays));
-        Assert.All(audio.Sounds, s => Assert.True(s.Disposals >= 1));
+        var sound = Assert.Single(audio.Sounds);
+        Assert.Equal(0, sound.Plays);
+        Assert.Equal(1, sound.Disposals);
+    }
+
+    [Fact] // [AC-headphone-mode-8][EDGE-headphone-mode-17]
+    public void Dispose_AfterOpenBeforeJobCompletes_LateContinuationDisposes_WaitCoversIt()
+    {
+        var p = Make(TimeSpan.FromMilliseconds(50));
+        p.Toggle(SongN(1), "Song 1", Root);
+        runner.BeforeComplete = p.Dispose;   // the job got its sound past every cancel check; unload lands before it completes
+        runner.RunAll();
+        var sound = Assert.Single(audio.Sounds);
+        Assert.Equal(0, sound.Plays);
+        Assert.Equal(1, sound.Disposals);   // by the late continuation
+        // the unload waited on that continuation (the job hadn't finished, so the bounded wait ran out)
+        Assert.Contains(log.Lines, l => l.Level == "Warning" && l.Text.Contains("didn't close in time"));
+        p.Update(50);
+        Assert.Equal(0, sound.Plays);
     }
 
     [Fact] // [AC-headphone-mode-8][EDGE-headphone-mode-17]

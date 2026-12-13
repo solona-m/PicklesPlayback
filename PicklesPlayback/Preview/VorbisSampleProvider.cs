@@ -16,11 +16,14 @@ internal sealed class VorbisSampleProvider : ISampleProvider, IDisposable
 {
     private readonly object gate = new();
     private readonly VorbisReader reader;
+    private readonly Action? onDisposed;
     private bool disposed;
 
     /// <summary>Throws when the stream isn't Vorbis NVorbis can open (the caller maps that to Unsupported).</summary>
-    public VorbisSampleProvider(ReadOnlyMemory<byte> ogg)
+    /// <param name="onDisposed">Tests only: told once, inside the lock, when the decoder is disposed.</param>
+    public VorbisSampleProvider(ReadOnlyMemory<byte> ogg, Action? onDisposed = null)
     {
+        this.onDisposed = onDisposed;
         var seg = MemoryMarshal.TryGetArray(ogg, out var s) ? s : new ArraySegment<byte>(ogg.ToArray());
         var stream = new MemoryStream(seg.Array!, seg.Offset, seg.Count, writable: false);
         try
@@ -72,6 +75,7 @@ internal sealed class VorbisSampleProvider : ISampleProvider, IDisposable
             if (disposed) return;
             disposed = true;
             reader.Dispose();
+            onDisposed?.Invoke();
         }
     }
 }

@@ -10,14 +10,15 @@ namespace PicklesPlayback.Preview;
 /// before any device is opened. Called on a background thread, so <c>PlaybackStopped</c> is raised on NAudio's own
 /// playback thread (no UI synchronization context is captured).
 /// </summary>
-internal sealed class NAudioPreviewAudio(Func<IWavePlayer>? outputFactory = null) : IPreviewAudio
+/// <param name="onDecoderDisposed">Tests only: told when an opened decoder is disposed (to observe the close order).</param>
+internal sealed class NAudioPreviewAudio(Func<IWavePlayer>? outputFactory = null, Action? onDecoderDisposed = null) : IPreviewAudio
 {
     private readonly Func<IWavePlayer> outputFactory = outputFactory ?? (() => new WaveOutEvent { DesiredLatency = 200, NumberOfBuffers = 2 });
 
     public IPreviewSound Open(ReadOnlyMemory<byte> ogg)
     {
         VorbisSampleProvider provider;
-        try { provider = new VorbisSampleProvider(ogg); }
+        try { provider = new VorbisSampleProvider(ogg, onDecoderDisposed); }
         catch (Exception) { throw new PreviewOpenException(PreviewFailure.Unsupported); }   // untrusted input: any failure is "not Vorbis"
         if (provider.Channels is < 1 or > 2 || provider.SampleRate <= 0)
         {
