@@ -63,7 +63,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   which is also how the library starts. Folders keep their order: each mod's groups in order, mods by folder name.
 - **Headphone mode**: the play button at the start of each library song plays it on your PC's own speakers or
   headphones, so you can hear a song before queueing it. It doesn't touch the queue or Penumbra: a song being performed
-  keeps playing, other players don't hear it, and nothing is queued. Press the button again (it shows Stop while that
+  keeps playing for everyone else, other players don't hear the preview, and nothing is queued. While a song plays, the
+  game's music is muted, as /bgm does, and comes back when it stops. If you had muted it yourself, or turn it back on
+  during the preview, Cue-cumber leaves it as you set it. Press the button again (it shows Stop while that
   song plays), or the stop button on the line under the songs, to stop; pressing another song's button switches to it.
   That line shows what's playing (or why a song couldn't play) and has its own volume (50% by default, saved).
   Closing the window or switching to the mini player stops it.
@@ -234,7 +236,11 @@ language, which is when Dalamud loads those glyphs.
   (the headphones) in Windows. Other players and sync plugins never get it, but anything that records or shares your
   PC's sound (stream, screen share, a recording) picks it up along with the game. It shows as a separate FFXIV entry in
   the Windows volume mixer. No pause or jump: it plays the song once from the start. It keeps playing while the game's UI
-  is hidden. Only unencrypted Ogg song files, as playlist songs are, can play; other songs say why they can't.
+  is hidden. Only unencrypted Ogg song files, as playlist songs are, can play; other songs say why they can't. Whether
+  the music muting also silences a song you're performing depends on what /bgm silences in the game.
+  If the game closes or crashes while a song is playing in headphone mode, or the game's System Configuration window
+  was open while it played (pressing OK or Apply there may write the mute back), the game's music may stay muted:
+  type /bgm to bring it back.
 - The song swap is experimental: it only works with dances that play the song through their effect (the DJ Pickles
   dances), only once the dance's song has played since the setting was turned on, and only for your own character.
   People synced to you still get whatever their sync plugin does when your files change.

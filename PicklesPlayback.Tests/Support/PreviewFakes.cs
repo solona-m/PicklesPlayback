@@ -29,10 +29,21 @@ internal sealed class FakePreviewSound : IPreviewSound
     public int? DisposeThread { get; private set; }
     public bool Finished { get; set; }
     public bool Failed { get; set; }
+    public bool ThrowOnVolume { get; set; }
+    public bool ThrowOnDispose { get; set; }
     public void Play() { Plays++; events.Add($"play {Id}"); }
-    public float Volume { set { LastVolume = value; events.Add($"volume {Id} {value:0.##}"); } }
+    public float Volume
+    {
+        set
+        {
+            if (ThrowOnVolume && value > 0) throw new InvalidOperationException("volume");
+            LastVolume = value;
+            events.Add($"volume {Id} {value:0.##}");
+        }
+    }
     public void Dispose()
     {
+        if (ThrowOnDispose) { events.Add($"dispose {Id} threw"); throw new IOException("device"); }
         Disposals++;
         DisposeThread = Environment.CurrentManagedThreadId;
         events.Add($"dispose {Id}");
@@ -156,4 +167,34 @@ internal sealed class FakeWavePlayer : IWavePlayer
     public void Dispose() => log.Add("output dispose");
     public int Subscribers => PlaybackStopped?.GetInvocationList().Length ?? 0;
     public void RaiseStopped(Exception? e = null) => PlaybackStopped?.Invoke(this, new StoppedEventArgs(e));
+}
+
+/// <summary>The game's BGM mute flag (/bgm): scriptable reads and writes, recorded into a shared event list.</summary>
+internal sealed class FakeGameMusic(List<string>? events = null) : IGameMusic
+{
+    public List<string> Events { get; } = events ?? new();
+    public bool Muted { get; set; }
+    public bool ReadFails { get; set; }
+    public bool ReadThrows { get; set; }
+    public Exception? WriteThrows { get; set; }
+    public Exception? MuteThrows { get; set; }
+    public int Reads { get; private set; }
+    public List<bool> Writes { get; } = new();
+
+    public bool TryGetMuted(out bool muted)
+    {
+        Reads++;
+        if (ReadThrows) throw new InvalidOperationException("read");
+        muted = Muted;
+        return !ReadFails;
+    }
+
+    public void SetMuted(bool muted)
+    {
+        if (muted && MuteThrows != null) throw MuteThrows;
+        if (WriteThrows != null) throw WriteThrows;
+        Writes.Add(muted);
+        Muted = muted;
+        Events.Add($"bgm {(muted ? "true" : "false")}");
+    }
 }

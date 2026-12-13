@@ -18,7 +18,11 @@ internal sealed record PreviewJobResult(IPreviewSound? Sound, PreviewFailure Fai
 
 /// <summary>
 /// Headphone mode (docs/design/headphone-mode.md): plays one library song on the PC's own output, for the DJ alone. It
-/// never touches the queue, the playback engine or Penumbra. UI thread only, except the job and the disposer: reading
+/// never touches the queue, the playback engine or Penumbra; the one game setting it changes is the music mute (/bgm),
+/// held through <see cref="GameMusicGuard"/> while a song plays (Playing → hold; Idle or Failed → release; Loading → as
+/// it was, so a switch doesn't let the music back in), applied from a <c>finally</c> after every transition. The game's
+/// main thread only (the UI draw and the framework update both run on it: <see cref="Tick"/> can drain a finished job
+/// and start its sound while the window isn't drawn), except the job and the disposer: reading
 /// the file, finding the Ogg stream and opening the device are one background job at a time (a press while one runs
 /// cancels it and waits its turn, like <c>WaveformStore</c>), and every sound no longer wanted is muted, then disposed
 /// on the disposer, never on the frame. A sound plays only from <see cref="Update"/>, and only if its job is still the
@@ -47,12 +51,15 @@ internal sealed class SongPreview : IDisposable
     private CancellationTokenSource? runningCts;
     private (Song Song, string Root, long Id)? queued;
     private bool disposed;
+    private readonly GameMusicGuard? guard;   // null: the game's music is never touched
+    private int lastVolume = Configuration.DefaultPreviewVolume;   // what Tick applies
 
     public SongPreview(IPreviewAudio audio, ILogSink log,
                        Func<Func<PreviewJobResult>, Task<PreviewJobResult>>? run = null,
                        Func<Song, string, CancellationToken, PreviewRead>? read = null,
-                       Func<Action, Task>? disposer = null, TimeSpan? shutdownWait = null)
+                       Func<Action, Task>? disposer = null, TimeSpan? shutdownWait = null, IGameMusic? music = null)
     {
+        guard = music == null ? null : new GameMusicGuard(music, log);
         this.audio = audio;
         this.log = log;
         this.run = run ?? Task.Run;
@@ -73,41 +80,54 @@ internal sealed class SongPreview : IDisposable
     public void Toggle(Song song, string title, string? modRoot)
     {
         if (disposed) return;
-        if (IsActive(song.Key)) { Stop(); return; }
-        Silence();
-        long id = ++request;
-        if (modRoot == null)
+        try
         {
-            Fail(song.Key, title, PreviewFailure.Fault);
-            return;
+            if (IsActive(song.Key)) { Stop(); return; }
+            Silence();
+            long id = ++request;
+            if (modRoot == null)
+            {
+                Fail(song.Key, title, PreviewFailure.Fault);
+                return;
+            }
+            view = new PreviewView(PreviewState.Loading, song.Key, title, PreviewFailure.None);
+            log.Debug("[Pickles] Headphone mode: loading a song.");
+            if (running != null)
+            {
+                runningCts?.Cancel();   // stops at its next check; the new one starts once it's done
+                queued = (song, modRoot, id);
+            }
+            else Start(song, modRoot, id);
         }
-        view = new PreviewView(PreviewState.Loading, song.Key, title, PreviewFailure.None);
-        log.Debug("[Pickles] Headphone mode: loading a song.");
-        if (running != null)
-        {
-            runningCts?.Cancel();   // stops at its next check; the new one starts once it's done
-            queued = (song, modRoot, id);
-        }
-        else Start(song, modRoot, id);
+        finally { AfterTransition(); }
     }
 
     /// <summary>Stops whatever is loading or playing, and dismisses a failure. Never waits on the device.</summary>
     public void Stop()
     {
         if (disposed) return;
-        bool was = view.State is PreviewState.Loading or PreviewState.Playing;
-        Silence();
-        request++;
-        queued = null;
-        runningCts?.Cancel();
-        view = new PreviewView(PreviewState.Idle, null, null, PreviewFailure.None);
-        if (was) log.Debug("[Pickles] Headphone mode: stopped.");
+        try
+        {
+            bool was = view.State is PreviewState.Loading or PreviewState.Playing;
+            Silence();
+            request++;
+            queued = null;
+            runningCts?.Cancel();
+            view = new PreviewView(PreviewState.Idle, null, null, PreviewFailure.None);
+            if (was) log.Debug("[Pickles] Headphone mode: stopped.");
+        }
+        finally { AfterTransition(); }
     }
+
+    /// <summary>Each framework update (Plugin.OnUpdate): <see cref="Update"/> at the last volume, so the end of a song
+    /// is noticed, and the music comes back, while the window isn't drawn.</summary>
+    public void Tick() => Update(lastVolume);
 
     /// <summary>Each frame: applies a finished job, the volume, and the end of the song. Never blocks, never throws.</summary>
     public void Update(int volumePercent)
     {
         if (disposed) return;
+        lastVolume = volumePercent;
         try
         {
             Drain();
@@ -126,6 +146,25 @@ internal sealed class SongPreview : IDisposable
             log.Debug("[Pickles] Headphone mode: update failed (" + e.GetType().Name + ").");
             try { Fail(view.Key, view.Title, PreviewFailure.Fault); } catch (Exception) { /* never out of the frame */ }
         }
+        finally { AfterTransition(); }
+    }
+
+    // Every non-disposed path through Toggle, Stop and Update ends here (early returns included).
+    private void AfterTransition()
+    {
+        if (guard == null) return;
+        if (guard.Held) guard.Watch();
+        SyncMusic();
+    }
+
+    private void SyncMusic()
+    {
+        switch (view.State)
+        {
+            case PreviewState.Playing: guard!.Hold(); break;
+            case PreviewState.Idle or PreviewState.Failed: guard!.Release(); break;
+            // Loading: as it was (a switch keeps the music down while the next song loads)
+        }
     }
 
     /// <summary>Unload: the current sound is disposed here, then outstanding disposals get up to the shutdown wait.</summary>
@@ -133,6 +172,8 @@ internal sealed class SongPreview : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        try { guard?.Release(); }   // first: the music comes back before anything can wait on the device
+        catch (Exception) { /* the guard never throws */ }
         root.Cancel();
         queued = null;
         var current = sound;
@@ -222,6 +263,7 @@ internal sealed class SongPreview : IDisposable
         }
         sound = result.Sound;
         view = view with { State = PreviewState.Playing };
+        guard?.Hold();   // before it plays: no frame has both
         sound.Play();
         log.Debug("[Pickles] Headphone mode: playing.");
     }
