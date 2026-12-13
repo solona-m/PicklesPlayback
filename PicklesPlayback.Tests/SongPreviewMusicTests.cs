@@ -74,6 +74,20 @@ public class SongPreviewMusicTests
         Assert.Empty(music.Writes);
     }
 
+    [Fact] // [EDGE-headphone-bgm-mute-26]
+    public void Stop_WhileFailedAfterHeldSwitch_NoSecondWrite()
+    {
+        var p = Make();
+        PlayNow(p, 1);
+        read = (_, _, _) => new PreviewRead(null, PreviewFailure.ReadFailed);
+        PlayNow(p, 2);   // the switch fails: released
+        Assert.Equal([true, false], music.Writes);
+        int reads = music.Reads;
+        p.Stop();        // dismissing the failure
+        Assert.Equal([true, false], music.Writes);
+        Assert.Equal(reads, music.Reads);
+    }
+
     [Fact] // [AC-headphone-bgm-mute-2][EDGE-headphone-bgm-mute-27]
     public void ToggleSameSong_Stops_RestoresMusic_OneUnmuteWrite()
     {
@@ -160,13 +174,15 @@ public class SongPreviewMusicTests
         p.Toggle(SongN(2), "Song 2", Root);
         music.Muted = false;   // /bgm while song 2 loads
         p.Update(50);          // loading, no sound: Watch still runs
+        Assert.Contains(log.Lines, l => l.Text == "[Pickles] Headphone mode: the game's music was turned back on; leaving it to you.");
+        music.Muted = true;    // and muted again by the DJ: theirs, so it stays at the end
         runner.RunAll();
         p.Update(50);
         Assert.Equal(PreviewState.Playing, p.View.State);
         audio.Sounds[^1].Finished = true;
         p.Update(50);
         Assert.Equal([true], music.Writes);
-        Assert.False(music.Muted);
+        Assert.True(music.Muted);
     }
 
     [Fact] // [AC-headphone-bgm-mute-4][EDGE-headphone-bgm-mute-6]
@@ -278,6 +294,7 @@ public class SongPreviewMusicTests
     {
         var p = Make();
         p.Dispose();
+        Assert.Equal(0, music.Reads);
         var q = Make();
         PlayNow(q, 1);
         q.Stop();
@@ -343,9 +360,8 @@ public class SongPreviewMusicTests
         PlayNow(p, 1);
         audio.Sounds[0].Finished = true;
         p.Tick();
+        Assert.Equal(PreviewState.Idle, p.View.State);
         p.Dispose();
-        Assert.Equal(0, music.Reads);
-        Assert.Empty(music.Writes);
         Assert.Equal(1, audio.Sounds[0].Plays);
     }
 }

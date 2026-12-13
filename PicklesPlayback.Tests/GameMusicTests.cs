@@ -47,7 +47,6 @@ public class GameMusicTests
 
         runResult = Task.FromException(new InvalidOperationException("config"));
         music.SetMuted(false);
-        Assert.True(SpinWait.SpinUntil(() => log.Lines.Any(l => l.Level == "Warning"), TimeSpan.FromSeconds(5)));
         Assert.Equal("[Pickles] Headphone mode: couldn't bring the game's music back (InvalidOperationException); type /bgm.",
                      log.Lines.Single(l => l.Level == "Warning").Text);
     }

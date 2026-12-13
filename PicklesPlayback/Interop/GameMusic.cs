@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Dalamud.Game.Config;
 using Dalamud.Plugin.Services;
@@ -42,6 +43,7 @@ internal sealed class GameMusic(Func<bool?> read, Action<bool> write, Func<bool>
         runOnFramework(() => write(false)).ContinueWith(
             t => log.Warning("[Pickles] Headphone mode: couldn't bring the game's music back ("
                              + (t.Exception?.GetBaseException().GetType().Name ?? "?") + "); type /bgm."),
-            TaskContinuationOptions.OnlyOnFaulted);
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 }
