@@ -242,7 +242,7 @@ public class DanceVfxSwapTests
         static Configuration Read(string body) => JsonConvert.DeserializeObject<Configuration>("{" + body + "}")!;
         foreach (var bad in new[] { "\"yes\"", "1", "null", "{}" }) Assert.False(Read("\"ExperimentalCueSwap\":" + bad).ExperimentalCueSwap);
         Assert.Equal(DanceRerunMode.ChosenEmote, Read("\"CueSwapMode\":\"chosenemote\"").CueSwapMode);
-        foreach (var bad in new[] { "\"bogus\"", "7", "\"7\"", "null" }) Assert.Equal(DanceRerunMode.RestartLoop, Read("\"CueSwapMode\":" + bad).CueSwapMode);
+        foreach (var bad in new[] { "\"bogus\"", "7", "\"7\"", "null", "\"RestartLoop, ChosenEmote\"" }) Assert.Equal(DanceRerunMode.RestartLoop, Read("\"CueSwapMode\":" + bad).CueSwapMode);
         foreach (var bad in new[] { "\"x\"", "-1", "70000", "null", "1.5" }) Assert.Equal(0, Read("\"CueSwapEmoteId\":" + bad).CueSwapEmoteId);
     }
 
@@ -1306,8 +1306,8 @@ public class DanceVfxSwapTests
     public void CueSwapEmoteHints()
     {
         var choice = new EmoteChoice(DanceId, "Dance", "/dance");
-        PlayEmoteView V(bool enabled = true, int id = DanceId, bool? unlocked = true, bool off = false, bool loaded = true) =>
-            new(enabled, id, id == DanceId ? choice : null, new[] { choice }, loaded, false, unlocked, off);
+        PlayEmoteView V(bool enabled = true, int id = DanceId, bool? unlocked = true, bool off = false, bool loaded = true, bool wrong = false) =>
+            new(enabled, id, id == DanceId ? choice : null, new[] { choice }, loaded, false, unlocked, off, wrong);
         Assert.Empty(SettingsViewModel.CueSwapEmoteHints(V(enabled: false, id: 0), null));
         Assert.Equal(new[] { Messages.EmotesOff }, SettingsViewModel.CueSwapEmoteHints(V(off: true), true));
         Assert.Equal(new[] { Messages.EmoteListUnreadable }, SettingsViewModel.CueSwapEmoteHints(V(loaded: false), true));
@@ -1316,6 +1316,8 @@ public class DanceVfxSwapTests
         Assert.Equal(new[] { Strings.Settings.CueSwapEmoteNotUnlocked }, SettingsViewModel.CueSwapEmoteHints(V(unlocked: false), true));
         Assert.Empty(SettingsViewModel.CueSwapEmoteHints(V(), true));
         Assert.Empty(SettingsViewModel.CueSwapEmoteHints(V(), null));
+        Assert.Equal(new[] { Messages.EmoteIsExpression(Smile) }, SettingsViewModel.CueSwapEmoteHints(V(id: Smile, wrong: true, unlocked: null), null));
+        Assert.Equal(new[] { Messages.EmoteNotInGame(999) }, SettingsViewModel.CueSwapEmoteHints(V(id: 999, unlocked: null), null));
     }
 
     [Fact] // [AC-dance-vfx-swap-9][EDGE-dance-vfx-swap-50][EDGE-dance-vfx-swap-47][EDGE-dance-vfx-swap-48]

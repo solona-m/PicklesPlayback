@@ -215,6 +215,8 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         if (e.EmotesOff) { yield return Messages.EmotesOff; yield break; }
         if (!e.ListLoaded) { yield return Messages.EmoteListUnreadable; yield break; }
         if (e.ConfiguredId == 0) { yield return Strings.Settings.CueSwapEmoteNone; yield break; }
+        if (e.WrongList) { yield return Messages.EmoteIsExpression(e.ConfiguredId); yield break; }
+        if (e.Effective == null) { yield return Messages.EmoteNotInGame(e.ConfiguredId); yield break; }
         if (loops == false) { yield return Strings.Settings.CueSwapEmoteNotLooping; yield break; }
         if (e.Unlocked == false) yield return Strings.Settings.CueSwapEmoteNotUnlocked;
     }

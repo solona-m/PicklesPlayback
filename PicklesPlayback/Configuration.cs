@@ -312,7 +312,8 @@ public sealed class Configuration : IPluginConfiguration
     {
         get => CueSwapMode.ToString();
         set => CueSwapMode = value?.Type == JTokenType.String && Enum.TryParse(value.Value<string>(), true, out DanceRerunMode m)
-                             && Enum.IsDefined(m) && !int.TryParse(value.Value<string>(), out _) ? m : DanceRerunMode.RestartLoop;
+                             && Enum.IsDefined(m) && !int.TryParse(value.Value<string>(), out _) && !value.Value<string>()!.Contains(',')
+                             ? m : DanceRerunMode.RestartLoop;   // one name only: "A, B" would parse as A|B
     }
 
     /// <summary>The emote the chosen-emote mode plays (0 = none chosen).</summary>

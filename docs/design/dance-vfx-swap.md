@@ -52,7 +52,9 @@ an emote Cue-cumber didn't start.
 
 - **A switch:** the song swaps first (the existing `SongSwapper`), then the run happens on the swap's confirmed start.
   Run first, and the run could re-create the song's effect, so the hold finds no emitter and falls back.
-- **Apply now:** the run happens on the next frame, where its redraw would have been. The song carries on.
+- **Apply now:** the run happens in the same frame as the write, where its redraw would have been. Penumbra applies a
+  temporary setting at once when it's written on the framework thread, unless a full recalculation of the collection is
+  running (then the change waits in its queue). The song carries on.
 
 ## Fallbacks
 
