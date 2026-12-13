@@ -55,7 +55,7 @@ public class PluginManifestTests
     }
 
     [Fact] // [AC-cue-cumber-main-channel-8]
-    public void BuildNumber_Is15() => Assert.Equal(15, Plugin.BuildNumber);
+    public void BuildNumber_Is16() => Assert.Equal(16, Plugin.BuildNumber);
 
     [Fact]
     public void Solution_ListsBothProjects()
@@ -198,7 +198,8 @@ public class PackageCheckScriptTests : IDisposable
         Directory.Delete(dir, true);
     }
 
-    private string Zip(string? internalName = "PicklesPlayback", string version = "2612.1.0.0", string? changelog = null, bool dll = true, int padBytes = 0, bool licence = true)
+    private string Zip(string? internalName = "PicklesPlayback", string version = "2612.1.0.0", string? changelog = null, bool dll = true, int padBytes = 0, bool licence = true,
+                       bool notices = true, string? extra = null)
     {
         string path = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".zip");
         using var z = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -211,6 +212,10 @@ public class PackageCheckScriptTests : IDisposable
         }
         if (dll) using (var s = z.CreateEntry("PicklesPlayback.dll", CompressionLevel.NoCompression).Open()) s.Write(new byte[16 + padBytes]);
         if (licence) using (var w = new StreamWriter(z.CreateEntry("Fredoka-OFL.txt").Open())) w.Write("SIL OPEN FONT LICENSE Version 1.1");
+        if (notices) using (var w = new StreamWriter(z.CreateEntry("THIRD-PARTY-NOTICES.txt").Open())) w.Write("NVorbis MIT License; NAudio MIT License");
+        foreach (var name in new[] { "NVorbis.dll", "NAudio.Core.dll", "NAudio.WinMM.dll" })
+            using (var s = z.CreateEntry(name).Open()) s.Write(new byte[8]);
+        if (extra != null) using (var s = z.CreateEntry(extra).Open()) s.Write(new byte[8]);
         return path;
     }
 
@@ -276,6 +281,28 @@ public class PackageCheckScriptTests : IDisposable
         var (code, err) = Run(Zip(licence: false), "2612.1.0.0");
         Assert.Equal(1, code);
         Assert.Contains("licence", err);
+    }
+
+    [Fact] // [AC-headphone-mode-10]
+    public void MissingThirdPartyNotices_Fails_NamingLicence()
+    {
+        var (code, err) = Run(Zip(notices: false), "2612.1.0.0");
+        Assert.Equal(1, code);
+        Assert.Contains("licence", err);
+        Assert.Contains("THIRD-PARTY-NOTICES.txt", err);
+    }
+
+    [Theory] // [AC-headphone-mode-10][EDGE-headphone-mode-32]
+    [InlineData("System.Memory.dll")]
+    [InlineData("Microsoft.Win32.Registry.dll")]
+    [InlineData("NVorbis.xml")]
+    [InlineData("NAudio.Core.xml")]
+    public void StrayFile_Fails_NamingStrayFiles(string name)
+    {
+        var (code, err) = Run(Zip(extra: name), "2612.1.0.0");
+        Assert.Equal(1, code);
+        Assert.Contains("stray files", err);
+        Assert.Contains(name, err);
     }
 
     [Fact] // [AC-playback-plugin-16][EDGE-playback-plugin-82]

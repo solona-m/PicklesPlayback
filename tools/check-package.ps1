@@ -64,6 +64,14 @@ if ($null -eq $manifestText) { Fail 'PicklesPlayback.json' 'there is no PicklesP
 if (-not ($entries | Where-Object { $_.Name -ceq 'PicklesPlayback.dll' })) { Fail 'PicklesPlayback.dll' 'there is no PicklesPlayback.dll at the root of the zip' }
 # The bundled Fredoka font is under the SIL OFL 1.1, which must travel with it.
 if (-not ($entries | Where-Object { $_.Name -ceq 'Fredoka-OFL.txt' -and $_.Length -gt 0 })) { Fail 'licence' 'there is no Fredoka-OFL.txt at the root of the zip (the bundled font''s licence)' }
+# Headphone mode's NVorbis and NAudio are MIT: their licences travel in THIRD-PARTY-NOTICES.txt.
+if (-not ($entries | Where-Object { $_.Name -ceq 'THIRD-PARTY-NOTICES.txt' -and $_.Length -gt 0 })) { Fail 'licence' 'there is no THIRD-PARTY-NOTICES.txt at the root of the zip (the NVorbis and NAudio licences)' }
+# Files that must never ship: runtime assemblies .NET already has, and the packages' XML docs.
+$stray = @($entries | Where-Object {
+    $leaf = ($_.Name -split '/')[-1]
+    $leaf -like 'System.*.dll' -or $leaf -ieq 'Microsoft.Win32.Registry.dll' -or $leaf -ieq 'NVorbis.xml' -or $leaf -like 'NAudio*.xml'
+} | ForEach-Object { $_.Name })
+if ($stray.Count -gt 0) { Fail 'stray files' ("the zip holds files that must not ship: " + ($stray -join ', ')) }
 
 $manifest = $manifestText | ConvertFrom-Json
 if ($manifest.InternalName -cne 'PicklesPlayback') { Fail 'InternalName' "the manifest's InternalName is '$($manifest.InternalName)', not 'PicklesPlayback'" }

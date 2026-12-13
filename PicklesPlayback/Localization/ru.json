@@ -607,6 +607,78 @@
     "message": " BPM, тональности, название и исполнитель остаются.",
     "description": ""
   },
+  "Library.Preview.PlayTip": {
+    "message": "Режим наушников: проиграть эту песню на своём компьютере. Другие игроки её не слышат, а очередь продолжает играть.",
+    "description": ""
+  },
+  "Library.Preview.StopTip": {
+    "message": "Остановить прослушивание в наушниках.",
+    "description": ""
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "У этой песни нет звукового файла для прослушивания.",
+    "description": ""
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "Режим наушников ждёт папку модов Penumbra.",
+    "description": ""
+  },
+  "Library.Preview.Idle": {
+    "message": "Режим наушников: нажмите кнопку воспроизведения у песни, чтобы послушать её самому.",
+    "description": ""
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "Загрузка {0}...",
+    "description": ""
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "В наушниках: {0}",
+    "description": ""
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "Не удалось проиграть {0}. {1}",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "У неё нет звукового файла.",
+    "description": ""
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "Её файл находится вне папки мода или за ссылкой.",
+    "description": ""
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "Её файл слишком большой.",
+    "description": ""
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "Её файл не удалось прочитать.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "Её файл не является звуком, который может проиграть режим наушников.",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "Нет доступного звукового выхода.",
+    "description": ""
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "Воспроизведение остановилось с ошибкой.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "Что-то пошло не так.",
+    "description": ""
+  },
+  "Library.Preview.Volume": {
+    "message": "Громкость",
+    "description": ""
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "Громкость режима наушников. Её также меняет пункт FFXIV в микшере громкости Windows.",
+    "description": ""
+  },
   "Queue.StopFirst": {
     "message": "Сначала останови или нажми «Дописать».",
     "description": ""

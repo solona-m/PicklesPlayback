@@ -1,0 +1,175 @@
+using PicklesPlayback.Tests.Support;
+using Xunit;
+
+namespace PicklesPlayback.Tests.Gui;
+
+/// <summary>
+/// What ImGui draws for headphone mode can't run headless, so the drawing code is pinned here, as the project's other
+/// Gui source tests do (docs/design/headphone-mode.md).
+/// </summary>
+public class HeadphoneModeSourceTests
+{
+    private static string Read(string relative) => File.ReadAllText(Path.Combine(Repo.Root, relative)).Replace("\r\n", "\n");
+    private static string MainWindow => Read("PicklesPlayback/Gui/MainWindow.cs");
+
+    private static string Method(string src, string signature)
+    {
+        int start = Needle.At(src, signature);
+        int next = src.IndexOf("\n    private ", start + signature.Length, StringComparison.Ordinal);
+        int nextPublic = src.IndexOf("\n    public ", start + signature.Length, StringComparison.Ordinal);
+        if (nextPublic >= 0 && (next < 0 || nextPublic < next)) next = nextPublic;
+        return next < 0 ? src[start..] : src[start..next];
+    }
+
+    private static string SongRow => Method(MainWindow, "private void DrawSongRow(SongLibrary lib, Song song, int index, float rowHeight, string? modRoot)");
+
+    [Fact] // [AC-headphone-mode-1][EDGE-headphone-mode-31]
+    public void SongRow_PreviewButtonAfterSelectable_WithAllowItemOverlap_LabelOffset()
+    {
+        string row = SongRow;
+        int cell = Needle.At(row, "float cellX = ImGui.GetCursorPosX();");
+        int size = Needle.At(row, "float previewSize = ImGui.GetFontSize();");
+        int offset = Needle.At(row, "ImGui.SetCursorPosX(cellX + previewSize + ImGui.GetStyle().ItemSpacing.X);");
+        int selectable = Needle.At(row, "ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick | ImGuiSelectableFlags.AllowItemOverlap)");
+        int tooltip = Needle.At(row, "ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);");
+        int back = Needle.At(row, "ImGui.SetCursorPosX(cellX);", tooltip);
+        int button = Needle.At(row, "ImGuiComponents.IconButton(PreviewViewModel.ButtonLabel(stop), new Vector2(previewSize / ImGuiHelpers.GlobalScale))");
+        Assert.True(cell < size && size < offset && offset < selectable && selectable < tooltip && tooltip < back && back < button);
+        // scaled once: the font size already is, and IconButton multiplies by GlobalScale itself
+        Assert.DoesNotContain("GetFontSize() * ImGuiHelpers.GlobalScale", row);
+        Assert.DoesNotContain("previewSize * ImGuiHelpers.GlobalScale", row);
+        // the row keeps one height (the list clipper needs it)
+        Assert.Contains("float rowHeight = Shiny.KeyChipHeight() + 2 * ImGui.GetStyle().CellPadding.Y;", MainWindow);
+        Assert.Contains("ImGui.TableNextRow(ImGuiTableRowFlags.None, rowHeight);", row);
+        // no icon font pushed by the plugin (LocalizationTests pins that for every file)
+        Assert.DoesNotContain("PushFont", MainWindow);
+        Assert.DoesNotContain("IconFont", MainWindow);
+        // a disabled button still explains itself
+        Assert.Contains("ImGui.BeginDisabled(!enabled);", row);
+        Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);", row);
+    }
+
+    [Fact] // [EDGE-headphone-mode-27]
+    public void SongRow_ClickDragMenuAndTooltipGatedByOverPreview_ButtonBranchNoLibraryCall()
+    {
+        string row = SongRow;
+        int over = Needle.At(row, "bool overPreview = ImGui.IsMouseHoveringRect(previewMin, previewMin + new Vector2(previewSize, previewSize));");
+        int selectable = Needle.At(row, "ImGui.Selectable(");
+        Assert.True(over < selectable, "the button's rect is known before the Selectable");
+        Assert.Contains("ImGuiSelectableFlags.AllowItemOverlap) && !library.Dragging && !overPreview)", row);   // select, Shift, Ctrl, double-click
+        Assert.Contains("if (!overPreview && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))", row);
+        Assert.Contains("if (!overPreview && ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(", row);
+        Assert.Contains("if (!overPreview && !library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);", row);
+        string pressLine = row.Split('\n').Single(l => l.Contains("PreviewViewModel.ButtonLabel(stop)"));
+        Assert.EndsWith(") previewVm.Press(song, modRoot);", pressLine.TrimEnd());
+        Assert.DoesNotContain("library.", pressLine);
+    }
+
+    [Fact] // [AC-headphone-mode-5]
+    public void AfterTable_Order_EndTable_TourMark_Menu_PreviewLine()
+    {
+        string src = MainWindow;
+        string library = Method(src, "private void DrawLibrary(ControllerSnapshot s)");
+        int end = Needle.At(library, "ImGui.EndTable();");
+        int tour = Needle.At(library, "tour.Mark(TourTarget.Songs", end);
+        int menu = Needle.At(library, "DrawLibraryMenu(s);", tour);
+        int line = Needle.At(library, "DrawPreviewLine(s);", menu);
+        Assert.True(end < tour && tour < menu && menu < line);
+        Assert.Contains("libraryReserve = bar + ImGui.GetStyle().ItemSpacing.Y + ImGui.GetFrameHeightWithSpacing();", src);
+        string draw = Method(src, "private void DrawPreviewLine(ControllerSnapshot s)");
+        Assert.Contains("ImGui.SliderInt(Strings.Library.PreviewVolumeSlider, ref volume, 0, 100,", draw);
+        Assert.Contains("if (ImGui.IsItemDeactivatedAfterEdit()) previewVm.VolumeDeactivated(s);", draw);
+        Assert.Contains("ImGuiComponents.IconButton(PreviewViewModel.StopLabel())) previewVm.Stop();", draw);
+        Assert.Contains("ImGui.BeginDisabled(!stopEnabled);", draw);
+        Assert.Contains("PreviewVolumeSlider = PreviewVolume + \"###previewvolume\";", Read("PicklesPlayback/Localization/Strings.cs"));
+    }
+
+    [Fact] // [AC-headphone-mode-8][EDGE-headphone-mode-20]
+    public void OnCloseAndEnterMini_StopPreview()
+    {
+        string src = MainWindow;
+        Assert.Contains("previewVm.Stop();", Method(src, "public override void OnClose()"));
+        Assert.Contains("previewVm.Stop();", Method(src, "private void EnterMini()"));
+    }
+
+    [Fact] // [EDGE-headphone-mode-28][EDGE-headphone-mode-19]
+    public void Frame_CalledFromDraw_BeforeMiniBranch()
+    {
+        string draw = Method(MainWindow, "public override void Draw()");
+        Assert.True(Needle.At(draw, "previewVm.Frame(s);") < Needle.At(draw, "if (mini.IsMini)"));
+    }
+
+    [Fact] // [AC-headphone-mode-8]
+    public void Plugin_PassesPreviewDisposeToShutdown_AndPreviewToMainWindow()
+    {
+        string plugin = Read("PicklesPlayback/Plugin.cs");
+        Assert.Contains("preview = new SongPreview(new NAudioPreviewAudio(), log);", plugin);
+        Assert.Contains("settingsWindow.Toggle, waveforms, preview);", plugin);
+        int run = Needle.At(plugin, "ShutdownSequence.Run(");
+        int updates = Needle.At(plugin, "() => Framework.Update -= OnUpdate,", run);
+        int dispose = Needle.At(plugin, "preview.Dispose,", updates);
+        Assert.True(dispose < Needle.At(plugin, "controller.ClearHonorificTitle()", run));
+        Assert.Contains("Step(\"headphone preview\", stopPreview, log);", Read("PicklesPlayback/ShutdownSequence.cs"));
+    }
+
+    [Fact] // [AC-headphone-mode-2]
+    public void PreviewCode_ReferencesNoPlaybackOrPenumbra()
+    {
+        string[] forbidden = ["PlaybackCommand", "EditCommand", "IPenumbra", "PenumbraIpc", "PlaybackController", "PlaybackEngine", "Gui.", "LibraryViewModel"];
+        var files = Directory.GetFiles(Path.Combine(Repo.Root, "PicklesPlayback", "Preview"), "*.cs");
+        Assert.True(files.Length >= 5, "the Preview folder's files");
+        foreach (var f in files)
+        {
+            string src = File.ReadAllText(f);
+            foreach (var word in forbidden) Assert.False(src.Contains(word, StringComparison.Ordinal), $"{Path.GetFileName(f)} uses {word}");
+        }
+        string vm = Read("PicklesPlayback/Gui/PreviewViewModel.cs");
+        foreach (var word in forbidden.Where(w => w is not ("EditCommand" or "Gui." or "LibraryViewModel")))
+            Assert.DoesNotContain(word, vm);
+        // its only edit is the volume setting
+        var edits = System.Text.RegularExpressions.Regex.Matches(vm, @"EditCommand\.(\w+)").Select(m => m.Groups[1].Value).Distinct().ToList();
+        Assert.Equal(["SetPreviewVolume"], edits);
+    }
+
+    [Fact] // [AC-headphone-mode-9]
+    public void Readme_DocumentsHeadphoneModeAndLimits()
+    {
+        string readme = Read("README.md");
+        Assert.Contains("- **Headphone mode**", readme);
+        Assert.Contains("THIRD-PARTY-NOTICES.txt", readme);
+        int limits = Needle.At(readme, "## Limits");
+        string after = readme[limits..];
+        Assert.Contains("Headphone mode", after);
+        Assert.Contains("default", after);
+        Assert.Contains("no choice of device", after);
+        Assert.Contains("stream", after);
+        Assert.Contains("volume mixer", after);
+    }
+
+    [Fact] // [AC-headphone-mode-9]
+    public void DesignDocs_HeadphoneModeAcknowledgesWaveformException_WaveformSentenceNarrowed()
+    {
+        string design = Read("docs/design/headphone-mode.md");
+        Assert.Contains("waveform.md", design);
+        Assert.Contains("decodes audio", design);
+        string waveform = Read("docs/design/waveform.md");
+        Assert.DoesNotContain("It never decodes audio itself.", waveform);
+        Assert.Contains("headphone-mode.md", waveform);
+    }
+
+    [Fact] // [AC-headphone-mode-10]
+    public void Csproj_ShipsNotices_ReferencesExactlyTheThreePackages()
+    {
+        string csproj = Read("PicklesPlayback/PicklesPlayback.csproj");
+        Assert.Contains("<PackageReference Include=\"NVorbis\" Version=\"0.10.5\" />", csproj);
+        Assert.Contains("<PackageReference Include=\"NAudio.Core\" Version=\"2.4.0\" />", csproj);
+        Assert.Contains("<PackageReference Include=\"NAudio.WinMM\" Version=\"2.4.0\" />", csproj);
+        Assert.Contains("<None Include=\"THIRD-PARTY-NOTICES.txt\" CopyToOutputDirectory=\"PreserveNewest\" />", csproj);
+        var packages = System.Text.RegularExpressions.Regex.Matches(csproj, "<PackageReference Include=\"([^\"]+)\"").Select(m => m.Groups[1].Value).Order().ToList();
+        Assert.Equal(["NAudio.Core", "NAudio.WinMM", "NVorbis", "StbTrueTypeSharp"], packages);
+        string notices = Read("PicklesPlayback/THIRD-PARTY-NOTICES.txt");
+        Assert.Contains("NVorbis", notices);
+        Assert.Contains("NAudio", notices);
+        Assert.True(System.Text.RegularExpressions.Regex.Matches(notices, "MIT License").Count >= 2);
+    }
+}

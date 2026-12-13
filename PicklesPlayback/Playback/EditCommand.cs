@@ -37,6 +37,8 @@ public abstract record EditCommand
     /// <summary>Scroll the playing song's title above the DJ's head (docs/design/title-scroller.md).</summary>
     public sealed record SetTitleVfx(bool Enabled) : EditCommand;
     public sealed record SetCompatibleEnergyRange(int Range) : EditCommand;
+    /// <summary>Headphone mode's volume, 0..100 %. Only the setting: the preview itself never goes through the controller.</summary>
+    public sealed record SetPreviewVolume(int Percent) : EditCommand;
     public sealed record SetSongMods(IReadOnlyList<string> ModDirectories) : EditCommand;
     /// <summary>Full = look through every installed mod for song mods; otherwise re-read the chosen ones.</summary>
     public sealed record Rescan(bool Full) : EditCommand;

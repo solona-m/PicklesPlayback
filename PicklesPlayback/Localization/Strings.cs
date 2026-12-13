@@ -278,6 +278,31 @@ internal sealed class LibraryStrings
     public readonly string HintStayBpm = PicklesLoc.Localize("Library.HintStayBpm", " BPM, name and artist stay.");
     public readonly string HintStayKeys = PicklesLoc.Localize("Library.HintStayKeys", " Keys, name and artist stay.");
     public readonly string HintStayBpmKeys = PicklesLoc.Localize("Library.HintStayBpmKeys", " BPM, keys, name and artist stay.");
+    // Headphone mode (docs/design/headphone-mode.md).
+    public readonly string PreviewPlayTip = PicklesLoc.Localize("Library.Preview.PlayTip", "Headphone mode: play this song on your own computer. Other players don't hear it, and the queue keeps playing.");
+    public readonly string PreviewStopTip = PicklesLoc.Localize("Library.Preview.StopTip", "Stop the headphone preview.");
+    public readonly string PreviewNoFileTip = PicklesLoc.Localize("Library.Preview.NoFileTip", "This song has no sound file to preview.");
+    public readonly string PreviewNoRootTip = PicklesLoc.Localize("Library.Preview.NoRootTip", "Headphone mode is waiting for Penumbra's mod folder.");
+    public readonly string PreviewIdle = PicklesLoc.Localize("Library.Preview.Idle", "Headphone mode: press a song's play button to hear it yourself.");
+    public readonly string PreviewLoadingFmt = PicklesLoc.Localize("Library.Preview.Loading.Fmt", "Loading {0}...");
+    public readonly string PreviewPlayingFmt = PicklesLoc.Localize("Library.Preview.Playing.Fmt", "In your headphones: {0}");
+    public readonly string PreviewFailedFmt = PicklesLoc.Localize("Library.Preview.Failed.Fmt", "Couldn't play {0}. {1}");
+    public readonly string PreviewReasonNoSongFile = PicklesLoc.Localize("Library.Preview.Reason.NoSongFile", "It has no sound file.");
+    public readonly string PreviewReasonUnsafeSource = PicklesLoc.Localize("Library.Preview.Reason.UnsafeSource", "Its file is outside its mod folder or behind a link.");
+    public readonly string PreviewReasonTooBig = PicklesLoc.Localize("Library.Preview.Reason.TooBig", "Its file is too big.");
+    public readonly string PreviewReasonReadFailed = PicklesLoc.Localize("Library.Preview.Reason.ReadFailed", "Its file couldn't be read.");
+    public readonly string PreviewReasonUnsupported = PicklesLoc.Localize("Library.Preview.Reason.Unsupported", "Its file isn't a sound headphone mode can play.");
+    public readonly string PreviewReasonNoDevice = PicklesLoc.Localize("Library.Preview.Reason.NoDevice", "No sound output is available.");
+    public readonly string PreviewReasonPlaybackFailed = PicklesLoc.Localize("Library.Preview.Reason.PlaybackFailed", "Playback stopped with an error.");
+    public readonly string PreviewReasonFault = PicklesLoc.Localize("Library.Preview.Reason.Fault", "Something went wrong.");
+    public readonly string PreviewVolume = PicklesLoc.Localize("Library.Preview.Volume", "Volume");
+    public readonly string PreviewVolumeTip = PicklesLoc.Localize("Library.Preview.VolumeTip", "Headphone mode's volume. The FFXIV entry in the Windows volume mixer changes it too.");
+    public readonly string PreviewVolumeSlider;
+
+    public LibraryStrings()
+    {
+        PreviewVolumeSlider = PreviewVolume + "###previewvolume";
+    }
 }
 
 internal sealed class QueueStrings

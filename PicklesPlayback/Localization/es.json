@@ -607,6 +607,78 @@
     "message": " Se mantienen los BPM, los tonos, el nombre y el artista.",
     "description": ""
   },
+  "Library.Preview.PlayTip": {
+    "message": "Modo auriculares: reproduce esta canción en tu propio ordenador. Los demás jugadores no la oyen y la cola sigue sonando.",
+    "description": ""
+  },
+  "Library.Preview.StopTip": {
+    "message": "Detener la vista previa en auriculares.",
+    "description": ""
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "Esta canción no tiene archivo de sonido para previsualizar.",
+    "description": ""
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "El modo auriculares está esperando la carpeta de mods de Penumbra.",
+    "description": ""
+  },
+  "Library.Preview.Idle": {
+    "message": "Modo auriculares: pulsa el botón de reproducir de una canción para oírla tú.",
+    "description": ""
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "Cargando {0}...",
+    "description": ""
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "En tus auriculares: {0}",
+    "description": ""
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "No se pudo reproducir {0}. {1}",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "No tiene archivo de sonido.",
+    "description": ""
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "Su archivo está fuera de su carpeta de mod o detrás de un enlace.",
+    "description": ""
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "Su archivo es demasiado grande.",
+    "description": ""
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "No se pudo leer su archivo.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "Su archivo no es un sonido que el modo auriculares pueda reproducir.",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "No hay ninguna salida de sonido disponible.",
+    "description": ""
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "La reproducción se detuvo con un error.",
+    "description": ""
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "Algo salió mal.",
+    "description": ""
+  },
+  "Library.Preview.Volume": {
+    "message": "Volumen",
+    "description": ""
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "Volumen del modo auriculares. La entrada de FFXIV en el mezclador de volumen de Windows también lo cambia.",
+    "description": ""
+  },
   "Queue.StopFirst": {
     "message": "Detén primero, o usa Añadir.",
     "description": ""

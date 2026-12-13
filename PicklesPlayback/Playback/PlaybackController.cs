@@ -52,7 +52,7 @@ internal sealed record ControllerSnapshot(
     int CompatibleEnergyRange = Configuration.DefaultCompatibleEnergyRange, PlayEmoteView? StopEmote = null, PlayEmoteView? ExpressionEmote = null,
     CueView? Cue = null, bool ShowCueNotice = false, string? ModRoot = null, bool HonorificTitleEnabled = false,
     bool HonorificTitleAbove = false, bool HonorificAvailable = false, bool TitleVfxEnabled = false,
-    TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None)
+    TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None, int PreviewVolume = Configuration.DefaultPreviewVolume)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -604,6 +604,12 @@ internal sealed class PlaybackController : IDisposable
                 config.CompatibleEnergyRange = range;
                 dirty = true;
                 return null;
+            case EditCommand.SetPreviewVolume pv:
+                int volume = Configuration.ClampPreviewVolume(pv.Percent);
+                if (volume == config.PreviewVolume) return null;
+                config.PreviewVolume = volume;
+                dirty = true;
+                return null;
             case EditCommand.SetPlayEmoteId pi:
                 int emoteId = Configuration.ClampEmoteId(pi.EmoteId);
                 if (emoteId == config.PlayEmoteId) return null;
@@ -847,7 +853,7 @@ internal sealed class PlaybackController : IDisposable
             // held while the first-run tour is still to come, so a new DJ never gets the two at once
             config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot,
             config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available, config.TitleVfxEnabled,
-            scroller?.Problem ?? TitleVfxProblem.None);
+            scroller?.Problem ?? TitleVfxProblem.None, config.PreviewVolume);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

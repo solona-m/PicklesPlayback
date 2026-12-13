@@ -98,7 +98,7 @@ public class WaveformSourceTests
     {
         var plugin = Src("Plugin.cs");
         Assert.Contains("waveforms = new WaveformStore(WaveformStore.DefaultDirectory(), clock, log);", plugin);
-        Assert.Contains("new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms)", plugin);
+        Assert.Contains("new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms, preview)", plugin);
         Assert.Contains("waveforms.Dispose();", Between(plugin, "ShutdownSequence.Run(", "controller.FlushConfig,"));
     }
 

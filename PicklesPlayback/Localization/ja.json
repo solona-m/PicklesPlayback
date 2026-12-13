@@ -607,6 +607,78 @@
     "message": "BPM、キー、曲名、アーティストはそのままです。",
     "description": ""
   },
+  "Library.Preview.PlayTip": {
+    "message": "ヘッドホンモード：この曲を自分のPCで再生します。他のプレイヤーには聞こえず、キューはそのまま再生を続けます。",
+    "description": ""
+  },
+  "Library.Preview.StopTip": {
+    "message": "ヘッドホンでの試聴を停止します。",
+    "description": ""
+  },
+  "Library.Preview.NoFileTip": {
+    "message": "この曲には試聴できるサウンドファイルがありません。",
+    "description": ""
+  },
+  "Library.Preview.NoRootTip": {
+    "message": "ヘッドホンモードはPenumbraのModフォルダーを待っています。",
+    "description": ""
+  },
+  "Library.Preview.Idle": {
+    "message": "ヘッドホンモード：曲の再生ボタンを押すと自分だけで聞けます。",
+    "description": ""
+  },
+  "Library.Preview.Loading.Fmt": {
+    "message": "{0} を読み込み中...",
+    "description": ""
+  },
+  "Library.Preview.Playing.Fmt": {
+    "message": "ヘッドホンで再生中：{0}",
+    "description": ""
+  },
+  "Library.Preview.Failed.Fmt": {
+    "message": "{0} を再生できませんでした。{1}",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoSongFile": {
+    "message": "サウンドファイルがありません。",
+    "description": ""
+  },
+  "Library.Preview.Reason.UnsafeSource": {
+    "message": "ファイルがModフォルダーの外にあるか、リンクの先にあります。",
+    "description": ""
+  },
+  "Library.Preview.Reason.TooBig": {
+    "message": "ファイルが大きすぎます。",
+    "description": ""
+  },
+  "Library.Preview.Reason.ReadFailed": {
+    "message": "ファイルを読み込めませんでした。",
+    "description": ""
+  },
+  "Library.Preview.Reason.Unsupported": {
+    "message": "ファイルがヘッドホンモードで再生できるサウンドではありません。",
+    "description": ""
+  },
+  "Library.Preview.Reason.NoDevice": {
+    "message": "使用できるサウンド出力がありません。",
+    "description": ""
+  },
+  "Library.Preview.Reason.PlaybackFailed": {
+    "message": "エラーで再生が止まりました。",
+    "description": ""
+  },
+  "Library.Preview.Reason.Fault": {
+    "message": "問題が発生しました。",
+    "description": ""
+  },
+  "Library.Preview.Volume": {
+    "message": "音量",
+    "description": ""
+  },
+  "Library.Preview.VolumeTip": {
+    "message": "ヘッドホンモードの音量です。Windowsの音量ミキサーのFFXIVの項目でも変わります。",
+    "description": ""
+  },
   "Queue.StopFirst": {
     "message": "先に停止するか、末尾に追加を使ってください。",
     "description": ""

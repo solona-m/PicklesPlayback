@@ -10,6 +10,7 @@ using PicklesPlayback.Gui.Theme;
 using PicklesPlayback.Library;
 using PicklesPlayback.Localization;
 using PicklesPlayback.Playback;
+using PicklesPlayback.Preview;
 
 namespace PicklesPlayback.Gui;
 
@@ -50,6 +51,7 @@ internal sealed class MainWindow : Window
     private float closeButtonWidth = 24;     // measured last frame
     private float noticeCloseWidth = 24;     // measured last frame
     private readonly CueNoticeViewModel notice;
+    private readonly PreviewViewModel previewVm;   // headphone mode: the library rows' play buttons and the line under the songs
     private float collapseButtonWidth = 24;  // measured last frame
     private float sortButtonWidth = 24;      // measured last frame
     private Vector2 windowPos, workPos, workSize;   // the top-level window's, from the last Draw
@@ -60,7 +62,7 @@ internal sealed class MainWindow : Window
     private static readonly WindowSizeConstraints FullConstraints = new() { MinimumSize = new Vector2(760, 480), MaximumSize = new Vector2(3000, 3000) };
 
     public MainWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> postEdit, Action<PlaybackCommand> postPlayback, Action openSettings,
-                      IWaveformSource? waveforms)
+                      IWaveformSource? waveforms, SongPreview? preview = null)
         : base(Strings.Main.TitleText + "###PicklesPlaybackMain")
     {
         this.snapshot = snapshot;
@@ -72,6 +74,7 @@ internal sealed class MainWindow : Window
         tour = new TourViewModel(postEdit);
         notice = new CueNoticeViewModel(postEdit, openSettings);
         wave = new WaveformViewModel(waveforms);
+        previewVm = new PreviewViewModel(preview, postEdit);
         SizeConstraints = FullConstraints;
         Size = new Vector2(1100, 680);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -129,6 +132,7 @@ internal sealed class MainWindow : Window
         queue.CancelDrag();
         cue.CancelDrag();
         seekDrag = default;
+        previewVm.Stop();   // closed: nothing left to stop it from
     }
 
     // The one-time Dances & VFX notice: a strip, never a popup; the text wraps and the strip grows with it.
@@ -179,6 +183,7 @@ internal sealed class MainWindow : Window
         var vp = ImGui.GetWindowViewport();
         (workPos, workSize) = (vp.WorkPos, vp.WorkSize);
         cue.Advance(ImGui.GetIO().DeltaTime);
+        previewVm.Frame(s);   // before any early return: a finished or failed preview is noticed whatever is drawn
         if (mini.IsMini) { DrawMini(s); return; }   // the tour waits, at its step, until the full window is back
         if (CuePanelViewModel.EscCollapses(cue.Open, mini.IsMini, ImGui.IsKeyPressed(ImGuiKey.Escape, false),
                                            ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows), ImGui.IsAnyItemActive(),
@@ -396,6 +401,7 @@ internal sealed class MainWindow : Window
         seekDrag = default;
         library.CancelDrag();
         queue.CancelDrag();
+        previewVm.Stop();   // the mini player has no headphone controls
     }
 
     // ------------------------------------------------------------------ mini player
@@ -534,7 +540,7 @@ internal sealed class MainWindow : Window
         var top = ImGui.GetCursorScreenPos();
         var avail = ImGui.GetContentRegionAvail();
         float bar = CuePanel.BarHeight();
-        libraryReserve = bar + ImGui.GetStyle().ItemSpacing.Y;
+        libraryReserve = bar + ImGui.GetStyle().ItemSpacing.Y + ImGui.GetFrameHeightWithSpacing();   // the cue bar and the headphone line
         if (!cue.FullyOpen) DrawLibrary(s);
         float height = cue.Height(bar, avail.Y);
         ImGui.SetCursorScreenPos(new Vector2(top.X, top.Y + avail.Y - height));
@@ -673,7 +679,7 @@ internal sealed class MainWindow : Window
             for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
             {
                 if (folders[i].IsFolder) DrawFolderRow(folders[i], s.Library, i, rowHeight);
-                else DrawSongRow(s.Library, folders[i].Song!, i, rowHeight);
+                else DrawSongRow(s.Library, folders[i].Song!, i, rowHeight, s.ModRoot);
             }
         }
         clipper.End();
@@ -681,6 +687,37 @@ internal sealed class MainWindow : Window
         ImGui.EndTable();
         tour.Mark(TourTarget.Songs, songsTop, ImGui.GetItemRectMax());
         DrawLibraryMenu(s);
+        DrawPreviewLine(s);
+    }
+
+    /// <summary>
+    /// Headphone mode's line under the songs: what is previewing (or why it couldn't), its volume, and a stop button. The
+    /// preview plays on the PC's own output only (docs/design/headphone-mode.md).
+    /// </summary>
+    private void DrawPreviewLine(ControllerSnapshot s)
+    {
+        var style = ImGui.GetStyle();
+        var (text, tone, stopEnabled) = previewVm.Line();
+        float stopWidth = ImGui.GetFrameHeight();
+        float sliderWidth = ImGui.GetFontSize() * 7;
+        float textWidth = Math.Max(0, ImGui.GetContentRegionAvail().X - sliderWidth - stopWidth - style.ItemSpacing.X * 2);
+        ImGui.AlignTextToFramePadding();
+        var (shown, cut) = MiniMode.Ellipsize(text, textWidth, t => ImGui.CalcTextSize(t).X);
+        ImGui.TextColored(ToneColor(tone), shown);
+        if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(text);
+        ImGui.SameLine(0, 0);
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX() + style.ItemSpacing.X,
+                                     ImGui.GetWindowContentRegionMax().X - sliderWidth - stopWidth - style.ItemSpacing.X));
+        int volume = previewVm.Volume;
+        ImGui.SetNextItemWidth(sliderWidth);
+        if (ImGui.SliderInt(Strings.Library.PreviewVolumeSlider, ref volume, 0, 100, "%d", ImGuiSliderFlags.AlwaysClamp)) previewVm.VolumeChanged(volume);
+        if (ImGui.IsItemDeactivatedAfterEdit()) previewVm.VolumeDeactivated(s);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Library.PreviewVolumeTip);
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!stopEnabled);
+        if (ImGuiComponents.IconButton(PreviewViewModel.StopLabel())) previewVm.Stop();
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(Strings.Library.PreviewStopTip);
     }
 
     private void DrawLibraryMenu(ControllerSnapshot s)
@@ -753,26 +790,41 @@ internal sealed class MainWindow : Window
         ImGui.TextColored(p.TextDim, folder.Count.ToString());
     }
 
-    private void DrawSongRow(SongLibrary lib, Song song, int index, float rowHeight)
+    private void DrawSongRow(SongLibrary lib, Song song, int index, float rowHeight, string? modRoot)
     {
         ImGui.TableNextRow(ImGuiTableRowFlags.None, rowHeight);
         ImGui.TableNextColumn();
         ImGui.Indent(14);
         ImGui.PushID(index);
+        // Headphone mode's play button sits at the start of the cell, drawn over the row's Selectable after it; the name
+        // starts after the button. Its square is the font size: already scaled, so IconButton (which scales again) gets
+        // it divided back. While the mouse is on it, none of the row's own click, drag, menu or tooltip happens.
+        float cellX = ImGui.GetCursorPosX();
+        float previewSize = ImGui.GetFontSize();
+        var previewMin = ImGui.GetCursorScreenPos();
+        bool overPreview = ImGui.IsMouseHoveringRect(previewMin, previewMin + new Vector2(previewSize, previewSize));
+        ImGui.SetCursorPosX(cellX + previewSize + ImGui.GetStyle().ItemSpacing.X);
         string? reason = LibraryViewModel.Reason(song);
         if (reason != null) ImGui.PushStyleColor(ImGuiCol.Text, p.Warn);
         bool sel = library.Selected.Contains(song.Key);
-        if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)
+        if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick | ImGuiSelectableFlags.AllowItemOverlap) && !library.Dragging && !overPreview)
         {
             if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);
             else if (ImGui.GetIO().KeyShift) library.SelectRange(lib, song.Key);
             else library.ToggleSelected(song.Key, ImGui.GetIO().KeyCtrl);
         }
         if (reason != null) ImGui.PopStyleColor();
-        if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))
+        if (!overPreview && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))
             library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
-        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
-        if (!library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);
+        if (!overPreview && ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
+        if (!overPreview && !library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);
+        ImGui.SameLine();
+        ImGui.SetCursorPosX(cellX);
+        var (stop, enabled, tip) = previewVm.Button(song, modRoot);
+        ImGui.BeginDisabled(!enabled);
+        if (ImGuiComponents.IconButton(PreviewViewModel.ButtonLabel(stop), new Vector2(previewSize / ImGuiHelpers.GlobalScale))) previewVm.Press(song, modRoot);
+        ImGui.EndDisabled();
+        if (!library.Dragging && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
         ImGui.PopID();
         ImGui.Unindent(14);
         ImGui.TableNextColumn();
