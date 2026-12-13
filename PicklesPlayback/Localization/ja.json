@@ -867,6 +867,38 @@
     "message": "曲名スクローラーがオンのため、曲は再描画で切り替わります。",
     "description": ""
   },
+  "Settings.CueSwap": {
+    "message": "再描画せずにダンスとVFXを変える",
+    "description": ""
+  },
+  "Settings.CueSwapLoop": {
+    "message": "ダンスのループを静かに再開する（自分の画面のみ）",
+    "description": ""
+  },
+  "Settings.CueSwapChosen": {
+    "message": "選んだエモートをする（他の人にも見える）",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteCombo": {
+    "message": "するエモート",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNone": {
+    "message": "エモートが選ばれていないため、ダンスとVFXの変更は再描画になります。",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotUnlocked": {
+    "message": "このキャラクターでは未解放のため、ダンスとVFXの変更は再描画になります。",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotLooping": {
+    "message": "このエモートはループしないため、ダンスとVFXの変更は再描画になります。DJ Modが置き換える、ループするダンスエモートを選んでください。",
+    "description": ""
+  },
+  "Settings.CueSwapHelp": {
+    "message": "曲のダンス&VFX（または今すぐ適用）がダンスとVFXのオプションだけを変え、Cue-cumberが始めた、または最後にしたダンスエモートをまだしているとき、Cue-cumberは再描画の代わりにダンスエモートをもう一度します。再描画せずに曲を切り替えるが必要です。それ以外はこれまでどおり再描画します：Modのオン／オフ、他のファイル、停止からの再生、停止。ダンスのループを静かに再開するは、自分の画面だけで始まりの部分なしにダンスを再開します。選んだエモートをするは、ここで選んだエモートをゲームを通して行うので、他の人にも見えます。DJ Modが曲のエフェクトごと置き換える、ループするダンスエモートで、始まりの部分がないものを選んでください。ダンスやVFXが変わらない場合は、もう一方のモードを試してください。同期している人には、その人の同期プラグインがあなたのファイルを再送したときに変更が見えます。PlayerSyncは、新しいダンスやVFXがまだあなたから見ていないファイルを読み込んだときに再送し、相手側であなたを再描画します。",
+    "description": ""
+  },
   "Settings.TitleVfxConflict": {
     "message": "有効な別の Mod が同じスロット(vfx/pickles20.avfx)を使っていて、スクロールより優先されています。スクロールを表示するにはそのオプションをオフにしてください。",
     "description": ""
@@ -1393,6 +1425,10 @@
   },
   "Cue.ApplyNowTip": {
     "message": "変更を今すぐ書き込んで再描画します。曲は最初から始まります。",
+    "description": ""
+  },
+  "Cue.ApplyNowTipMaybeNoRedraw": {
+    "message": "変更を今すぐ書き込みます。再描画して曲は最初から始まります。ただし、再描画せずにダンスとVFXを変えるが代わりにダンスエモートをもう一度できる場合は除きます。",
     "description": ""
   },
   "Cue.ApplyNowPlayingOnly": {

@@ -306,7 +306,7 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
         ImGui.BeginDisabled(!can);
         if (ImGui.Button(Strings.Cue.ApplyNowButton)) vm.ApplyNow(s);
         ImGui.EndDisabled();
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(can ? Strings.Cue.ApplyNowTip : Strings.Cue.ApplyNowPlayingOnly);
-        ImGui.TextColored(p.TextDim, can ? Strings.Cue.ApplyNowTip : Strings.Cue.ApplyNowPlayingOnly);
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(can ? CuePanelViewModel.ApplyNowTip(s) : Strings.Cue.ApplyNowPlayingOnly);
+        ImGui.TextColored(p.TextDim, can ? CuePanelViewModel.ApplyNowTip(s) : Strings.Cue.ApplyNowPlayingOnly);
     }
 }

@@ -867,6 +867,38 @@
     "message": "The song title scroller is on, so songs switch with a redraw.",
     "description": "Note under the song swap checkbox: the title scroller needs the redraw."
   },
+  "Settings.CueSwap": {
+    "message": "Change dances and VFX without redrawing me",
+    "description": "Checkbox under the song swap (experimental)."
+  },
+  "Settings.CueSwapLoop": {
+    "message": "Restart the dance loop quietly (your screen only)",
+    "description": "Radio button: restart the dance emote's loop locally."
+  },
+  "Settings.CueSwapChosen": {
+    "message": "Play a chosen emote (others see it)",
+    "description": "Radio button: play the emote picked below through the game."
+  },
+  "Settings.CueSwapEmoteCombo": {
+    "message": "Emote to play",
+    "description": "Label of the emote picker for the chosen-emote mode."
+  },
+  "Settings.CueSwapEmoteNone": {
+    "message": "No emote chosen, so dance and VFX changes redraw you.",
+    "description": "Hint under the chosen-emote picker."
+  },
+  "Settings.CueSwapEmoteNotUnlocked": {
+    "message": "Not unlocked on this character, so dance and VFX changes redraw you.",
+    "description": "Hint under the chosen-emote picker."
+  },
+  "Settings.CueSwapEmoteNotLooping": {
+    "message": "This emote doesn't loop, so dance and VFX changes redraw you. Pick a looping dance emote your DJ mod replaces.",
+    "description": "Hint under the chosen-emote picker."
+  },
+  "Settings.CueSwapHelp": {
+    "message": "When a song's dances & VFX (or Apply now) change only dance and VFX options, and you're still doing the dance emote Cue-cumber started or last played, Cue-cumber does a dance emote again instead of redrawing you. Needs Switch songs without redrawing me. Anything else still redraws: a mod turned on or off, other files, Play from Stop, Stop. Restart the dance loop quietly restarts your dance on your screen only, with no start part. Play a chosen emote plays the emote you pick here through the game, so others see it; pick a looping dance emote your DJ mod replaces, with its song effect, and one with no start part. If the dance or VFX doesn't change, try the other mode. People synced to you see the change when their sync plugin re-sends your files; PlayerSync does that when the new dance or VFX loads a file it hasn't seen from you yet, and then redraws you on their side.",
+    "description": "Help under the dances and VFX checkbox. Keep Cue-cumber and PlayerSync untranslated, in Latin letters; use the same words as the checkbox and radio buttons."
+  },
   "Settings.TitleVfxConflict": {
     "message": "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.",
     "description": "Warning: another enabled mod maps the same VFX path and wins. Keep the path vfx/pickles20.avfx as it is."
@@ -1394,6 +1426,10 @@
   "Cue.ApplyNowTip": {
     "message": "Writes the changes now and redraws. The song starts again.",
     "description": "Dances & VFX panel (under the song library): hint for Apply now: it redraws and the song starts again."
+  },
+  "Cue.ApplyNowTipMaybeNoRedraw": {
+    "message": "Writes the changes now. It redraws you and the song starts again, unless Change dances and VFX without redrawing me can do your dance emote again instead.",
+    "description": "Tooltip of Apply now while the dances and VFX setting can apply."
   },
   "Cue.ApplyNowPlayingOnly": {
     "message": "playing song only",

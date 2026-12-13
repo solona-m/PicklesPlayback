@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace PicklesPlayback.Interop;
 
@@ -35,6 +36,7 @@ internal sealed class SongEmitterRegistry(IEmitterMemory memory)
 
     private readonly object gate = new();
     private readonly Dictionary<nint, Entry> entries = new();
+    private readonly Dictionary<string, int> recorded = new(StringComparer.OrdinalIgnoreCase);
     private bool holding;
 
     public int Count { get { lock (gate) return entries.Count; } }
@@ -54,12 +56,20 @@ internal sealed class SongEmitterRegistry(IEmitterMemory memory)
             }
             var e = new Entry(path, stamp);
             entries[emitter] = e;
+            recorded[path] = recorded.GetValueOrDefault(path) + 1;
             if (holding)
             {
                 memory.SetPlayTime(emitter, -1);
                 e.State = EntryState.Held;
             }
         }
+    }
+
+    /// <summary>How many new emitters were recorded for these paths since the hooks went in. A known emitter (a swap's own
+    /// resume) never counts; Clear and Prune leave the counts alone, so the number only grows (dance-vfx-swap.md).</summary>
+    public int Recorded(IReadOnlyCollection<string> gamePaths)
+    {
+        lock (gate) return gamePaths.Distinct(StringComparer.OrdinalIgnoreCase).Sum(p => recorded.GetValueOrDefault(p));
     }
 
     /// <summary>Detour: the game destroyed this emitter.</summary>

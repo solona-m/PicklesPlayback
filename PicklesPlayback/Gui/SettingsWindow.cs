@@ -142,6 +142,29 @@ internal sealed class SettingsWindow : Window
         if (ImGui.Checkbox(Strings.Settings.SongSwapCheck, ref on)) vm.ToggleSongSwap(s);
         Wrapped(p.TextDim, Strings.Settings.SongSwapHelp);
         if (SettingsViewModel.SongSwapHint(s) is { } hint) Wrapped(p.Warn, hint);
+        DrawCueSwap(s);
+    }
+
+    // Dances and VFX without a redraw: nested under the song swap, which it needs (docs/design/dance-vfx-swap.md).
+    private void DrawCueSwap(ControllerSnapshot s)
+    {
+        ImGui.Indent();
+        using (ImRaii.Disabled(!s.SongSwapEnabled))
+        {
+            bool on = s.CueSwapEnabled;
+            if (ImGui.Checkbox(Strings.Settings.CueSwapCheck, ref on)) vm.ToggleCueSwap(s);
+            var e = s.CueSwapEmote ?? PlayEmoteView.Initial with { Enabled = false };
+            using (ImRaii.Disabled(!s.CueSwapEnabled))
+            {
+                if (ImGui.RadioButton(Strings.Settings.CueSwapLoopRadio, s.CueSwapMode == DanceRerunMode.RestartLoop)) vm.PickCueSwapMode(DanceRerunMode.RestartLoop);
+                if (ImGui.RadioButton(Strings.Settings.CueSwapChosenRadio, s.CueSwapMode == DanceRerunMode.ChosenEmote)) vm.PickCueSwapMode(DanceRerunMode.ChosenEmote);
+                using (ImRaii.Disabled(s.CueSwapMode != DanceRerunMode.ChosenEmote))
+                    DrawEmoteCombo(Strings.Settings.CueSwapEmoteCombo, "##cueswapemotesearch", e, vm.CueSwapEmoteFilter, f => vm.CueSwapEmoteFilter = f, vm.PickCueSwapEmote);
+            }
+            foreach (var hint in SettingsViewModel.CueSwapEmoteHints(e, s.CueSwapEmoteLoops)) Wrapped(p.Warn, hint);
+            Wrapped(p.TextDim, Strings.Settings.CueSwapHelp);
+        }
+        ImGui.Unindent();
     }
 
     // Each picker passes its own ImGui ids, so the pickers never share open or search state.

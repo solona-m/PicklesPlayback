@@ -21,6 +21,14 @@ internal sealed class FakeSongEmitter : ISongEmitter
 
     public void Update(bool enabled) => Updates.Add(enabled);
 
+    private readonly Dictionary<string, int> recorded = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The cue-play hook saw a new emitter for this path (a dance emote run re-created the song's effect).</summary>
+    public void Record(string path = SwapSongs.GamePath) => recorded[path] = recorded.GetValueOrDefault(path) + 1;
+
+    public int Recorded(IReadOnlyCollection<string> gamePaths) =>
+        gamePaths.Distinct(StringComparer.OrdinalIgnoreCase).Sum(p => recorded.GetValueOrDefault(p));
+
     public string? CoveredPath(IReadOnlyCollection<string> gamePaths)
     {
         Calls.Add("Covered");
@@ -80,6 +88,7 @@ internal sealed class RegistrySongEmitter : ISongEmitter
     public SongEmitterStatus Status { get; set; } = SongEmitterStatus.Ready;
     public void Update(bool enabled) { }
     public string? CoveredPath(IReadOnlyCollection<string> gamePaths) => Registry.CoveredPath(gamePaths);
+    public int Recorded(IReadOnlyCollection<string> gamePaths) => Registry.Recorded(gamePaths);
     public bool Hold() => Registry.Hold();
     public bool Resume()
     {

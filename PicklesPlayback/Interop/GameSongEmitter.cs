@@ -116,6 +116,8 @@ internal sealed unsafe class GameSongEmitter : ISongEmitter, IEmitterMemory
 
     public string? CoveredPath(IReadOnlyCollection<string> gamePaths) => Status == SongEmitterStatus.Ready ? registry.CoveredPath(gamePaths) : null;
 
+    public int Recorded(IReadOnlyCollection<string> gamePaths) => registry.Recorded(gamePaths);
+
     public bool Hold() => Status == SongEmitterStatus.Ready && registry.Hold();
 
     public bool Resume() => registry.Resume();

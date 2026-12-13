@@ -19,7 +19,7 @@ internal sealed class CueRig : IDisposable
     public static readonly string[] Songs = { "a (00:01:00)", "b (00:01:00)", "c (00:01:00)" };
 
     public CueRig(bool mixed = false, bool mixedOn = true, ModState? pickles = null, FakeSeekFiles? seeks = null, EmoteCatalog? emotes = null,
-                  ISongEmitter? emitter = null)
+                  ISongEmitter? emitter = null, Action<ControllerRig>? setup = null)
     {
         R = CueControllerTests.PicklesRig();
         R.Seeks = seeks;
@@ -47,6 +47,7 @@ internal sealed class CueRig : IDisposable
             R.Config.CueMods.Add(new CueModData { ModDirectory = "Mixed" });
             if (mixedOn) Pen.Mods["Mixed"] = On(("Songs", new[] { "Off" }), ("Dance Animations", new[] { "Hips" }));
         }
+        setup?.Invoke(R);
         R.Start();
         R.Add(Songs);
         R.Update();

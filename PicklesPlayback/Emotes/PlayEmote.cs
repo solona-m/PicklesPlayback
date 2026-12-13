@@ -14,9 +14,11 @@ internal sealed record PlayEmoteView(bool Enabled, int ConfiguredId, EmoteChoice
 /// <summary>
 /// The emote done when Play starts a song from stop: tried from 1 s after the redraw until 5 s after it, played at most once,
 /// skipped quietly when it can't run. After a dance change only its loop animation is restarted, on this client (no intro,
-/// nothing sent to the server). None of its methods throw.
+/// nothing sent to the server). With Change dances and VFX without redrawing me, it also runs that emote again on request
+/// (<see cref="IDanceRerunner"/>: docs/design/dance-vfx-swap.md). None of its methods throw.
 /// </summary>
 internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, IClock clock, IGameState game, ILogSink log, EmoteGuard? guard = null)
+    : IDanceRerunner
 {
     private readonly EmoteGuard emoteGuard = guard ?? new EmoteGuard(player, log);
 
@@ -144,6 +146,48 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         log.Debug(restarted ? $"[Pickles] Emote {id}: loop restarted (timeline {loop})."
                             : $"[Pickles] Emote {id} loop didn't restart (not in its loop, blocked or not drawn).");
     }
+
+    public string? CannotRunAgain(DanceRerun request)
+    {
+        const string off = "emotes are off";
+        if (Off) return off;
+        if (playedId is not { } id) return "not in the emote Cue-cumber started";
+        if (pending != null) return "the emote is still to run";
+        if (!game.PlayerPresent) return "no character";
+        if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing)) return off;
+        if (!doing) return "not in the emote Cue-cumber started";
+        if (request.Mode == DanceRerunMode.RestartLoop)
+            return catalog.LoopTimeline(id) == null ? "the emote has no loop animation" : null;
+        ushort chosen = request.EmoteId;
+        if (chosen == 0) return "no emote chosen";
+        if (catalog.Find(chosen) == null || catalog.IsExpression(chosen)) return "the chosen emote isn't in the emote list";
+        if (catalog.LoopInfoKnown && !catalog.Loops(chosen)) return "the chosen emote doesn't loop";
+        if (!emoteGuard.Try(() => player.IsUnlocked(chosen), out bool unlocked)) return off;
+        if (!unlocked) return "the chosen emote isn't unlocked";
+        if (!emoteGuard.Try(() => player.CanPlay(chosen), out bool can)) return off;
+        return can ? null : "the chosen emote can't play now";
+    }
+
+    public bool RunAgain(DanceRerun request)
+    {
+        if (Off || playedId is not { } id) return false;
+        if (request.Mode == DanceRerunMode.RestartLoop)
+        {
+            if (catalog.LoopTimeline(id) is not { } loop) return false;
+            if (!emoteGuard.Try(() => player.RestartLoop(id, loop), out bool restarted) || Off) return false;
+            log.Debug(restarted ? $"[Pickles] Emote {id}: ran again (loop restarted)." : $"[Pickles] Emote {id}: didn't run again.");
+            return restarted;
+        }
+        ushort chosen = request.EmoteId;
+        if (chosen == 0) return false;
+        if (!emoteGuard.Try(() => player.CanPlay(chosen) && player.Play(chosen), out bool played) || Off) return false;
+        log.Debug(played ? $"[Pickles] Emote {chosen}: ran again (played)." : $"[Pickles] Emote {chosen}: didn't run again.");
+        if (played) playedId = chosen;   // the emote now running, for the next run and for Stop to hand over
+        return played;
+    }
+
+    public bool StillRunning() =>
+        playedId is { } id && emoteGuard.Try(() => player.IsDoing(id), out bool doing) && doing && !Off;
 
     private void Drop(ushort id, string why)
     {

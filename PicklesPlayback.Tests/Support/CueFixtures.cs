@@ -9,9 +9,9 @@ internal static class CueFixtures
     public const string DancePap = "chara/human/c0101/animation/a0001/bt_common/emote/dance_male_loop.pap";
     public const string OtherPap = "chara/human/c0101/animation/a0001/bt_common/emote/other.pap";
 
-    public static CueOption Dance(string name, string pap = DancePap) => new(name, new[] { pap }, true);
-    public static CueOption Vfx(string name) => new(name, Array.Empty<string>(), true);
-    public static CueOption Empty(string name) => new(name, Array.Empty<string>(), false);
+    public static CueOption Dance(string name, string pap = DancePap) => new(name, new[] { pap }, true, Refreshable: true);
+    public static CueOption Vfx(string name) => new(name, Array.Empty<string>(), true, Refreshable: true);
+    public static CueOption Empty(string name) => new(name, Array.Empty<string>(), false, Refreshable: true);
 
     public static CueGroup Group(string mod, string name, CueRole role, GroupType type, params CueOption[] options)
     {
@@ -35,7 +35,7 @@ internal static class CueFixtures
         return new(dir, "other dj mod", isSongMod, new[]
         {
             anim with { DefaultOptions = new[] { "Hips" } },
-            Group(dir, "VFX Options", CueRole.Vfx, GroupType.Multi, Vfx("Lasers"), Vfx("Smoke"), new CueOption("Glow", Array.Empty<string>(), true)),
+            Group(dir, "VFX Options", CueRole.Vfx, GroupType.Multi, Vfx("Lasers"), Vfx("Smoke"), new CueOption("Glow", Array.Empty<string>(), true, Refreshable: true)),
         });
     }
 

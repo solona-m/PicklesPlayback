@@ -39,6 +39,7 @@ public enum FileKinds
     Dance = 2,   // .pap, .tmb
     Vfx = 4,     // .avfx, .atex, .atch
     Other = 8,
+    Attach = 16, // .atch (set together with Vfx): attach data loads with the character, so a dance emote run doesn't show it
 }
 
 /// <summary>
@@ -56,6 +57,10 @@ internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, 
     /// <summary>The option changes nothing but sounds: no dance, VFX or other file and no manipulation (an empty option
     /// counts). A switch between sound-only options can swap the song without a redraw (docs/design/song-swap.md).</summary>
     public bool SoundOnly => (Kinds & ~FileKinds.Song) == 0 && !HasManipulations;
+
+    /// <summary>The option changes nothing but dance and VFX files (.pap/.tmb/.avfx/.atex; an empty option counts): running the
+    /// dance emote again can show a change to it without a redraw (docs/design/dance-vfx-swap.md).</summary>
+    public bool DanceVfxOnly => (Kinds & ~(FileKinds.Dance | FileKinds.Vfx)) == 0 && !HasManipulations;
     public IReadOnlyList<string> Dances => DancePaths ?? Array.Empty<string>();
 }
 

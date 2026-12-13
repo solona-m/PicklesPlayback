@@ -93,6 +93,19 @@ internal sealed class PlaybackEngine
     private string? owedWhy;                 // the first reason it did, for the "not tried" Debug line
     private SwapKind swapKind;
 
+    // Dances & VFX without a redraw (docs/design/dance-vfx-swap.md).
+    public static readonly TimeSpan SongRestartWindowLoop = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan SongRestartWindowChosen = TimeSpan.FromSeconds(5);
+    private readonly IDanceRerunner? rerunner;
+    private readonly Func<DanceRerun?> rerun;
+    private bool switchRefreshPending;       // the switch's cue is dance/VFX only: a dance emote run once its swap starts
+    private bool cueRefreshPending;          // Apply now's cue is dance/VFX only: a dance emote run next frame, no redraw
+    private bool chosenRun;                  // taken by the controller: a chosen emote played (the expression runs again)
+    private TimeSpan? restartWatchUntil;     // a run may restart the song: new song emitters are watched until then
+    private int restartMark;
+    private TimeSpan? postCheckAt;           // after a chosen emote: still running, song still playing?
+    private ushort postCheckEmote;
+
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
     private bool attemptedThisFrame;
@@ -122,8 +135,10 @@ internal sealed class PlaybackEngine
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
                           IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null,
                           CueApplier? cues = null, ISeekFiles? seeks = null, SongSwapper? swapper = null,
-                          Func<string?>? modRoot = null)
+                          Func<string?>? modRoot = null, IDanceRerunner? rerunner = null, Func<DanceRerun?>? rerun = null)
     {
+        this.rerunner = rerunner;
+        this.rerun = rerun ?? (() => null);
         this.swapper = swapper;
         this.modRoot = modRoot ?? (() => null);
         this.cues = cues;
@@ -202,6 +217,14 @@ internal sealed class PlaybackEngine
         return changed;
     }
 
+    /// <summary>True once, after a chosen emote played in place of a redraw (the expression runs again, as at a song start).</summary>
+    public bool TakeChosenEmoteRun()
+    {
+        bool r = chosenRun;
+        chosenRun = false;
+        return r;
+    }
+
     /// <summary>Something outside the engine changed Penumbra beyond the song's sound (the title scroller): the next
     /// switch redraws instead of swapping.</summary>
     public void MarkRedrawOwed() => Owe(true, "the title scroller changed its mod");
@@ -235,6 +258,16 @@ internal sealed class PlaybackEngine
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
         if (!r.Wrote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
+        if (r.Refreshable && RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false }
+            && !seekRedrawPending && !cueRedrawPending)
+        {
+            // Dance/VFX only: the dance emote runs again next frame instead of a redraw; the song carries on.
+            cueRefreshPending = true;
+            pendingDanceChange |= r.DanceChanged;
+            cueCause = cause;
+            return ApplyNowResult.Applied;
+        }
+        cueRefreshPending = false;   // the redraw below shows any earlier change too
         CancelSwap();   // its redraw (shared with a pending seek's) replaces the swap
         pendingDanceChange |= r.DanceChanged;
         Owe(true, "a dance or VFX cue was applied");
@@ -414,6 +447,9 @@ internal sealed class PlaybackEngine
     {
         attemptedThisFrame = true;
         Owe(cueRedrawPending, "a dance or VFX cue was applied");   // Apply now's writes never got their redraw
+        Owe(cueRefreshPending || switchRefreshPending, "a dance or VFX change wasn't shown yet");
+        cueRefreshPending = switchRefreshPending = false;
+        DropRunWatch();
         CancelSwap();
         bool wasLive = State == PlaybackState.Playing || (State == PlaybackState.Switching && !stopping);
         cueRedrawPending = false;
@@ -461,7 +497,8 @@ internal sealed class PlaybackEngine
                 changeLog.Cued(cause, song!, cr, chainNoOffLogged);
                 if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
                 pendingDanceChange = cr.DanceChanged;
-                Owe(cr.Wrote, "the song's dance or VFX cue changed");
+                if (cr.Wrote && cr.Refreshable && wasLive && RerunOn) switchRefreshPending = true;   // a dance emote run, not a redraw
+                else Owe(cr.Wrote, "the song's dance or VFX cue changed");
             }
             // Play from stop keeps its redraw (the On Play emote is timed to it); so does anything beyond sounds.
             Owe(!wasLive, "nothing was playing (Play from stop always redraws)");
@@ -558,6 +595,7 @@ internal sealed class PlaybackEngine
         attemptedThisFrame = true;
         CancelSwap();
         cueRedrawPending = false;
+        DropRuns();
         DropSeekRedraw();
         FlushHeld();
         var r = switcher.Silence();
@@ -599,6 +637,7 @@ internal sealed class PlaybackEngine
     private void ApplySeek(PlaybackCommand.Seek cmd)
     {
         if (seeks == null || SeekTarget(cmd) is not var (song, resolved, at, collection)) return;
+        DropRunWatch();   // the jump times the song from its own start
         CancelSwap();   // a second jump during a jump's swap: the new one swaps (or redraws) on its own
         var cause = ChangeCause.Of(cmd);
         if (at < TimeSpan.FromSeconds(1))
@@ -777,6 +816,7 @@ internal sealed class PlaybackEngine
 
     private void GoIdle(string? message)
     {
+        DropRuns();
         swapper?.Release();
         if (trimAfterRedraw) Trim();   // the redraw it waited for isn't coming
         DropSeekRedraw();
@@ -854,7 +894,18 @@ internal sealed class PlaybackEngine
                 else
                 {
                     if (trimAfterRedraw) Trim();
+                    bool refresh = switchRefreshPending, dance = pendingDanceChange;
+                    switchRefreshPending = false;
+                    if (refresh) pendingDanceChange = false;   // the run shows it; no loop restart after a redraw
                     CompleteSongStart();
+                    if (refresh && !RunAgain(switchCause))
+                    {
+                        // Refused at run time: a cue redraw next frame shows the dance and VFX (timed from it).
+                        pendingDanceChange = dance;
+                        cueRedrawPending = true;
+                        cueCause = switchCause;
+                        Owe(true, "a dance or VFX cue was applied");
+                    }
                 }
                 return;
             }
@@ -871,7 +922,23 @@ internal sealed class PlaybackEngine
         if (State == PlaybackState.Switching && !switchedThisFrame && clock.Now >= redrawAt)
         {
             if (!game.PlayerPresent) return; // held until the character is back
-            if (!stopping && CurrentSong is { } next && TryBeginSwap(SwapKind.Switch, next)) return;
+            if (!stopping && CurrentSong is { } next)
+            {
+                if (switchRefreshPending && RerunBlocked() is { } why)
+                {
+                    // Predictable: the whole switch redraws now rather than swapping and then redrawing.
+                    changeLog.RerunFallback(next, why);
+                    Owe(true, "the song's dance or VFX change needs a redraw: " + why);
+                    switchRefreshPending = false;
+                }
+                if (TryBeginSwap(SwapKind.Switch, next)) return;
+                if (switchRefreshPending) changeLog.RerunFallback(next, "the song couldn't swap");
+            }
+            if (switchRefreshPending)
+            {
+                Owe(true, "the song's dance or VFX cue changed");   // before the redraw: a refused one stays owed
+                switchRefreshPending = false;
+            }
             bool redrawn = penumbra.Redraw();
             AfterRedraw(redrawn);
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
@@ -880,6 +947,22 @@ internal sealed class PlaybackEngine
             CompleteSongStart();
             return;
         }
+
+        if (cueRefreshPending && !cueRedrawPending && !seekRedrawPending && swapper?.Active != true && swapper?.Watching != true
+            && State == PlaybackState.Playing && !switchedThisFrame && game.PlayerPresent)
+        {
+            // Apply now's dance/VFX-only change: the dance emote runs again in place of its redraw.
+            cueRefreshPending = false;
+            if (RunAgain(cueCause))
+            {
+                pendingDanceChange = false;
+                return;
+            }
+            Owe(true, "a dance or VFX cue was applied");
+            cueRedrawPending = true;   // refused: its redraw, this same tick
+        }
+
+        WatchRun();
 
         if ((cueRedrawPending || seekRedrawPending) && State == PlaybackState.Playing && !switchedThisFrame && !seekAppliedNow
             && game.PlayerPresent)
@@ -891,6 +974,13 @@ internal sealed class PlaybackEngine
             {
                 seekRedrawPending = false;
                 return;
+            }
+            if (cueRefreshPending)
+            {
+                // A seek's redraw with Apply now's run still due: the redraw shows the dance and VFX instead.
+                Owe(true, "a dance or VFX cue was applied");
+                cueRefreshPending = false;
+                cue = true;
             }
             cueRedrawPending = false;
             seekRedrawPending = false;
@@ -951,6 +1041,12 @@ internal sealed class PlaybackEngine
     /// <summary>A redraw replaced the emitters when Penumbra took it; a refused one leaves a hold to be replayed.</summary>
     private void AfterRedraw(bool ok)
     {
+        if (ok)
+        {
+            // The redraw shows every written setting: no run is due, and the song starts with it.
+            cueRefreshPending = switchRefreshPending = false;
+            DropRunWatch();
+        }
         if (swapper == null) return;
         if (ok)
         {
@@ -958,6 +1054,98 @@ internal sealed class PlaybackEngine
             redrawOwed = false;
         }
         else swapper.Release();
+    }
+
+    // ------------------------------------------------------------------ dances & VFX without a redraw
+
+    private DanceRerun? Request => rerunner == null ? null : rerun();
+
+    /// <summary>Why runs are off altogether: the setting, the song swap (or the title scroller), the hooks. Null: on.</summary>
+    private string? RerunGate()
+    {
+        if (rerunner == null || Request == null) return "the setting is off";
+        if (swapper == null || !swapper.Allowed) return "the song swap is off or the title scroller is on";
+        if (swapper.Status != SongEmitterStatus.Ready) return "its game hooks aren't ready";
+        return null;
+    }
+
+    private bool RerunOn => RerunGate() == null;
+
+    /// <summary>Why a run can't happen now (the gate, then the emote's own checks). Null: it can.</summary>
+    private string? RerunBlocked() => RerunGate() ?? (Request is { } r ? rerunner!.CannotRunAgain(r) : "the setting is off");
+
+    /// <summary>One dance emote run in place of a redraw. Starts the song-restart watch and, for a chosen emote, the
+    /// post-run check. False when it was refused (logged); the caller redraws.</summary>
+    private bool RunAgain(ChangeCause? cause)
+    {
+        if (CurrentSong is not { } song) return false;
+        if (RerunBlocked() is { } why)
+        {
+            changeLog.RerunFallback(song, why);
+            return false;
+        }
+        var request = Request!.Value;
+        int mark = swapper!.Recorded(song.GamePaths);
+        if (!rerunner!.RunAgain(request))
+        {
+            changeLog.RerunFallback(song, "the game didn't run the emote");
+            return false;
+        }
+        bool chosen = request.Mode == DanceRerunMode.ChosenEmote;
+        changeLog.RanAgain(cause, song, request, request.EmoteId);
+        restartMark = mark;
+        restartWatchUntil = clock.Now + (chosen ? SongRestartWindowChosen : SongRestartWindowLoop);
+        postCheckAt = null;
+        if (chosen)
+        {
+            chosenRun = true;
+            bool endsInside = song.Parsed.Length is { } length && startedAt + length - clock.Now < SongRestartWindowChosen;
+            if (!endsInside) postCheckAt = clock.Now + SongRestartWindowChosen;
+            postCheckEmote = request.EmoteId;
+        }
+        return true;
+    }
+
+    /// <summary>After a run: a new emitter for the song's own path means the run restarted the song (timed from here);
+    /// after a chosen emote, its window's end checks the emote still runs and the song still plays.</summary>
+    private void WatchRun()
+    {
+        if (State != PlaybackState.Playing || CurrentSong is not { } song || swapper == null) return;
+        if (restartWatchUntil is { } until)
+        {
+            if (swapper.Recorded(song.GamePaths) > restartMark)
+            {
+                startedAt = clock.Now - MappedStart;
+                changeLog.SongRestartedWithDance(song);
+                restartWatchUntil = null;
+            }
+            else if (clock.Now >= until) restartWatchUntil = null;
+        }
+        if (postCheckAt is { } at && clock.Now >= at)
+        {
+            postCheckAt = null;
+            if (rerunner?.StillRunning() != true) changeLog.ChosenEmoteNotRunning(postCheckEmote);
+            else if (!swapper.Covers(song.GamePaths))
+            {
+                changeLog.ChosenEmoteLostSong(song, postCheckEmote);
+                Owe(true, "the song stopped after a chosen emote");
+            }
+        }
+    }
+
+    private void DropRunWatch()
+    {
+        restartWatchUntil = null;
+        postCheckAt = null;
+    }
+
+    /// <summary>Stop, an interruption or idle: no run comes. A change not yet shown is owed a redraw.</summary>
+    private void DropRuns()
+    {
+        Owe(cueRefreshPending || switchRefreshPending, "a dance or VFX change wasn't shown yet");
+        cueRefreshPending = switchRefreshPending = false;
+        chosenRun = false;
+        DropRunWatch();
     }
 
     /// <summary>Starts a swap in place of a redraw, when everything it needs is there (docs/design/song-swap.md, D8).</summary>
@@ -1036,6 +1224,7 @@ internal sealed class PlaybackEngine
 
     private void Interrupt(string message)
     {
+        DropRuns();
         swapper?.Release();
         DropSeekRedraw();
         if (penumbra.Status == PenumbraStatus.Available) ClearSeek(new ChangeCause(ChangeReason.Interrupted), redrawComing: false);

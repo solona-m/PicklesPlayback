@@ -867,6 +867,38 @@
     "message": "El desplazador del título está activado, así que las canciones cambian con un redibujado.",
     "description": ""
   },
+  "Settings.CueSwap": {
+    "message": "Cambiar bailes y VFX sin volver a dibujarme",
+    "description": ""
+  },
+  "Settings.CueSwapLoop": {
+    "message": "Reiniciar el bucle del baile en silencio (solo en tu pantalla)",
+    "description": ""
+  },
+  "Settings.CueSwapChosen": {
+    "message": "Hacer un emote elegido (los demás lo ven)",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteCombo": {
+    "message": "Emote que hacer",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNone": {
+    "message": "No hay emote elegido, así que los cambios de baile y VFX te redibujan.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotUnlocked": {
+    "message": "No está desbloqueado en este personaje, así que los cambios de baile y VFX te redibujan.",
+    "description": ""
+  },
+  "Settings.CueSwapEmoteNotLooping": {
+    "message": "Este emote no se repite en bucle, así que los cambios de baile y VFX te redibujan. Elige un emote de baile en bucle que tu mod de DJ reemplace.",
+    "description": ""
+  },
+  "Settings.CueSwapHelp": {
+    "message": "Cuando los bailes y VFX de una canción (o Aplicar ahora) cambian solo opciones de baile y VFX, y sigues haciendo el emote de baile que Cue-cumber empezó o hizo por última vez, Cue-cumber vuelve a hacer un emote de baile en lugar de redibujarte. Necesita Cambiar canciones sin volver a dibujarme. Todo lo demás sigue redibujando: un mod activado o desactivado, otros archivos, Reproducir desde Detener, Detener. Reiniciar el bucle del baile en silencio reinicia tu baile solo en tu pantalla, sin la parte inicial. Hacer un emote elegido hace el emote que elijas aquí a través del juego, así que los demás lo ven; elige un emote de baile en bucle que tu mod de DJ reemplace, con su efecto de canción, y uno sin parte inicial. Si el baile o los VFX no cambian, prueba el otro modo. Quienes están sincronizados contigo ven el cambio cuando su plugin de sincronización reenvía tus archivos; PlayerSync lo hace cuando el nuevo baile o VFX carga un archivo que aún no ha visto de ti, y entonces te redibuja de su lado.",
+    "description": ""
+  },
   "Settings.TitleVfxConflict": {
     "message": "Otro mod que tienes activado ocupa el mismo hueco (vfx/pickles20.avfx) y gana al título desplazable. Desactiva esa opción para ver el título.",
     "description": ""
@@ -1393,6 +1425,10 @@
   },
   "Cue.ApplyNowTip": {
     "message": "Escribe los cambios ya y redibuja. La canción vuelve a empezar.",
+    "description": ""
+  },
+  "Cue.ApplyNowTipMaybeNoRedraw": {
+    "message": "Escribe los cambios ya. Te redibuja y la canción vuelve a empezar, salvo que Cambiar bailes y VFX sin volver a dibujarme pueda hacer de nuevo tu emote de baile.",
     "description": ""
   },
   "Cue.ApplyNowPlayingOnly": {

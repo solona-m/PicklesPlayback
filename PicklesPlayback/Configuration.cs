@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using PicklesPlayback.Library;
+using PicklesPlayback.Playback;
 
 namespace PicklesPlayback;
 
@@ -294,6 +295,37 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(nameof(ExperimentalSongSwap))]
     private JToken? ExperimentalSongSwapJson { get => ExperimentalSongSwap; set => ExperimentalSongSwap = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
 
+    /// <summary>Experimental: show a dance/VFX-only cue change by running the dance emote again instead of a redraw
+    /// (docs/design/dance-vfx-swap.md). Takes effect only with <see cref="ExperimentalSongSwap"/>.</summary>
+    [JsonIgnore]
+    public bool ExperimentalCueSwap { get; set; }
+
+    [JsonProperty(nameof(ExperimentalCueSwap))]
+    private JToken? ExperimentalCueSwapJson { get => ExperimentalCueSwap; set => ExperimentalCueSwap = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
+
+    /// <summary>How <see cref="ExperimentalCueSwap"/> runs the dance again: its loop quietly, or a chosen emote.</summary>
+    [JsonIgnore]
+    public DanceRerunMode CueSwapMode { get; set; } = DanceRerunMode.RestartLoop;
+
+    [JsonProperty(nameof(CueSwapMode))]
+    private JToken? CueSwapModeJson
+    {
+        get => CueSwapMode.ToString();
+        set => CueSwapMode = value?.Type == JTokenType.String && Enum.TryParse(value.Value<string>(), true, out DanceRerunMode m)
+                             && Enum.IsDefined(m) && !int.TryParse(value.Value<string>(), out _) ? m : DanceRerunMode.RestartLoop;
+    }
+
+    /// <summary>The emote the chosen-emote mode plays (0 = none chosen).</summary>
+    [JsonIgnore]
+    public int CueSwapEmoteId { get; set; }
+
+    [JsonProperty(nameof(CueSwapEmoteId))]
+    private JToken? CueSwapEmoteIdJson
+    {
+        get => CueSwapEmoteId;
+        set => CueSwapEmoteId = value?.Type == JTokenType.Integer && value.Value<long>() is var n && n is >= 1 and <= ushort.MaxValue ? (int)n : 0;
+    }
+
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<string> SongModDirectories { get; set; } = [];
 
@@ -420,6 +452,7 @@ public sealed class Configuration : IPluginConfiguration
         PlayEmoteId = ClampEmoteId(PlayEmoteId);
         StopEmoteId = ClampEmoteId(StopEmoteId);
         ExpressionEmoteId = ClampEmoteId(ExpressionEmoteId);
+        CueSwapEmoteId = ClampEmoteId(CueSwapEmoteId);
         CompatibleEnergyRange = ClampEnergyRange(CompatibleEnergyRange);
         SongModDirectories = (SongModDirectories ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();

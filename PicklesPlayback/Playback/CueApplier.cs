@@ -38,6 +38,11 @@ internal sealed record CueResult(IReadOnlyList<PenumbraWrite> Writes, IReadOnlyL
                                  bool DanceChanged, bool Wrote)
 {
     public static readonly CueResult None = new([], [], [], [], false, false);
+
+    /// <summary>Something was written, every write was accepted, no mod was turned on or off, and every option added to or
+    /// removed from a changed group changes only dance and VFX files: running the dance emote again can show it without a
+    /// redraw (docs/design/dance-vfx-swap.md).</summary>
+    public bool Refreshable { get; init; }
 }
 
 /// <summary>
@@ -138,7 +143,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         var fold = CueFolding.Fold(cues, n, cat, InitialFrom(readValues, cat), touched);
 
         var writes = new List<PenumbraWrite>();
-        bool danceChanged = false, wrote = false;
+        bool danceChanged = false, wrote = false, refreshable = true;
         foreach (var dir in fold.Domain.Select(d => d.Mod).Distinct(StringComparer.Ordinal))
         {
             var mod = cat.Mod(dir);
@@ -171,6 +176,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
                                                    state?.Selected ?? new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(StringComparer.Ordinal));
             var result = penumbra.SetOptions(coll.Id, dir, mod.Name, changes, enabled);
             writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOptions, coll.Id, dir, null, null, result) { Groups = changes, Enabled = enabled });
+            refreshable &= enabled == null && result.Ok && changes.All(c => OnlyDanceVfx(mod, c.Key, readValues.Get(dir, c.Key), c.Value));
             if (!result.Ok)
             {
                 if (fresh) baseline.Remove(dir);
@@ -205,7 +211,18 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         }
         var noOff = fold.NoOff.Where(x => x.Index == n).Select(x => x.Group).Distinct().ToList();
         foreach (var g in noOff) warnings.Add(Messages.GroupHasNoOff(g.Group));
-        return new CueResult(writes, warnings, noOff, skipped, danceChanged, wrote);
+        return new CueResult(writes, warnings, noOff, skipped, danceChanged, wrote) { Refreshable = wrote && refreshable };
+    }
+
+    // Every option selected before or after but not both is a known, dance/VFX-only option of the group.
+    private static bool OnlyDanceVfx(CueMod mod, string group, IReadOnlyList<string>? before, IReadOnlyList<string>? after)
+    {
+        var g = mod.Groups.FirstOrDefault(x => x.Name == group);
+        if (g == null) return false;
+        var b = before ?? g.DefaultOptions;
+        var a = after ?? g.DefaultOptions;
+        var changed = b.Except(a, StringComparer.Ordinal).Concat(a.Except(b, StringComparer.Ordinal));
+        return changed.All(n => g.Options.FirstOrDefault(o => o.Name == n) is { Refreshable: true });
     }
 
     /// <summary>

@@ -112,7 +112,8 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
    `ActionTimeline[0]`) about 1 s after the redraw (before the Expression), so the new `.pap` is used. It is played on
    this client only (`TimelineSequencer.PlayTimeline`): no intro, and nothing sent to the server, so viewers rely on
    their sync tool's redraw. Running the full emote again showed the vanilla intro for a few seconds, and viewers saw
-   their own files' intro. Setting, on by default.
+   their own files' intro. Setting, on by default. With the experimental Change dances and VFX without redrawing me,
+   a dance/VFX-only cue runs the emote again instead of the redraw (`dance-vfx-swap.md`).
 6. **Stop / end of queue**: Stop removes every Cue-cumber temporary setting (the song's and the cues'), so the cue
    mods go back to the saved settings at its redraw. Only a Stop that doesn't remove (from Interrupted, or a refused
    removal) puts each cue group back mod by mod, as it was at Play.

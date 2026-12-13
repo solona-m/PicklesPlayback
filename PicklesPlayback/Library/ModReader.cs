@@ -233,9 +233,10 @@ internal static class ModReader
                     kinds |= FileKinds.Dance;
                     if (dances.Count < MaxDancePaths) dances.Add(path.ToLowerInvariant());
                 }
-                else if (path.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".atex", StringComparison.OrdinalIgnoreCase)
-                         || path.EndsWith(".atch", StringComparison.OrdinalIgnoreCase))
+                else if (path.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".atex", StringComparison.OrdinalIgnoreCase))
                     kinds |= FileKinds.Vfx;
+                else if (path.EndsWith(".atch", StringComparison.OrdinalIgnoreCase))
+                    kinds |= FileKinds.Vfx | FileKinds.Attach;
                 else kinds |= FileKinds.Other;
             }
         }
