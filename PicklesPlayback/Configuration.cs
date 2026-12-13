@@ -286,6 +286,14 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(nameof(TitleVfxEnabled))]
     private JToken? TitleVfxEnabledJson { get => TitleVfxEnabled; set => TitleVfxEnabled = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
 
+    /// <summary>Experimental: switch songs without a redraw when only the song changes (docs/design/song-swap.md). Off by
+    /// default: it hooks game functions.</summary>
+    [JsonIgnore]
+    public bool ExperimentalSongSwap { get; set; }
+
+    [JsonProperty(nameof(ExperimentalSongSwap))]
+    private JToken? ExperimentalSongSwapJson { get => ExperimentalSongSwap; set => ExperimentalSongSwap = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
+
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<string> SongModDirectories { get; set; } = [];
 

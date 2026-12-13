@@ -707,6 +707,10 @@
     "message": "Cambiando, redibujado en {0} s",
     "description": ""
   },
+  "NowPlaying.Swapping": {
+    "message": "Cambiando de canción",
+    "description": ""
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "Sonando (duración desconocida, usa Siguiente)",
     "description": ""
@@ -841,6 +845,26 @@
   },
   "Settings.TitleVfxNotApplied": {
     "message": "El mod del título desplazable está puesto, pero tu personaje no lo usa. Comprueba que Penumbra le da a tu personaje la colección en la que Cue-cumber reproduce las canciones.",
+    "description": ""
+  },
+  "Settings.HeadExperimental": {
+    "message": "Experimental",
+    "description": ""
+  },
+  "Settings.SongSwap": {
+    "message": "Cambiar canciones sin volver a dibujarme",
+    "description": ""
+  },
+  "Settings.SongSwapHelp": {
+    "message": "Cuando solo cambia la canción (sin cambio de baile ni de VFX), Cue-cumber la cambia sin volver a dibujarte: tu baile sigue y la canción no puede perderse su inicio. Todo lo demás sigue redibujando, igual que Reproducir tras Detener. Experimental: intercepta funciones del juego y no se usa mientras el desplazador del título esté activado. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": ""
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "No se encontraron las funciones del juego que necesita el cambio de canción (quizá una actualización las movió), así que las canciones cambian con un redibujado.",
+    "description": ""
+  },
+  "Settings.SongSwapScroller": {
+    "message": "El desplazador del título está activado, así que las canciones cambian con un redibujado.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

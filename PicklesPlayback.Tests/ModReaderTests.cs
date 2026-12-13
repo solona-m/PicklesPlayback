@@ -127,6 +127,15 @@ public class ModReaderTests : IDisposable
         Assert.Equal(new[] { true, true, true, false, false }, o.Select(x => x.HasFiles));
     }
 
+    [Fact] // [EDGE-song-swap-17]
+    public void ReadOption_HasManipulations_And_SoundOnly()
+    {
+        mods.V4("SW", "SW", Group("G", SongOption("Song", "a.scd"), ManipOption("Manips"), PlainOption("Files"), EmptyOption("Empty")));
+        var o = Read("SW").Groups[0].Options;
+        Assert.Equal(new[] { false, true, false, false }, o.Select(x => x.HasManipulations));
+        Assert.Equal(new[] { true, false, false, true }, o.Select(x => x.SoundOnly));   // an empty option counts as sound-only
+    }
+
     [Fact] // [EDGE-dances-vfx-61]
     public void ModReader_DefaultSettings_SingleTryGetInt32_MultiTryGetUInt64_Bit63Ignored_InvalidFallBack_PicklesFirstOption()
     {

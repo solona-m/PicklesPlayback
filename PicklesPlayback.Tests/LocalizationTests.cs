@@ -62,7 +62,7 @@ public class LocalizationTests
         ["fr"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Options.Fmt"],
         ["zh"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord"],
         ["ko"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
-        ["es"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
+        ["es"] = ["Settings.HeadExperimental", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
         ["ru"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
     };
 

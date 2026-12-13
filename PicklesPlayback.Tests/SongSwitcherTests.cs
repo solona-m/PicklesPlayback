@@ -31,6 +31,33 @@ public class SongSwitcherTests
         }, pen.Calls);
     }
 
+    [Theory] // [AC-song-swap-4][EDGE-song-swap-17][EDGE-song-swap-19][EDGE-song-swap-20]
+    [InlineData("soundOnly", true)]
+    [InlineData("newDance", false)]
+    [InlineData("previousDance", false)]
+    [InlineData("manipulation", false)]
+    [InlineData("enable", false)]
+    [InlineData("unknownPrevious", false)]
+    [InlineData("conflictSoundOnly", true)]
+    [InlineData("conflictDance", false)]
+    public void Select_SoundOnly(string what, bool soundOnly)
+    {
+        static OptionInfo Song(string n, FileKinds k = FileKinds.Song, bool manip = false) =>
+            new(n, new[] { "sound/bpmsolona.scd" }, k, null, true, null, manip);
+        var p = G("M", "P", OffOpt(), Song("a"), Song("b", what == "newDance" ? FileKinds.Song | FileKinds.Dance : FileKinds.Song, what == "manipulation"),
+                  Song("d", FileKinds.Song | FileKinds.Dance));
+        var x = G("N", "X", OffOpt(), Song("x1", what == "conflictDance" ? FileKinds.Song | FileKinds.Vfx : FileKinds.Song));
+        var lib = SongLibraryTests.Lib(Mod("M", p), Mod("N", x));
+        var pen = new FakePenumbra();
+        string previous = what == "previousDance" ? "d" : "a";
+        pen.Mods["M"] = what == "unknownPrevious" ? new ModState(true, new Dictionary<string, IReadOnlyList<string>>())
+                      : new ModState(what != "enable", Sel(("P", previous)));
+        pen.Mods["N"] = new ModState(true, Sel(("X", what.StartsWith("conflict") ? "x1" : "Off")));
+        var r = new SongSwitcher(pen).Select(lib.Get(new SongKey("M", "P", "b"))!, lib);
+        Assert.True(r.Ok);
+        Assert.Equal(soundOnly, r.SoundOnly);
+    }
+
     [Fact] // [AC-penumbra-change-log-1]
     public void SongSwitcher_ReturnsWritesInCallOrder()
     {

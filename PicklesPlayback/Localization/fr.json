@@ -707,6 +707,10 @@
     "message": "Changement, réaffichage dans {0} s",
     "description": ""
   },
+  "NowPlaying.Swapping": {
+    "message": "Changement de chanson",
+    "description": ""
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "Lecture (durée inconnue, utilise Suivant)",
     "description": ""
@@ -841,6 +845,26 @@
   },
   "Settings.TitleVfxNotApplied": {
     "message": "Le mod du défilement est en place, mais ton personnage ne l'utilise pas. Vérifie que Penumbra donne à ton personnage la collection dans laquelle Cue-cumber joue les morceaux.",
+    "description": ""
+  },
+  "Settings.HeadExperimental": {
+    "message": "Expérimental",
+    "description": ""
+  },
+  "Settings.SongSwap": {
+    "message": "Changer de chanson sans me redessiner",
+    "description": ""
+  },
+  "Settings.SongSwapHelp": {
+    "message": "Quand seule la chanson change (pas de danse ni de VFX), Cue-cumber la change sans te redessiner : ta danse continue et la chanson ne peut pas rater son début. Tout le reste redessine encore, de même que Lecture après Stop. Expérimental : cela intercepte des fonctions du jeu, et ce n'est pas utilisé tant que le défilement du titre est activé. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": ""
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "Les fonctions du jeu dont le changement de chanson a besoin sont introuvables (une mise à jour du jeu les a peut-être déplacées), donc les chansons changent avec un redessin.",
+    "description": ""
+  },
+  "Settings.SongSwapScroller": {
+    "message": "Le défilement du titre est activé, donc les chansons changent avec un redessin.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

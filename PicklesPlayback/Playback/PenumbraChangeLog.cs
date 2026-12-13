@@ -111,6 +111,33 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         else Warning(line);
     }
 
+    /// <summary>The song swap began in place of a redraw: it waits for Penumbra, then the song restarts (docs/design/song-swap.md).</summary>
+    public void SwapHeld(ChangeCause? cause, Song song, TimeSpan? seekTo)
+    {
+        Info($"{Prefix} song swap (no redraw) for {SwapWhat(song, seekTo)}: waiting for Penumbra, then the song restarts. Trigger: {cause?.Describe() ?? "?"}.");
+    }
+
+    public void SwapStarted(Song song, TimeSpan? seekTo)
+    {
+        Info($"{Prefix} song swap (no redraw) for {SwapWhat(song, seekTo)}: started.");
+    }
+
+    public void SwapFellBack(Song song, SwapFailure why)
+    {
+        string reason = why switch
+        {
+            SwapFailure.EmitterGone => "the dance's sound was gone",
+            SwapFailure.WrongFile => "Penumbra didn't resolve the new file in time",
+            SwapFailure.NotStarted => "the song didn't start in time",
+            SwapFailure.Unavailable => "the song swap stopped being available",
+            _ => "?",
+        };
+        Info($"{Prefix} song swap for \"{song.Key.OptionName}\" fell back to a redraw: {reason}.");
+    }
+
+    private static string SwapWhat(Song song, TimeSpan? seekTo) =>
+        seekTo is { } at ? $"jump in \"{song.Key.OptionName}\" to {Time(at)}" : $"\"{song.Key.OptionName}\"";
+
     /// <summary>A seek's temporary mod: added (Info), or refused (Warning, with what is left in Penumbra).</summary>
     public void Seeked(ChangeCause cause, Song song, TimeSpan at, SeekRedirect r)
     {

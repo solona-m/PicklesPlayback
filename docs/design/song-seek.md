@@ -7,6 +7,11 @@ Status: built on branch solona-m/seek. The in-game checks under Open questions a
 Click or drag the full window's progress bar to jump in the playing song. Penumbra can only restart a song (a redraw
 plays the mapped file from its start), so a jump plays a **cut copy of the rest of the song** instead.
 
+With Settings → Experimental → Switch songs without redrawing me on, a jump swaps the song instead of redrawing
+(docs/design/song-swap.md): the cut (or, under 1 s, the song's own file) is checked against Penumbra, the dance's
+song sound is held and played again, and the bar shows the jump point while it settles. Anything the swap can't do
+falls back to the redraw below.
+
 ## How a jump works
 
 1. **The bar** (`Shiny.SeekBar`): an invisible button over the bar plus the line spacing above and below it. The

@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace PicklesPlayback.Library;
 
-/// <summary>A conflicting group and the option that silences it (null when it has none).</summary>
-internal sealed record Conflict(SongGroup Group, string? OffOption);
+/// <summary>A conflicting group, the option that silences it (null when it has none), and the option it had selected.</summary>
+internal sealed record Conflict(SongGroup Group, string? OffOption, string? Selected = null);
 
 /// <summary>
 /// Immutable index over the selected song mods. Penumbra selects the first option with a given name, so the first
@@ -91,7 +91,7 @@ internal sealed class SongLibrary
             string? selected = state.SelectedIn(g.Name);
             if (selected == null || !g.IsSongOption(selected)) continue;
             if (!g.PathsOf(selected).Any(paths.Contains)) continue;
-            result.Add(new Conflict(g, g.OffOption));
+            result.Add(new Conflict(g, g.OffOption, selected));
         }
         return result;
     }

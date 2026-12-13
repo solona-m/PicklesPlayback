@@ -707,6 +707,10 @@
     "message": "切り替え中、{0}秒後に再描画",
     "description": ""
   },
+  "NowPlaying.Swapping": {
+    "message": "曲を切り替え中",
+    "description": ""
+  },
   "NowPlaying.PlayingUnknown": {
     "message": "再生中（長さ不明、次へを使ってください）",
     "description": ""
@@ -841,6 +845,26 @@
   },
   "Settings.TitleVfxNotApplied": {
     "message": "スクロール用 Mod は設定されていますが、キャラクターが使っていません。Penumbra がキャラクターに、Cue-cumber が曲を再生するコレクションを割り当てているか確認してください。",
+    "description": ""
+  },
+  "Settings.HeadExperimental": {
+    "message": "実験的機能",
+    "description": ""
+  },
+  "Settings.SongSwap": {
+    "message": "再描画せずに曲を切り替える",
+    "description": ""
+  },
+  "Settings.SongSwapHelp": {
+    "message": "曲だけが変わる場合（ダンスやVFXの変更なし）、Cue-cumberは再描画せずに曲を切り替えます。ダンスは続き、曲の開始を逃すこともありません。それ以外は従来どおり再描画し、停止からの再生も同様です。実験的機能：ゲームの関数をフックします。曲名スクローラーがオンの間は使われません。Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "description": ""
+  },
+  "Settings.SongSwapUnavailable": {
+    "message": "曲の切り替えに必要なゲームの関数が見つかりませんでした（ゲームの更新で変わった可能性があります）。曲は再描画で切り替わります。",
+    "description": ""
+  },
+  "Settings.SongSwapScroller": {
+    "message": "曲名スクローラーがオンのため、曲は再描画で切り替わります。",
     "description": ""
   },
   "Settings.TitleVfxConflict": {
