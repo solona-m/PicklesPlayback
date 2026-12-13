@@ -89,7 +89,8 @@ At the end of a chosen run's 5 s window:
   the next switch, or Apply now with a changed cue, redraws. No redraw is forced mid-song.
 
 It is skipped when the song ends inside the window, and dropped on a command, Stop, a jump, an interruption or an
-accepted redraw. Quiet runs keep the same emote, so they aren't checked.
+accepted redraw. It also gives no Warning and owes nothing when the song can't be seen at the window's end: the song
+swap off, the title scroller on, or its hooks not ready. It isn't armed again if they come back. Quiet runs keep the same emote, so they aren't checked.
 
 ## The mapping assumption
 

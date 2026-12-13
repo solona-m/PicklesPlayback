@@ -322,18 +322,20 @@ public class DanceVfxSwapTests
     [InlineData("other", false)]
     [InlineData("unknown", false)]
     [InlineData("refused", false)]
+    [InlineData("partial", false)]
     [InlineData("nothing", false)]
     public void CueApplier_Refreshable(string what, bool refreshable)
     {
         var pen = new FakePenumbra();
         var fx = new CueMod("Fx", "fx", false, new[]
         {
-            Group("Fx", "Model", CueRole.Vfx, GroupType.Single, Empty("Off"), new CueOption("Big", Array.Empty<string>(), true)),
+            Group("Fx", "Model", CueRole.Vfx, GroupType.Single, Empty("Off"), new CueOption("Big", Array.Empty<string>(), true), Empty("Glow")),
         });
         var cat = Catalog(Pickles(), fx);
         pen.Mods["Pickles"] = what == "modon" ? null : On(("Dances", new[] { "NoiraXIV: Maitake" }), ("Flamethrower", new[] { "Off" }));
         pen.Mods["Fx"] = On(("Model", new[] { "Off" }));
         if (what == "refused") pen.FailSetOptions["Pickles"] = 5;
+        if (what == "partial") pen.FailSetOptions["Fx"] = 5;   // Pickles accepted, Fx refused: not every write went in
         var q = new QueueModel();
         q.Add(new[] { new SongKey("Muzik", "Love", "a") });
         var change = what switch
@@ -344,10 +346,11 @@ public class DanceVfxSwapTests
             "nothing" => Set("Pickles", "Dances", "NoiraXIV: Maitake"),
             _ => RunItDown,
         };
-        q.EditCue(new[] { q.Entries[0].EntryId }, new CueEdit.Replace(new Cue(new[] { change })), cat, 0);
+        var changes = what == "partial" ? new[] { RunItDown, Set("Fx", "Model", "Glow") } : new[] { change };   // both dance/VFX only
+        q.EditCue(new[] { q.Entries[0].EntryId }, new CueEdit.Replace(new Cue(changes)), cat, 0);
         var r = new CueApplier(pen, () => cat).Apply(q, q.Entries[0].EntryId);
         Assert.Equal(refreshable, r.Refreshable);
-        if (what is "modon" or "other" or "dance" or "vfx") Assert.True(r.Wrote);   // false for the right reason: a write happened
+        if (what is "modon" or "other" or "dance" or "vfx" or "partial") Assert.True(r.Wrote);   // false for the right reason: a write happened
         if (what == "refused") Assert.NotEmpty(r.Writes);
     }
 
