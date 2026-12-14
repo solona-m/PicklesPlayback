@@ -433,7 +433,7 @@ public class LibraryDragTests
             var row = Method(src, sig);
             // the song row's Selectable also lets headphone mode's button overlap it, and ignores a press on that button
             int sel = row.IndexOf(sig == "private void DrawSongRow" ? "ImGuiSelectableFlags.AllowItemOverlap) && !library.Dragging && !overPreview)"
-                                                                    : "ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)", StringComparison.Ordinal);
+                                                                    : "ImGuiSelectableFlags.SpanAllColumns) && !library.Dragging)", StringComparison.Ordinal);
             int drag = row.IndexOf("ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)", StringComparison.Ordinal);
             Assert.True(sel > 0 && drag > sel, sig);
         }

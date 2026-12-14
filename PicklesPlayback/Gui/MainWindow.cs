@@ -777,11 +777,9 @@ internal sealed class MainWindow : Window
         ImGui.PushID(index);
         string arrow = folder.Open ? "v" : ">";
         ImGui.PushStyleColor(ImGuiCol.Text, p.AccentBright);
-        if (ImGui.Selectable($"{arrow}  {folder.Label}##folder", false, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick) && !library.Dragging)
-        {
-            if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.AddFolder(lib, folder.FolderKey);
-            else library.ToggleFolder(folder.FolderKey);
-        }
+        // A double-click only opens and closes: a whole folder is queued from the right-click menu, never by accident.
+        if (ImGui.Selectable($"{arrow}  {folder.Label}##folder", false, ImGuiSelectableFlags.SpanAllColumns) && !library.Dragging)
+            library.ToggleFolder(folder.FolderKey);
         ImGui.PopStyleColor();
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) library.BeginDrag(lib, folder);
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(folder);
