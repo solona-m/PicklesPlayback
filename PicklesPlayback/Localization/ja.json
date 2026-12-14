@@ -611,6 +611,10 @@
     "message": "ヘッドホンモード：この曲を自分のPCで再生します。他のプレイヤーには聞こえず、キューはそのまま再生を続けます。",
     "description": ""
   },
+  "Library.Preview.SeekTip": {
+    "message": "クリックまたはドラッグで、ヘッドホンで再生中の曲の位置へジャンプ。",
+    "description": ""
+  },
   "Library.Preview.StopTip": {
     "message": "ヘッドホンでの試聴を停止します。",
     "description": ""

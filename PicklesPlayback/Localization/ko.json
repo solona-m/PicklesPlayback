@@ -611,6 +611,10 @@
     "message": "헤드폰 모드: 이 곡을 내 컴퓨터에서 재생합니다. 다른 플레이어에게는 들리지 않고, 대기열은 계속 재생됩니다.",
     "description": ""
   },
+  "Library.Preview.SeekTip": {
+    "message": "클릭하거나 끌어서 헤드폰에서 재생 중인 곡의 원하는 위치로 이동합니다.",
+    "description": ""
+  },
   "Library.Preview.StopTip": {
     "message": "헤드폰 미리 듣기를 멈춥니다.",
     "description": ""

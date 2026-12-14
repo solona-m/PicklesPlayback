@@ -42,6 +42,8 @@ internal sealed class VorbisSampleProvider : ISampleProvider, IDisposable
         else WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(44100, 2);   // never played: Open refuses it
     }
 
+    private static readonly TimeSpan EndMargin = TimeSpan.FromMilliseconds(20);
+
     public int Channels { get; }
     public int SampleRate { get; }
     public WaveFormat WaveFormat { get; }
@@ -50,6 +52,38 @@ internal sealed class VorbisSampleProvider : ISampleProvider, IDisposable
     internal long SamplePosition
     {
         get { lock (gate) return disposed ? 0 : reader.SamplePosition; }
+    }
+
+    /// <summary>How far the decoder has got (a little ahead of what is heard: the output's buffers). Zero once disposed.</summary>
+    public TimeSpan Position
+    {
+        get { lock (gate) { try { return disposed ? TimeSpan.Zero : reader.TimePosition; } catch (Exception) { return TimeSpan.Zero; } } }
+    }
+
+    /// <summary>The stream's length, or zero when it can't be told (or once disposed).</summary>
+    public TimeSpan Length
+    {
+        get { lock (gate) { try { return disposed ? TimeSpan.Zero : reader.TotalTime; } catch (Exception) { return TimeSpan.Zero; } } }
+    }
+
+    /// <summary>Moves the decoder, clamped to the stream; between two reads, so the output just carries on from there.
+    /// False when it couldn't (disposed, or the stream can't seek).</summary>
+    public bool Seek(TimeSpan to)
+    {
+        lock (gate)
+        {
+            if (disposed) return false;
+            try
+            {
+                var length = reader.TotalTime;
+                if (length <= TimeSpan.Zero) return false;
+                // the decoder can't stand on the stream's very end: the last moment instead (it then ends as usual)
+                var last = length > EndMargin ? length - EndMargin : TimeSpan.Zero;
+                reader.TimePosition = to < TimeSpan.Zero ? TimeSpan.Zero : to > last ? last : to;
+                return true;
+            }
+            catch (Exception) { return false; }   // untrusted stream: a failed seek leaves it playing where it was
+        }
     }
 
     public int Read(float[] buffer, int offset, int count)

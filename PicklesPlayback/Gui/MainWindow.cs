@@ -28,6 +28,8 @@ internal sealed class MainWindow : Window
     private readonly CuePanelViewModel cue;
     private readonly CuePanel cuePanel;
     private float libraryReserve = 1;    // the songs table leaves the cue bar's height free under it
+    private float previewLineHeight;     // the headphone line and its seek bar as drawn last frame, from the table's bottom
+    private float? previewSeekDrag;      // the headphone seek bar's press, while held: where it will jump on release
     private Guid? cueHover;              // the queue song a dance or VFX drag is over (from last frame's blocks)
     private Guid? cueDropTarget;         // the same, from this frame's blocks: where a release lands
     private readonly CueLineCache cueLines = new();
@@ -540,7 +542,9 @@ internal sealed class MainWindow : Window
         var top = ImGui.GetCursorScreenPos();
         var avail = ImGui.GetContentRegionAvail();
         float bar = CuePanel.BarHeight();
-        libraryReserve = bar + ImGui.GetStyle().ItemSpacing.Y + ImGui.GetFrameHeightWithSpacing();   // the cue bar and the headphone line
+        // the cue bar, and the headphone line with its seek bar: measured last frame (so the last songs are never under
+        // it), estimated on the first
+        libraryReserve = bar + (previewLineHeight > 0 ? previewLineHeight : PreviewLineEstimate());
         if (!cue.FullyOpen) DrawLibrary(s);
         float height = cue.Height(bar, avail.Y);
         ImGui.SetCursorScreenPos(new Vector2(top.X, top.Y + avail.Y - height));
@@ -685,9 +689,59 @@ internal sealed class MainWindow : Window
         clipper.End();
         clipper.Destroy();
         ImGui.EndTable();
+        float tableBottom = ImGui.GetItemRectMax().Y;
         tour.Mark(TourTarget.Songs, songsTop, ImGui.GetItemRectMax());
         DrawLibraryMenu(s);
         DrawPreviewLine(s);
+        DrawPreviewSeek();
+        previewLineHeight = Math.Max(0, ImGui.GetCursorScreenPos().Y - tableBottom);
+    }
+
+    /// <summary>The headphone line and its seek bar, before they have been drawn once.</summary>
+    private static float PreviewLineEstimate() =>
+        ImGui.GetStyle().ItemSpacing.Y + ImGui.GetFrameHeightWithSpacing() + ImGui.GetTextLineHeightWithSpacing();
+
+    /// <summary>
+    /// Headphone mode's seek bar, a thin line under the headphone line with the time at its right. Click or drag to jump
+    /// in the song playing on the PC (not the set): the jump happens on release. Empty and inert when nothing plays.
+    /// </summary>
+    private void DrawPreviewSeek()
+    {
+        var progress = previewVm.Progress();
+        if (progress == null) previewSeekDrag = null;
+        string time = progress?.Text ?? "";
+        var style = ImGui.GetStyle();
+        float timeWidth = ImGui.CalcTextSize("00:00:00 / 00:00:00").X;
+        float width = Math.Max(ImGui.GetFontSize() * 4, ImGui.GetContentRegionAvail().X - timeWidth - style.ItemSpacing.X);
+        float lineHeight = ImGui.GetTextLineHeight();
+        var min = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton("##previewseek", new Vector2(width, lineHeight));
+        bool hovered = ImGui.IsItemHovered();
+        if (progress != null)
+        {
+            float at = Math.Clamp((ImGui.GetIO().MousePos.X - min.X) / width, 0, 1);
+            if (ImGui.IsItemActive()) previewSeekDrag = at;
+            if (ImGui.IsItemDeactivated() && previewSeekDrag is { } to)
+            {
+                previewSeekDrag = null;
+                previewVm.Seek(to);
+            }
+            if (hovered) ImGui.SetTooltip(Strings.Library.PreviewSeekTip);
+        }
+        float fraction = previewSeekDrag ?? progress?.Fraction ?? 0;
+        float thickness = Math.Max(3, MathF.Round(ImGui.GetFontSize() * 0.3f));
+        float y = min.Y + (lineHeight - thickness) / 2;
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(new Vector2(min.X, y), new Vector2(min.X + width, y + thickness), ImGui.GetColorU32(ImGuiCol.FrameBg), thickness / 2);
+        if (progress != null)
+        {
+            var fill = ImGui.GetColorU32(hovered || previewSeekDrag != null ? p.AccentBright : p.Accent);
+            float end = min.X + width * fraction;
+            if (end > min.X) dl.AddRectFilled(new Vector2(min.X, y), new Vector2(end, y + thickness), fill, thickness / 2);
+            dl.AddCircleFilled(new Vector2(end, y + thickness / 2), thickness * 1.2f, fill);
+        }
+        ImGui.SameLine();
+        ImGui.TextColored(p.TextDim, time);
     }
 
     /// <summary>

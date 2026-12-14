@@ -611,6 +611,10 @@
     "message": "耳机模式：在你自己的电脑上播放这首歌。其他玩家听不到，队列也会继续播放。",
     "description": ""
   },
+  "Library.Preview.SeekTip": {
+    "message": "点击或拖动以跳转到耳机中正在播放的歌曲的位置。",
+    "description": ""
+  },
   "Library.Preview.StopTip": {
     "message": "停止耳机试听。",
     "description": ""

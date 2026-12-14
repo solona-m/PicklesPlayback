@@ -119,6 +119,36 @@ internal sealed class SongPreview : IDisposable
         finally { AfterTransition(); }
     }
 
+    /// <summary>Where the playing song is and how long it is; null unless a song is playing and its length is known.</summary>
+    public (TimeSpan Position, TimeSpan Length)? Progress
+    {
+        get
+        {
+            if (disposed || view.State != PreviewState.Playing || sound == null) return null;
+            try
+            {
+                var length = sound.Length;
+                if (length <= TimeSpan.Zero) return null;
+                var at = sound.Position;
+                return (at < TimeSpan.Zero ? TimeSpan.Zero : at > length ? length : at, length);
+            }
+            catch (Exception) { return null; }   // a fake or a broken device: no bar this frame
+        }
+    }
+
+    /// <summary>Carries the playing song on from <paramref name="fraction"/> of its length (0..1). Nothing while not
+    /// playing. A failed seek leaves it playing where it was.</summary>
+    public void Seek(double fraction)
+    {
+        if (Progress is not { } p || double.IsNaN(fraction)) return;
+        var to = TimeSpan.FromTicks((long)(p.Length.Ticks * Math.Clamp(fraction, 0, 1)));
+        try
+        {
+            if (!sound!.Seek(to)) log.Debug("[Pickles] Headphone mode: the song couldn't jump.");
+        }
+        catch (Exception e) { log.Debug("[Pickles] Headphone mode: jumping failed (" + e.GetType().Name + ")."); }
+    }
+
     /// <summary>Each framework update (Plugin.OnUpdate): <see cref="Update"/> at the last volume, so the end of a song
     /// is noticed, and the music comes back, while the window isn't drawn.</summary>
     public void Tick() => Update(lastVolume);

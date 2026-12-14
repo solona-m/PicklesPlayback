@@ -54,6 +54,18 @@ internal sealed class PreviewViewModel(SongPreview? preview, Action<EditCommand>
         };
     }
 
+    /// <summary>The seek bar under the line: how far the playing song is (0..1), and its time as "elapsed / length";
+    /// null when nothing is playing (the bar shows empty and does nothing).</summary>
+    public (float Fraction, string Text)? Progress()
+    {
+        if (preview?.Progress is not { } p) return null;
+        float fraction = (float)Math.Clamp(p.Position.TotalSeconds / p.Length.TotalSeconds, 0, 1);
+        return (fraction, Format.Time(p.Position) + " / " + Format.Time(p.Length));
+    }
+
+    /// <summary>A click or a finished drag on the seek bar.</summary>
+    public void Seek(float fraction) => preview?.Seek(fraction);
+
     public static string Reason(PreviewFailure failure) => failure switch
     {
         PreviewFailure.NoSongFile => Strings.Library.PreviewReasonNoSongFile,

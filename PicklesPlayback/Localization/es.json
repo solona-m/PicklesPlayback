@@ -611,6 +611,10 @@
     "message": "Modo auriculares: reproduce esta canción en tu propio ordenador. Los demás jugadores no la oyen y la cola sigue sonando.",
     "description": ""
   },
+  "Library.Preview.SeekTip": {
+    "message": "Haz clic o arrastra para saltar en la canción que suena en tus auriculares.",
+    "description": ""
+  },
   "Library.Preview.StopTip": {
     "message": "Detener la vista previa en auriculares.",
     "description": ""

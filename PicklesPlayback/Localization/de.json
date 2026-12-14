@@ -611,6 +611,10 @@
     "message": "Kopfhörermodus: Diesen Song auf deinem eigenen Computer abspielen. Andere Spieler hören ihn nicht, und die Warteschlange läuft weiter.",
     "description": ""
   },
+  "Library.Preview.SeekTip": {
+    "message": "Klicken oder ziehen, um im Song zu springen, der in deinen Kopfhörern läuft.",
+    "description": ""
+  },
   "Library.Preview.StopTip": {
     "message": "Die Kopfhörer-Vorschau stoppen.",
     "description": ""

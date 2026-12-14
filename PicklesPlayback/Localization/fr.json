@@ -611,6 +611,10 @@
     "message": "Mode casque : joue cette chanson sur ton propre ordinateur. Les autres joueurs ne l'entendent pas, et la file continue.",
     "description": ""
   },
+  "Library.Preview.SeekTip": {
+    "message": "Clique ou fais glisser pour sauter dans le morceau qui joue dans ton casque.",
+    "description": ""
+  },
   "Library.Preview.StopTip": {
     "message": "Arrêter l'écoute au casque.",
     "description": ""
