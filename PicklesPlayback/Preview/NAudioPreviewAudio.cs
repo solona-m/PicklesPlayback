@@ -66,6 +66,9 @@ internal sealed class NAudioPreviewSound : IPreviewSound
 
     public bool Finished => finished;
     public bool Failed => failed;
+    public TimeSpan Position => disposed ? TimeSpan.Zero : provider.Position;
+    public TimeSpan Length => disposed ? TimeSpan.Zero : provider.Length;
+    public bool Seek(TimeSpan to) => !disposed && !finished && provider.Seek(to);
 
     public float Volume
     {

@@ -611,6 +611,10 @@
     "message": "Headphone mode: play this song on your own computer. Other players don't hear it, and the queue keeps playing.",
     "description": "Tooltip on the small play button at the start of each library song."
   },
+  "Library.Preview.SeekTip": {
+    "message": "Click or drag to jump in the song playing in your headphones.",
+    "description": "Tooltip on headphone mode's seek bar, under the headphone line."
+  },
   "Library.Preview.StopTip": {
     "message": "Stop the headphone preview.",
     "description": "Tooltip on the stop button of the song being previewed, and on the headphone line's stop button."

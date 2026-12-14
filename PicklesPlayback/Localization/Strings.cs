@@ -280,6 +280,7 @@ internal sealed class LibraryStrings
     public readonly string HintStayBpmKeys = PicklesLoc.Localize("Library.HintStayBpmKeys", " BPM, keys, name and artist stay.");
     // Headphone mode (docs/design/headphone-mode.md).
     public readonly string PreviewPlayTip = PicklesLoc.Localize("Library.Preview.PlayTip", "Headphone mode: play this song on your own computer. Other players don't hear it, and the queue keeps playing.");
+    public readonly string PreviewSeekTip = PicklesLoc.Localize("Library.Preview.SeekTip", "Click or drag to jump in the song playing in your headphones.");
     public readonly string PreviewStopTip = PicklesLoc.Localize("Library.Preview.StopTip", "Stop the headphone preview.");
     public readonly string PreviewNoFileTip = PicklesLoc.Localize("Library.Preview.NoFileTip", "This song has no sound file to preview.");
     public readonly string PreviewNoRootTip = PicklesLoc.Localize("Library.Preview.NoRootTip", "Headphone mode is waiting for Penumbra's mod folder.");

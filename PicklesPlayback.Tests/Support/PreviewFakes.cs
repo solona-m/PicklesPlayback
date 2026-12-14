@@ -31,6 +31,20 @@ internal sealed class FakePreviewSound : IPreviewSound
     public bool Failed { get; set; }
     public bool ThrowOnVolume { get; set; }
     public bool ThrowOnDispose { get; set; }
+    public TimeSpan Position { get; set; }
+    public TimeSpan Length { get; set; } = TimeSpan.FromSeconds(200);
+    public bool SeekFails { get; set; }
+    public bool ThrowOnSeek { get; set; }
+    public List<TimeSpan> Seeks { get; } = new();
+    public bool Seek(TimeSpan to)
+    {
+        if (ThrowOnSeek) throw new IOException("seek");
+        Seeks.Add(to);
+        events.Add($"seek {Id} {to.TotalSeconds:0.##}");
+        if (SeekFails) return false;
+        Position = to;
+        return true;
+    }
     public void Play() { Plays++; events.Add($"play {Id}"); }
     public float Volume
     {

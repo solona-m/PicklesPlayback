@@ -75,7 +75,8 @@ public class HeadphoneModeSourceTests
         int menu = Needle.At(library, "DrawLibraryMenu(s);", tour);
         int line = Needle.At(library, "DrawPreviewLine(s);", menu);
         Assert.True(end < tour && tour < menu && menu < line);
-        Assert.Contains("libraryReserve = bar + ImGui.GetStyle().ItemSpacing.Y + ImGui.GetFrameHeightWithSpacing();", src);
+        Assert.Contains("libraryReserve = bar + (previewLineHeight > 0 ? previewLineHeight : PreviewLineEstimate());", src);
+        Assert.True(line < Needle.At(library, "DrawPreviewSeek();", line), "the seek bar is under the line");
         string draw = Method(src, "private void DrawPreviewLine(ControllerSnapshot s)");
         Assert.Contains("ImGui.SliderInt(Strings.Library.PreviewVolumeSlider, ref volume, 0, 100,", draw);
         Assert.Contains("if (ImGui.IsItemDeactivatedAfterEdit()) previewVm.VolumeDeactivated(s);", draw);

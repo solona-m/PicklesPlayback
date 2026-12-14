@@ -18,6 +18,12 @@ internal interface IPreviewSound : IDisposable
     bool Finished { get; }
     /// <summary>It ended with an error (decoding failed partway, or the device stopped).</summary>
     bool Failed { get; }
+    /// <summary>Where the song is (the decoder's position: a little ahead of what is heard).</summary>
+    TimeSpan Position { get; }
+    /// <summary>The song's length; zero when it can't be told (then it can't seek either).</summary>
+    TimeSpan Length { get; }
+    /// <summary>Carries on from <paramref name="to"/> (clamped to the song). False when it couldn't.</summary>
+    bool Seek(TimeSpan to);
 }
 
 /// <summary>Opens a song's Ogg Vorbis stream on the PC's output. Called on a background thread.</summary>
