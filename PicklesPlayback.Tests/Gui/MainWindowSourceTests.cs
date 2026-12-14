@@ -88,6 +88,11 @@ public class MainWindowSourceTests
         Assert.Contains("if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(folder);", src);
         Assert.Contains("if (!overPreview && ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(", src);
         Assert.Contains("if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);", src);
+        // A folder header doesn't queue on double-click: only its right-click menu does.
+        var folderRow = Method(src, "private void DrawFolderRow");
+        Assert.DoesNotContain("AddFolder", folderRow);
+        Assert.DoesNotContain("IsMouseDoubleClicked", folderRow);
+        Assert.DoesNotContain("AllowDoubleClick", folderRow);
     }
 
     [Fact] // [AC-playback-plugin-24][AC-playback-plugin-26]

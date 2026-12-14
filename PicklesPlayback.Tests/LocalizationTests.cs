@@ -630,7 +630,7 @@ public class LocalizationTests
         Assert.Equal("Close every folder. Changing a filter yourself opens the ones with matches again.", m.CollapseFoldersTip);   // [AC-shift-select-mini-mode-16][EDGE-shift-select-mini-mode-64]
         Assert.Equal("Sort the songs in Penumbra's order again (as the mod lists them).", m.PenumbraOrderTip);   // [AC-shift-select-mini-mode-17]
         Assert.Equal("Back to the full window.", m.MaximizeTip);
-        Assert.Equal("Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.", m.FolderRowTip);
+        Assert.Equal("Click to open or close. Drag into the queue to place every song shown in it. Right-click for more, including Queue at end.", m.FolderRowTip);
         // Transport (ShinyTransport_InvisibleButtonsWithTooltips_DrawListOnly).
         var n = Strings.NowPlaying;
         Assert.Equal(new[] { "Previous song", "Next song", "Stop", "Play" }, new[] { n.PrevTip, n.NextTip, n.StopTip, n.PlayTip });

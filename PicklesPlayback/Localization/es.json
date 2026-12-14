@@ -196,7 +196,7 @@
     "description": ""
   },
   "Tour.SongsBody": {
-    "message": "Haz doble clic en una canción para añadirla a la cola, o en una carpeta para añadir todas las canciones que muestra. Usa Ctrl+clic para seleccionar varias, o Mayús+clic para seleccionar todas las canciones desde la última que seleccionaste, y pulsa Añadir seleccionadas. Haz clic derecho para Poner a continuación o para poner tu propia energía. Arrastra canciones a la cola para colocarlas donde quieras. Con Filtrar compatibles activado (en Ajustes), al añadir canciones se muestran las que mezclan bien con la última.",
+    "message": "Haz doble clic en una canción para añadirla a la cola. Para añadir todas las canciones que muestra una carpeta, haz clic derecho en ella y elige Poner al final. Usa Ctrl+clic para seleccionar varias, o Mayús+clic para seleccionar todas las canciones desde la última que seleccionaste, y pulsa Añadir seleccionadas. Haz clic derecho para Poner a continuación o para poner tu propia energía. Arrastra canciones a la cola para colocarlas donde quieras. Con Filtrar compatibles activado (en Ajustes), al añadir canciones se muestran las que mezclan bien con la última.",
     "description": ""
   },
   "Tour.QueueTitle": {
@@ -372,7 +372,7 @@
     "description": ""
   },
   "Main.FolderRowTip": {
-    "message": "Haz clic para abrir o cerrar. Doble clic para añadir todas las canciones que muestra. Arrástrala a la cola para colocarlas. Clic derecho para más opciones.",
+    "message": "Haz clic para abrir o cerrar. Arrástrala a la cola para colocar todas las canciones que muestra. Clic derecho para más opciones, como Poner al final.",
     "description": ""
   },
   "Main.SongRowTip": {

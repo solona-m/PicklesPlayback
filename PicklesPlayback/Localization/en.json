@@ -196,7 +196,7 @@
     "description": "Tour step title."
   },
   "Tour.SongsBody": {
-    "message": "Double-click a song to queue it, or a folder to queue every song shown in it. Ctrl-click to select several, or Shift-click to select every song from the last one you selected, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.",
+    "message": "Double-click a song to queue it. To queue every song shown in a folder, right-click it and pick Queue at end. Ctrl-click to select several, or Shift-click to select every song from the last one you selected, then press Add selected. Right-click for Queue next or to set your own energy. Drag songs into the queue to place them anywhere. With Filter compatible on (in Settings), adding songs shows the ones that mix well with the last.",
     "description": "Tour step text. 'Add selected' and 'Queue next' are button and menu labels: use their translations."
   },
   "Tour.QueueTitle": {
@@ -372,7 +372,7 @@
     "description": "Menu item: remove the energy you set yourself."
   },
   "Main.FolderRowTip": {
-    "message": "Click to open or close. Double-click to add every song shown in it. Drag into the queue to place them. Right-click for more.",
+    "message": "Click to open or close. Drag into the queue to place every song shown in it. Right-click for more, including Queue at end.",
     "description": "Tooltip. On a folder row."
   },
   "Main.SongRowTip": {

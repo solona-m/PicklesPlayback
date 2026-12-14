@@ -196,7 +196,7 @@
     "description": ""
   },
   "Tour.SongsBody": {
-    "message": "Double-clique sur un morceau pour l'ajouter à la file, ou sur un dossier pour y ajouter tous ses morceaux affichés. Ctrl+clic pour en sélectionner plusieurs, ou Maj+clic pour sélectionner tous les morceaux depuis le dernier sélectionné, puis appuie sur Ajouter la sélection. Clic droit pour Jouer ensuite ou pour définir ta propre énergie. Glisse des morceaux dans la file pour les placer où tu veux. Avec Filtrer les compatibles activé (dans les Paramètres), ajouter des morceaux affiche ceux qui s'enchaînent bien avec le dernier.",
+    "message": "Double-clique sur un morceau pour l'ajouter à la file. Pour ajouter tous les morceaux affichés d'un dossier, fais un clic droit dessus et choisis Ajouter à la fin. Ctrl+clic pour en sélectionner plusieurs, ou Maj+clic pour sélectionner tous les morceaux depuis le dernier sélectionné, puis appuie sur Ajouter la sélection. Clic droit pour Jouer ensuite ou pour définir ta propre énergie. Glisse des morceaux dans la file pour les placer où tu veux. Avec Filtrer les compatibles activé (dans les Paramètres), ajouter des morceaux affiche ceux qui s'enchaînent bien avec le dernier.",
     "description": ""
   },
   "Tour.QueueTitle": {
@@ -372,7 +372,7 @@
     "description": ""
   },
   "Main.FolderRowTip": {
-    "message": "Clique pour ouvrir ou fermer. Double-clique pour ajouter tous ses morceaux affichés. Glisse dans la file pour les placer. Clic droit pour plus d'options.",
+    "message": "Clique pour ouvrir ou fermer. Glisse dans la file pour y placer tous ses morceaux affichés. Clic droit pour plus d'options, dont Ajouter à la fin.",
     "description": ""
   },
   "Main.SongRowTip": {
