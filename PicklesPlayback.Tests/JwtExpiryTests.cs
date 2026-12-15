@@ -11,7 +11,7 @@ public class JwtExpiryTests
     public static TheoryData<string?> Malformed() => new()
     {
         null, "", "one", "one.two", "a.b.c.d", "h..s",
-        WithPayloadSegment("ab+/"),   // standard base64, not base64url
+        WithPayloadSegment("ab+/"),   // standard base64's + and /: the decoder rejects them (pinned below)
         WithPayloadSegment("Y"),      // length mod 4 = 1
         WithPayloadSegment("eyJ*"),   // outside the alphabet
         WithPayloadSegment(FakeJwt.Segment("not json")),
@@ -23,6 +23,8 @@ public class JwtExpiryTests
         FakeJwt.Make("{\"exp\":{}}"),
         FakeJwt.Make("{\"exp\":1e20}"),
         FakeJwt.Make("{\"exp\":-1e20}"),
+        FakeJwt.Make("{\"exp\":1e400}"),     // a Number no double holds
+        FakeJwt.Make("{\"exp\":-1e400}"),
         FakeJwt.Make("{\"exp\":253402300800}"),    // one second past DateTimeOffset.MaxValue
         FakeJwt.Make("{\"exp\":-62135596801}"),    // one second before DateTimeOffset.MinValue
     };
@@ -56,6 +58,14 @@ public class JwtExpiryTests
     {
         Assert.True(JwtExpiry.TryRead(token, out var expiry));
         Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(seconds), expiry);
+    }
+
+    [Fact] // [EDGE-psync-token-age-8]
+    public void Decoder_RejectsStandardBase64Alphabet()
+    {
+        // So "ab+/" fails in the decoder, not later as bad JSON.
+        Assert.Throws<FormatException>(() => System.Buffers.Text.Base64Url.DecodeFromChars("ab+/"));
+        Assert.Throws<FormatException>(() => System.Buffers.Text.Base64Url.DecodeFromChars("Y"));
     }
 
     [Fact] // [EDGE-psync-token-age-9]

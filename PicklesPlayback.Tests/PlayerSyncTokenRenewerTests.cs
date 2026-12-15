@@ -203,17 +203,8 @@ public class PlayerSyncTokenRenewerTests
         var r = await Renew(w, names: names);
         Assert.Equal(RenewalOutcome.MemberMissing, r.Outcome);
         Assert.Equal(PlayerSyncTokenRenewer.ExpiryStep, r.Step);
+        Assert.Equal("token expiry not found", r.Detail);
         Assert.Equal(0, tokens.Calls);
-    }
-
-    [Fact] // [AC-psync-token-age-6][EDGE-psync-token-age-12]
-    public async Task Renew_StaleToken_SongStartedDuringRun_NoGetNewToken()
-    {
-        var w = new PlayerSyncWorld();
-        w.Tokens.Identifier = () => { w.SongActive = true; return Task.FromResult<JwtIdentifier?>(w.Id); };
-        var r = await Renew(w);
-        Assert.Equal(RenewalOutcome.SongActive, r.Outcome);
-        Assert.Empty(w.Tokens.Calls);
     }
 
     [Fact] // [AC-psync-token-age-6][EDGE-psync-token-age-13]
@@ -229,7 +220,7 @@ public class PlayerSyncTokenRenewerTests
         Assert.Equal(RenewalOutcome.NoIdentifier, (await Renew(w, names: names)).Outcome);
     }
 
-    [Fact] // [AC-psync-token-refresh-9][EDGE-psync-token-refresh-22]
+    [Fact] // [AC-psync-token-refresh-9][EDGE-psync-token-refresh-22][AC-psync-token-age-6][EDGE-psync-token-age-12]   // the default cached token is stale
     public async Task Renew_SongStartedDuringRun_NoGetNewToken()
     {
         var w = new PlayerSyncWorld();
