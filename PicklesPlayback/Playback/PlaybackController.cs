@@ -55,7 +55,7 @@ internal sealed record ControllerSnapshot(
     TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None, bool SongSwapEnabled = false,
     SongEmitterStatus SongSwapStatus = SongEmitterStatus.Off, int PreviewVolume = Configuration.DefaultPreviewVolume,
     bool CueSwapEnabled = false, DanceRerunMode CueSwapMode = DanceRerunMode.RestartLoop, PlayEmoteView? CueSwapEmote = null,
-    bool? CueSwapEmoteLoops = null)
+    bool? CueSwapEmoteLoops = null, bool? RenewPlayerSyncToken = null)   // null: not published yet
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -617,6 +617,11 @@ internal sealed class PlaybackController : IDisposable
                 config.ExperimentalSongSwap = sw.Enabled;
                 dirty = true;
                 return null;
+            case EditCommand.SetRenewPlayerSyncToken rp:
+                if (rp.Enabled == config.RenewPlayerSyncToken) return null;
+                config.RenewPlayerSyncToken = rp.Enabled;
+                dirty = true;
+                return null;
             case EditCommand.SetCueSwap cs:
                 if (cs.Enabled == config.ExperimentalCueSwap) return null;
                 config.ExperimentalCueSwap = cs.Enabled;
@@ -897,7 +902,8 @@ internal sealed class PlaybackController : IDisposable
             config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot,
             config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available, config.TitleVfxEnabled,
             scroller?.Problem ?? TitleVfxProblem.None, config.ExperimentalSongSwap, songEmitter.Status, config.PreviewVolume,
-            config.ExperimentalCueSwap, config.CueSwapMode, cueSwapEmote.View(config), cueSwapEmote.Loops(config));
+            config.ExperimentalCueSwap, config.CueSwapMode, cueSwapEmote.View(config), cueSwapEmote.Loops(config),
+            config.RenewPlayerSyncToken);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

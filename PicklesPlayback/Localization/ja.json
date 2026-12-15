@@ -939,6 +939,22 @@
     "message": "このセッションでは曲の切り替え機能はオフです。必要なゲーム関数が見つからないか、動作しなくなりました（ゲームのアップデートで移動した可能性があります）。曲は再描画で切り替わります。ゲームを再起動すると再試行します。",
     "description": ""
   },
+  "Settings.HeadPlayerSync": {
+    "message": "PlayerSync の再接続",
+    "description": ""
+  },
+  "Settings.RenewPlayerSync": {
+    "message": "このウィンドウを開いたときに PlayerSync のトークンを更新する",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncHelp": {
+    "message": "PlayerSync は約 6 hours ごとにログイントークンを更新し、そのあと再接続します。あなたと同期している人は全員ファイルを読み込み直し、セット中なら曲が聞こえなくなります。これをオンにすると、曲が流れていないときに Cue-cumber のウィンドウを開くと、トークンの残りが 2 h 15 min 未満であれば PlayerSync がその場でトークンを更新します。再接続は約 30 秒以内、セットの前に起こります。始める 1 分以上前にウィンドウを開いてください。PlayerSync にはこれを頼む方法がないため、Cue-cumber が PlayerSync の内部に直接アクセスします。望まない場合はチェックを外してください。",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncUnavailable.Fmt": {
+    "message": ".NET {0} では使えません: Dalamud と PlayerSync の内部に直接アクセスするため、.NET 10 でしか確認していません。",
+    "description": ""
+  },
   "Settings.SongSwapScroller": {
     "message": "曲名スクローラーがオンのため、曲は再描画で切り替わります。",
     "description": ""

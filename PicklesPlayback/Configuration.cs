@@ -332,6 +332,20 @@ public sealed class Configuration : IPluginConfiguration
         set => CueSwapEmoteId = value?.Type == JTokenType.Integer && value.Value<long>() is var n && n is >= 1 and <= ushort.MaxValue ? (int)n : 0;
     }
 
+    /// <summary>
+    /// Make Player Sync renew its token when the main window opens (docs/design/player-sync-token-refresh.md). On by
+    /// default: unlike the toggles above, only a JSON <c>false</c> turns it off, and a missing or bad value keeps it on.
+    /// </summary>
+    [JsonIgnore]
+    public bool RenewPlayerSyncToken { get; set; } = true;
+
+    [JsonProperty(nameof(RenewPlayerSyncToken))]
+    private JToken? RenewPlayerSyncTokenJson
+    {
+        get => RenewPlayerSyncToken;
+        set => RenewPlayerSyncToken = value?.Type != JTokenType.Boolean || value.Value<bool>();
+    }
+
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<string> SongModDirectories { get; set; } = [];
 

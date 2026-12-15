@@ -244,8 +244,8 @@ public class LogSaveButtonTests
         var plugin = Src("Plugin.cs");
         Assert.Contains("LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName)", plugin);
         Assert.Contains("redact: LogSaver.UserNames()", plugin);   // [AC-log-capture-6]
-        Assert.Contains("new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour)", plugin);
-        Assert.Matches(@"new SettingsWindow\([^;]*ShowTour\)", plugin);
+        Assert.Contains("new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour, runtime)", plugin);
+        Assert.Matches(@"new SettingsWindow\([^;]*ShowTour, runtime\)", plugin);   // [AC-psync-refresh-setting-5]
     }
 }
 

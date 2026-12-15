@@ -939,6 +939,22 @@
     "message": "Le changement de chanson est désactivé pour cette session : les fonctions du jeu dont il a besoin sont introuvables ou ne fonctionnent plus (une mise à jour du jeu les a peut-être déplacées). Les chansons changent avec un redessin ; relancer le jeu réessaie.",
     "description": ""
   },
+  "Settings.HeadPlayerSync": {
+    "message": "Reconnexions de PlayerSync",
+    "description": ""
+  },
+  "Settings.RenewPlayerSync": {
+    "message": "Renouveler le jeton de PlayerSync quand j'ouvre cette fenêtre",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncHelp": {
+    "message": "PlayerSync renouvelle son jeton de connexion environ toutes les 6 hours, puis se reconnecte : toutes les personnes synchronisées avec vous rechargent vos fichiers et, pendant un set, perdent votre musique. Avec cette option, ouvrir la fenêtre de Cue-cumber quand aucune musique ne joue fait renouveler le jeton à PlayerSync tout de suite, s'il lui reste moins de 2 h 15 min. La reconnexion arrive alors en 30 s environ, avant votre set. Ouvrez la fenêtre au moins une minute avant de commencer. PlayerSync n'offre aucun moyen de le demander, donc Cue-cumber agit directement à l'intérieur ; décochez si vous préférez éviter cela.",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncUnavailable.Fmt": {
+    "message": "Indisponible sous .NET {0} : cela agit à l'intérieur de Dalamud et de PlayerSync, et n'a été vérifié que sous .NET 10.",
+    "description": ""
+  },
   "Settings.SongSwapScroller": {
     "message": "Le défilement du titre est activé, donc les chansons changent avec un redessin.",
     "description": ""

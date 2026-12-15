@@ -95,7 +95,8 @@ public sealed class Plugin : IDalamudPlugin
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,
                                  redact: LogSaver.UserNames());
-        settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour);
+        Version runtime = Environment.Version;   // read once: the Player Sync refresh is checked on .NET 10 only
+        settingsWindow = new SettingsWindow(() => controller.Snapshot, controller.Post, saver.Save, ShowTour, runtime);
         waveforms = new WaveformStore(WaveformStore.DefaultDirectory(), clock, log);
         // Headphone mode: plays a library song on the PC's own output only; never through the controller or Penumbra.
         // While a song plays, the game's music is muted as /bgm does (only Cue-cumber's own mute is ever undone).
@@ -106,10 +107,10 @@ public sealed class Plugin : IDalamudPlugin
 
         // Prototype, UNVERIFIED in game; not for main until verified (docs/design/player-sync-token-refresh.md): opening
         // the window with no song on makes Player Sync renew its token now, when it has under 2 h 15 min left, so its
-        // reconnect comes before a set.
+        // reconnect comes before a set. On by default (Settings), off on .NET 11+.
         Func<bool> songActive = () => PlayerSyncTokenRefresh.SongActive(controller.Snapshot.Playback);
         playerSyncRefresh = new PlayerSyncTokenRefresh(songActive, new PlayerSyncTokenRenewer(DalamudPluginManager.Get, songActive).RenewAsync,
-                                                       log);
+                                                       log, enabled: () => controller.Snapshot.RenewPlayerSyncToken, runtime: runtime);
         mainWindow.Opened += playerSyncRefresh.OnWindowOpened;
 
         Framework.Update += OnUpdate;

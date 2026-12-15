@@ -939,6 +939,22 @@
     "message": "El cambio de canción está desactivado en esta sesión: no se encontraron las funciones del juego que necesita o dejaron de funcionar (quizá una actualización las movió). Las canciones cambian con un redibujado; reiniciar el juego lo vuelve a intentar.",
     "description": ""
   },
+  "Settings.HeadPlayerSync": {
+    "message": "Reconexiones de PlayerSync",
+    "description": ""
+  },
+  "Settings.RenewPlayerSync": {
+    "message": "Renovar el token de PlayerSync al abrir esta ventana",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncHelp": {
+    "message": "PlayerSync renueva su token de inicio de sesión cada 6 hours aproximadamente y luego se reconecta: todas las personas sincronizadas contigo recargan tus archivos y, durante un set, pierden tu canción. Con esto activado, abrir la ventana de Cue-cumber sin ninguna canción sonando hace que PlayerSync renueve el token en ese momento, si le quedan menos de 2 h 15 min, así que la reconexión llega en unos 30 s, antes de tu set. Abre la ventana al menos un minuto antes de empezar. PlayerSync no ofrece forma de pedirlo, así que Cue-cumber accede directamente a su interior; desmárcalo si prefieres que no lo haga.",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncUnavailable.Fmt": {
+    "message": "No disponible en .NET {0}: accede al interior de Dalamud y PlayerSync, y solo se ha comprobado en .NET 10.",
+    "description": ""
+  },
   "Settings.SongSwapScroller": {
     "message": "El desplazador del título está activado, así que las canciones cambian con un redibujado.",
     "description": ""
