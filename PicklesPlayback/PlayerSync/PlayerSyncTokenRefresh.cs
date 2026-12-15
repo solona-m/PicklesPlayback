@@ -9,21 +9,20 @@ namespace PicklesPlayback.PlayerSync;
 
 /// <summary>
 /// When Cue-cumber's window opens and no song is playing, makes Player Sync renew its token off the framework thread
-/// (docs/design/player-sync-token-refresh.md), so the reconnect a renewal causes comes before a set, not in it.
-/// One run at a time, a 60 s limit, and nothing again for an hour after a renewal. Prototype: UNVERIFIED in game.
+/// (docs/design/player-sync-token-refresh.md), so the reconnect a renewal causes comes before a set, not in it. Only
+/// when the token has less than 2 h 15 min left (the renewer checks). One run at a time, a 60 s limit. Prototype:
+/// UNVERIFIED in game.
 /// Skips log at Debug; a failure warns once per step per session. Nothing is logged once Dispose has returned.
 /// </summary>
 internal sealed class PlayerSyncTokenRefresh : IDisposable
 {
     public const string TimeoutStep = "timeout";
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-    public static readonly TimeSpan Cooldown = TimeSpan.FromHours(1);
     private const string Prefix = "[Pickles] Player Sync: ";
 
     private readonly Func<bool> songActive;
     private readonly Func<CancellationToken, Task<RenewalResult>> renew;
     private readonly ILogSink log;
-    private readonly Func<TimeSpan> now;
     private readonly Func<Func<Task>, Task> run;
     private readonly TimeSpan timeout;
     private readonly object gate = new();
@@ -31,15 +30,13 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
     private readonly HashSet<string> warnedSteps = new();
     private bool disposed;
     private bool running;
-    private TimeSpan? lastRenewed;
 
     public PlayerSyncTokenRefresh(Func<bool> songActive, Func<CancellationToken, Task<RenewalResult>> renew, ILogSink log,
-                                  Func<TimeSpan> now, Func<Func<Task>, Task>? run = null, TimeSpan? timeout = null)
+                                  Func<Func<Task>, Task>? run = null, TimeSpan? timeout = null)
     {
         this.songActive = songActive;
         this.renew = renew;
         this.log = log;
-        this.now = now;
         this.run = run ?? (body => Task.Run(body));
         this.timeout = timeout ?? Timeout;
     }
@@ -65,11 +62,6 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
         {
             if (disposed) return null;
             if (songActive()) { LogLocked(new(RenewalOutcome.SongActive, "window open", "a song is playing")); return null; }
-            if (lastRenewed is { } t && now() - t < Cooldown)
-            {
-                LogLocked(new(RenewalOutcome.CoolingDown, "window open", "renewed less than an hour ago (reloading Cue-cumber resets this)"));
-                return null;
-            }
             if (running) { LogLocked(new(RenewalOutcome.AlreadyRunning, "window open", "already running")); return null; }
             running = true;
             token = disposeCts.Token;
@@ -79,13 +71,12 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
 
     private async Task Body(CancellationToken token)
     {
-        RenewalResult? result = null;
         try
         {
             if (token.IsCancellationRequested) return;   // disposed before the run began: no call into Player Sync, no log
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(token);
             linked.CancelAfter(timeout);
-            result = await renew(linked.Token).ConfigureAwait(false);
+            var result = await renew(linked.Token).ConfigureAwait(false);
             if (result.Outcome == RenewalOutcome.Cancelled && linked.IsCancellationRequested && !token.IsCancellationRequested)
                 result = new(RenewalOutcome.TimedOut, TimeoutStep, "timed out");
             Log(result);
@@ -96,11 +87,7 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
         }
         finally
         {
-            lock (gate)
-            {
-                running = false;
-                if (result?.Outcome == RenewalOutcome.Renewed) lastRenewed = now();
-            }
+            lock (gate) running = false;
         }
     }
 

@@ -98,7 +98,7 @@ public class PlayerSyncTokenRenewerTests
         Assert.Empty(w.Tokens.Calls);
     }
 
-    [Fact] // [AC-psync-token-refresh-3][EDGE-psync-token-refresh-7]
+    [Fact] // [AC-psync-token-refresh-3][EDGE-psync-token-refresh-7][EDGE-psync-token-age-6]
     public async Task Renew_NoCachedToken_SkipsWithoutCalling()
     {
         var w = new PlayerSyncWorld();
@@ -106,6 +106,127 @@ public class PlayerSyncTokenRenewerTests
         w.Tokens.Identifier = () => Task.FromResult<JwtIdentifier?>(other);
         Assert.Equal(RenewalOutcome.NoCachedToken, (await Renew(w)).Outcome);
         Assert.Empty(w.Tokens.Calls);
+    }
+
+    // ------------------------------------------------------------------ the token's age (psync-token-age)
+
+    private static TimeSpan Hm(int h, int m, int sec = 0) => new(h, m, sec);
+
+    public static TheoryData<TimeSpan> StaleLeft() => new() { Hm(2, 15) - TimeSpan.FromSeconds(1), Hm(2, 0), Hm(1, 0), TimeSpan.Zero, -Hm(0, 30) };
+
+    [Theory] // [AC-psync-token-age-1][EDGE-psync-token-age-1][EDGE-psync-token-age-2]
+    [MemberData(nameof(StaleLeft))]
+    public async Task Renew_TokenUnderMinTimeLeft_Renews(TimeSpan left)
+    {
+        var w = new PlayerSyncWorld();
+        w.Tokens.Cache(w.Id, FakeJwt.Expiring(w.Now + left));
+        Assert.Equal(RenewalOutcome.Renewed, (await Renew(w)).Outcome);
+        Assert.True(Assert.Single(w.Tokens.Calls).IsRenewal);
+    }
+
+    [Theory] // [AC-psync-token-age-2][EDGE-psync-token-age-1][EDGE-psync-token-age-3]
+    [InlineData(2, 15, 0, "token has 2 h 15 min left")]
+    [InlineData(4, 12, 59, "token has 4 h 12 min left")]
+    [InlineData(30, 0, 0, "token has 30 h 0 min left")]
+    public async Task Renew_TokenAtLeastMinTimeLeft_TokenFresh(int h, int m, int sec, string detail)
+    {
+        Assert.Equal(new TimeSpan(2, 15, 0), PlayerSyncTokenRenewer.MinTimeLeft);
+        var w = new PlayerSyncWorld();
+        w.Tokens.Cache(w.Id, FakeJwt.Expiring(w.Now + new TimeSpan(h, m, sec)));
+        var r = await Renew(w);
+        Assert.Equal(RenewalOutcome.TokenFresh, r.Outcome);
+        Assert.Equal(PlayerSyncTokenRenewer.ExpiryStep, r.Step);
+        Assert.Equal(detail, r.Detail);
+        Assert.Empty(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-token-age-2][EDGE-psync-token-age-4]
+    public async Task Renew_PlayerSyncRenewedItself_TokenFresh()
+    {
+        var w = new PlayerSyncWorld();
+        w.Tokens.Cache(w.Id, FakeJwt.Expiring(w.Now + Hm(5, 58)));
+        Assert.Equal(RenewalOutcome.TokenFresh, (await Renew(w)).Outcome);
+        Assert.Empty(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-token-age-3][EDGE-psync-token-age-5]
+    public async Task Renew_AfterRenewal_CacheUpdated_NextRunFresh()
+    {
+        var w = new PlayerSyncWorld();
+        Assert.Equal(RenewalOutcome.Renewed, (await Renew(w)).Outcome);
+        var again = await Renew(w);   // a new renewer: as after a Cue-cumber reload
+        Assert.Equal(RenewalOutcome.TokenFresh, again.Outcome);
+        Assert.Equal("token has 6 h 0 min left", again.Detail);
+        Assert.Single(w.Tokens.Calls);
+    }
+
+    private static (PlayerSyncWorld World, TokenProviderObjectCache Tokens, PlayerSyncNames Names) ObjectCacheWorld()
+    {
+        var w = new PlayerSyncWorld();
+        var tokens = new TokenProviderObjectCache { Identifier = () => w.Id };
+        w.Provider.Services[typeof(TokenProviderObjectCache)] = tokens;
+        return (w, tokens, new PlayerSyncNames(TokenProviderType: typeof(TokenProviderObjectCache).FullName!));
+    }
+
+    [Fact] // [EDGE-psync-token-age-6]
+    public async Task Renew_CachedNull_NoCachedToken()
+    {
+        var (w, tokens, names) = ObjectCacheWorld();
+        tokens.Cache(w.Id, null);
+        Assert.Equal(RenewalOutcome.NoCachedToken, (await Renew(w, names: names)).Outcome);
+        Assert.Equal(0, tokens.Calls);
+    }
+
+    public static TheoryData<string> Unreadable() => new()
+    {
+        "not-a-jwt", "a.b", FakeJwt.Make("{\"sub\":\"x\"}"), FakeJwt.Make("{\"exp\":\"1700000000\"}"),
+    };
+
+    [Theory] // [AC-psync-token-age-4][EDGE-psync-token-age-8]
+    [MemberData(nameof(Unreadable))]
+    public async Task Renew_UnreadableToken_MemberMissingTokenExpiry(string cached)
+    {
+        var w = new PlayerSyncWorld();
+        w.Tokens.Cache(w.Id, cached);
+        var r = await Renew(w);
+        Assert.Equal(RenewalOutcome.MemberMissing, r.Outcome);
+        Assert.Equal(PlayerSyncTokenRenewer.ExpiryStep, r.Step);
+        Assert.Equal("token expiry not found", r.Detail);
+        Assert.Empty(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-token-age-4][EDGE-psync-token-age-7]
+    public async Task Renew_CachedNotString_MemberMissingTokenExpiry()
+    {
+        var (w, tokens, names) = ObjectCacheWorld();
+        tokens.Cache(w.Id, 42);
+        var r = await Renew(w, names: names);
+        Assert.Equal(RenewalOutcome.MemberMissing, r.Outcome);
+        Assert.Equal(PlayerSyncTokenRenewer.ExpiryStep, r.Step);
+        Assert.Equal(0, tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-token-age-6][EDGE-psync-token-age-12]
+    public async Task Renew_StaleToken_SongStartedDuringRun_NoGetNewToken()
+    {
+        var w = new PlayerSyncWorld();
+        w.Tokens.Identifier = () => { w.SongActive = true; return Task.FromResult<JwtIdentifier?>(w.Id); };
+        var r = await Renew(w);
+        Assert.Equal(RenewalOutcome.SongActive, r.Outcome);
+        Assert.Empty(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-token-age-6][EDGE-psync-token-age-13]
+    public async Task Renew_NotConnectedOrNoIdentifier_TokenNotRead()
+    {
+        var (w, tokens, names) = ObjectCacheWorld();
+        tokens.Cache(w.Id, 42);   // would be MemberMissing at "token expiry" if it were read
+        w.Api.ServerState = ServerState.Offline;
+        Assert.Equal(RenewalOutcome.NotConnected, (await Renew(w, names: names)).Outcome);
+
+        w.Api.ServerState = ServerState.Connected;
+        tokens.Identifier = () => null;
+        Assert.Equal(RenewalOutcome.NoIdentifier, (await Renew(w, names: names)).Outcome);
     }
 
     [Fact] // [AC-psync-token-refresh-9][EDGE-psync-token-refresh-22]

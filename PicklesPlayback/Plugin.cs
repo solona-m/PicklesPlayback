@@ -108,7 +108,7 @@ public sealed class Plugin : IDalamudPlugin
         // the window with no song on makes Player Sync renew its token now, so its reconnect comes before a set.
         Func<bool> songActive = () => PlayerSyncTokenRefresh.SongActive(controller.Snapshot.Playback);
         playerSyncRefresh = new PlayerSyncTokenRefresh(songActive, new PlayerSyncTokenRenewer(DalamudPluginManager.Get, songActive).RenewAsync,
-                                                       log, () => clock.Now);
+                                                       log);
         mainWindow.Opened += playerSyncRefresh.OnWindowOpened;
 
         Framework.Update += OnUpdate;

@@ -10,7 +10,8 @@ game") and the listing question under Open questions has an answer. It is always
 Player Sync renews its auth token about every 6 hours. Its 30 s health check then sees the new token and reconnects,
 which clears its pairs and downloads them all again. If that lands during a DJ set, the people synced to the DJ lose
 the DJ's song. Opening Cue-cumber's window, with no song on, makes Player Sync renew the token now, so the 6 hours
-start before the set and the reconnect happens while nothing is playing.
+start before the set and the reconnect happens while nothing is playing. It renews only when the token has less than
+2 h 15 min left, read from the token itself, so opening the window often costs nothing.
 
 ## How it works
 
@@ -22,7 +23,9 @@ its own AssemblyLoadContext, so its types can't be cast to):
    `DalamudPluginManager` holds every Dalamud name as a constant; a Mono.Cecil test reads them out of Dalamud.dll.
 2. The Player Sync plugin's private `_host` → `IHost.Services` → its `ApiController` and `TokenProvider`.
 3. Checks, in order: `ApiController.ServerState` is `Connected`; the private `GetIdentifier()` gives an identifier;
-   the private `_tokenCache` holds a token for it; no song has started meanwhile.
+   the private `_tokenCache` holds a token for it; that token (a JWT) has less than 2 h 15 min before its `exp`; no
+   song has started meanwhile. `JwtExpiry` reads only `exp` from the token's payload: no signature check, no other
+   claim, and nothing from the token is logged but the time left.
 4. `TokenProvider.GetNewToken(isRenewal: true, identifier, ct)`. The new token is never read.
 
 Player Sync's own health check reconnects within about 30 s. Cue-cumber doesn't call `CreateConnectionsAsync`
@@ -40,12 +43,22 @@ itself: a second reconnect path could race the health check.
   the mini player and the full window isn't an opening, and loading the plugin doesn't open the window.
 - Not while a song is on: the queue Switching, Playing or Interrupted (the set resumes), or stopping. Checked when the
   window opens and again just before `GetNewToken`. Headphone mode doesn't count: it plays on the DJ's PC only.
-- Not within an hour of a renewal (in memory; reloading Cue-cumber resets it). Every renewal is a full Player Sync
-  reconnect, so opening and closing the window mustn't keep causing them. This isn't the token-age check (below).
+- Only when Player Sync's token has less than 2 h 15 min left: over about 3 h 45 min old on its 6-hour lifetime.
+  That's a 2-hour set, plus 5 min because Player Sync renews 5 min before expiry, plus about 10 min for the PC clock
+  and the gap between opening the window and pressing Play. It's read from the token's own `exp`, so renewals Player
+  Sync made itself count, and reloading Cue-cumber changes nothing. Every renewal is a full Player Sync reconnect, so
+  opening and closing the window mustn't keep causing them.
 - One at a time, with a 60 s limit.
 
-**Limit:** the reconnect comes up to about 30 s after the window opens. A DJ who opens the window and presses Play at
-once gets it during the first song. Open the window at least a minute before the set.
+**Limits:**
+
+- The reconnect comes up to about 30 s after the window opens. A DJ who opens the window and presses Play at once
+  gets it during the first song. Open the window at least a minute before the set.
+- A set longer than about 2 h, or started well after opening the window, can still meet Player Sync's own renewal.
+- `exp` is compared with the PC's clock. Player Sync refuses tokens whose time is more than 10 min off it, so while
+  it's connected the two agree to about 10 min.
+- Every window open now goes as far as `GetIdentifier` (one framework tick, waited off the framework thread, and a
+  Debug line in Player Sync's log) to read the token.
 
 ## Log lines
 
@@ -54,8 +67,10 @@ Every line starts `[Pickles] Player Sync: `.
 | Outcome | Level | Line |
 |---|---|---|
 | Renewed | Info | `token renewed; Player Sync reconnects within about 30 s.` |
-| A song is on, cooldown, already running, not installed, not loaded, not connected (with the state), no identifier, no cached token, cancelled | Debug | `skipped: <reason>.` |
+| The token has 2 h 15 min or more left | Debug | `skipped: token has <H> h <M> min left.` |
+| A song is on, already running, not installed, not loaded, not connected (with the state), no identifier, no cached token, cancelled | Debug | `skipped: <reason>.` |
 | A member not found, a call failing, the 60 s limit | Warning the first time per step in a session, Debug after | `couldn't renew the token (<step>: <reason>); skipped.` |
+| The token's expiry can't be read (not a JWT, no numeric `exp`) | Warning the first time in a session, Debug after | `couldn't renew the token (token expiry not found); skipped.` |
 
 Skip lines show in /xllog only at the Debug level. A failure shows the step, the exception's type name, and for an
 HTTP error its status code: never an exception message (a 401's carries the server's reply), the token or the
@@ -67,21 +82,27 @@ identifier.
 - A 401 on renewal: Player Sync shows "Error refreshing token", disconnects, and the DJ reconnects by hand, as after
   its own scheduled renewal.
 - Its clock check can refuse the new token ("Invalid system clock") if the PC's clock is off.
+- Renewing a token that has already expired sends an expired Bearer, and a 401 disconnects Player Sync. That's rare:
+  its health check renews 5 min before `exp`.
 
 ## Version
 
 Signatures checked against the installed Player Sync 1.15.6.4 (by metadata): `TokenProvider.GetNewToken(bool,
 JwtIdentifier, CancellationToken)`, `GetIdentifier()`, `_tokenCache`; `ApiController.ServerState`; `Plugin._host`.
-The health check's 30 s timing comes from the 1.15.2.9 source (`E:\repos\PSync`) and is unverified in 1.15.6.4.
+The cached value is the JWT string, and `exp` is read from it. The health check's 30 s timing comes from the 1.15.2.9 source (`E:\repos\PSync`) and is unverified in 1.15.6.4.
 Any rename in a later Player Sync degrades to a Warning and a skip.
 
 ## Checking it in game
 
 1. Set /xllog to Debug. Connect Player Sync, and stop Cue-cumber's queue.
-2. Open Cue-cumber's window: `[Pickles] Player Sync: token renewed` appears.
-3. Within about 30 s, Player Sync's log shows "Reconnecting due to updated token", and its pairs reload.
-4. Close and open the window: a Debug cooldown line, no second reconnect.
-5. With a song playing, open the window: a Debug "a song is playing" line, no reconnect.
+2. Right after connecting, open Cue-cumber's window: a Debug `skipped: token has 5 h … min left.`, no reconnect. This
+   can be checked at once.
+3. To see a renewal, the token must be over about 3 h 45 min old. Player Sync logs `GetNewToken: Valid until …` when it
+   gets one: that time is **UTC**. Once it's less than 2 h 15 min away, open the window: `[Pickles] Player Sync: token
+   renewed` appears.
+4. Within about 30 s, Player Sync's log shows "Reconnecting due to updated token", and its pairs reload.
+5. Close and open the window: a Debug `skipped: token has 5 h 59 min left.` (or so), no second reconnect.
+6. With a song playing, open the window: a Debug "a song is playing" line, no reconnect.
 
 ## Open questions
 
@@ -90,5 +111,3 @@ Any rename in a later Player Sync degrades to a Warning and a skip.
   reaching into another plugin; they don't directly govern it. Still open: whether it matters to users and to Player
   Sync's maintainers, and what to do if Cue-cumber ever moves to the official repository. Options: keep it; make it
   opt-in before a release; ask Player Sync for an IPC.
-- **The token-age check (next).** Renew only when the token is over 3 hours old: read the cached JWT's `ValidTo`
-  (never logged); the token lasts 6 h, so over 3 h old means `ValidTo` is less than 3 h away.
