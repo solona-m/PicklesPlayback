@@ -131,6 +131,42 @@ public class PlayerSyncTokenRefreshTests
         Assert.Single(log.Lines);
     }
 
+    [Fact] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-17]
+    public async Task Opened_RenewThrowsOrFaults_WarnsTypeOnly_NextOpenRunsAgain()
+    {
+        var rig = new Rig { Next = _ => throw new InvalidOperationException("LEAK") };
+        await rig.Open();
+        var line = Assert.Single(rig.Log.Lines);
+        Assert.Equal("Warning", line.Level);
+        Assert.Contains("run: InvalidOperationException", line.Text);
+        Assert.DoesNotContain("LEAK", line.Text);
+
+        rig.Next = _ => Task.FromException<RenewalResult>(new InvalidOperationException("LEAK"));
+        await rig.Open();
+        Assert.Equal(2, rig.RenewCalls);   // running was released after the throw
+        Assert.Equal("Debug", rig.Log.Lines[1].Level);   // same step: warned once
+        Assert.DoesNotContain("LEAK", rig.Log.Lines[1].Text);
+    }
+
+    [Fact] // [AC-psync-token-refresh-8][EDGE-psync-token-refresh-11]
+    public async Task Dispose_CancelCallbackThrows_DisposeDoesNotThrow()
+    {
+        var rig = new Rig
+        {
+            Next = async ct =>
+            {
+                ct.Register(() => throw new InvalidOperationException("LEAK"));
+                await Task.Delay(Timeout.Infinite, ct).ContinueWith(_ => { });
+                return R(RenewalOutcome.Cancelled, "GetIdentifier", "cancelled");
+            },
+        };
+        var run = rig.Refresh.Start();
+        var e = Record.Exception(rig.Refresh.Dispose);
+        Assert.Null(e);
+        await run!.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(rig.Log.Lines);
+    }
+
     [Fact] // [AC-psync-token-refresh-5]
     public async Task Opened_DoesNotBlockCaller_RunsOnThreadPool()
     {
@@ -294,13 +330,14 @@ public class PlayerSyncTokenRefreshTests
         for (int i = 0; i < 200; i++)
         {
             var log = new FakeLog();
+            var runs = new System.Collections.Concurrent.ConcurrentBag<Task>();
             int disposeReturned = 0, liveAfterDispose = 0, calls = 0;
             var refresh = new PlayerSyncTokenRefresh(() => false, ct =>
             {
                 Interlocked.Increment(ref calls);
                 if (Volatile.Read(ref disposeReturned) == 1 && !ct.IsCancellationRequested) Interlocked.Increment(ref liveAfterDispose);
                 return Task.FromResult(R(ct.IsCancellationRequested ? RenewalOutcome.Cancelled : RenewalOutcome.Renewed));
-            }, log, () => TimeSpan.Zero);
+            }, log, () => TimeSpan.Zero, body => { var t = Task.Run(body); runs.Add(t); return t; });
             int linesAtDispose = -1;
             var open = Task.Run(refresh.OnWindowOpened);
             var dispose = Task.Run(() =>
@@ -310,13 +347,12 @@ public class PlayerSyncTokenRefreshTests
                 Volatile.Write(ref disposeReturned, 1);
             });
             await Task.WhenAll(open, dispose).WaitAsync(TimeSpan.FromSeconds(5));
-            await Task.Delay(1);
+            await Task.WhenAll(runs).WaitAsync(TimeSpan.FromSeconds(5));   // a body past its token check may still call renew (cancelled token)
             Assert.Equal(0, liveAfterDispose);
             Assert.True(calls <= 1);
             int callsNow = Volatile.Read(ref calls);
             Assert.Null(refresh.Start());
             Assert.Equal(callsNow, Volatile.Read(ref calls));
-            await Task.Delay(5);
             Assert.Equal(linesAtDispose, log.Lines.Count);
         }
     }

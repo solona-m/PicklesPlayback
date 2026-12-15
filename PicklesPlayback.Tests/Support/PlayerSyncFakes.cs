@@ -101,6 +101,22 @@ namespace PicklesPlayback.Tests.PlayerSyncVariants
     }
 
     internal sealed class PluginNoHost { }
+
+    internal sealed class TokenProviderPlainTaskIdentifier
+    {
+        private Task GetIdentifier() => Task.CompletedTask;
+    }
+
+    // Dalamud-side shapes the renewer reads by name.
+    internal sealed class ManagerNoInstalledPlugins { }
+    internal sealed class ManagerInstalledNotEnumerable { public int InstalledPlugins => 1; }
+    internal sealed class LocalPluginNoInternalName { public bool IsLoaded => true; }
+    internal sealed class LocalPluginNoIsLoaded { public string InternalName => "MareSempiterne"; }
+    internal sealed class LocalPluginIsLoadedNotBool
+    {
+        public string InternalName => "MareSempiterne";
+        public string IsLoaded => "yes";
+    }
 }
 
 namespace PicklesPlayback.Tests.Support

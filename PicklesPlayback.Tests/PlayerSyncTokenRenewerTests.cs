@@ -220,6 +220,81 @@ public class PlayerSyncTokenRenewerTests
         Assert.Equal(0, laterCalls());
     }
 
+    [Theory] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-14]
+    [InlineData("ApiController")]
+    [InlineData("TokenProvider")]
+    public async Task Renew_ServiceNotRegistered_MemberMissing(string service)
+    {
+        var w = new PlayerSyncWorld();
+        w.Provider.Services.Remove(service == "ApiController" ? typeof(ApiController) : typeof(TokenProvider));
+        var r = await Renew(w);
+        Assert.Equal(RenewalOutcome.MemberMissing, r.Outcome);
+        Assert.Equal(service, r.Step);
+        Assert.Equal(0, w.Tokens.IdentifierCalls);
+        Assert.Empty(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-14]
+    public async Task Renew_HostWithoutServices_MemberMissing()
+    {
+        var w = new PlayerSyncWorld { Host = new object() };
+        var r = await Renew(w);
+        Assert.Equal(RenewalOutcome.MemberMissing, r.Outcome);
+        Assert.Equal("IHost.Services", r.Step);
+    }
+
+    [Fact] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-14]
+    public async Task Renew_GetIdentifierReturnsPlainTask_MemberMissing()
+    {
+        var w = new PlayerSyncWorld();
+        w.Provider.Services[typeof(TokenProviderPlainTaskIdentifier)] = new TokenProviderPlainTaskIdentifier();
+        var r = await Renew(w, names: new PlayerSyncNames(TokenProviderType: typeof(TokenProviderPlainTaskIdentifier).FullName!));
+        Assert.Equal(RenewalOutcome.MemberMissing, r.Outcome);
+        Assert.Equal("GetIdentifier", r.Step);
+    }
+
+    [Theory] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-16]
+    [InlineData("noInstalled", DalamudPluginManager.InstalledPluginsProperty)]
+    [InlineData("notEnumerable", DalamudPluginManager.InstalledPluginsProperty)]
+    [InlineData("noInternalName", DalamudPluginManager.InternalNameProperty)]
+    [InlineData("noIsLoaded", DalamudPluginManager.IsLoadedProperty)]
+    [InlineData("isLoadedNotBool", DalamudPluginManager.IsLoadedProperty)]
+    public async Task Renew_DalamudShapeMoved_MemberMissing(string shape, string step)
+    {
+        var w = new PlayerSyncWorld();
+        object manager = shape switch
+        {
+            "noInstalled" => new ManagerNoInstalledPlugins(),
+            "notEnumerable" => new ManagerInstalledNotEnumerable(),
+            "noInternalName" => new FakePluginManager(new LocalPluginNoInternalName()),
+            "noIsLoaded" => new FakePluginManager(new LocalPluginNoIsLoaded()),
+            _ => new FakePluginManager(new LocalPluginIsLoadedNotBool()),
+        };
+        var r = await Renew(w, manager);
+        Assert.Equal(RenewalOutcome.MemberMissing, r.Outcome);
+        Assert.Equal(step, r.Step);
+        Assert.Equal(0, w.Tokens.IdentifierCalls);
+    }
+
+    [Fact] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-8]
+    public async Task Renew_CancelledByPlayerSyncItself_IsFailedNotCancelled()
+    {
+        var w = new PlayerSyncWorld();
+        w.Tokens.Renew = (_, _, _) => Task.FromException<string>(new TaskCanceledException("SECRET-MSG"));
+        var r = await Renew(w);
+        Assert.Equal(RenewalOutcome.Failed, r.Outcome);
+        Assert.Equal("GetNewToken: TaskCanceledException", r.Detail);
+    }
+
+    [Fact] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-9]
+    public async Task Renew_SingleInnerAggregate_Unwrapped()
+    {
+        var w = new PlayerSyncWorld();
+        w.Tokens.Renew = (_, _, _) => throw new AggregateException(new KeyNotFoundException("SECRET-MSG"));
+        var r = await Renew(w);
+        Assert.Equal("GetNewToken: KeyNotFoundException", r.Detail);
+    }
+
     [Fact] // [AC-psync-token-refresh-4][EDGE-psync-token-refresh-15]
     public async Task Renew_PluginManagerProvider_MissingMemberThrowsOrNull()
     {

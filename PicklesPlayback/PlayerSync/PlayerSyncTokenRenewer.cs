@@ -51,19 +51,19 @@ internal sealed class PlayerSyncTokenRenewer(Func<object?> pluginManager, Func<b
             step = DalamudPluginManager.InstalledPluginsProperty;
             if (Property(manager, DalamudPluginManager.InstalledPluginsProperty) is not (true, IEnumerable installed)) return Missing(step);
             object? local = null;
-            bool any = false;
+            bool foundByName = false;
             foreach (var plugin in installed)
             {
                 if (plugin == null) continue;
                 step = DalamudPluginManager.InternalNameProperty;
                 if (Property(plugin, DalamudPluginManager.InternalNameProperty) is not (true, var name)) return Missing(step);
                 if (!string.Equals(name as string, this.names.InternalName, StringComparison.Ordinal)) continue;
-                any = true;
+                foundByName = true;
                 step = DalamudPluginManager.IsLoadedProperty;
                 if (Property(plugin, DalamudPluginManager.IsLoadedProperty) is not (true, bool loaded)) return Missing(step);
                 if (loaded) { local = plugin; break; }
             }
-            if (!any) return new(RenewalOutcome.NotInstalled, step, "not installed");
+            if (!foundByName) return new(RenewalOutcome.NotInstalled, step, "not installed");
             if (local == null) return new(RenewalOutcome.NotLoaded, step, "not loaded");
 
             step = "LocalPlugin." + DalamudPluginManager.InstanceField;
@@ -95,10 +95,12 @@ internal sealed class PlayerSyncTokenRenewer(Func<object?> pluginManager, Func<b
 
             step = "GetIdentifier";
             var getIdentifier = tokenType.GetMethod("GetIdentifier", AnyInstance, Type.EmptyTypes);
-            if (getIdentifier == null || !typeof(Task).IsAssignableFrom(getIdentifier.ReturnType)) return Missing(step);
+            // Task<T> only: a plain Task's runtime Result would be a VoidTaskResult, read as an identifier.
+            if (getIdentifier is not { ReturnType: { IsGenericType: true } returns } || returns.GetGenericTypeDefinition() != typeof(Task<>))
+                return Missing(step);
             if (getIdentifier.Invoke(tokens, null) is not Task identifierTask) return Missing(step);
             await identifierTask.WaitAsync(ct).ConfigureAwait(false);
-            var id = identifierTask.GetType().GetProperty("Result")?.GetValue(identifierTask);
+            var id = returns.GetProperty("Result")?.GetValue(identifierTask);
             if (id == null) return new(RenewalOutcome.NoIdentifier, step, "no identifier");
 
             step = "_tokenCache";

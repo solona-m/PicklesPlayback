@@ -141,6 +141,9 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
         }
         // Outside the lock: Cancel runs callbacks inline (the run's continuation, Player Sync's HttpClient), and none of
         // that should run under Cue's lock. Start checks disposed, and the run checks the token, so this order is safe.
-        disposeCts.Cancel();
+        // A registered callback throwing would surface as AggregateException carrying another plugin's messages: the unload
+        // step must neither stop on it nor log it.
+        try { disposeCts.Cancel(); }
+        catch (AggregateException) { }
     }
 }

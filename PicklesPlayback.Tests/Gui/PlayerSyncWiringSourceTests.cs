@@ -18,6 +18,13 @@ public class PlayerSyncWiringSourceTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(src, @"Opened\?\.Invoke\(\)"));
     }
 
+    [Fact] // [EDGE-psync-token-refresh-20]
+    public void MiniFullSwitch_NeverTouchesIsOpen()
+    {
+        // OnOpen fires on closed → open only; the mini player keeps the window open, so a switch renews nothing.
+        Assert.DoesNotContain("IsOpen", Src("Gui", "MiniMode.cs"));
+    }
+
     [Fact] // [AC-psync-token-refresh-2][AC-psync-token-refresh-8][AC-psync-token-refresh-9][EDGE-psync-token-refresh-20]
     public void Plugin_WiresRefreshOnce_UnhooksInUiStep()
     {
