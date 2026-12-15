@@ -12,6 +12,8 @@ namespace PicklesPlayback.PlayerSync;
 /// (docs/design/player-sync-token-refresh.md), so the reconnect a renewal causes comes before a set, not in it. Only
 /// when the token has less than 2 h 15 min left (the renewer checks). One run at a time, a 60 s limit. Prototype:
 /// UNVERIFIED in game.
+/// Two gates come first: on a runtime newer than the one checked (.NET 11 or later) nothing runs at all, and with the
+/// Settings checkbox off (or Settings not published yet) nothing reaches Player Sync.
 /// Skips log at Debug; a failure warns once per step per session. Nothing is logged once Dispose has returned.
 /// </summary>
 internal sealed class PlayerSyncTokenRefresh : IDisposable
@@ -19,6 +21,9 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
     public const string TimeoutStep = "timeout";
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
     private const string Prefix = "[Pickles] Player Sync: ";
+
+    /// <summary>The reflection into Dalamud and Player Sync is checked on .NET 10 only: off from this major version on.</summary>
+    public const int FirstUncheckedRuntimeMajor = 11;
 
     private readonly Func<bool> songActive;
     private readonly Func<CancellationToken, Task<RenewalResult>> renew;
@@ -30,16 +35,26 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
     private readonly HashSet<string> warnedSteps = new();
     private bool disposed;
     private bool running;
+    private readonly Func<bool?> enabled;
+    private readonly Version runtime;
+    private readonly bool runtimeSupported;
+    private bool runtimeLogged;
 
     public PlayerSyncTokenRefresh(Func<bool> songActive, Func<CancellationToken, Task<RenewalResult>> renew, ILogSink log,
-                                  Func<Func<Task>, Task>? run = null, TimeSpan? timeout = null)
+                                  Func<Func<Task>, Task>? run = null, TimeSpan? timeout = null, Func<bool?>? enabled = null,
+                                  Version? runtime = null)
     {
+        this.enabled = enabled ?? (() => true);
+        this.runtime = runtime ?? Environment.Version;
+        runtimeSupported = RuntimeSupported(this.runtime);
         this.songActive = songActive;
         this.renew = renew;
         this.log = log;
         this.run = run ?? (body => Task.Run(body));
         this.timeout = timeout ?? Timeout;
     }
+
+    public static bool RuntimeSupported(Version runtime) => runtime.Major < FirstUncheckedRuntimeMajor;
 
     /// <summary>A song is on: the queue isn't idle (Interrupted counts: the set resumes), or it's stopping. Headphone preview doesn't count.</summary>
     public static bool SongActive(PlaybackSnapshot s) => s.State != PlaybackState.Idle || s.Stopping;
@@ -61,6 +76,17 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
         lock (gate)
         {
             if (disposed) return null;
+            if (!runtimeSupported)
+            {
+                if (!runtimeLogged) log.Debug(Prefix + "token refresh off on .NET " + runtime + " (checked up to .NET " + (FirstUncheckedRuntimeMajor - 1) + ").");
+                runtimeLogged = true;
+                return null;
+            }
+            switch (enabled())
+            {
+                case null: LogLocked(new(RenewalOutcome.SettingsNotLoaded, "window open", "Settings not loaded yet")); return null;
+                case false: LogLocked(new(RenewalOutcome.TurnedOff, "window open", "turned off in Settings")); return null;
+            }
             if (songActive()) { LogLocked(new(RenewalOutcome.SongActive, "window open", "a song is playing")); return null; }
             if (running) { LogLocked(new(RenewalOutcome.AlreadyRunning, "window open", "already running")); return null; }
             running = true;

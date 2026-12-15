@@ -381,6 +381,10 @@ internal sealed class SettingsStrings
     public readonly string SongSwap = PicklesLoc.Localize("Settings.SongSwap", "Switch songs without redrawing me");
     public readonly string SongSwapHelp = PicklesLoc.Localize("Settings.SongSwapHelp", "When only the song changes (no dance or VFX change), Cue-cumber switches it without redrawing you, so your dance keeps going and the song can't miss its start. Anything else still redraws, and so does Play from Stop. Experimental: it hooks game functions, and it isn't used while the song title scroller is on. People synced to you hear the new song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.");
     public readonly string SongSwapUnavailable = PicklesLoc.Localize("Settings.SongSwapUnavailable", "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.");
+    public readonly string HeadPlayerSync = PicklesLoc.Localize("Settings.HeadPlayerSync", "PlayerSync reconnects");
+    public readonly string RenewPlayerSync = PicklesLoc.Localize("Settings.RenewPlayerSync", "Renew PlayerSync's token when I open this window");
+    public readonly string RenewPlayerSyncHelp = PicklesLoc.Localize("Settings.RenewPlayerSyncHelp", "PlayerSync renews its login token about every 6 hours and then reconnects: everyone synced to you reloads your files, and during a set they lose your song. With this on, opening Cue-cumber's window while no song plays makes PlayerSync renew the token then, if it has less than 2 h 15 min left, so the reconnect comes within about 30 s, before your set. Open the window at least a minute before you start. PlayerSync has no way to ask for this, so Cue-cumber reaches into it; untick this if you'd rather it didn't.");
+    public readonly string RenewPlayerSyncUnavailableFmt = PicklesLoc.Localize("Settings.RenewPlayerSyncUnavailable.Fmt", "Not available on .NET {0}: it reaches into Dalamud and PlayerSync, and has only been checked on .NET 10.");
     public readonly string SongSwapScroller = PicklesLoc.Localize("Settings.SongSwapScroller", "The song title scroller is on, so songs switch with a redraw.");
     public readonly string CueSwap = PicklesLoc.Localize("Settings.CueSwap", "Change dances and VFX without redrawing me");
     public readonly string CueSwapLoop = PicklesLoc.Localize("Settings.CueSwapLoop", "Restart the dance loop quietly (your screen only)");
@@ -440,6 +444,7 @@ internal sealed class SettingsStrings
     public readonly string HonorificAboveCheck;
     public readonly string TitleVfxCheck;
     public readonly string SongSwapCheck;
+    public readonly string RenewPlayerSyncCheck;
     public readonly string CueSwapCheck;
     public readonly string CueSwapLoopRadio;
     public readonly string CueSwapChosenRadio;
@@ -462,6 +467,7 @@ internal sealed class SettingsStrings
         HonorificAboveCheck = HonorificAbove + "###honorificabove";
         TitleVfxCheck = TitleVfx + "###titlevfx";
         SongSwapCheck = SongSwap + "###songswap";
+        RenewPlayerSyncCheck = RenewPlayerSync + "###renewplayersync";
         CueSwapCheck = CueSwap + "###cueswap";
         CueSwapLoopRadio = CueSwapLoop + "###cueswaploop";
         CueSwapChosenRadio = CueSwapChosen + "###cueswapchosen";

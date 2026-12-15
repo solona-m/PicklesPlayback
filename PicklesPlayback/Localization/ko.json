@@ -939,6 +939,22 @@
     "message": "이번 세션에서는 곡 전환이 꺼져 있습니다. 필요한 게임 함수를 찾지 못했거나 작동이 멈췄습니다(게임 업데이트로 위치가 바뀌었을 수 있습니다). 곡은 다시 그리기로 전환되며, 게임을 다시 시작하면 다시 시도합니다.",
     "description": ""
   },
+  "Settings.HeadPlayerSync": {
+    "message": "PlayerSync 재연결",
+    "description": ""
+  },
+  "Settings.RenewPlayerSync": {
+    "message": "이 창을 열 때 PlayerSync 토큰 갱신",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncHelp": {
+    "message": "PlayerSync는 약 6시간마다 로그인 토큰을 갱신한 뒤 다시 연결합니다. 당신과 동기화된 모든 사람이 파일을 다시 불러오고, 공연 중이라면 노래가 끊깁니다. 이 옵션을 켜면, 노래가 재생 중이 아닐 때 Cue-cumber 창을 열면 토큰이 2시간 15분 미만 남은 경우 PlayerSync가 바로 토큰을 갱신하므로, 재연결이 약 30초 안에, 공연 전에 일어납니다. 시작하기 최소 1분 전에 창을 여세요. PlayerSync에는 이를 요청할 방법이 없어 Cue-cumber가 직접 내부에 접근합니다. 원하지 않으면 체크를 해제하세요.",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncUnavailable.Fmt": {
+    "message": ".NET {0}에서는 사용할 수 없습니다: Dalamud와 PlayerSync 내부에 직접 접근하며, .NET 10에서만 확인했습니다.",
+    "description": ""
+  },
   "Settings.SongSwapScroller": {
     "message": "곡 제목 스크롤러가 켜져 있어 곡은 다시 그리기로 바뀝니다.",
     "description": ""

@@ -939,6 +939,22 @@
     "message": "Der Songwechsel ist für diese Sitzung aus: Die Spielfunktionen, die er braucht, wurden nicht gefunden oder funktionieren nicht mehr (ein Spielupdate hat sie vielleicht verschoben). Songs wechseln mit Neuzeichnen; ein Neustart des Spiels versucht es erneut.",
     "description": ""
   },
+  "Settings.HeadPlayerSync": {
+    "message": "PlayerSync-Neuverbindungen",
+    "description": ""
+  },
+  "Settings.RenewPlayerSync": {
+    "message": "PlayerSyncs Token erneuern, wenn ich dieses Fenster öffne",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncHelp": {
+    "message": "PlayerSync erneuert sein Login-Token etwa alle 6 Stunden und verbindet sich danach neu: Alle, die mit dir synchronisiert sind, laden deine Dateien neu, und während eines Sets verlieren sie deinen Song. Ist dies an, lässt das Öffnen von Cue-cumbers Fenster, während kein Song läuft, PlayerSync das Token sofort erneuern, wenn es weniger als 2 Std. 15 Min. übrig hat. Die Neuverbindung kommt dann innerhalb von etwa 30 s, vor deinem Set. Öffne das Fenster mindestens eine Minute vor dem Start. PlayerSync bietet keinen Weg, darum zu bitten, also greift Cue-cumber direkt hinein; nimm den Haken raus, wenn du das nicht möchtest.",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncUnavailable.Fmt": {
+    "message": "Nicht verfügbar unter .NET {0}: Es greift in Dalamud und PlayerSync hinein und wurde nur unter .NET 10 geprüft.",
+    "description": ""
+  },
   "Settings.SongSwapScroller": {
     "message": "Der Songtitel-Laufschrift ist an, daher wechseln Songs mit Neuzeichnen.",
     "description": ""

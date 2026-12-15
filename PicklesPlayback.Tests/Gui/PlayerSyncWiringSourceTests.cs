@@ -25,12 +25,20 @@ public class PlayerSyncWiringSourceTests
         Assert.DoesNotContain("IsOpen", Src("Gui", "MiniMode.cs"));
     }
 
-    [Fact] // [AC-psync-token-refresh-2][AC-psync-token-refresh-8][AC-psync-token-refresh-9][EDGE-psync-token-refresh-20]
+    [Fact] // [AC-psync-token-refresh-2][AC-psync-token-refresh-8][AC-psync-token-refresh-9][EDGE-psync-token-refresh-20][AC-psync-refresh-setting-2][AC-psync-refresh-setting-4][AC-psync-refresh-setting-6]
     public void Plugin_WiresRefreshOnce_UnhooksInUiStep()
     {
         string src = Src("Plugin.cs");
         Assert.Contains("Func<bool> songActive = () => PlayerSyncTokenRefresh.SongActive(controller.Snapshot.Playback);", src);
-        Assert.Contains("new PlayerSyncTokenRefresh(songActive, new PlayerSyncTokenRenewer(DalamudPluginManager.Get, songActive).RenewAsync,", src);
+        Assert.Contains("new PlayerSyncTokenRefresh(songActive, new PlayerSyncTokenRenewer(DalamudPluginManager.Get, songActive).RenewAsync,\n" +
+                        "                                                       log, enabled: () => controller.Snapshot.RenewPlayerSyncToken, runtime: runtime);", src);
+
+        // [AC-psync-refresh-setting-2][AC-psync-refresh-setting-4][AC-psync-refresh-setting-6] one runtime read, shared by
+        // the Settings window and the refresh, so the two can't disagree.
+        const string read = "Version runtime = Environment.Version;";
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(src, @"Environment\.Version"));
+        Assert.True(Needle.At(src, read) < Needle.At(src, "new SettingsWindow("));
+        Assert.True(Needle.At(src, read) < Needle.At(src, "new PlayerSyncTokenRefresh("));
 
         const string subscribe = "mainWindow.Opened += playerSyncRefresh.OnWindowOpened;";
         Assert.Equal(src.IndexOf(subscribe, StringComparison.Ordinal), src.LastIndexOf(subscribe, StringComparison.Ordinal));

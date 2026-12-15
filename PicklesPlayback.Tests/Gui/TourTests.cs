@@ -522,7 +522,7 @@ public class TourTests
         int front = Needle.At(body, "mainWindow.BringToFront();");
         int start = Needle.At(body, "mainWindow.StartTour();");
         Assert.True(open >= 0 && front > open && start > front, body);
-        Assert.Matches(@"new SettingsWindow\([^;]*ShowTour\)", plugin);
+        Assert.Matches(@"new SettingsWindow\([^;]*ShowTour, runtime\)", plugin);
     }
 
     [Fact] // [AC-feature-tour-8]

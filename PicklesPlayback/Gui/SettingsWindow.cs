@@ -10,6 +10,7 @@ using PicklesPlayback.Gui.Theme;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Playback;
+using PicklesPlayback.PlayerSync;
 using PicklesPlayback.Localization;
 
 namespace PicklesPlayback.Gui;
@@ -23,13 +24,17 @@ internal sealed class SettingsWindow : Window
     private readonly Action showTour;
     private readonly FileDialogManager fileDialog = new();
     private readonly LogSaveViewModel logVm;
+    private readonly Version runtime;
+    private readonly bool playerSyncAvailable;
 
     public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post, Func<string, DateTimeOffset, LogSaveResult> saveLog,
-                          Action showTour)
+                          Action showTour, Version runtime)
         : base(Strings.Settings.Title + "###PicklesPlaybackSettings")
     {
         this.snapshot = snapshot;
         this.showTour = showTour;
+        this.runtime = runtime;
+        playerSyncAvailable = PlayerSyncTokenRefresh.RuntimeSupported(runtime);
         vm = new SettingsViewModel(post);
         logVm = new LogSaveViewModel(saveLog, () => DateTimeOffset.Now,
                                      (title, start, picked) => fileDialog.OpenFolderDialog(title, picked, start, false),
@@ -143,6 +148,17 @@ internal sealed class SettingsWindow : Window
         Wrapped(p.TextDim, Strings.Settings.SongSwapHelp);
         if (SettingsViewModel.SongSwapHint(s) is { } hint) Wrapped(p.Warn, hint);
         DrawCueSwap(s);
+    }
+
+    // Player Sync's token refresh (docs/design/player-sync-token-refresh.md): greyed out and unticked on an unchecked runtime.
+    private void DrawPlayerSync(ControllerSnapshot s)
+    {
+        Shiny.SectionHeading(p, Strings.Settings.HeadPlayerSync);
+        bool on = SettingsViewModel.RenewPlayerSyncTicked(s, playerSyncAvailable);
+        using (ImRaii.Disabled(!playerSyncAvailable))
+            if (ImGui.Checkbox(Strings.Settings.RenewPlayerSyncCheck, ref on)) vm.ToggleRenewPlayerSyncToken(s);
+        Wrapped(p.TextDim, Strings.Settings.RenewPlayerSyncHelp);
+        if (SettingsViewModel.RenewPlayerSyncHint(runtime) is { } hint) Wrapped(p.Warn, hint);
     }
 
     // Dances and VFX without a redraw: nested under the song swap, which it needs (docs/design/dance-vfx-swap.md).
@@ -350,6 +366,9 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         DrawSongSwap(s);
+
+        ImGui.Spacing();
+        DrawPlayerSync(s);
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);

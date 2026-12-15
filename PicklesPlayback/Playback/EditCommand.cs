@@ -38,6 +38,8 @@ public abstract record EditCommand
     public sealed record SetTitleVfx(bool Enabled) : EditCommand;
     /// <summary>Settings: the experimental song swap (docs/design/song-swap.md).</summary>
     public sealed record SetSongSwap(bool Enabled) : EditCommand;
+    /// <summary>Settings: renew Player Sync's token when the main window opens (docs/design/player-sync-token-refresh.md).</summary>
+    public sealed record SetRenewPlayerSyncToken(bool Enabled) : EditCommand;
     /// <summary>Settings: dances and VFX without a redraw, its mode and chosen emote (docs/design/dance-vfx-swap.md).</summary>
     public sealed record SetCueSwap(bool Enabled) : EditCommand;
     public sealed record SetCueSwapMode(DanceRerunMode Mode) : EditCommand;

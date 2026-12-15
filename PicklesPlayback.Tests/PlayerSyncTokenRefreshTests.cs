@@ -12,16 +12,20 @@ public class PlayerSyncTokenRefreshTests
     {
         public FakeLog Log { get; } = new();
         public bool Song { get; set; }
-        public int RenewCalls;
+        public bool? Enabled { get; set; } = true;
+        public int RenewCalls, EnabledCalls, SongCalls;
         public Func<CancellationToken, Task<RenewalResult>> Next { get; set; } =
             _ => Task.FromResult(new RenewalResult(RenewalOutcome.Renewed, "GetNewToken", "renewed"));
         public PlayerSyncTokenRefresh Refresh { get; }
 
         // run defaults to inline (synchronous until the first await), so most tests are deterministic.
-        public Rig(Func<Func<Task>, Task>? run = null, TimeSpan? timeout = null)
+        // The runtime is pinned to .NET 10 so these tests don't depend on the host's.
+        public Rig(Func<Func<Task>, Task>? run = null, TimeSpan? timeout = null, Version? runtime = null)
         {
-            Refresh = new PlayerSyncTokenRefresh(() => Song, ct => { Interlocked.Increment(ref RenewCalls); return Next(ct); }, Log,
-                                                 run ?? (body => body()), timeout);
+            Refresh = new PlayerSyncTokenRefresh(() => { SongCalls++; return Song; },
+                                                 ct => { Interlocked.Increment(ref RenewCalls); return Next(ct); }, Log,
+                                                 run ?? (body => body()), timeout,
+                                                 enabled: () => { EnabledCalls++; return Enabled; }, runtime: runtime ?? V10);
         }
 
         public async Task Open()
@@ -29,6 +33,8 @@ public class PlayerSyncTokenRefreshTests
             if (Refresh.Start() is { } t) await t;
         }
     }
+
+    private static readonly Version V10 = new(10, 0, 0);
 
     private static RenewalResult R(RenewalOutcome o, string step = "GetNewToken", string detail = "detail") => new(o, step, detail);
 
@@ -120,7 +126,7 @@ public class PlayerSyncTokenRefreshTests
     public void Opened_SongActiveThrows_NoThrow_LogsDebug()
     {
         var log = new FakeLog();
-        var refresh = new PlayerSyncTokenRefresh(() => throw new InvalidOperationException("boom"), _ => throw new Exception(), log);
+        var refresh = new PlayerSyncTokenRefresh(() => throw new InvalidOperationException("boom"), _ => throw new Exception(), log, runtime: V10);
         refresh.OnWindowOpened();
         var line = Assert.Single(log.Lines);
         Assert.Equal("Debug", line.Level);
@@ -177,7 +183,7 @@ public class PlayerSyncTokenRefreshTests
         {
             entered.TrySetResult((Thread.CurrentThread.IsThreadPoolThread, Environment.CurrentManagedThreadId));
             return release.Task;
-        }, log);
+        }, log, runtime: V10);
 
         int caller = Environment.CurrentManagedThreadId;
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -254,10 +260,10 @@ public class PlayerSyncTokenRefreshTests
         var log = new FakeLog();
         async Task Open(PlayerSyncTokenRefresh r) { if (r.Start() is { } t) await t; }
 
-        var refresh = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body());
+        var refresh = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body(), runtime: V10);
         await Open(refresh);   // stale (1 h left): renews
         await Open(refresh);   // the new token: 6 h left
-        var reloaded = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body());
+        var reloaded = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body(), runtime: V10);
         await Open(reloaded);  // a Cue-cumber reload doesn't renew either
 
         Assert.Equal(["Info", "Debug", "Debug"], log.Lines.Select(l => l.Level));
@@ -273,7 +279,7 @@ public class PlayerSyncTokenRefreshTests
         var w = new PlayerSyncWorld();
         w.Tokens.Cache(w.Id, "not-a-jwt");
         var log = new FakeLog();
-        var refresh = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body());
+        var refresh = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body(), runtime: V10);
         for (int i = 0; i < 2; i++) if (refresh.Start() is { } t) await t;
         Assert.Equal(["Warning", "Debug"], log.Lines.Select(l => l.Level));
         Assert.All(log.Lines, l => Assert.Contains("token expiry not found", l.Text));
@@ -287,7 +293,7 @@ public class PlayerSyncTokenRefreshTests
         var log = new FakeLog();
         async Task Run(PlayerSyncWorld w)
         {
-            var refresh = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body());
+            var refresh = new PlayerSyncTokenRefresh(() => false, w.Renewer().RenewAsync, log, body => body(), runtime: V10);
             if (refresh.Start() is { } t) await t;
         }
 
@@ -378,7 +384,7 @@ public class PlayerSyncTokenRefreshTests
                 Interlocked.Increment(ref calls);
                 if (Volatile.Read(ref disposeReturned) == 1 && !ct.IsCancellationRequested) Interlocked.Increment(ref liveAfterDispose);
                 return Task.FromResult(R(ct.IsCancellationRequested ? RenewalOutcome.Cancelled : RenewalOutcome.Renewed));
-            }, log, body => { var t = Task.Run(body); runs.Add(t); return t; });
+            }, log, body => { var t = Task.Run(body); runs.Add(t); return t; }, runtime: V10);
             int linesAtDispose = -1;
             var open = Task.Run(refresh.OnWindowOpened);
             var dispose = Task.Run(() =>
@@ -397,4 +403,216 @@ public class PlayerSyncTokenRefreshTests
             Assert.Equal(linesAtDispose, log.Lines.Count);
         }
     }
+
+    // ------------------------------------------------------------------ the setting and the runtime (psync-refresh-setting)
+
+    [Fact] // [AC-psync-refresh-setting-2][EDGE-psync-refresh-setting-6]
+    public async Task Opened_TurnedOff_NoRenew_NoSongCheck_OneDebugLinePerOpen()
+    {
+        var rig = new Rig { Enabled = false, Song = true };
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.Null(rig.Refresh.Start());
+            await rig.Open();
+        }
+        Assert.Equal(0, rig.RenewCalls);
+        Assert.Equal(0, rig.SongCalls);
+        Assert.Equal(6, rig.Log.Lines.Count);
+        Assert.All(rig.Log.Lines, l =>
+        {
+            Assert.Equal("Debug", l.Level);
+            Assert.Equal("[Pickles] Player Sync: skipped: turned off in Settings.", l.Text);
+        });
+    }
+
+    [Fact] // [EDGE-psync-refresh-setting-5]
+    public async Task Opened_SettingsNotLoaded_InitialSnapshot_Skips()
+    {
+        Assert.Null(ControllerSnapshot.Initial.RenewPlayerSyncToken);
+        var rig = new Rig { Enabled = ControllerSnapshot.Initial.RenewPlayerSyncToken, Song = true };
+        await rig.Open();
+        await rig.Open();
+        Assert.Equal(0, rig.RenewCalls);
+        Assert.Equal(0, rig.SongCalls);
+        Assert.Equal(2, rig.Log.Lines.Count);
+        Assert.All(rig.Log.Lines, l => Assert.Equal("[Pickles] Player Sync: skipped: Settings not loaded yet.", l.Text));
+    }
+
+    private static (PlayerSyncWorld World, Func<int> ManagerCalls, PlayerSyncTokenRenewer Renewer) CountingWorld()
+    {
+        var w = new PlayerSyncWorld();
+        int calls = 0;
+        var m = w.Manager();
+        var renewer = new PlayerSyncTokenRenewer(() => { calls++; return m; }, () => w.SongActive, null, () => w.Now);
+        return (w, () => calls, renewer);
+    }
+
+    [Fact] // [AC-psync-refresh-setting-2][EDGE-psync-refresh-setting-18]
+    public async Task Opened_TurnedOff_EndToEnd_NeverReachesPlayerSync()
+    {
+        var (w, managerCalls, renewer) = CountingWorld();
+        var refresh = new PlayerSyncTokenRefresh(() => false, renewer.RenewAsync, new FakeLog(), body => body(), enabled: () => false, runtime: V10);
+        if (refresh.Start() is { } t) await t;
+        Assert.Equal(0, managerCalls());
+        Assert.Equal(0, w.Tokens.IdentifierCalls);
+        Assert.Empty(w.Tokens.Calls);
+
+        // The same world with the box ticked does reach it: the counting is real.
+        var on = new PlayerSyncTokenRefresh(() => false, renewer.RenewAsync, new FakeLog(), body => body(), enabled: () => true, runtime: V10);
+        if (on.Start() is { } t2) await t2;
+        Assert.Equal(1, managerCalls());
+        Assert.Single(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-refresh-setting-3][EDGE-psync-refresh-setting-8]
+    public async Task Opened_ToggleTakesEffectNextOpen_NoReload()
+    {
+        var rig = new Rig { Enabled = false };
+        await rig.Open();
+        Assert.Equal(0, rig.RenewCalls);
+        rig.Enabled = true;
+        await rig.Open();
+        Assert.Equal(1, rig.RenewCalls);
+        rig.Enabled = false;
+        await rig.Open();
+        Assert.Equal(1, rig.RenewCalls);
+        Assert.Equal(["Debug", "Info", "Debug"], rig.Log.Lines.Select(l => l.Level));
+    }
+
+    [Fact] // [AC-psync-refresh-setting-3][EDGE-psync-refresh-setting-7]
+    public async Task Opened_TurnedOffDuringRun_RunFinishes_NextOpenSkips()
+    {
+        var pending = new TaskCompletionSource<RenewalResult>();
+        var rig = new Rig { Next = _ => pending.Task };
+        var run = rig.Refresh.Start();
+        Assert.NotNull(run);
+        rig.Enabled = false;
+        pending.SetResult(R(RenewalOutcome.Renewed));
+        await run!;
+        Assert.Contains("token renewed", Assert.Single(rig.Log.Lines).Text);
+        await rig.Open();
+        Assert.Equal(1, rig.RenewCalls);
+        Assert.Contains("turned off in Settings", rig.Log.Lines[^1].Text);
+    }
+
+    [Fact] // [EDGE-psync-refresh-setting-9]
+    public async Task Opened_EnabledThrows_NoThrow_LogsDebug_NextOpenRetries()
+    {
+        var log = new FakeLog();
+        int calls = 0;
+        int renews = 0;
+        var refresh = new PlayerSyncTokenRefresh(() => false, _ => { renews++; return Task.FromResult(R(RenewalOutcome.Renewed)); }, log,
+                                                 body => body(), enabled: () => ++calls == 1 ? throw new InvalidOperationException("x") : true,
+                                                 runtime: V10);
+        refresh.OnWindowOpened();
+        var line = Assert.Single(log.Lines);
+        Assert.Equal("Debug", line.Level);
+        Assert.Contains("window-open check failed (InvalidOperationException)", line.Text);
+        if (refresh.Start() is { } t) await t;
+        Assert.Equal(1, renews);
+    }
+
+    [Fact] // [AC-psync-refresh-setting-4][EDGE-psync-refresh-setting-10]
+    public async Task Opened_Net11_NothingCalled_OneDebugLineOnce()
+    {
+        var rig = new Rig(runtime: new Version(11, 0, 0));
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.Null(rig.Refresh.Start());
+            await rig.Open();
+        }
+        Assert.Equal(0, rig.RenewCalls);
+        Assert.Equal(0, rig.EnabledCalls);
+        Assert.Equal(0, rig.SongCalls);
+        var line = Assert.Single(rig.Log.Lines);
+        Assert.Equal("Debug", line.Level);
+        Assert.Equal("[Pickles] Player Sync: token refresh off on .NET 11.0.0 (checked up to .NET 10).", line.Text);
+    }
+
+    [Theory] // [AC-psync-refresh-setting-4][EDGE-psync-refresh-setting-11][EDGE-psync-refresh-setting-12]
+    [InlineData(9, 0, 0, true)]
+    [InlineData(10, 0, 0, true)]
+    [InlineData(10, 0, 7, true)]
+    [InlineData(10, 99, 99, true)]
+    [InlineData(11, 0, 0, false)]
+    [InlineData(11, 0, 1, false)]
+    [InlineData(11, 5, 0, false)]
+    [InlineData(12, 0, 0, false)]
+    public void RuntimeSupported_MajorBelow11Only(int major, int minor, int build, bool supported)
+    {
+        Assert.Equal(11, PlayerSyncTokenRefresh.FirstUncheckedRuntimeMajor);
+        Assert.Equal(supported, PlayerSyncTokenRefresh.RuntimeSupported(new Version(major, minor, build)));
+    }
+
+    [Fact] // [AC-psync-refresh-setting-4][EDGE-psync-refresh-setting-11]
+    public async Task Opened_Net12_SameAsNet11()
+    {
+        var rig = new Rig(runtime: new Version(12, 0, 1));
+        await rig.Open();
+        await rig.Open();
+        Assert.Equal(0, rig.RenewCalls);
+        Assert.Contains("12.0.1", Assert.Single(rig.Log.Lines).Text);
+    }
+
+    [Fact] // [AC-psync-refresh-setting-4][EDGE-psync-refresh-setting-18]
+    public async Task Opened_Net11_EndToEnd_NeverReachesPlayerSync()
+    {
+        var (w, managerCalls, renewer) = CountingWorld();
+        var refresh = new PlayerSyncTokenRefresh(() => false, renewer.RenewAsync, new FakeLog(), body => body(), enabled: () => true,
+                                                 runtime: new Version(11, 0, 0));
+        if (refresh.Start() is { } t) await t;
+        Assert.Equal(0, managerCalls());
+        Assert.Equal(0, w.Tokens.IdentifierCalls);
+        Assert.Empty(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-refresh-setting-4][EDGE-psync-refresh-setting-13]
+    public async Task Opened_Net11_TurnedOff_OnlyRuntimeLine()
+    {
+        var rig = new Rig(runtime: new Version(11, 0, 0)) { Enabled = false };
+        await rig.Open();
+        await rig.Open();
+        var line = Assert.Single(rig.Log.Lines);
+        Assert.DoesNotContain("turned off", line.Text);
+    }
+
+    [Fact] // [EDGE-psync-refresh-setting-14]
+    public void Net11_DisposedBeforeOpen_LogsNothing()
+    {
+        var rig = new Rig(runtime: new Version(11, 0, 0));
+        rig.Refresh.Dispose();
+        rig.Refresh.OnWindowOpened();
+        rig.Refresh.OnWindowOpened();
+        Assert.Empty(rig.Log.Lines);
+    }
+
+    [Fact] // [AC-psync-refresh-setting-6][EDGE-psync-refresh-setting-12]
+    public async Task Opened_Net10_Enabled_BehavesAsBefore()
+    {
+        var w = new PlayerSyncWorld();
+        var log = new FakeLog();
+        PlayerSyncTokenRefresh Make() => new(() => false, w.Renewer().RenewAsync, log, body => body(), enabled: () => true,
+                                             runtime: new Version(10, 0, 3));
+        var refresh = Make();
+        if (refresh.Start() is { } a) await a;
+        if (refresh.Start() is { } b) await b;
+        if (Make().Start() is { } c) await c;
+        Assert.Equal(["Info", "Debug", "Debug"], log.Lines.Select(l => l.Level));
+        Assert.Single(w.Tokens.Calls);
+    }
+
+    [Fact] // [AC-psync-refresh-setting-6]
+    public async Task Defaults_EnabledNullAndRuntimeNull_AreOnAndCurrentRuntime()
+    {
+        Assert.True(PlayerSyncTokenRefresh.RuntimeSupported(Environment.Version),
+            $"Precondition: the test host runs .NET {Environment.Version}, which the token refresh gates off (major >= " +
+            $"{PlayerSyncTokenRefresh.FirstUncheckedRuntimeMajor}); this test needs a .NET 10 host, so the failure is the host runtime, " +
+            "not the default parameters.");
+        int renews = 0;
+        var refresh = new PlayerSyncTokenRefresh(() => false, _ => { renews++; return Task.FromResult(R(RenewalOutcome.Renewed)); }, new FakeLog(),
+                                                 body => body());
+        if (refresh.Start() is { } t) await t;
+        Assert.Equal(1, renews);
+    }
 }
+

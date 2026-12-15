@@ -939,6 +939,22 @@
     "message": "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.",
     "description": "Warning under the song swap checkbox."
   },
+  "Settings.HeadPlayerSync": {
+    "message": "PlayerSync reconnects",
+    "description": "Section heading in Settings: the Player Sync token refresh."
+  },
+  "Settings.RenewPlayerSync": {
+    "message": "Renew PlayerSync's token when I open this window",
+    "description": "Checkbox: renew PlayerSync's login token when Cue-cumber's main window opens. Keep PlayerSync in Latin letters."
+  },
+  "Settings.RenewPlayerSyncHelp": {
+    "message": "PlayerSync renews its login token about every 6 hours and then reconnects: everyone synced to you reloads your files, and during a set they lose your song. With this on, opening Cue-cumber's window while no song plays makes PlayerSync renew the token then, if it has less than 2 h 15 min left, so the reconnect comes within about 30 s, before your set. Open the window at least a minute before you start. PlayerSync has no way to ask for this, so Cue-cumber reaches into it; untick this if you'd rather it didn't.",
+    "description": "Help under the PlayerSync checkbox. Keep PlayerSync and Cue-cumber in Latin letters; keep the numbers 6, 2 h 15 min and 30 s (translate the units)."
+  },
+  "Settings.RenewPlayerSyncUnavailable.Fmt": {
+    "message": "Not available on .NET {0}: it reaches into Dalamud and PlayerSync, and has only been checked on .NET 10.",
+    "description": "Warning under the PlayerSync checkbox when the runtime is too new. {0} is a version such as 11.0.0. Keep .NET, Dalamud and PlayerSync as they are."
+  },
   "Settings.SongSwapScroller": {
     "message": "The song title scroller is on, so songs switch with a redraw.",
     "description": "Note under the song swap checkbox: the title scroller needs the redraw."

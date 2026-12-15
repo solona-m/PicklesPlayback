@@ -10,7 +10,7 @@ namespace PicklesPlayback.PlayerSync;
 
 internal enum RenewalOutcome
 {
-    Renewed, SongActive, AlreadyRunning, TokenFresh, NotInstalled, NotLoaded, NotConnected, NoIdentifier, NoCachedToken,
+    Renewed, SongActive, AlreadyRunning, TokenFresh, TurnedOff, SettingsNotLoaded, NotInstalled, NotLoaded, NotConnected, NoIdentifier, NoCachedToken,
     MemberMissing, Failed, TimedOut, Cancelled,
 }
 

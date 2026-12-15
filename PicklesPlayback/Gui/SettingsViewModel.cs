@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Playback;
+using PicklesPlayback.PlayerSync;
 using PicklesPlayback.Localization;
 using PicklesPlayback.TitleVfx;
 
@@ -193,6 +194,16 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     public void ToggleTitleVfx(ControllerSnapshot s) => post(new EditCommand.SetTitleVfx(!s.TitleVfxEnabled));
 
     public void ToggleSongSwap(ControllerSnapshot s) => post(new EditCommand.SetSongSwap(!s.SongSwapEnabled));
+
+    // Player Sync's token refresh (docs/design/player-sync-token-refresh.md). Not yet published (null) shows unticked, so
+    // a click posts on, matching what was shown.
+    public void ToggleRenewPlayerSyncToken(ControllerSnapshot s) => post(new EditCommand.SetRenewPlayerSyncToken(s.RenewPlayerSyncToken != true));
+
+    /// <summary>Drawn ticked only when the runtime allows it: an unchecked runtime shows it off, whatever is saved.</summary>
+    public static bool RenewPlayerSyncTicked(ControllerSnapshot s, bool available) => available && s.RenewPlayerSyncToken == true;
+
+    public static string? RenewPlayerSyncHint(Version runtime) =>
+        PlayerSyncTokenRefresh.RuntimeSupported(runtime) ? null : string.Format(Strings.Settings.RenewPlayerSyncUnavailableFmt, runtime);
 
     // Dances and VFX without a redraw (docs/design/dance-vfx-swap.md).
     public void ToggleCueSwap(ControllerSnapshot s) => post(new EditCommand.SetCueSwap(!s.CueSwapEnabled));

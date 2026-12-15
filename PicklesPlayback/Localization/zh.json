@@ -939,6 +939,22 @@
     "message": "本次会话中歌曲切换已关闭：未找到所需的游戏函数，或这些函数已停止工作（游戏更新可能移动了它们）。歌曲将通过重绘切换；重启游戏会再次尝试。",
     "description": ""
   },
+  "Settings.HeadPlayerSync": {
+    "message": "PlayerSync 重新连接",
+    "description": ""
+  },
+  "Settings.RenewPlayerSync": {
+    "message": "打开此窗口时更新 PlayerSync 的令牌",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncHelp": {
+    "message": "PlayerSync 大约每 6 小时 更新一次登录令牌，然后重新连接：所有与你同步的人都会重新加载你的文件，演出中他们会听不到你的歌。开启后，在没有歌曲播放时打开 Cue-cumber 的窗口，如果令牌剩余不到 2 小时 15 分钟，PlayerSync 会立即更新令牌，重新连接会在约 30 秒内、演出开始前完成。请在开始前至少一分钟打开窗口。PlayerSync 没有提供请求此操作的方式，因此 Cue-cumber 会直接访问它的内部；如果你不希望这样，请取消勾选。",
+    "description": ""
+  },
+  "Settings.RenewPlayerSyncUnavailable.Fmt": {
+    "message": "在 .NET {0} 上不可用：此功能会直接访问 Dalamud 和 PlayerSync 的内部，只在 .NET 10 上验证过。",
+    "description": ""
+  },
   "Settings.SongSwapScroller": {
     "message": "歌曲标题滚动条已开启，因此歌曲会通过重绘切换。",
     "description": ""
