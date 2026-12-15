@@ -127,6 +127,11 @@ internal sealed class MainWindow : Window
         tour.Start();
     }
 
+    /// <summary>The window went from closed to open, by any route (command, installer, tour). A mini/full switch isn't one.</summary>
+    public event Action? Opened;
+
+    public override void OnOpen() => Opened?.Invoke();
+
     public override void OnClose()
     {
         if (!mini.IsMini) tour.WindowClosed();   // a tour paused in the mini player (it can't show there) waits for the full window
