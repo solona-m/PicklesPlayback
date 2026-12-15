@@ -16,6 +16,7 @@ using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Preview;
 using PicklesPlayback.Localization;
+using PicklesPlayback.PlayerSync;
 
 namespace PicklesPlayback;
 
@@ -52,6 +53,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly RepeatLimiter updateFailures;
     private readonly WaveformStore waveforms;
     private readonly SongPreview preview;
+    private readonly PlayerSyncTokenRefresh playerSyncRefresh;
 
     private static void KeepBadConfigCopy()
     {
@@ -101,6 +103,13 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow = new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms, preview);
         windows.AddWindow(mainWindow);
         windows.AddWindow(settingsWindow);
+
+        // Prototype, UNVERIFIED in game; not for main until verified (docs/design/player-sync-token-refresh.md): opening
+        // the window with no song on makes Player Sync renew its token now, so its reconnect comes before a set.
+        Func<bool> songActive = () => PlayerSyncTokenRefresh.SongActive(controller.Snapshot.Playback);
+        playerSyncRefresh = new PlayerSyncTokenRefresh(songActive, new PlayerSyncTokenRenewer(DalamudPluginManager.Get, songActive).RenewAsync,
+                                                       log, () => clock.Now);
+        mainWindow.Opened += playerSyncRefresh.OnWindowOpened;
 
         Framework.Update += OnUpdate;
         PluginInterface.UiBuilder.Draw += windows.Draw;
@@ -169,6 +178,8 @@ public sealed class Plugin : IDalamudPlugin
             () =>
             {
                 PluginInterface.UiBuilder.Draw -= windows.Draw;
+                mainWindow.Opened -= playerSyncRefresh.OnWindowOpened;
+                playerSyncRefresh.Dispose();
                 PluginInterface.UiBuilder.OpenMainUi -= mainWindow.Toggle;
                 PluginInterface.UiBuilder.OpenConfigUi -= settingsWindow.Toggle;
                 Strings.Changed -= OnLanguageChanged;
