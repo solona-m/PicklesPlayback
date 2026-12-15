@@ -172,8 +172,11 @@ public class PlayerSyncRefreshSettingTests
         Assert.Equal("PlayerSync reconnects", Strings.Settings.HeadPlayerSync);
         Assert.Equal("Renew PlayerSync's token when I open this window", Strings.Settings.RenewPlayerSync);
         Assert.EndsWith("###renewplayersync", Strings.Settings.RenewPlayerSyncCheck);
-        Assert.Contains("2 h 15 min", Strings.Settings.RenewPlayerSyncHelp);
-        Assert.Contains("PlayerSync", Strings.Settings.RenewPlayerSyncHelp);
+        Assert.Equal("PlayerSync renews its login token about every 6 hours and then reconnects: everyone synced to you reloads your " +
+                     "files, and during a set they lose your song. With this on, opening Cue-cumber's window while no song plays makes " +
+                     "PlayerSync renew the token then, if it has less than 2 h 15 min left, so the reconnect comes within about 30 s, " +
+                     "before your set. Open the window at least a minute before you start. PlayerSync has no way to ask for this, so " +
+                     "Cue-cumber reaches into it; untick this if you'd rather it didn't.", Strings.Settings.RenewPlayerSyncHelp);
         Assert.Equal(new TimeSpan(2, 15, 0), PlayerSyncTokenRenewer.MinTimeLeft);   // the help text says it: keep them together
         Assert.Equal("Not available on .NET {0}: it reaches into Dalamud and PlayerSync, and has only been checked on .NET 10.",
                      Strings.Settings.RenewPlayerSyncUnavailableFmt);
@@ -189,7 +192,8 @@ public class PlayerSyncRefreshSettingTests
             string help = Msg("Settings.RenewPlayerSyncHelp");
             Assert.Contains("PlayerSync", help);
             Assert.Contains("Cue-cumber", help);
-            Assert.Contains("2 h 15 min", help);
+            Assert.Matches(@"(?<!\d)2\D{1,8}15(?!\d)", help);   // the 2 h 15 min threshold; the units are translated
+            if (!file.EndsWith("en.json", StringComparison.Ordinal)) Assert.DoesNotContain("hours", help);
             string unavailable = Msg("Settings.RenewPlayerSyncUnavailable.Fmt");
             Assert.Contains("{0}", unavailable);
             Assert.Contains(".NET", unavailable);

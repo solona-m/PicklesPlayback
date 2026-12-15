@@ -55,6 +55,9 @@ When `Environment.Version.Major` is 11 or later (`PlayerSyncTokenRefresh.FirstUn
 all, whatever the setting: the first window open after a load logs one Debug line with the runtime version, and the
 Settings checkbox is greyed out and unticked, with a warning line naming the version. The saved choice isn't changed.
 Plugin.cs reads `Environment.Version` once and gives the same value to both.
+The log line derives ".NET 10" from `FirstUncheckedRuntimeMajor`; the Settings line
+(`Settings.RenewPlayerSyncUnavailable.Fmt`, eight languages) names .NET 10 in its text, so raising the constant means
+editing those strings too (a test pins the constant at 11).
 
 An API-15 build targeting .NET 10 may not load on a .NET 11 Dalamud at all, so the gate mainly guards a future rebuild
 against a newer runtime: the reflection stays off until someone re-verifies it in game and raises

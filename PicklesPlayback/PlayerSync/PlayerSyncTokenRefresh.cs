@@ -78,7 +78,7 @@ internal sealed class PlayerSyncTokenRefresh : IDisposable
             if (disposed) return null;
             if (!runtimeSupported)
             {
-                if (!runtimeLogged) log.Debug(Prefix + "token refresh off on .NET " + runtime + " (checked up to .NET 10).");
+                if (!runtimeLogged) log.Debug(Prefix + "token refresh off on .NET " + runtime + " (checked up to .NET " + (FirstUncheckedRuntimeMajor - 1) + ").");
                 runtimeLogged = true;
                 return null;
             }

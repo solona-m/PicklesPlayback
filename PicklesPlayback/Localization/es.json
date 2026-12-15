@@ -948,7 +948,7 @@
     "description": ""
   },
   "Settings.RenewPlayerSyncHelp": {
-    "message": "PlayerSync renueva su token de inicio de sesión cada 6 hours aproximadamente y luego se reconecta: todas las personas sincronizadas contigo recargan tus archivos y, durante un set, pierden tu canción. Con esto activado, abrir la ventana de Cue-cumber sin ninguna canción sonando hace que PlayerSync renueve el token en ese momento, si le quedan menos de 2 h 15 min, así que la reconexión llega en unos 30 s, antes de tu set. Abre la ventana al menos un minuto antes de empezar. PlayerSync no ofrece forma de pedirlo, así que Cue-cumber accede directamente a su interior; desmárcalo si prefieres que no lo haga.",
+    "message": "PlayerSync renueva su token de inicio de sesión cada 6 horas aproximadamente y luego se reconecta: todas las personas sincronizadas contigo recargan tus archivos y, durante un set, pierden tu canción. Con esto activado, abrir la ventana de Cue-cumber sin ninguna canción sonando hace que PlayerSync renueve el token en ese momento, si le quedan menos de 2 h 15 min, así que la reconexión llega en unos 30 s, antes de tu set. Abre la ventana al menos un minuto antes de empezar. PlayerSync no ofrece forma de pedirlo, así que Cue-cumber accede directamente a su interior; desmárcalo si prefieres que no lo haga.",
     "description": ""
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {

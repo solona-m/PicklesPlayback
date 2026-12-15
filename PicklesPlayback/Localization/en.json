@@ -949,7 +949,7 @@
   },
   "Settings.RenewPlayerSyncHelp": {
     "message": "PlayerSync renews its login token about every 6 hours and then reconnects: everyone synced to you reloads your files, and during a set they lose your song. With this on, opening Cue-cumber's window while no song plays makes PlayerSync renew the token then, if it has less than 2 h 15 min left, so the reconnect comes within about 30 s, before your set. Open the window at least a minute before you start. PlayerSync has no way to ask for this, so Cue-cumber reaches into it; untick this if you'd rather it didn't.",
-    "description": "Help under the PlayerSync checkbox. Keep PlayerSync, Cue-cumber and the numbers \"6 hours\" and \"2 h 15 min\" as they are."
+    "description": "Help under the PlayerSync checkbox. Keep PlayerSync and Cue-cumber in Latin letters; keep the numbers 6, 2 h 15 min and 30 s (translate the units)."
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {
     "message": "Not available on .NET {0}: it reaches into Dalamud and PlayerSync, and has only been checked on .NET 10.",
