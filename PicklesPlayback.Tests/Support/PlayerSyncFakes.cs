@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Buffers.Text;
+using System.Text;
 
 // Stand-ins with Player Sync's and Dalamud's member names, for PlayerSyncTokenRenewer's by-name reflection. The
 // Player Sync ones carry its real full names, so the default PlayerSyncNames find them in this assembly.
@@ -29,14 +31,17 @@ namespace MareSynchronos.WebAPI.SignalR
     {
         private readonly ConcurrentDictionary<JwtIdentifier, string> _tokenCache = new();
         public Func<Task<JwtIdentifier?>> Identifier { get; set; }
-        public Func<bool, JwtIdentifier, CancellationToken, Task<string>> Renew { get; set; } = (_, _, _) => Task.FromResult("TOKEN-new");
+        public Func<bool, JwtIdentifier, CancellationToken, Task<string>> Renew { get; set; }
         public List<(bool IsRenewal, JwtIdentifier Id, CancellationToken Ct)> Calls { get; } = new();
         public int IdentifierCalls { get; private set; }
 
-        public TokenProvider(JwtIdentifier? id, bool cached = true)
+        // Cached: a stale token (1 h left), so a renewal goes ahead. A renewal gives a 6-hour one and caches it, as
+        // Player Sync does.
+        public TokenProvider(JwtIdentifier? id, Func<DateTimeOffset> now, bool cached = true)
         {
             Identifier = () => Task.FromResult(id);
-            if (id != null && cached) _tokenCache[id] = "TOKEN-abc.def";
+            Renew = (_, _, _) => Task.FromResult(PicklesPlayback.Tests.Support.FakeJwt.Expiring(now() + TimeSpan.FromHours(6)));
+            if (id != null && cached) _tokenCache[id] = PicklesPlayback.Tests.Support.FakeJwt.Expiring(now() + TimeSpan.FromHours(1));
         }
 
         public void Cache(JwtIdentifier id, string token) => _tokenCache[id] = token;
@@ -47,10 +52,12 @@ namespace MareSynchronos.WebAPI.SignalR
             return Identifier();
         }
 
-        public Task<string> GetNewToken(bool isRenewal, JwtIdentifier identifier, CancellationToken ct)
+        public async Task<string> GetNewToken(bool isRenewal, JwtIdentifier identifier, CancellationToken ct)
         {
             Calls.Add((isRenewal, identifier, ct));
-            return Renew(isRenewal, identifier, ct);
+            var token = await Renew(isRenewal, identifier, ct);
+            _tokenCache[identifier] = token;
+            return token;
         }
     }
 }
@@ -81,7 +88,8 @@ namespace PicklesPlayback.Tests.PlayerSyncVariants
 
     internal sealed class TokenProviderTwoParamRenew(JwtIdentifier id)
     {
-        private readonly ConcurrentDictionary<JwtIdentifier, string> _tokenCache = new() { [id] = "t" };
+        private readonly ConcurrentDictionary<JwtIdentifier, string> _tokenCache =
+            new() { [id] = PicklesPlayback.Tests.Support.FakeJwt.Expiring(DateTimeOffset.UnixEpoch) };
         public int Calls;
         private Task<JwtIdentifier?> GetIdentifier() => Task.FromResult<JwtIdentifier?>(id);
         public Task<string> GetNewToken(bool isRenewal, JwtIdentifier identifier) { Calls++; return Task.FromResult("x"); }
@@ -101,6 +109,17 @@ namespace PicklesPlayback.Tests.PlayerSyncVariants
     }
 
     internal sealed class PluginNoHost { }
+
+    // Holds any value, null included, for the cached-value cases a string cache can't express.
+    internal sealed class TokenProviderObjectCache
+    {
+        private readonly ConcurrentDictionary<JwtIdentifier, object?> _tokenCache = new();
+        public Func<JwtIdentifier?> Identifier { get; set; } = () => null;
+        public int Calls;
+        public void Cache(JwtIdentifier id, object? value) => _tokenCache[id] = value;
+        private Task<JwtIdentifier?> GetIdentifier() => Task.FromResult(Identifier());
+        public Task<string> GetNewToken(bool isRenewal, JwtIdentifier identifier, CancellationToken ct) { Calls++; return Task.FromResult("x"); }
+    }
 
     internal sealed class TokenProviderPlainTaskIdentifier
     {
@@ -162,6 +181,19 @@ namespace PicklesPlayback.Tests.Support
         public IEnumerable<object> InstalledPlugins { get; } = plugins;
     }
 
+    /// <summary>JWTs for the age check: header, base64url payload, a dummy signature.</summary>
+    internal static class FakeJwt
+    {
+        public static string Segment(string json) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(json));
+
+        public static string Make(string payloadJson) =>
+            Segment("{\"alg\":\"HS256\",\"typ\":\"JWT\"}") + "." + Segment(payloadJson) + ".sig";
+
+        // The uid claim is a marker: no log line may ever show it.
+        public static string Expiring(DateTimeOffset exp) =>
+            Make($"{{\"exp\":{exp.ToUnixTimeSeconds()},\"uid\":\"SECRET-CLAIM-777\"}}");
+    }
+
     /// <summary>A connected Player Sync with a cached token, as one object graph; tests change the parts they need.</summary>
     internal sealed class PlayerSyncWorld
     {
@@ -171,10 +203,11 @@ namespace PicklesPlayback.Tests.Support
         public FakeServiceProvider Provider { get; } = new();
         public object Host { get; set; }
         public bool SongActive { get; set; }
+        public DateTimeOffset Now { get; set; } = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
 
         public PlayerSyncWorld()
         {
-            Tokens = new TokenProvider(Id);
+            Tokens = new TokenProvider(Id, () => Now);
             Provider.Services[typeof(TokenProvider)] = Tokens;
             Provider.Services[typeof(ApiController)] = Api;
             Host = new FakeHost(Provider);
@@ -185,7 +218,7 @@ namespace PicklesPlayback.Tests.Support
         public PicklesPlayback.PlayerSync.PlayerSyncTokenRenewer Renewer(object? manager = null, PicklesPlayback.PlayerSync.PlayerSyncNames? names = null)
         {
             var m = manager ?? Manager();
-            return new(() => m, () => SongActive, names);
+            return new(() => m, () => SongActive, names, () => Now);
         }
     }
 }

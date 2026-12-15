@@ -10,7 +10,7 @@ namespace PicklesPlayback.PlayerSync;
 
 internal enum RenewalOutcome
 {
-    Renewed, SongActive, AlreadyRunning, CoolingDown, NotInstalled, NotLoaded, NotConnected, NoIdentifier, NoCachedToken,
+    Renewed, SongActive, AlreadyRunning, TokenFresh, NotInstalled, NotLoaded, NotConnected, NoIdentifier, NoCachedToken,
     MemberMissing, Failed, TimedOut, Cancelled,
 }
 
@@ -26,13 +26,24 @@ internal sealed record PlayerSyncNames(
 
 /// <summary>
 /// Makes Player Sync renew its auth token now (docs/design/player-sync-token-refresh.md), by reflection: Dalamud's plugin
-/// manager → the "MareSempiterne" plugin → its host's TokenProvider → <c>GetNewToken(isRenewal: true, …)</c>. Player
-/// Sync's own 30 s health check then sees the new token and reconnects. Everything is by name: Player Sync loads in its
+/// manager → the "MareSempiterne" plugin → its host's TokenProvider → <c>GetNewToken(isRenewal: true, …)</c>, only when
+/// the token Player Sync holds has less than <see cref="MinTimeLeft"/> left (read from its own <c>exp</c>, so renewals
+/// Player Sync made itself count). Player Sync's own 30 s health check then sees the new token and reconnects. Everything is by name: Player Sync loads in its
 /// own AssemblyLoadContext, so its types can't be cast to. Never throws; a moved member is MemberMissing. Run it off the
 /// framework thread: Player Sync's GetIdentifier waits for a framework tick.
 /// </summary>
-internal sealed class PlayerSyncTokenRenewer(Func<object?> pluginManager, Func<bool> songActive, PlayerSyncNames? names = null)
+internal sealed class PlayerSyncTokenRenewer(Func<object?> pluginManager, Func<bool> songActive, PlayerSyncNames? names = null,
+                                             Func<DateTimeOffset>? utcNow = null)
 {
+    public const string ExpiryStep = "token expiry";
+
+    /// <summary>
+    /// Renew below this: a 2-hour set, plus 5 min because Player Sync renews 5 min before expiry, plus ~10 min for the
+    /// PC clock and the gap between opening the window and pressing Play. About 3 h 45 min into a 6-hour token.
+    /// </summary>
+    public static readonly TimeSpan MinTimeLeft = new(2, 15, 0);
+
+    private readonly Func<DateTimeOffset> utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
     private const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
     private readonly PlayerSyncNames names = names ?? new PlayerSyncNames();
 
@@ -105,7 +116,13 @@ internal sealed class PlayerSyncTokenRenewer(Func<object?> pluginManager, Func<b
 
             step = "_tokenCache";
             if (Field(tokens, "_tokenCache") is not (true, var cacheValue) || cacheValue is not IDictionary cache) return Missing(step);
-            if (!cache.Contains(id)) return new(RenewalOutcome.NoCachedToken, step, "no cached token");
+            if (cache[id] is not { } cached) return new(RenewalOutcome.NoCachedToken, step, "no cached token");   // null when absent
+
+            // The token itself is never put into a Detail: only the time left it gives.
+            step = ExpiryStep;
+            if (cached is not string jwt || !JwtExpiry.TryRead(jwt, out var expiry)) return Missing(step);
+            var left = expiry - this.utcNow();
+            if (left >= MinTimeLeft) return new(RenewalOutcome.TokenFresh, step, DescribeTimeLeft(left));
 
             // A song may have started while GetIdentifier waited for a framework tick: renewing now would reconnect mid-song.
             step = "song check";
@@ -128,6 +145,9 @@ internal sealed class PlayerSyncTokenRenewer(Func<object?> pluginManager, Func<b
             return new(RenewalOutcome.Failed, step, DescribeFailure(step, inner));
         }
     }
+
+    /// <summary>"token has 4 h 12 min left", rounded down.</summary>
+    internal static string DescribeTimeLeft(TimeSpan left) => $"token has {(int)left.TotalHours} h {left.Minutes} min left";
 
     /// <summary>"&lt;step&gt;: &lt;Type&gt;[ (HTTP nnn)]": never the message, which can carry a server's reply.</summary>
     internal static string DescribeFailure(string step, Exception e) =>
