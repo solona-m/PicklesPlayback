@@ -212,6 +212,23 @@ public class SongTagStoreTests : IDisposable
         Assert.All(lib.WithTags(store.Current).Songs, s => Assert.Null(s.Parsed.Tags));
     }
 
+    [Fact] // [EDGE-song-tags-8][EDGE-song-tags-25]
+    public void DeletedFile_LosesItsTags_NoCarryForward()
+    {
+        string path = Write("a.scd", "TITLE=Gone Soon");
+        var lib = Library(("a", "a.scd"));
+        var store = Store();
+        store.Request(mods.Root, lib);
+        store.Poll();
+        Assert.Equal("Gone Soon", lib.WithTags(store.Current).Songs[0].Parsed.Tags!.Title);
+        File.Delete(path);
+        store.Request(mods.Root, lib);
+        Assert.True(store.Poll());
+        Assert.Equal(0, store.Current.Count);
+        Assert.Null(lib.WithTags(store.Current).Songs[0].Parsed.Tags);   // a missing file is not an IO error: nothing kept
+        Assert.Contains("1 files, 0 tagged, 0 read, 0 reused, 1 without tags", log.Lines[^1].Text);
+    }
+
     [Fact] // [EDGE-song-tags-21]
     public void SameFileTwoOptions_ReadOnce()
     {
