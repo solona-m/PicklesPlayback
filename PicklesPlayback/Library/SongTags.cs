@@ -15,11 +15,45 @@ internal sealed record SongTags(string Title, string Artist)
     private const char ZeroWidthJoiner = '\u200D';
     private const char ZeroWidthNonJoiner = '\u200C';
 
-    /// <summary>The cleaned tags, or null when the title is empty after cleaning (the name is used then).</summary>
+    /// <summary>
+    /// The cleaned tags, or null when the title is empty after cleaning or shows nothing (the name is used then); an
+    /// artist that shows nothing is "".
+    /// </summary>
     public static SongTags? From(string? title, string? artist)
     {
         string t = Clean(title);
-        return t.Length == 0 ? null : new SongTags(t, Clean(artist));
+        if (!Visible(t)) return null;
+        string a = Clean(artist);
+        return new SongTags(t, Visible(a) ? a : "");
+    }
+
+    // Blank-looking letters and symbols: Hangul fillers, the Braille blank, the object replacement character.
+    private static bool Blank(int cp) => cp is 0x115F or 0x1160 or 0x3164 or 0xFFA0 or 0x2800 or 0xFFFC;
+
+    /// <summary>
+    /// True when the text has something to see: a letter, digit, punctuation or symbol that isn't a blank one. Joiners,
+    /// combining marks on nothing, fillers and spaces alone show as an empty row or nameplate.
+    /// </summary>
+    internal static bool Visible(string s)
+    {
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (char.IsSurrogate(s, i) && !char.IsSurrogatePair(s, i)) continue;
+            int cp = char.ConvertToUtf32(s, i);
+            if (cp > 0xFFFF) i++;
+            switch (CharUnicodeInfo.GetUnicodeCategory(cp))
+            {
+                case UnicodeCategory.SpaceSeparator or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
+                    or UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.Surrogate
+                    or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned
+                    or UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark:
+                    continue;
+                default:
+                    if (!Blank(cp)) return true;
+                    break;
+            }
+        }
+        return false;
     }
 
     /// <summary>

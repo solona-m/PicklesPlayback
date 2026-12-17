@@ -53,6 +53,20 @@ public class SongTagsTests
         Assert.Null(SongTags.From("\u0001\u202E \u200B", "Artist"));
     }
 
+    [Fact] // [EDGE-song-tags-14] (QA: a title that shows nothing)
+    public void From_InvisibleOnlyTitle_Null_InvisibleArtist_Empty()
+    {
+        foreach (var blank in new[] { "\u200D\u200D\u200D", "\u200C", "\u3164\u3164", "\u115F\u1160", "\u2800", "\u0301\u0301", "\uFFFC", "\uFFA0", "\uE000" })
+            Assert.Null(SongTags.From(blank, "Artist"));
+        Assert.Equal("", SongTags.From("Song", "\u3164\u200D")!.Artist);
+        Assert.Equal("Song", SongNameParser.Parse("Name - Option").WithTags(SongTags.From("Song", "\u2800")).Display);
+        // Something to see is kept, with its marks and joiners.
+        Assert.Equal("e\u0301".Normalize(), SongTags.From("e\u0301", null)!.Title);
+        Assert.Equal("👩\u200D💻", SongTags.From("👩\u200D💻", null)!.Title);
+        Assert.Equal("-", SongTags.From("-", null)!.Title);
+        Assert.NotNull(SongTags.From("\u3164ㄱ", null));   // a filler beside a letter: the letter shows
+    }
+
     private const string Junk = "Artist Name - Song Title - Extra [E7] (128 BPM) [8A Am] (00:03:00)";
 
     [Fact] // [AC-song-tags-1][EDGE-song-tags-30]

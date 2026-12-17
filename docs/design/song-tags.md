@@ -82,7 +82,8 @@ to `.scd` files alone don't trigger a refresh (the mod watcher follows `.json` f
 `ParsedSongName.Tags` holds a song's tags, cleaned once when read (`SongTags.From`): control characters become spaces;
 format characters (bidi embeddings, overrides and isolates, zero-width spaces, BOM, tag characters) go, except ZWJ and
 ZWNJ; whitespace runs become one space; trimmed; NFC; at most 200 UTF-16 units without splitting a text element. A
-`TITLE` that is empty after cleaning means no tags.
+`TITLE` that is empty after cleaning, or shows nothing (only joiners, combining marks on nothing, Hangul fillers, the
+Braille blank, U+FFFC or private-use characters), means no tags; an `ARTIST` that shows nothing is left out.
 
 | | Tags | No tags |
 |---|---|---|
