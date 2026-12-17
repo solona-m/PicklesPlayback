@@ -23,6 +23,14 @@ internal sealed class ModFixtures : IDisposable
         return path;
     }
 
+    public string WriteBytes(string modDir, string name, byte[] content)
+    {
+        string path = Path.Combine(Root, modDir, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, content);
+        return path;
+    }
+
     /// <summary>A v4 mod: groups inside meta.json, as the user's Pickles Muzik mod has.</summary>
     public void V4(string modDir, string modName, params string[] groupsJson) =>
         WriteFile(modDir, "meta.json", $$"""

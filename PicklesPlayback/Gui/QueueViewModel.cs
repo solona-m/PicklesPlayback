@@ -369,7 +369,7 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         string? text = null;
         if (UpNext(s) is { } row)
         {
-            text = string.Format(Strings.Main.UpNextFmt, row.Primary.Length > 0 ? row.Primary : row.Name);
+            text = string.Format(Strings.Main.UpNextFmt, row.Primary.Length > 0 ? row.Primary : row.Shown);
             if (s.Cue is { } cv && CueText.DanceChangeTo(row.Cue, cv.Catalog, cv.Live) is { } dance) text = string.Format(Strings.Cue.UpNextDanceFmt, text, dance);
         }
         upNextFor = (s.Queue, at, text);

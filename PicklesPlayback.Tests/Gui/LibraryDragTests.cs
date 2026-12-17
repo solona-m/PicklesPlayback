@@ -82,8 +82,9 @@ public class LibraryDragTests
     public void QueueRow_ShowsFullName_OneLine()
     {
         var row = Method(Src("MainWindow.cs"), "private void DrawQueueRow");
-        Assert.Contains("LibraryViewModel.Label(row.Name) + \"##q\"", row);
-        Assert.Contains("Shiny.DragCard(p, LibraryViewModel.Safe(row.Name))", row);
+        // the full name the row shows: the song file's tags when it has them, else the base name ([AC-song-tags-2])
+        Assert.Contains("LibraryViewModel.Label(row.Shown) + \"##q\"", row);
+        Assert.Contains("Shiny.DragCard(p, LibraryViewModel.Safe(row.Shown))", row);
         Assert.DoesNotContain("row.Primary", row);
         Assert.DoesNotContain("TextWrapped", row);
         Assert.DoesNotContain("PushTextWrapPos", row);
@@ -437,7 +438,7 @@ public class LibraryDragTests
             int drag = row.IndexOf("ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)", StringComparison.Ordinal);
             Assert.True(sel > 0 && drag > sel, sig);
         }
-        Assert.Contains("library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));", Method(src, "private void DrawSongRow"));
+        Assert.Contains("library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Display, 1, true, song));", Method(src, "private void DrawSongRow"));   // [AC-song-tags-2]
     }
 
     [Fact] // [AC-columns-names-drag-7][EDGE-columns-names-drag-15]

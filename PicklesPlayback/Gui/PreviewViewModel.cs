@@ -38,7 +38,7 @@ internal sealed class PreviewViewModel(SongPreview? preview, Action<EditCommand>
     }
 
     public void Press(Song song, string? modRoot) =>
-        preview?.Toggle(song, LibraryViewModel.Safe(song.Parsed.Base), modRoot);
+        preview?.Toggle(song, LibraryViewModel.Safe(song.Parsed.Display), modRoot);
 
     /// <summary>The headphone line: its text, colour and whether its stop button does anything.</summary>
     public (string Text, Tone Tone, bool StopEnabled) Line()

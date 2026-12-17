@@ -23,11 +23,17 @@ internal sealed class SongLibrary
     public IReadOnlyList<SongGroup> Groups { get; }
     public IReadOnlyList<ModReadResult> Mods { get; }
 
-    public SongLibrary(IEnumerable<ModReadResult> mods) : this(mods.ToList(), null) { }
+    /// <summary>The song files' tags this library shows (docs/design/song-tags.md).</summary>
+    public SongTagIndex Tags { get; }
 
-    private SongLibrary(IReadOnlyList<ModReadResult> mods, Func<SongKey, bool>? notLoaded)
+    public SongLibrary(IEnumerable<ModReadResult> mods) : this(mods.ToList(), null, SongTagIndex.Empty) { }
+
+    public SongLibrary(IEnumerable<ModReadResult> mods, SongTagIndex tags) : this(mods.ToList(), null, tags) { }
+
+    private SongLibrary(IReadOnlyList<ModReadResult> mods, Func<SongKey, bool>? notLoaded, SongTagIndex tags)
     {
         Mods = mods;
+        Tags = tags;
         var songs = new List<Song>();
         var groupList = new List<SongGroup>();
         foreach (var mod in mods)
@@ -44,17 +50,63 @@ internal sealed class SongLibrary
                     var flags = SongFlag.None;
                     if (index.ContainsKey(key)) flags |= SongFlag.DuplicateName;
                     if (notLoaded != null && notLoaded(key)) flags |= SongFlag.NotLoaded;
-                    var song = new Song(key, mod.ModName, SongNameParser.Parse(o.Name), o.GamePaths, flags, o.SongFiles);
+                    var parsed = SongNameParser.Parse(o.Name).WithTags(tags.For(g.ModDirectory, o.SongFiles));
+                    var song = new Song(key, mod.ModName, parsed, o.GamePaths, flags, o.SongFiles);
                     songs.Add(song);
-                    if (!index.TryAdd(key, song)) continue;
-                    var b = (g.ModDirectory, g.Name, song.Parsed.Base);
-                    if (!byBase.TryGetValue(b, out var list)) byBase[b] = list = new List<Song>();
-                    list.Add(song);
+                    Index(song);
                 }
             }
         }
         Songs = songs;
         Groups = groupList;
+    }
+
+    // A copy with other tags: the same songs, groups and flags, each name given its file's tags without parsing it again.
+    private SongLibrary(SongLibrary from, SongTagIndex tags)
+    {
+        Mods = from.Mods;
+        Groups = from.Groups;
+        Tags = tags;
+        foreach (var (k, g) in from.groups) groups[k] = g;
+        var songs = new List<Song>(from.Songs.Count);
+        foreach (var s in from.Songs)
+        {
+            var parsed = s.Parsed.WithTags(tags.For(s.Key.ModDirectory, s.SongFiles));
+            var song = ReferenceEquals(parsed, s.Parsed) ? s : s with { Parsed = parsed };
+            songs.Add(song);
+            Index(song);
+        }
+        Songs = songs;
+    }
+
+    // The first song with a key is the playable one; only it is found by base name.
+    private void Index(Song song)
+    {
+        if (!index.TryAdd(song.Key, song)) return;
+        var b = (song.Key.ModDirectory, song.Key.GroupName, song.Parsed.Base);
+        if (!byBase.TryGetValue(b, out var list)) byBase[b] = list = new List<Song>();
+        list.Add(song);
+    }
+
+    /// <summary>A copy showing these tags; this instance when no song's tags change.</summary>
+    public SongLibrary WithTags(SongTagIndex tags)
+    {
+        if (ReferenceEquals(tags, Tags)) return this;
+        bool changed = false;
+        foreach (var s in Songs)
+            if (!Equals(s.Parsed.Tags, tags.For(s.Key.ModDirectory, s.SongFiles))) { changed = true; break; }
+        return changed ? new SongLibrary(this, tags) : this;
+    }
+
+    /// <summary>Each song file once: (mod folder, source as written), by <see cref="SongSource.PickSource"/>.</summary>
+    public IReadOnlyList<(string Mod, string Source)> SongSources()
+    {
+        var seen = new HashSet<(string Mod, string Source)>(SongTagIndex.KeyComparer);
+        var list = new List<(string Mod, string Source)>();
+        foreach (var s in Songs)
+            if (SongSource.PickSource(s.SongFiles) is { } source && seen.Add((s.Key.ModDirectory, source)))
+                list.Add((s.Key.ModDirectory, source));
+        return list;
     }
 
     /// <summary>The playable (first) song for a key, or null.</summary>
@@ -108,6 +160,6 @@ internal sealed class SongLibrary
         }
         // Same answer as now: keep this instance, so views and queue rows aren't rebuilt every recheck.
         if (Songs.All(s => s.Flags.HasFlag(SongFlag.NotLoaded) == NotLoaded(s.Key))) return this;
-        return new SongLibrary(Mods, NotLoaded);
+        return new SongLibrary(Mods, NotLoaded, Tags);
     }
 }
