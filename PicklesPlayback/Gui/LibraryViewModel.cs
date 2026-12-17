@@ -273,7 +273,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         var keys = KeysFor(library, row, onSelected);
         if (keys.Count == 0) return;
         (Dragging, DragKeys, dragOnSelected, DropSlot) = (true, keys, onSelected, null);
-        DragLabel = keys.Count == 1 ? Safe(library.Get(keys[0])?.Parsed.Base ?? row.Label) : string.Format(Strings.Library.DragLabelFmt, keys.Count);
+        DragLabel = keys.Count == 1 ? Safe(library.Get(keys[0])?.Parsed.Display ?? row.Label) : string.Format(Strings.Library.DragLabelFmt, keys.Count);
     }
 
     public void HoverSlot(int slot) { if (Dragging) DropSlot = slot; }
@@ -389,7 +389,7 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
             anyFolderOpen |= open;
             string label = manyMods ? $"{g.Name}  ·  {inFolder[0].ModName}" : g.Name;
             list.Add(new LibraryRow(key, label, inFolder.Count, open, null));
-            if (open) list.AddRange(inFolder.Select(s => new LibraryRow(key, s.Parsed.Base, 1, true, s)));
+            if (open) list.AddRange(inFolder.Select(s => new LibraryRow(key, s.Parsed.Display, 1, true, s)));
         }
         return folderRows = list;
     }

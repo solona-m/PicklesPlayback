@@ -53,8 +53,10 @@ derived from Rainbow Adventure and the particle and material derived from Test 2
 
 ## The text
 
-`TitleTextureFactory` draws the cleaned `Title - Artist` (`SongTitleText.Full`, no 32-character cut) on the switch
-frame, in a few tens of milliseconds; the fonts load once, on a background task, when the setting turns on. Until they
+`TitleTextureFactory` draws the cleaned `Title - Artist` (`SongTitleText.Full` of `ParsedSongName.Display`: the song
+file's own tags when it has them, else the base name, see [song-tags.md](song-tags.md); no 32-character cut) on the switch
+frame, in a few tens of milliseconds (a song already playing when its tags arrive keeps its texture until the next
+song); the fonts load once, on a background task, when the setting turns on. Until they
 are loaded the song waits (it gets its mod on the frame they are ready, with no extra redraw), and if either can't be
 read Settings shows the font hint.
 

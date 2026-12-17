@@ -162,7 +162,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         };
     }
 
-    private static string Name(QueueRow r) => r.Primary.Length > 0 ? r.Primary : r.Name;
+    private static string Name(QueueRow r) => r.Primary.Length > 0 ? r.Primary : r.Shown;
 
     /// <summary>The collapsed bar's summary: "for #N Name · dance: X · K VFX changes", or "· no changes (…)".</summary>
     public string BarText(ControllerSnapshot s)

@@ -10,7 +10,8 @@ waits a moment (2 seconds by default), and redraws your character so the new son
 - Penumbra, with your DJ mod installed (Cue-cumber turns it on for you, temporarily).
 - Song names in the editor's format, which gives the plugin each song's length:
   `Title - Artist (124 BPM) [8B C] (00:03:04)`. Songs without a length still play, but won't move on by themselves:
-  press Next.
+  press Next. Songs the editor has tagged show the title and artist from their file's tags; the stats still come from
+  the name.
 - Optional: [Honorific](https://github.com/Caraxi/Honorific), to show the playing song as your title.
 - Optional: the DJ Pickles dances, for the song title scroller.
 
