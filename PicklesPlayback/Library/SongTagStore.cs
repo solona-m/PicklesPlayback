@@ -96,6 +96,7 @@ internal sealed class SongTagStore
         bool cancelled = runningCts?.IsCancellationRequested ?? true;
         runningCts?.Dispose();   // its pass has finished: nothing reads it any more
         runningCts = null;
+        if (done.IsFaulted) log.Debug("[Pickles] Song tags: the pass failed (" + done.Exception!.GetBaseException().GetType().Name + ").");
         if (cancelled || stopped || !done.IsCompletedSuccessfully || done.Result is not { } index) return false;
         if (index.SameAs(Current)) return false;
         Current = index;
@@ -116,6 +117,7 @@ internal sealed class SongTagStore
             VorbisReadOutcome outcome = VorbisReadOutcome.NoTags;
             try
             {
+                // A bad path, outside the mod folder or through a link (TryResolve catches path errors itself): no tags.
                 if (!SongSource.TryResolve(modRoot, mod, source, out string full)) { noTags++; continue; }
                 (long Length, DateTime LastWriteUtc)? s;
                 try { s = stat(full); }
@@ -150,10 +152,6 @@ internal sealed class SongTagStore
                 if (tags != null) tagged++;
                 else if (outcome == VorbisReadOutcome.OverCap) overCap++;
                 else noTags++;
-            }
-            catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
-            {
-                noTags++;   // a path that can't be resolved: no tags
             }
             finally
             {
@@ -214,7 +212,7 @@ internal static class SongTagFile
                     if (outcome == VorbisReadOutcome.Tagged && tags == null) outcome = VorbisReadOutcome.NoTags;
                     return new SongTagFileResult(tags, outcome, grown, bytesRead);
                 }
-                int target = (int)Math.Min(size, Math.Max(want, (long)bytesRead + VorbisCommentReader.FirstReadBytes));
+                int target = Math.Min(size, want);   // the reader's step: at least 64 KB more, never past its cap
                 int asked = target - bytesRead;
                 int got = Fill(fs, buffer, bytesRead, asked);
                 grown = true;

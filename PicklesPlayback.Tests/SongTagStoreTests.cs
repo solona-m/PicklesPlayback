@@ -74,6 +74,56 @@ public class SongTagStoreTests : IDisposable
         Assert.Equal(1, sync.Current.Count);
     }
 
+    [Fact] // [AC-song-tags-8]
+    public void DefaultRunner_ReadsOffTheCallingThread_PollNeverWaits()
+    {
+        Write("a.scd", "TITLE=A");
+        using var gate = new ManualResetEventSlim(false);
+        int readThread = -1;
+        var store = new SongTagStore(log, read: p =>
+        {
+            readThread = Environment.CurrentManagedThreadId;
+            gate.Wait(TimeSpan.FromSeconds(10));
+            return SongTagFile.Read(p);
+        });   // the production runner
+        store.Request(mods.Root, Library(("a", "a.scd")));
+        Assert.False(store.Poll());   // returns at once while the read is held
+        Assert.False(store.Poll());
+        Assert.NotNull(store.Running);
+        gate.Set();
+        Assert.True(store.Running!.Wait(TimeSpan.FromSeconds(10)));
+        Assert.True(store.Poll());
+        Assert.NotEqual(Environment.CurrentManagedThreadId, readThread);
+        Assert.Equal(1, store.Current.Count);
+    }
+
+    [Fact] // [AC-song-tags-8][EDGE-song-tags-25]
+    public void RunnerThatCantStart_OrFaultedPass_PublishesNothing_LogsTypeOnly()
+    {
+        Write("a.scd", "TITLE=A");
+        var lib = Library(("a", "a.scd"));
+        var cant = Store(run: _ => throw new InvalidOperationException("no scheduler"));
+        cant.Request(mods.Root, lib);
+        Assert.False(cant.Poll());
+        Assert.Equal(0, cant.Current.Count);
+        var faulted = Store(run: _ => Task.FromException<SongTagIndex?>(new InvalidDataException("C:\\secret\\path")));
+        faulted.Request(mods.Root, lib);
+        Assert.False(faulted.Poll());
+        Assert.Equal("[Pickles] Song tags: the pass failed (InvalidDataException).", log.Lines[^1].Text);
+        Assert.DoesNotContain(log.Lines, l => l.Text.Contains("secret"));
+        faulted.Request(mods.Root, lib);   // a later request still runs (and fails the same way here)
+        faulted.Poll();
+        Assert.Equal(2, log.Lines.Count(l => l.Text.Contains("the pass failed")));
+    }
+
+    [Fact] // [EDGE-song-tags-8]
+    public void SongTagFile_Read_EmptyFile_NoTags()
+    {
+        var r = SongTagFile.Read(mods.WriteBytes("M", "empty.scd", []));
+        Assert.Equal((VorbisReadOutcome.NoTags, 0, false), (r.Outcome, r.BytesRead, r.Grown));
+        Assert.Null(r.Tags);
+    }
+
     [Fact] // [AC-song-tags-8][EDGE-song-tags-20]
     public void UnchangedFile_NotReadAgain_ChangedSizeOrMtime_ReRead()
     {
@@ -286,6 +336,15 @@ public class SongTagStoreTests : IDisposable
         var h = SongTagFile.Read(mods.WriteBytes("M", "huge.scd", huge));
         Assert.Equal(VorbisReadOutcome.NoTags, h.Outcome);
         Assert.False(h.Grown);
+    }
+
+    [Fact] // [EDGE-song-tags-7]
+    public void SongTagFile_Read_PlainOggFullPages_ReadNeverPastCap()
+    {
+        var ogg = Stream(CommentPacket([Picture(VorbisCommentReader.MaxHeaderBytes + 100_000), "TITLE=Never"]));
+        var r = SongTagFile.Read(mods.WriteBytes("M", "big.ogg", ogg));
+        Assert.Equal(VorbisReadOutcome.OverCap, r.Outcome);
+        Assert.True(r.BytesRead <= VorbisCommentReader.MaxHeaderBytes + VorbisCommentReader.MaxPageBytes, $"{r.BytesRead}");
     }
 
     [Fact] // [EDGE-song-tags-32]

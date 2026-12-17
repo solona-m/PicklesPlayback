@@ -2,6 +2,7 @@ using PicklesPlayback.Gui;
 using PicklesPlayback.Honorific;
 using PicklesPlayback.Library;
 using PicklesPlayback.Playback;
+using PicklesPlayback.TitleVfx;
 using PicklesPlayback.Tests.Support;
 using Xunit;
 using static PicklesPlayback.Tests.Support.ModFixtures;
@@ -189,13 +190,27 @@ public class SongTagDisplayTests
         r.Update(2);
         Assert.Same(shown, r.Snap.Playback.Song);   // the same instance frame to frame (the waveform keys on it)
 
+        // The editor retags the playing song and adds stats to its name (same base): found through Resolve, new tags shown.
+        r.Mods.WriteBytes("Muzik", "w.scd", ToneScd(ScdLayout.A, "TITLE=Retagged", "ARTIST=Artist"));
+        r.Mods.V4("Muzik", "Muzik Mod",
+            Group("Love", Off(), SongOption("Wrong - Order [E5] (00:01:00)", "w.scd"), SongOption(Second, "n.scd"), SongOption(Solo, "s.scd")));
+        r.Controller.Post(new Edit.Rescan(false));
+        r.Update(3);
+        d.FinishAll();
+        r.Update();
+        Assert.Null(r.Snap.Library.Get(engineSong!.Key));
+        Assert.NotNull(r.Snap.Library.Resolve(engineSong.Key).RenamedTo);
+        Assert.Equal("Retagged", new NowPlayingViewModel(r.Snap.Playback).Title);
+
         // The editor renames the playing option to another base mid-song: the library no longer finds it, the tags stay.
         r.Mods.V4("Muzik", "Muzik Mod",
             Group("Love", Off(), SongOption("Totally Renamed (00:01:00)", "w.scd"), SongOption(Second, "n.scd"), SongOption(Solo, "s.scd")));
         r.Controller.Post(new Edit.Rescan(false));
         r.Update(3);
-        Assert.Null(r.Snap.Library.Resolve(engineSong!.Key).Song);
-        Assert.Equal(("Right", "Artist"), (new NowPlayingViewModel(r.Snap.Playback).Title, new NowPlayingViewModel(r.Snap.Playback).Rest));
+        d.FinishAll();
+        r.Update();
+        Assert.Null(r.Snap.Library.Resolve(engineSong.Key).Song);
+        Assert.Equal(("Retagged", "Artist"), (new NowPlayingViewModel(r.Snap.Playback).Title, new NowPlayingViewModel(r.Snap.Playback).Rest));
         Assert.Same(engineSong, r.Controller.Engine.CurrentSong);
     }
 
@@ -223,25 +238,42 @@ public class SongTagDisplayTests
         Assert.Equal("Right - Artist", SongTitleText.Full(parsed));
         Assert.Equal("Wrong - Order", SongTitleText.Format(SongNameParser.Parse(Wrong)));
 
-        using (var r = TagRig(x => x.Config.HonorificTitleEnabled = true))
+        var textures = new FakeTitleTextures();
+        int ids = 0;
+        void Titles(ControllerRig x)
+        {
+            x.Config.HonorificTitleEnabled = true;
+            x.Config.TitleVfxEnabled = true;
+            x.TitleFiles = new TitleVfxFileStore(x.Log, TitleVfxFileStore.MaxPathBytes);
+            x.TitleTextures = textures;
+            x.TitleIds = () => (++ids).ToString("x16");
+        }
+
+        using (var r = TagRig(Titles))
         {
             Queue(r, Wrong, Second);
             Play(r);
             Assert.Equal(("Right - Artist", false), r.Honorific.Title);   // a song started after its tags are known
+            Assert.Equal(["Right - Artist"], textures.Builds);             // and the scroller's text
         }
 
+        textures.Builds.Clear();
         var d = new Deferred();
-        using var late = TagRig(x => { x.Config.HonorificTitleEnabled = true; x.TagRun = d.Run; });
+        using var late = TagRig(x => { Titles(x); x.TagRun = d.Run; });
         Queue(late, Wrong, Second);
         Play(late);
         Assert.Equal(("Wrong - Order", false), late.Honorific.Title);
-        int writes = late.Honorific.Writes.Count;
+        Assert.Equal(["Wrong - Order"], textures.Builds);
+        int writes = late.Honorific.Writes.Count, titleCalls = late.Pen.TitleCalls.Count;
         d.FinishAll();
         late.Update(3);
         Assert.Equal(("Wrong - Order", false), late.Honorific.Title);   // the playing song keeps its title
         Assert.Equal(writes, late.Honorific.Writes.Count);
+        Assert.Equal(["Wrong - Order"], textures.Builds);               // and its scroller texture: nothing rebuilt or re-applied
+        Assert.Equal(titleCalls, late.Pen.TitleCalls.Count);
         late.Controller.Post(new Cmd.Next());
         late.Wait(5);
         Assert.Equal(("Second Song - Someone", false), late.Honorific.Title);   // the next song uses the tags
+        Assert.Equal("Second Song - Someone", textures.Builds[^1]);
     }
 }

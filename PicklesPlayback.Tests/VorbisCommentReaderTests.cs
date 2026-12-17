@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using PicklesPlayback.Audio;
+using PicklesPlayback.Library;
 using PicklesPlayback.Tests.Support;
 using Xunit;
 using static PicklesPlayback.Tests.Support.OggTagFixtures;
@@ -90,12 +91,38 @@ public class VorbisCommentReaderTests
     public void TryRead_PictureBeforeTags_PrefixWantsPageEnd_WholeFinds()
     {
         var scd = Scd(CommentPacket([Picture(120_000), "TITLE=Art", "ARTIST=Cover"]));
+        var info = ScdEntry.Parse(scd, out _)!;
+        int cap = info.OggStart + VorbisCommentReader.MaxHeaderBytes + VorbisCommentReader.MaxPageBytes;
         var prefix = scd.AsSpan(0, VorbisCommentReader.FirstReadBytes).ToArray();
         var p = Read(prefix);
         Assert.Equal(VorbisReadOutcome.NoTags, p.Outcome);
-        Assert.True(p.Want > prefix.Length && p.Want <= VorbisCommentReader.MaxReadBytes, $"want {p.Want}");
+        // the end of the page the prefix cut (read with the test's own page reader), at least 64 KB more, within the cap
+        var cutPage = ScdFixtures.ReadPages(scd.AsSpan(info.OggStart, info.OggLength)).First(pg => info.OggStart + pg.Offset + pg.Length > prefix.Length);
+        int pageEnd = info.OggStart + cutPage.Offset + cutPage.Length;
+        Assert.Equal(Math.Min(Math.Max(pageEnd, prefix.Length + VorbisCommentReader.FirstReadBytes), cap), p.Want);
         var whole = Read(scd);
         Assert.Equal((VorbisReadOutcome.Tagged, "Art", "Cover"), (whole.Outcome, whole.Title, whole.Artist));
+    }
+
+    [Fact] // [EDGE-song-tags-7]
+    public void TryRead_PlainOggFullPages_WantNeverPastCap()
+    {
+        // Full 65,307-byte pages after a 58-byte first page: 64 KB steps straddle the cap unless the reader holds them to it.
+        var ogg = Stream(CommentPacket([Picture(VorbisCommentReader.MaxHeaderBytes + 100_000), "TITLE=Never"]));
+        int cap = VorbisCommentReader.MaxHeaderBytes + VorbisCommentReader.MaxPageBytes;
+        int have = VorbisCommentReader.FirstReadBytes;
+        VorbisReadOutcome last = VorbisReadOutcome.NoTags;
+        for (int i = 0; i < 100; i++)
+        {
+            var step = Read(ogg.AsSpan(0, have).ToArray());
+            last = step.Outcome;
+            if (step.Want <= have) break;
+            Assert.True(step.Want <= cap, $"want {step.Want} > cap {cap}");
+            Assert.True(step.Want >= have + VorbisCommentReader.FirstReadBytes || step.Want == cap, $"step {step.Want - have}");
+            have = step.Want;
+        }
+        Assert.Equal(VorbisReadOutcome.OverCap, last);
+        Assert.True(have <= cap);
     }
 
     [Fact] // [EDGE-song-tags-7]
@@ -224,7 +251,9 @@ public class VorbisCommentReaderTests
         var file = Stream(CommentPacketRaw([Encoding.ASCII.GetBytes("TITLE=").Concat(bad).ToArray()]));
         var b = Read(file);
         Assert.Equal(VorbisReadOutcome.Tagged, b.Outcome);
-        Assert.True(b.Title!.Length <= VorbisCommentReader.MaxValueBytes);
+        Assert.Equal(VorbisCommentReader.MaxValueBytes, b.Title!.Length);   // no back-up past 3 bytes: 800 replaced bytes
+        Assert.All(b.Title, c => Assert.Equal('\uFFFD', c));
+        Assert.True(SongTags.From(b.Title, null)!.Title.Length <= SongTags.MaxChars);
     }
 
     [Fact] // [EDGE-song-tags-22]
@@ -280,5 +309,10 @@ public class VorbisCommentReaderTests
         BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(0x60), 0x7FFF0000);
         var h = Read(huge);
         Assert.Equal((VorbisReadOutcome.NoTags, 0), (h.Outcome, h.Want));
+        // An entry offset whose end is past int range: corrupt, never a size to read.
+        BinaryPrimitives.WriteUInt32LittleEndian(huge.AsSpan(0x60), 0xFFFFFFF0);
+        Assert.False(ScdEntry.TryLocateOgg(huge, out _, out int over, out var overErr));
+        Assert.Equal((0, ScdCutError.Malformed), (over, overErr));
+        Assert.Equal((VorbisReadOutcome.NoTags, 0), (Read(huge).Outcome, Read(huge).Want));
     }
 }

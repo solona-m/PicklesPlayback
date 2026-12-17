@@ -66,11 +66,11 @@ internal static class VorbisCommentReader
         bool first = true;
         while (true)
         {
-            if (pos > file.Length - OggPage.HeaderSize) return More(file, (long)file.Length + FirstReadBytes, cap, out wantBytes);
+            if (pos > file.Length - OggPage.HeaderSize) return More(file, file.Length, cap, out wantBytes);
             var h = file[pos..];
             if (!h.StartsWith("OggS"u8) || h[4] != 0) return VorbisReadOutcome.NoTags;   // not a version-0 page: corrupt
             int segments = h[26];
-            if (segments > h.Length - OggPage.HeaderSize) return More(file, (long)file.Length + FirstReadBytes, cap, out wantBytes);
+            if (segments > h.Length - OggPage.HeaderSize) return More(file, file.Length, cap, out wantBytes);
             var lacing = h.Slice(OggPage.HeaderSize, segments);
             int body = 0;
             foreach (byte l in lacing) body += l;
@@ -99,12 +99,13 @@ internal static class VorbisCommentReader
         }
     }
 
-    // The data ran out at a page: ask for the bytes up to `need`, within the cap; when that is already here, it's over.
+    // The data ran out at a page: ask for the bytes up to `need` (at least FirstReadBytes more), within the cap; when
+    // that is already here, it's over. The caller reads exactly this much, so the cap holds for the file read too.
     private static VorbisReadOutcome More(ReadOnlySpan<byte> file, long need, int cap, out int wantBytes)
     {
         wantBytes = 0;
         if (file.Length >= cap) return VorbisReadOutcome.OverCap;
-        wantBytes = (int)Math.Min(need, cap);
+        wantBytes = (int)Math.Min(Math.Max(need, (long)file.Length + FirstReadBytes), cap);
         return VorbisReadOutcome.NoTags;
     }
 
