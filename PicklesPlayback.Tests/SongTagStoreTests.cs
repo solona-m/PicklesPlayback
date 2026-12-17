@@ -212,7 +212,7 @@ public class SongTagStoreTests : IDisposable
         Assert.All(lib.WithTags(store.Current).Songs, s => Assert.Null(s.Parsed.Tags));
     }
 
-    [Fact] // [EDGE-song-tags-8][EDGE-song-tags-25]
+    [Fact] // [EDGE-song-tags-13][EDGE-song-tags-27]
     public void DeletedFile_LosesItsTags_NoCarryForward()
     {
         string path = Write("a.scd", "TITLE=Gone Soon");
