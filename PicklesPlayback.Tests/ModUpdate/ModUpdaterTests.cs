@@ -55,7 +55,7 @@ public class ModUpdaterTests
     }
 
     [Fact] // [AC-dj-mod-autoupdate-3]
-    public void PointerAndPastedLinkWinOverBuiltIn()
+    public void PointerWinsOverPastedLinkAndBuiltIn()
     {
         using var env = Nebula2();
         env.BuiltIn[UpdateFixtures.Ident] = "https://elsewhere.example.test/v6/update/channel.json";
@@ -68,9 +68,71 @@ public class ModUpdaterTests
         Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
     }
 
+    [Fact] // [AC-dj-mod-autoupdate-3]
+    public void PastedLinkWinsOverBuiltIn()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = "https://elsewhere.example.test/v6/update/channel.json";
+        env.Config.ModUpdateLink = UpdateEnv.Link;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));
+        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
+    }
+
+    [Fact] // [EDGE-dj-mod-autoupdate-17]
+    public void BuiltInChannelOfflineIsQuietAndChecksRarely()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Source.FailWith = _ => new HttpRequestException("no such host");
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run(1);
+        Assert.Equal(UpdatePhase.NotEnrolled, env.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.None, env.Updater.Status.Problem);
+        Assert.Empty(env.Chat);
+        int requests = env.Source.Requests.Count;
+        env.Now += ModUpdater.FirstBackoff * 4;
+        env.Run(10);
+        Assert.Equal(requests, env.Source.Requests.Count);   // not the 5-minute failure back-off
+        Assert.Equal("nebula", Nebula(env));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-11]
+    public void SeveralCopiesFoundByBuiltInAskThenUseChoice()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        string copy = Path.Combine(env.Root, "DJ Copy");
+        foreach (var f in Directory.GetFiles(env.ModFolder, "*", SearchOption.AllDirectories))
+        {
+            var to = Path.Combine(copy, Path.GetRelativePath(env.ModFolder, f));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(f, to);
+        }
+        env.Penumbra.Mods["DJ Copy"] = "DJ Test Mod";
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal(UpdatePhase.Ambiguous, env.Updater.Status.Phase);
+        env.Updater.ChooseCopy(UpdateEnv.Dir);
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));
+        Assert.Equal("nebula", File.ReadAllText(Path.Combine(copy, "venue", "nebula.avfx")));
+    }
+
     [Fact]
     public void BuiltInChannelIsAPublicChannelUrl()
     {
+        Assert.Contains("ba68f2bc-340b-587f-8cb2-e813e12656ae", UpdateFormats.BuiltInChannels.Keys);   // Pickles' V6 mod
         Assert.All(UpdateFormats.BuiltInChannels, kv =>
         {
             Assert.True(Guid.TryParse(kv.Key, out _));

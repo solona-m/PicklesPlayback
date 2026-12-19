@@ -16,13 +16,18 @@ Pickles' release tool (`tools/v6-split/v6split.py release` in her private repo) 
 - `channel.json`: the list of releases (seq, version, manifest, the manifest's sha256) and `latest`. Uploaded last;
   pointing `latest` at an older seq rolls players back.
 
-The mod ships `pickles-update.json` (`schema`, `identifier`, `channel`) in its root. A player whose copy lacks it can
-paste the link in Settings; the shipped file wins. The link is shown masked and only its host is ever logged.
+Pickles' V6 mod needs no setup: Cue-cumber has its public channel built in (`UpdateFormats.BuiltInChannels`,
+`https://dl.pickles.dj/v6/update/channel.json`, keyed by the mod's meta.json Identifier). A `pickles-update.json`
+(`schema`, `identifier`, `channel`) in the mod root, or a link pasted in Settings, overrides it, for test or unlisted
+channels; those links are shown masked and only their host is ever logged. While the built-in channel can't be
+reached (not online yet), the copy shows as not set up rather than a warning, and is checked again every 6 hours.
 
 ## Check (background)
 
-1. Enrol: every mod with a pointer whose identifier matches its meta.json, or else every mod matching the pasted
-   link's identifier. Several copies: the player picks one.
+1. Enrol, first source that finds a mod wins: every mod with a pointer whose identifier matches its meta.json; else
+   every mod matching the pasted link's identifier; else every mod whose meta.json Identifier is in the built-in
+   table (any letter case). Several copies: the player picks one. Switching a copy between a test channel and the
+   built-in one keeps its install state: reinstall the full pack when you switch.
 2. Read the channel and every manifest (cached by sha). The base is the release last installed; on a first run it's
    the release whose files best match the disk (`BaseMatcher`), or nothing (reinstall message).
 3. Three-way merge of meta.json (`MetaMerge`): base, the player's copy, the new release. Groups and options match by

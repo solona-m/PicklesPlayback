@@ -24,4 +24,7 @@ and undone on failure; settings are re-set from the choices read before the swap
 - A bug here can change a player's mod; the swap, recovery and settings carry are covered by end-to-end tests against
   a Penumbra simulator.
 - The rest of the plugin keeps the read-only rule.
-- The update link is private: it's never committed, logged or shown in full.
+- Pointer and pasted links (test or unlisted channels) are private: never committed, logged or shown in full.
+- Pickles' V6 mod has a public channel built in, at `dl.pickles.dj`. Cue-cumber trusts whoever serves that host over
+  TLS: there's no signature, and the channel's sha256 values are the only integrity check. The domain must be owned
+  by Pickles on auto-renew before a release ships with it; if it ever changes hands, ship a Cue-cumber without it.

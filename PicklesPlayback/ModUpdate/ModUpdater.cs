@@ -243,7 +243,7 @@ public sealed class ModUpdater : IDisposable
         task.ContinueWith(_ => { lock (sync) if (running == task) running = null; }, TaskScheduler.Default);
     }
 
-    private sealed record Candidate(string Folder, string Directory, string Name, string Identifier, string Channel);
+    private sealed record Candidate(string Folder, string Directory, string Name, string Identifier, string Channel, bool BuiltIn = false);
 
     private sealed record Pending(Candidate Mod, Manifest Upstream, byte[] UpstreamMeta, UpdatePlan Plan, IReadOnlyList<MergeNote> Notes,
                                   byte[] LocalMeta, string LocalMetaSha, byte[] MergedMeta, string? PreviousVersion);
@@ -251,9 +251,10 @@ public sealed class ModUpdater : IDisposable
     /// <summary>The background check: enrol, plan, download, stage. Public for tests.</summary>
     public async Task CheckAsync(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
     {
+        Candidate? mod = null;
         try
         {
-            var mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
+            mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
             if (mod == null) return;
             var source = host.SourceFor(mod.Channel);
             var channel = UpdateFormats.ParseChannel(await source.Get("channel.json", UpdateFormats.MaxChannelBytes, ct).ConfigureAwait(false));
@@ -341,6 +342,13 @@ public sealed class ModUpdater : IDisposable
         catch (Exception e)
         {
             var problem = UpdateProblems.From(e);
+            if (mod is { BuiltIn: true } && problem is UpdateProblem.Network or UpdateProblem.NotFound)
+            {   // the built-in channel isn't online yet: no warning for every V6 player, look again later
+                Set(new UpdateStatus(UpdatePhase.NotEnrolled));
+                host.Log.Info($"[Pickles] DJ mod updates aren't online yet ({problem}).");
+                Reschedule(false);
+                return;
+            }
             Set(new UpdateStatus(problem is UpdateProblem.Unsupported or UpdateProblem.WrongMod ? UpdatePhase.Unsupported : UpdatePhase.Failed,
                                  Problem: problem));
             host.Log.Info($"[Pickles] DJ mod update check failed: {problem}" + (e is UpdateException { Detail: { } d } ? $" ({d})" : "") + ".");
@@ -418,7 +426,7 @@ public sealed class ModUpdater : IDisposable
                 string folder = Path.Combine(modRoot, dir);
                 if (MetaIdentifier(folder) is not { } id) continue;
                 var builtIn = host.BuiltInChannels.FirstOrDefault(kv => string.Equals(kv.Key, id, StringComparison.OrdinalIgnoreCase)).Value;
-                if (builtIn != null) found.Add(new Candidate(folder, dir, name, id, builtIn));
+                if (builtIn != null) found.Add(new Candidate(folder, dir, name, id, builtIn, BuiltIn: true));
             }
         if (found.Count == 0) { Set(new UpdateStatus(UpdatePhase.NotEnrolled)); Reschedule(false); return null; }
         if (found.Count == 1) return found[0];
