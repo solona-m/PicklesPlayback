@@ -252,12 +252,14 @@ public sealed class ModUpdater : IDisposable
     public async Task CheckAsync(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
     {
         Candidate? mod = null;
+        bool channelRead = false;
         try
         {
             mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
             if (mod == null) return;
             var source = host.SourceFor(mod.Channel);
             var channel = UpdateFormats.ParseChannel(await source.Get("channel.json", UpdateFormats.MaxChannelBytes, ct).ConfigureAwait(false));
+            channelRead = true;
             if (!string.Equals(channel.Identifier, mod.Identifier, StringComparison.OrdinalIgnoreCase)) throw new UpdateException(UpdateProblem.WrongMod);
 
             var manifests = new Dictionary<int, Manifest>();
@@ -342,7 +344,7 @@ public sealed class ModUpdater : IDisposable
         catch (Exception e)
         {
             var problem = UpdateProblems.From(e);
-            if (mod is { BuiltIn: true } && problem is UpdateProblem.Network or UpdateProblem.NotFound)
+            if (mod is { BuiltIn: true } && !channelRead && problem is UpdateProblem.Network or UpdateProblem.NotFound)
             {   // the built-in channel isn't online yet: no warning for every V6 player, look again later
                 Set(new UpdateStatus(UpdatePhase.NotEnrolled));
                 host.Log.Info($"[Pickles] DJ mod updates aren't online yet ({problem}).");

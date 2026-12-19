@@ -104,6 +104,40 @@ public class ModUpdaterTests
         Assert.Equal("nebula", Nebula(env));
     }
 
+    [Fact] // [EDGE-dj-mod-autoupdate-17]
+    public void BuiltInChannelNotUploadedYetIsQuiet()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Source.FailWith = r => r == "channel.json" ? new HttpRequestException("gone", null, System.Net.HttpStatusCode.NotFound) : null;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run(1);
+        Assert.Equal(UpdatePhase.NotEnrolled, env.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.None, env.Updater.Status.Problem);
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-10]
+    public void BuiltInDownloadFailureAfterChannelIsAFailureWithBackoff()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Source.FailWith = r => r == "channel.json" ? null : new HttpRequestException("dropped");
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run(1);
+        Assert.Equal(UpdatePhase.Failed, env.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.Network, env.Updater.Status.Problem);
+        env.Source.FailWith = _ => null;
+        env.Now += ModUpdater.FirstBackoff;
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));   // retried after the short back-off, not 6 h
+    }
+
     [Fact] // [AC-dj-mod-autoupdate-11]
     public void SeveralCopiesFoundByBuiltInAskThenUseChoice()
     {
