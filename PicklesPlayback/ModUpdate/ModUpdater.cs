@@ -119,14 +119,7 @@ public sealed class ModUpdater : IDisposable
     {
         try
         {
-            var journal = applier.JournalExists ? SafeJournal() : null;
-            var result = applier.Recover(BackupRoot);
-            if (result.Found)
-            {
-                host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : "rolled back")}"
-                              + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
-                reloadAfterRecovery = journal == null ? null : Path.GetFileName(journal.Folder.TrimEnd('\\', '/'));
-            }
+            RecoverLeftover();
             foreach (var folder in InstalledFolders()) applier.CleanStrays(folder);
             if (File.Exists(StagingFile))
             {
@@ -277,6 +270,8 @@ public sealed class ModUpdater : IDisposable
             }
             if (!manifests.TryGetValue(channel.Latest, out var upstream)) throw new UpdateException(UpdateProblem.BadManifest);
 
+            // an earlier update whose cleanup couldn't finish is finished first, before the mod is read or staged
+            if (applier.JournalExists) lock (applying) RecoverLeftover();
             byte[] localMeta = File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile));
             var localJson = MetaFormat.Parse(localMeta);
             if (MetaNormalizer.Long(localJson["FileVersion"]) != 4 || localJson["Groups"] is not JsonArray)
@@ -328,8 +323,6 @@ public sealed class ModUpdater : IDisposable
 
             Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
             foreach (var (sha, size) in plan.Downloads) await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
-            // an earlier update whose cleanup couldn't finish is finished first, before new files are staged
-            if (applier.JournalExists) lock (applying) applier.Recover(BackupRoot);
             applier.CleanStrays(mod.Folder);
             Directory.CreateDirectory(host.StateDirectory);
             UpdateStateStore.WriteAtomic(StagingFile, System.Text.Encoding.UTF8.GetBytes(mod.Folder));
@@ -624,6 +617,16 @@ public sealed class ModUpdater : IDisposable
     {
         var chars = notes.Where(c => c == '\n' || !char.IsControl(c)).Take(UpdateFormats.MaxNotes).ToArray();
         return new string(chars);
+    }
+
+    private void RecoverLeftover()
+    {
+        var journal = applier.JournalExists ? SafeJournal() : null;
+        var result = applier.Recover(BackupRoot);
+        if (!result.Found) return;
+        host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : "rolled back")}"
+                      + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
+        if (journal != null) reloadAfterRecovery = Path.GetFileName(journal.Folder.TrimEnd('\\', '/'));
     }
 
     private static void TryDelete(string path)

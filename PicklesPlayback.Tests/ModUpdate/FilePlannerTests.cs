@@ -140,6 +140,7 @@ public class FilePlannerTests
         var p = c.Plan();
         Assert.Empty(p.Deletes);
         Assert.Contains(p.Kept, k => k.Path == "venue/off.avfx" && k.PicklesRemoved);
+        Assert.Contains(p.PictureWarnings, w => w.Path == "venue/off.avfx");   // her moved/removed art: the player's copy stays behind
     }
 
     [Fact] // [EDGE-dj-mod-autoupdate-6]

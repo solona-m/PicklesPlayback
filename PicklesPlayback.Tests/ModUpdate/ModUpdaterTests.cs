@@ -307,6 +307,7 @@ public class ModUpdaterTests
         env.Run();
         Assert.Equal(UpdatePhase.Waiting, env.Updater.Status.Phase);
         Assert.Equal(before, Nebula(env));
+        Assert.Contains(env.Suppressions, s => s.On);   // got past the first gate into the final check
         Assert.DoesNotContain(env.Penumbra.Calls, x => x.StartsWith("remove-own-temp"));
     }
 
@@ -331,6 +332,7 @@ public class ModUpdaterTests
         env.Run();
         Assert.Equal(before, Nebula(env));
         Assert.Empty(env.Source.Requests);
+        Assert.Equal(UpdatePhase.Idle, env.Updater.Status.Phase);   // no check was even started
     }
 
     [Fact] // [AC-dj-mod-autoupdate-9] [EDGE-dj-mod-autoupdate-18]
