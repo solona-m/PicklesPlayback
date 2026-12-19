@@ -103,7 +103,7 @@ option change (`TemporarySetting`, or `TemporaryMod` for the jump's mod) is none
 already a known transient path. The fix belongs in the sync plugin: re-send on `Setting`, `TemporarySetting` and
 `TemporaryMod` changes in the player's collection. Listeners would then redraw the DJ as before, or swap with the demo
 code's listener side. Turning the song's mod off and on in Cue-cumber's temporary settings would not help: Penumbra
-reports that as `TemporarySetting` too, and permanent changes are off limits.
+reports that as `TemporarySetting` too, and permanent changes are off limits (DJ mod updates are the one exception, ADR 0002).
 
 PlayerSync also re-sends about 5 s after a handled file type loads under a game path it hasn't recorded for the DJ yet,
 which is how a dance or VFX run can reach listeners (`dance-vfx-swap.md`). A different file under a known path doesn't
