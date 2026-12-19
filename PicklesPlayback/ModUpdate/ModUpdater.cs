@@ -209,11 +209,10 @@ public sealed class ModUpdater : IDisposable
         var now = host.Now();
         FlushSettingWrites();
         if (host.Penumbra.Status != PenumbraStatus.Available) return;
-        if (reloadAfterRecovery is { } dir)
+        if (Interlocked.Exchange(ref reloadAfterRecovery, null) is { } dir)   // also set by a check's recovery, off this thread
         {
             var name = host.Penumbra.ModList()?.GetValueOrDefault(dir);
             if (name != null) host.Penumbra.Reload(dir, name);
-            reloadAfterRecovery = null;
         }
         bool due;
         lock (sync) due = running == null && pending == null && (checkRequested || now >= nextCheck);
@@ -626,7 +625,7 @@ public sealed class ModUpdater : IDisposable
         if (!result.Found) return;
         host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : "rolled back")}"
                       + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
-        if (journal != null) reloadAfterRecovery = Path.GetFileName(journal.Folder.TrimEnd('\\', '/'));
+        if (journal != null) Volatile.Write(ref reloadAfterRecovery, Path.GetFileName(journal.Folder.TrimEnd('\\', '/')));
     }
 
     private static void TryDelete(string path)
