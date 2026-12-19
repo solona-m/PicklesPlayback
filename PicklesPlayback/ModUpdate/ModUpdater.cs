@@ -131,7 +131,8 @@ public sealed class ModUpdater : IDisposable
             if (File.Exists(StagingFile))
             {
                 var staged = File.ReadAllText(StagingFile).Trim();
-                if (Directory.Exists(staged) && applier.CleanStrays(staged) >= 0 && !applier.JournalExists) File.Delete(StagingFile);
+                if (Directory.Exists(staged)) applier.CleanStrays(staged);
+                if (!applier.JournalExists) File.Delete(StagingFile);
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or System.Text.Json.JsonException)
@@ -211,7 +212,7 @@ public sealed class ModUpdater : IDisposable
     /// <summary>Framework thread, every frame.</summary>
     public void Tick()
     {
-        if (cts.IsCancellationRequested) return;   // disposed
+        if (cts.IsCancellationRequested) return;   // disposed: no more checks or applies
         var now = host.Now();
         FlushSettingWrites();
         if (host.Penumbra.Status != PenumbraStatus.Available) return;
@@ -327,6 +328,8 @@ public sealed class ModUpdater : IDisposable
 
             Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
             foreach (var (sha, size) in plan.Downloads) await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
+            // an earlier update whose cleanup couldn't finish is finished first, before new files are staged
+            if (applier.JournalExists) lock (applying) applier.Recover(BackupRoot);
             applier.CleanStrays(mod.Folder);
             Directory.CreateDirectory(host.StateDirectory);
             UpdateStateStore.WriteAtomic(StagingFile, System.Text.Encoding.UTF8.GetBytes(mod.Folder));
@@ -548,7 +551,7 @@ public sealed class ModUpdater : IDisposable
     {
         var mod = p.Mod;
         string metaPath = Path.Combine(mod.Folder, UpdateApplier.MetaFile);
-        if (applier.JournalExists) applier.Recover(BackupRoot);   // an earlier update's cleanup that couldn't finish
+        if (applier.JournalExists) throw new UpdateException(UpdateProblem.Locked, "unfinished journal");   // finished at the next check
         applier.Swap(mod.Identifier, mod.Folder, p.Upstream.Seq, p.Plan, p.LocalMetaSha, UpdateFormats.Sha256(p.MergedMeta));
 
         bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(p.MergedMeta);

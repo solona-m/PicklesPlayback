@@ -292,6 +292,8 @@ internal sealed class UpdateEnv : IDisposable
     public DateTimeOffset Now { get; set; } = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
     public List<string> Chat { get; } = new();
     public List<string> SourceUrls { get; } = new();
+    public int SongChecks { get; set; }
+    public Func<int, bool>? SongProbe { get; set; }
     public int Rescans { get; private set; }
     public List<(string Folder, bool On)> Suppressions { get; } = new();
     public Dictionary<string, long?> Free { get; } = new();
@@ -320,7 +322,7 @@ internal sealed class UpdateEnv : IDisposable
     {
         Updater = new ModUpdater(new ModUpdaterHost
         {
-            Penumbra = Penumbra, SourceFor = u => { SourceUrls.Add(u); return Source; }, Editor = Editor, SongActive = () => Song, LoggedIn = () => true,
+            Penumbra = Penumbra, SourceFor = u => { SourceUrls.Add(u); return Source; }, Editor = Editor, SongActive = () => { SongChecks++; return SongProbe?.Invoke(SongChecks) ?? Song; }, LoggedIn = () => true,
             Now = () => Now, Log = Log, StateDirectory = State, Config = Config, SaveConfig = () => { },
             SuppressLibrary = (f, on) => Suppressions.Add((f, on)), Rescan = () => Rescans++, Chat = Chat.Add,
             FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : "mod", out var v) ? v : null,

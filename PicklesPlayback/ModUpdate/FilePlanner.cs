@@ -90,7 +90,7 @@ public static class FilePlanner
         foreach (var (key, _) in baseFiles)
         {
             if (upstream.ByKey.ContainsKey(key) || !disk.TryGetValue(key, out var d)) continue;
-            if (!Known(key, d.Sha)) kept.Add(new KeptFile(d.Path, true));
+            if (!Known(key, d.Sha)) { kept.Add(new KeptFile(d.Path, true)); modified.Add(d.Path); }
             else if (!referenced.Contains(key)) deletes.Add(new FileDelete(d.Path, d.Sha));
         }
 

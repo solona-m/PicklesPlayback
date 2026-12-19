@@ -274,6 +274,65 @@ public class ModUpdaterTests
         Assert.False(File.Exists(Path.Combine(env.State, "journal.json")));
     }
 
+    [Fact] // [AC-dj-mod-autoupdate-10]
+    public void NextReleaseAppliesAfterABackupMoveFailure()
+    {
+        using var env = Nebula2(e => { Directory.CreateDirectory(e.State); File.WriteAllText(Path.Combine(e.State, "backup"), "in the way"); });
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));
+        File.Delete(Path.Combine(env.State, "backup"));   // the folder is free again, same session
+        var (m3, f3) = V1();
+        f3["venue/nebula.avfx"] = B("nebula v3");
+        env.Publisher.Publish(m3, f3, "6.47");
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal(UpdatePhase.Applied, env.Updater.Status.Phase);
+        Assert.Equal("nebula v3", Nebula(env));
+        Assert.Empty(Directory.GetFiles(env.ModFolder, "*.cu-*", SearchOption.AllDirectories));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-8] [EDGE-dj-mod-autoupdate-70]
+    public void SongStartingDuringTheFinalCheckWaits()
+    {
+        int checks;
+        using (var dry = Nebula2())
+        {
+            dry.Run();
+            Assert.Equal("nebula v2", Nebula(dry));
+            checks = dry.SongChecks;   // the last song check is the one just before the swap
+        }
+        using var env = Nebula2();
+        string before = Nebula(env);
+        env.SongProbe = n => n >= checks;   // a song starts while the planned files are re-checked
+        env.Run();
+        Assert.Equal(UpdatePhase.Waiting, env.Updater.Status.Phase);
+        Assert.Equal(before, Nebula(env));
+        Assert.DoesNotContain(env.Penumbra.Calls, x => x.StartsWith("remove-own-temp"));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-9]
+    public void BrokenLatestReleaseFailsAndLeavesModAlone()
+    {
+        using var env = Nebula2();
+        string before = Nebula(env);
+        env.Source.Tamper = (rel, b) => rel == "releases/2.json" ? B("{\"broken\":true}") : b;
+        env.Run();
+        Assert.Equal(UpdatePhase.Failed, env.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.BadManifest, env.Updater.Status.Problem);
+        Assert.Equal(before, Nebula(env));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-10]
+    public void TickAfterDisposeDoesNothing()
+    {
+        using var env = Nebula2();
+        string before = Nebula(env);
+        env.Updater.Dispose();
+        env.Run();
+        Assert.Equal(before, Nebula(env));
+        Assert.Empty(env.Source.Requests);
+    }
+
     [Fact] // [AC-dj-mod-autoupdate-9] [EDGE-dj-mod-autoupdate-18]
     public void UnreadableOlderReleaseIsSkipped()
     {
