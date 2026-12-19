@@ -36,6 +36,49 @@ public class ModUpdaterTests
         Assert.Equal("nebula v2", Nebula(env));
     }
 
+    [Fact] // [AC-dj-mod-autoupdate-3]
+    public void EnrolsFromBuiltInChannelWithNoSetup()
+    {
+        var (m1, f1) = V1();
+        using var env = new UpdateEnv().Install(m1, f1, pointer: false);
+        env.Publisher.Publish(m1, f1);
+        var (m2, f2) = V1();
+        f2["venue/nebula.avfx"] = B("nebula v2");
+        env.Publisher.Publish(m2, f2, "6.46");
+        env.BuiltIn[UpdateFixtures.Ident.ToUpperInvariant()] = UpdateEnv.Link;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));   // matched by Identifier, any letter case
+        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-3]
+    public void PointerAndPastedLinkWinOverBuiltIn()
+    {
+        using var env = Nebula2();
+        env.BuiltIn[UpdateFixtures.Ident] = "https://elsewhere.example.test/v6/update/channel.json";
+        env.Config.ModUpdateLink = "https://other.example.test/channel.json";
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));
+        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
+    }
+
+    [Fact]
+    public void BuiltInChannelIsAPublicChannelUrl()
+    {
+        Assert.All(UpdateFormats.BuiltInChannels, kv =>
+        {
+            Assert.True(Guid.TryParse(kv.Key, out _));
+            Assert.True(UpdateFormats.IsChannelUrl(kv.Value));
+            Assert.DoesNotContain("/u/", kv.Value);   // never an unlisted (secret-key) path: this repo is public
+        });
+    }
+
     [Fact] // [EDGE-dj-mod-autoupdate-21]
     public void ModWithoutPointerNotEnrolledWithoutLink()
     {

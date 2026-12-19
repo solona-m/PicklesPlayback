@@ -39,6 +39,7 @@ public sealed class ModUpdaterHost
     /// <summary>Folder (full path), on: the library ignores changes there while the swap runs.</summary>
     public Action<string, bool> SuppressLibrary { get; init; } = (_, _) => { };
     public Action Rescan { get; init; } = () => { };
+    public IReadOnlyDictionary<string, string> BuiltInChannels { get; init; } = UpdateFormats.BuiltInChannels;
     public Action<string> Chat { get; init; } = _ => { };
     /// <summary>Free bytes on the volume holding the path, or null when unknown.</summary>
     public Func<string, long?> FreeBytes { get; init; } = DefaultFreeBytes;
@@ -410,6 +411,15 @@ public sealed class ModUpdater : IDisposable
                     found.Add(new Candidate(folder, dir, name, channel.Identifier, link));
             }
         }
+        if (found.Count == 0)
+            foreach (var (dir, name) in mods)
+            {
+                ct.ThrowIfCancellationRequested();
+                string folder = Path.Combine(modRoot, dir);
+                if (MetaIdentifier(folder) is not { } id) continue;
+                var builtIn = host.BuiltInChannels.FirstOrDefault(kv => string.Equals(kv.Key, id, StringComparison.OrdinalIgnoreCase)).Value;
+                if (builtIn != null) found.Add(new Candidate(folder, dir, name, id, builtIn));
+            }
         if (found.Count == 0) { Set(new UpdateStatus(UpdatePhase.NotEnrolled)); Reschedule(false); return null; }
         if (found.Count == 1) return found[0];
         var chosen = found.FirstOrDefault(c => string.Equals(c.Directory, host.Config.ModUpdateFolder, StringComparison.Ordinal));

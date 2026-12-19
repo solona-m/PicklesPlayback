@@ -292,6 +292,7 @@ internal sealed class UpdateEnv : IDisposable
     public DateTimeOffset Now { get; set; } = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
     public List<string> Chat { get; } = new();
     public List<string> SourceUrls { get; } = new();
+    public Dictionary<string, string> BuiltIn { get; } = new();
     public int SongChecks { get; set; }
     public Func<int, bool>? SongProbe { get; set; }
     public int Rescans { get; private set; }
@@ -327,6 +328,7 @@ internal sealed class UpdateEnv : IDisposable
             SuppressLibrary = (f, on) => Suppressions.Add((f, on)), Rescan = () => Rescans++, Chat = Chat.Add,
             FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : "mod", out var v) ? v : null,
             Background = work => { work().GetAwaiter().GetResult(); return Task.CompletedTask; },
+            BuiltInChannels = BuiltIn,
         });
         Updater.Start();
     }
