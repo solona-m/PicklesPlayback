@@ -57,7 +57,9 @@ public class PublicRepoHygieneTests
 {
     private static readonly string[] AllowedHosts =
     [
-        "github.com", "raw.githubusercontent.com", "dl.example.test", "other.example.test", "x.test", "a.test", "evil.test",
+        "github.com", "raw.githubusercontent.com", "dl.example.test", "other.example.test", "elsewhere.example.test",
+        "dl.pickles.dj",   // the built-in public update channel; never a /u/ key path
+        "x.test", "a.test", "evil.test",
         "learn.microsoft.com", "goatcorp.github.io", "kamori.goats.dev", "www.nuget.org", "api.nuget.org", "aka.ms", "json.schemastore.org",
         "dalamud.dev", "xivmodarchive.com", "www.xivmodarchive.com", "penumbra.dev", "discord.gg", "ko-fi.com", "keepachangelog.com", "semver.org",
     ];

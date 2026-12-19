@@ -39,6 +39,13 @@ public static partial class UpdateFormats
 {
     public const int Schema = 1;
     public const string PointerFile = "pickles-update.json";
+
+    /// <summary>Mods Cue-cumber knows the update channel of, by their meta.json Identifier: they update with no setup.
+    /// A pointer file in the mod, or a link pasted in Settings, still wins.</summary>
+    public static readonly IReadOnlyDictionary<string, string> BuiltInChannels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ba68f2bc-340b-587f-8cb2-e813e12656ae"] = "https://dl.pickles.dj/v6/update/channel.json",   // DJ Pickles Base DJ Mod for All (V6)
+    };
     public const int MaxPointerBytes = 64 * 1024;
     public const int MaxChannelBytes = 1024 * 1024;
     public const int MaxManifestBytes = 16 * 1024 * 1024;

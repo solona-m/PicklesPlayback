@@ -36,6 +36,145 @@ public class ModUpdaterTests
         Assert.Equal("nebula v2", Nebula(env));
     }
 
+    [Fact] // [AC-dj-mod-autoupdate-3]
+    public void EnrolsFromBuiltInChannelWithNoSetup()
+    {
+        var (m1, f1) = V1();
+        using var env = new UpdateEnv().Install(m1, f1, pointer: false);
+        env.Publisher.Publish(m1, f1);
+        var (m2, f2) = V1();
+        f2["venue/nebula.avfx"] = B("nebula v2");
+        env.Publisher.Publish(m2, f2, "6.46");
+        env.BuiltIn[UpdateFixtures.Ident.ToUpperInvariant()] = UpdateEnv.Link;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));   // matched by Identifier, any letter case
+        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-3]
+    public void PointerWinsOverPastedLinkAndBuiltIn()
+    {
+        using var env = Nebula2();
+        env.BuiltIn[UpdateFixtures.Ident] = "https://elsewhere.example.test/v6/update/channel.json";
+        env.Config.ModUpdateLink = "https://other.example.test/channel.json";
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));
+        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-3]
+    public void PastedLinkWinsOverBuiltIn()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = "https://elsewhere.example.test/v6/update/channel.json";
+        env.Config.ModUpdateLink = UpdateEnv.Link;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));
+        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
+    }
+
+    [Fact] // [EDGE-dj-mod-autoupdate-17]
+    public void BuiltInChannelOfflineIsQuietAndChecksRarely()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Source.FailWith = _ => new HttpRequestException("no such host");
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run(1);
+        Assert.Equal(UpdatePhase.NotEnrolled, env.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.None, env.Updater.Status.Problem);
+        Assert.Empty(env.Chat);
+        int requests = env.Source.Requests.Count;
+        env.Now += ModUpdater.FirstBackoff * 4;
+        env.Run(10);
+        Assert.Equal(requests, env.Source.Requests.Count);   // not the 5-minute failure back-off
+        Assert.Equal("nebula", Nebula(env));
+    }
+
+    [Fact] // [EDGE-dj-mod-autoupdate-17]
+    public void BuiltInChannelNotUploadedYetIsQuiet()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Source.FailWith = r => r == "channel.json" ? new HttpRequestException("gone", null, System.Net.HttpStatusCode.NotFound) : null;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run(1);
+        Assert.Equal(UpdatePhase.NotEnrolled, env.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.None, env.Updater.Status.Problem);
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-10]
+    public void BuiltInDownloadFailureAfterChannelIsAFailureWithBackoff()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Source.FailWith = r => r == "channel.json" ? null : new HttpRequestException("dropped");
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run(1);
+        Assert.Equal(UpdatePhase.Failed, env.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.Network, env.Updater.Status.Problem);
+        env.Source.FailWith = _ => null;
+        env.Now += ModUpdater.FirstBackoff;
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));   // retried after the short back-off, not 6 h
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-11]
+    public void SeveralCopiesFoundByBuiltInAskThenUseChoice()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        string copy = Path.Combine(env.Root, "DJ Copy");
+        foreach (var f in Directory.GetFiles(env.ModFolder, "*", SearchOption.AllDirectories))
+        {
+            var to = Path.Combine(copy, Path.GetRelativePath(env.ModFolder, f));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(f, to);
+        }
+        env.Penumbra.Mods["DJ Copy"] = "DJ Test Mod";
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal(UpdatePhase.Ambiguous, env.Updater.Status.Phase);
+        env.Updater.ChooseCopy(UpdateEnv.Dir);
+        env.Run();
+        Assert.Equal("nebula v2", Nebula(env));
+        Assert.Equal("nebula", File.ReadAllText(Path.Combine(copy, "venue", "nebula.avfx")));
+    }
+
+    [Fact]
+    public void BuiltInChannelIsAPublicChannelUrl()
+    {
+        Assert.Contains("ba68f2bc-340b-587f-8cb2-e813e12656ae", UpdateFormats.BuiltInChannels.Keys);   // Pickles' V6 mod
+        Assert.All(UpdateFormats.BuiltInChannels, kv =>
+        {
+            Assert.True(Guid.TryParse(kv.Key, out _));
+            Assert.True(UpdateFormats.IsChannelUrl(kv.Value));
+            Assert.DoesNotContain("/u/", kv.Value);   // never an unlisted (secret-key) path: this repo is public
+        });
+    }
+
     [Fact] // [EDGE-dj-mod-autoupdate-21]
     public void ModWithoutPointerNotEnrolledWithoutLink()
     {
