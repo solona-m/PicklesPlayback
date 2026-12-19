@@ -15,9 +15,11 @@ namespace PicklesPlayback.Penumbra;
 /// package ships. Creating the subscribers never calls Penumbra, so the constructor is safe when Penumbra is absent.
 /// Every change is temporary Penumbra state, never saved: Cue-cumber's temporary settings, and the seek temporary mod
 /// a progress-bar jump adds (docs/design/song-seek.md), and the title scroller's temporary mod (docs/design/title-scroller.md).
+/// The one exception is <see cref="IPenumbraModAdmin"/>, used only by the DJ mod updater: it reloads a mod after an update
+/// and re-saves choices the update shifted (docs/adr/0002-dj-mod-updates-write-the-mod.md).
 /// Every call catches its own failure. Framework thread only, except the event handlers, which only set flags.
 /// </summary>
-internal sealed class PenumbraIpc : IPenumbraService, IDisposable
+internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDisposable
 {
     public const string LabelApiVersion = "Penumbra.ApiVersion.V5";
     public const string LabelGetEnabledState = "Penumbra.GetEnabledState";
@@ -42,6 +44,10 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     public const string LabelModDirectoryChanged = "Penumbra.ModDirectoryChanged";
     public const string LabelModSettingChanged = "Penumbra.ModSettingChanged.V5";
     public const string LabelResolvePlayerPath = "Penumbra.ResolvePlayerPath";
+    public const string LabelReloadMod = "Penumbra.ReloadMod.V5";
+    public const string LabelGetCollections = "Penumbra.GetCollections.V5";
+    public const string LabelGetCurrentModSettings = "Penumbra.GetCurrentModSettings.V5";
+    public const string LabelTrySetModSettings = "Penumbra.TrySetModSettings.V5";
 
     public const int RequiredBreaking = 5;
     public const int LocalPlayerIndex = 0;
@@ -108,6 +114,13 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     // Collection -> the title scroller mod's tag there, this session. Framework thread only.
     private readonly Dictionary<Guid, string> titleWritten = new();
     private readonly ICallGateSubscriber<string, string> resolvePlayerPath;
+    // Mod updates only (IPenumbraModAdmin). Types exactly as Penumbra.Api's.
+    private readonly ICallGateSubscriber<string, string, int> reloadMod;
+    private readonly ICallGateSubscriber<Dictionary<Guid, string>> getCollections;
+    // (collection, modDirectory, modName, ignoreInheritance) -> (code, (enabled, priority, options, inherited)?)
+    private readonly ICallGateSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)> getOwnModSettings;
+    // (collection, modDirectory, modName, group, options) -> code
+    private readonly ICallGateSubscriber<Guid, string, string, string, IReadOnlyList<string>, int> trySetModSettings;
     private readonly ICallGateSubscriber<int, int, object> redrawObject;
     private readonly Action onInitialized;
     private readonly Action onDisposed;
@@ -152,6 +165,10 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
         addTemporaryMod = pi.GetIpcSubscriber<string, Guid, Dictionary<string, string>, string, int, int>(LabelAddTemporaryMod);
         removeTemporaryMod = pi.GetIpcSubscriber<string, Guid, int, int>(LabelRemoveTemporaryMod);
         resolvePlayerPath = pi.GetIpcSubscriber<string, string>(LabelResolvePlayerPath);
+        reloadMod = pi.GetIpcSubscriber<string, string, int>(LabelReloadMod);
+        getCollections = pi.GetIpcSubscriber<Dictionary<Guid, string>>(LabelGetCollections);
+        getOwnModSettings = pi.GetIpcSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)>(LabelGetCurrentModSettings);
+        trySetModSettings = pi.GetIpcSubscriber<Guid, string, string, string, IReadOnlyList<string>, int>(LabelTrySetModSettings);
         modAdded = pi.GetIpcSubscriber<string, object>(LabelModAdded);
         modDeleted = pi.GetIpcSubscriber<string, object>(LabelModDeleted);
         modMoved = pi.GetIpcSubscriber<string, string, object>(LabelModMoved);
@@ -600,6 +617,48 @@ internal sealed class PenumbraIpc : IPenumbraService, IDisposable
     }
 
     // Write calls: Info, so the cause of a refused change reaches saved logs; never the collection ID (EDGE-playback-plugin-42).
+    IReadOnlyDictionary<Guid, string>? IPenumbraModAdmin.Collections()
+    {
+        try { return getCollections.InvokeFunc(); }
+        catch (Exception e) { log.Debug("[Pickles] GetCollections failed: " + LogText.Describe(e)); return null; }
+    }
+
+    Dictionary<string, List<string>>? IPenumbraModAdmin.OwnSettings(Guid collection, string modDirectory, string modName, out bool ok)
+    {
+        Dictionary<string, List<string>>? found = null;
+        var r = Call("GetCurrentModSettings", collection, () =>
+        {
+            var (code, settings) = getOwnModSettings.InvokeFunc(collection, modDirectory, modName, true);
+            if (code is 0 or 1 && settings is { } s && !s.Item4) found = s.Item3;
+            return code;
+        });
+        ok = r.Ok;
+        return found;
+    }
+
+    bool IPenumbraModAdmin.SaveChoice(Guid collection, string modDirectory, string modName, string group, IReadOnlyList<string> options) =>
+        Call("TrySetModSettings", collection, () => trySetModSettings.InvokeFunc(collection, modDirectory, modName, group, options)).Ok;
+
+    bool IPenumbraModAdmin.Reload(string modDirectory, string modName) =>
+        Call("ReloadMod", Guid.Empty, () => reloadMod.InvokeFunc(modDirectory, modName)).Ok;
+
+    TempHolder IPenumbraModAdmin.TemporaryHolder(Guid collection, string modDirectory, string modName)
+    {
+        var holder = TempHolder.None;
+        Call("QueryTemporaryModSettings", collection, () =>
+        {
+            var (code, settings, source) = queryTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, TemporaryKey);
+            if (code == 19) holder = new TempHolder(true, false, source);   // TemporarySettingDisallowed: another source's lock
+            else if (code is 0 or 1 && settings != null)
+                holder = new TempHolder(true, string.Equals(source, TemporarySource, StringComparison.Ordinal), source);
+            return code is 19 ? 0 : code;
+        });
+        return holder;
+    }
+
+    bool IPenumbraModAdmin.RemoveOwnTemporary(Guid collection, string modDirectory, string modName) =>
+        RemoveOwnTemporary(collection, modDirectory, modName).Outcome is TempRemoval.Removed or TempRemoval.NoneThere;
+
     private IpcResult Call(string name, Guid collection, Func<int> call)
     {
         try { return new IpcResult(call()); }

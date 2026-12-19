@@ -1,0 +1,60 @@
+# DJ mod updates
+
+## Goal
+
+Pickles changes her DJ mod often. Players shouldn't download the whole pack again for each change, and the changes
+they made themselves (songs, dances and pictures added with the Playlist Editor, menu choices) must survive. Cue-cumber
+finds the installed DJ mod, downloads only the files that changed and applies them when no song is playing.
+
+## Release format (schema 1)
+
+Pickles' release tool (`tools/v6-split/v6split.py release` in her private repo) writes a content-addressed tree:
+
+- `objects/<aa>/<sha256>`: every file once, meta.json included. Never overwritten.
+- `releases/<seq>.json`: one manifest per release: seq, version, identifier, notes, the meta.json object, and every
+  file as `{path, sha256, size}`. Immutable.
+- `channel.json`: the list of releases (seq, version, manifest, the manifest's sha256) and `latest`. Uploaded last;
+  pointing `latest` at an older seq rolls players back.
+
+The mod ships `pickles-update.json` (`schema`, `identifier`, `channel`) in its root. A player whose copy lacks it can
+paste the link in Settings; the shipped file wins. The link is shown masked and only its host is ever logged.
+
+## Check (background)
+
+1. Enrol: every mod with a pointer whose identifier matches its meta.json, or else every mod matching the pasted
+   link's identifier. Several copies: the player picks one.
+2. Read the channel and every manifest (cached by sha). The base is the release last installed; on a first run it's
+   the release whose files best match the disk (`BaseMatcher`), or nothing (reinstall message).
+3. Three-way merge of meta.json (`MetaMerge`): base, the player's copy, the new release. Groups and options match by
+   Id (Id-less items are the player's). The player wins conflicts, what they deleted stays deleted, name clashes
+   rename Pickles' item `Name (version)`. DefaultSettings follow option Ids.
+4. Plan files (`FilePlanner`): a file is unmodified when its sha matches any published version of its path. Only
+   unmodified files are replaced or deleted; the player's files are kept and listed. Missing files are written only
+   when the merged meta uses them or they're new. Kept pictures near changed files raise a "redo your picture" line.
+5. Check free space on both volumes, download the missing objects (verified), stage `.cu-new` copies next to the
+   targets (verified again) and the merged meta.json.
+
+## Apply (framework thread)
+
+Waits while a song plays, the Playlist Editor runs, Penumbra is unavailable, or another plugin holds a temporary
+setting on the mod (after 24 h or 10 checks Settings offers *Update now*, which clears it). Then:
+
+1. Re-check the plan without the hash cache; anything changed → plan again.
+2. Re-check the gate, then swap: rename-only (`target → .cu-old`, `.cu-new → target`), meta.json last, journaled with
+   pre/post sha. A file locked through three tries rolls everything back.
+3. Reload the mod; Penumbra may write meta.json from memory, so ours is written once more, then the whole swap is
+   undone. The `.cu-old` files move to the backup folder only after this check.
+4. Penumbra keeps choices by group position, so after the reload each collection's own choices are set again by
+   Id (`SettingsCarry`), new groups get their default, at most 8 writes a frame. Inheriting collections are left alone.
+5. One library rescan, a notice with Pickles' notes and what was kept, and one chat line.
+
+## Crashes
+
+At start, before anything reads the mod: a committed journal rolls forward; an uncommitted one is rolled back file by
+file, only where the file is still exactly as the swap left it (anything changed since is left and logged). Stray
+`.cu-*` files are removed only when no journal exists. The watcher and library reader ignore `.cu-*` files.
+
+## Pictures (phase 2)
+
+Phase 1 keeps every picture the player edited and warns when its panel's files changed. Before Pickles moves a picture
+panel, phase 2 must record each picture as "this image on that panel" and reapply it to the panel's new files.

@@ -1614,5 +1614,197 @@
   "Cue.UpNextDance.Fmt": {
     "message": "{0} · la danse passe à {1}",
     "description": ""
+  },
+  "ModUpdate.Head": {
+    "message": "Mises à jour du mod DJ",
+    "description": ""
+  },
+  "ModUpdate.Help": {
+    "message": "Garde ton mod DJ Pickles à jour : seuls les fichiers modifiés sont téléchargés, et tes propres chansons, danses, images et choix de menu sont conservés. Les mises à jour s'appliquent quand aucune chanson ne joue.",
+    "description": ""
+  },
+  "ModUpdate.Auto": {
+    "message": "Mettre à jour automatiquement",
+    "description": ""
+  },
+  "ModUpdate.CheckNow": {
+    "message": "Vérifier maintenant",
+    "description": ""
+  },
+  "ModUpdate.UpdateNow": {
+    "message": "Mettre à jour maintenant",
+    "description": ""
+  },
+  "ModUpdate.LinkLabel": {
+    "message": "Lien de mise à jour",
+    "description": ""
+  },
+  "ModUpdate.LinkHelp": {
+    "message": "Nécessaire seulement si ton mod DJ ne trouve pas ses mises à jour tout seul : colle le lien publié par Pickles.",
+    "description": ""
+  },
+  "ModUpdate.Save": {
+    "message": "Enregistrer",
+    "description": ""
+  },
+  "ModUpdate.Change": {
+    "message": "Modifier",
+    "description": ""
+  },
+  "ModUpdate.LinkInvalid": {
+    "message": "Ce lien n'est pas un lien de mise à jour du mod DJ.",
+    "description": ""
+  },
+  "ModUpdate.CopyPrompt": {
+    "message": "Plusieurs copies installées du mod DJ peuvent être mises à jour. Choisis celle à garder à jour :",
+    "description": ""
+  },
+  "ModUpdate.Status.Idle": {
+    "message": "Pas encore vérifié.",
+    "description": ""
+  },
+  "ModUpdate.Status.NotEnrolled": {
+    "message": "Aucun mod DJ avec mises à jour trouvé.",
+    "description": ""
+  },
+  "ModUpdate.Status.Checking": {
+    "message": "Recherche de mises à jour…",
+    "description": ""
+  },
+  "ModUpdate.Status.Downloading.Fmt": {
+    "message": "Téléchargement de la mise à jour {0}…",
+    "description": ""
+  },
+  "ModUpdate.Status.UpToDate.Fmt": {
+    "message": "À jour ({0}).",
+    "description": ""
+  },
+  "ModUpdate.Status.Ready.Fmt": {
+    "message": "La mise à jour {0} est prête.",
+    "description": ""
+  },
+  "ModUpdate.Status.Applied.Fmt": {
+    "message": "Mis à jour vers {0}.",
+    "description": ""
+  },
+  "ModUpdate.Status.Ambiguous": {
+    "message": "Choisis la copie à mettre à jour.",
+    "description": ""
+  },
+  "ModUpdate.Status.Unsupported": {
+    "message": "Cette copie ne peut pas être mise à jour automatiquement ; réinstalle le pack complet.",
+    "description": ""
+  },
+  "ModUpdate.Status.NoMatch": {
+    "message": "Impossible de savoir quelle version tu as ; réinstalle le pack complet une fois.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Song": {
+    "message": "En attente qu'aucune chanson ne joue.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Editor": {
+    "message": "Ferme Pickles Playlist Editor pour terminer la mise à jour du mod DJ.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Penumbra": {
+    "message": "En attente de Penumbra.",
+    "description": ""
+  },
+  "ModUpdate.Wait.OtherTemp.Fmt": {
+    "message": "Un réglage temporaire de {0} sur le mod DJ bloque la mise à jour.",
+    "description": ""
+  },
+  "ModUpdate.OverrideWarning.Fmt": {
+    "message": "« Mettre à jour maintenant » efface le réglage temporaire de {0} sur ce mod.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Network": {
+    "message": "Impossible de joindre le serveur de mises à jour.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Timeout": {
+    "message": "Le serveur de mises à jour n'a pas répondu à temps.",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotFound": {
+    "message": "La mise à jour est introuvable sur le serveur.",
+    "description": ""
+  },
+  "ModUpdate.Problem.BadManifest": {
+    "message": "La mise à jour sur le serveur est endommagée.",
+    "description": ""
+  },
+  "ModUpdate.Problem.ShaMismatch": {
+    "message": "Un fichier téléchargé était endommagé ; il sera téléchargé à nouveau.",
+    "description": ""
+  },
+  "ModUpdate.Problem.DiskFull.Fmt": {
+    "message": "Pas assez d'espace disque libre : {0} Mo nécessaires.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Locked": {
+    "message": "Un fichier du mod DJ était utilisé ; nouvel essai plus tard.",
+    "description": ""
+  },
+  "ModUpdate.Problem.WrongMod": {
+    "message": "La mise à jour concerne un autre mod.",
+    "description": ""
+  },
+  "ModUpdate.Problem.UnsafePath": {
+    "message": "La mise à jour contient un chemin de fichier interdit.",
+    "description": ""
+  },
+  "ModUpdate.Problem.MetaRewritten": {
+    "message": "Penumbra a gardé sa propre copie du fichier de réglages du mod, la mise à jour a donc été annulée.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Failed": {
+    "message": "La mise à jour a échoué ; nouvel essai plus tard.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Title.Fmt": {
+    "message": "Mod DJ mis à jour vers {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.SameVersion.Fmt": {
+    "message": "{0} (mise à jour {1})",
+    "description": ""
+  },
+  "ModUpdate.Notice.Kept": {
+    "message": "Tes modifications sont conservées :",
+    "description": ""
+  },
+  "ModUpdate.Notice.Picture.Fmt": {
+    "message": "Il faudra peut-être refaire ton image de {0} dans le Playlist Editor.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Repaired.Fmt": {
+    "message": "{0} fichiers réparés.",
+    "description": ""
+  },
+  "ModUpdate.Notice.StayedDeleted.Fmt": {
+    "message": "Reste supprimé : {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.Renamed.Fmt": {
+    "message": "Renommé : {0}",
+    "description": ""
+  },
+  "ModUpdate.Panel.Table": {
+    "message": "table de mixage",
+    "description": ""
+  },
+  "ModUpdate.Panel.Laptop": {
+    "message": "ordinateur portable",
+    "description": ""
+  },
+  "ModUpdate.NoticeCloseTip": {
+    "message": "Fermer",
+    "description": ""
+  },
+  "ModUpdate.Chat.Fmt": {
+    "message": "Mod DJ mis à jour vers {0}.",
+    "description": ""
   }
 }

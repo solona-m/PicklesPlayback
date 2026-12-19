@@ -52,6 +52,9 @@ internal sealed class MainWindow : Window
     private float maximizeButtonWidth = 24;  // measured last frame
     private float closeButtonWidth = 24;     // measured last frame
     private float noticeCloseWidth = 24;     // measured last frame
+
+    /// <summary>The "DJ mod updated" strip; set by the plugin after construction.</summary>
+    public ModUpdateNoticeViewModel? ModUpdateNotice { get; set; }
     private readonly CueNoticeViewModel notice;
     private readonly PreviewViewModel previewVm;   // headphone mode: the library rows' play buttons and the line under the songs
     private float collapseButtonWidth = 24;  // measured last frame
@@ -181,6 +184,37 @@ internal sealed class MainWindow : Window
         ImGui.Spacing();
     }
 
+    private void DrawModUpdateNotice(ModUpdateNoticeViewModel n)
+    {
+        var style = ImGui.GetStyle();
+        var lines = n.Lines;
+        float wrap = ImGui.GetContentRegionAvail().X - style.WindowPadding.X * 2;
+        float height = ImGui.GetFrameHeight() + style.WindowPadding.Y * 2 + style.ItemSpacing.Y;
+        foreach (var (text, _) in lines) height += ImGui.CalcTextSize(LibraryViewModel.Safe(text), false, wrap).Y + style.ItemSpacing.Y;
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, p.SurfaceActive);
+        if (ImGui.BeginChild("##modupdatenotice", new Vector2(0, Math.Min(height, ImGui.GetFontSize() * 16)), true, ImGuiWindowFlags.None))
+        {
+            ImGui.AlignTextToFramePadding();
+            Shiny.SparkleIcon(p.Highlight);
+            ImGui.SameLine();
+            ImGui.TextColored(p.Highlight, n.Title);
+            ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - ImGui.GetFrameHeight());
+            ImGui.PushID("modupdate-notice-close");
+            if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) n.Close();
+            ImGui.PopID();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.ModUpdate.NoticeCloseTip);
+            foreach (var (text, warn) in lines)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Text, warn ? p.Warn : p.Text);
+                ImGui.TextWrapped(LibraryViewModel.Safe(text));
+                ImGui.PopStyleColor();
+            }
+        }
+        ImGui.EndChild();
+        ImGui.PopStyleColor();
+        ImGui.Spacing();
+    }
+
     public override void Draw()
     {
         var s = snapshot();
@@ -207,6 +241,7 @@ internal sealed class MainWindow : Window
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
         if (notice.Visible(s)) DrawCueNotice();
+        if (ModUpdateNotice is { Visible: true } mu) DrawModUpdateNotice(mu);
 
         if (ImGui.GetFrameCount() != lastDrawFrame + 1) seekDrag = default;   // a press held while the window wasn't drawn
         DrawNowPlaying(s);

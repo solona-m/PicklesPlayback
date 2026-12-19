@@ -27,6 +27,9 @@ internal sealed class SettingsWindow : Window
     private readonly Version runtime;
     private readonly bool playerSyncAvailable;
 
+    /// <summary>The DJ mod updates section; set by the plugin after construction.</summary>
+    public ModUpdateViewModel? ModUpdate { get; set; }
+
     public SettingsWindow(Func<ControllerSnapshot> snapshot, Action<EditCommand> post, Func<string, DateTimeOffset, LogSaveResult> saveLog,
                           Action showTour, Version runtime)
         : base(Strings.Settings.Title + "###PicklesPlaybackSettings")
@@ -70,6 +73,45 @@ internal sealed class SettingsWindow : Window
         fileDialog.Draw();   // inside the theme scope, so the picker is themed too
         scope?.Dispose();
         scope = null;
+    }
+
+    private void DrawModUpdate(ModUpdateViewModel m)
+    {
+        var t = Strings.ModUpdate;
+        Shiny.SectionHeading(p, t.Head);
+        Wrapped(p.TextDim, t.Help);
+        var (status, warn) = m.StatusText();
+        Wrapped(warn ? p.Warn : p.Text, status);
+        bool auto = m.Auto;
+        if (ImGui.Checkbox(Strings.ModUpdate.AutoCheck, ref auto)) m.ToggleAuto();
+        using (ImRaii.Disabled(!m.CheckNowEnabled))
+            if (ImGui.Button(Strings.ModUpdate.CheckNowButton)) m.CheckNow();
+        if (m.ShowUpdateNow)
+        {
+            ImGui.SameLine();
+            if (ImGui.Button(Strings.ModUpdate.UpdateNowButton)) m.UpdateNow();
+            if (m.UpdateNowWarning is { } w) Wrapped(p.Warn, w);
+        }
+        foreach (var copy in m.Copies)
+            if (ImGui.Selectable(copy + "##modupdate-copy-" + copy)) m.ChooseCopy(copy);
+        if (m.Copies.Count > 0) Wrapped(p.TextDim, t.CopyPrompt);
+        ImGui.TextUnformatted(t.LinkLabel);
+        if (m.EditingLink)
+        {
+            string input = m.LinkInput;
+            ImGui.SetNextItemWidth(320);
+            if (ImGui.InputText("##modupdate-link", ref input, 512)) m.LinkInput = input;
+            ImGui.SameLine();
+            if (ImGui.Button(Strings.ModUpdate.SaveButton)) m.SaveLink();
+            if (m.LinkInvalid) Wrapped(p.Warn, t.LinkInvalid);
+        }
+        else
+        {
+            ImGui.TextColored(p.TextDim, m.MaskedLink);
+            ImGui.SameLine();
+            if (ImGui.Button(Strings.ModUpdate.ChangeButton)) m.ChangeLink();
+        }
+        Wrapped(p.TextDim, t.LinkHelp);
     }
 
     // Help and warning lines wrap at the window edge.
@@ -369,6 +411,12 @@ internal sealed class SettingsWindow : Window
 
         ImGui.Spacing();
         DrawPlayerSync(s);
+
+        if (ModUpdate != null)
+        {
+            ImGui.Spacing();
+            DrawModUpdate(ModUpdate);
+        }
 
         ImGui.Spacing();
         Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);
