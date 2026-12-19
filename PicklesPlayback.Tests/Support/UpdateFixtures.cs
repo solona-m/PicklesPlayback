@@ -170,6 +170,7 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     public int SaveCalls { get; private set; }
     /// <summary>Applied to meta.json on each reload (Penumbra writing it from memory).</summary>
     public Func<byte[], byte[]?> RewriteOnReload { get; set; } = _ => null;
+    public Action OnReload { get; set; } = () => { };
     private JsonArray groups = new();
 
     public PenumbraSettingsSim(string root, string dir, string name)
@@ -232,6 +233,7 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
 
     public bool Reload(string modDirectory, string modName)
     {
+        OnReload();
         Reloads++;
         Calls.Add("reload");
         var metaPath = Path.Combine(Root, modDirectory, "meta.json");
@@ -289,6 +291,7 @@ internal sealed class UpdateEnv : IDisposable
     public bool Song { get; set; }
     public DateTimeOffset Now { get; set; } = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
     public List<string> Chat { get; } = new();
+    public List<string> SourceUrls { get; } = new();
     public int Rescans { get; private set; }
     public List<(string Folder, bool On)> Suppressions { get; } = new();
     public Dictionary<string, long?> Free { get; } = new();
@@ -317,7 +320,7 @@ internal sealed class UpdateEnv : IDisposable
     {
         Updater = new ModUpdater(new ModUpdaterHost
         {
-            Penumbra = Penumbra, SourceFor = _ => Source, Editor = Editor, SongActive = () => Song, LoggedIn = () => true,
+            Penumbra = Penumbra, SourceFor = u => { SourceUrls.Add(u); return Source; }, Editor = Editor, SongActive = () => Song, LoggedIn = () => true,
             Now = () => Now, Log = Log, StateDirectory = State, Config = Config, SaveConfig = () => { },
             SuppressLibrary = (f, on) => Suppressions.Add((f, on)), Rescan = () => Rescans++, Chat = Chat.Add,
             FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : "mod", out var v) ? v : null,

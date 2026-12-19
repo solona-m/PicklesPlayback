@@ -77,6 +77,7 @@ public sealed class ModUpdater : IDisposable
     private readonly CancellationTokenSource cts = new();
     private readonly Queue<SettingWrite> settingWrites = new();
     private readonly object sync = new();
+    private readonly object applying = new();   // held for a whole apply; Dispose waits on it
 
     private UpdateStatus status = new(UpdatePhase.Idle);
     private AppliedNotice? notice;
@@ -104,6 +105,9 @@ public sealed class ModUpdater : IDisposable
 
     private string BackupRoot => Path.Combine(host.StateDirectory, "backup");
 
+    /// <summary>The mod folder holding staged files, so a restart cleans them even before the first update is installed.</summary>
+    private string StagingFile => Path.Combine(host.StateDirectory, "staging.txt");
+
     public UpdateStatus Status { get { lock (sync) return status; } }
 
     public AppliedNotice? Notice { get { lock (sync) return notice; } }
@@ -124,6 +128,11 @@ public sealed class ModUpdater : IDisposable
                 reloadAfterRecovery = journal == null ? null : Path.GetFileName(journal.Folder.TrimEnd('\\', '/'));
             }
             foreach (var folder in InstalledFolders()) applier.CleanStrays(folder);
+            if (File.Exists(StagingFile))
+            {
+                var staged = File.ReadAllText(StagingFile).Trim();
+                if (Directory.Exists(staged) && applier.CleanStrays(staged) >= 0 && !applier.JournalExists) File.Delete(StagingFile);
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or System.Text.Json.JsonException)
         {
@@ -202,6 +211,7 @@ public sealed class ModUpdater : IDisposable
     /// <summary>Framework thread, every frame.</summary>
     public void Tick()
     {
+        if (cts.IsCancellationRequested) return;   // disposed
         var now = host.Now();
         FlushSettingWrites();
         if (host.Penumbra.Status != PenumbraStatus.Available) return;
@@ -257,8 +267,14 @@ public sealed class ModUpdater : IDisposable
 
             var manifests = new Dictionary<int, Manifest>();
             foreach (var entry in channel.Releases)
-                manifests[entry.Seq] = await GetManifest(source, mod.Identifier, entry, ct).ConfigureAwait(false);
-            var upstream = manifests[channel.Latest];
+            {
+                try { manifests[entry.Seq] = await GetManifest(source, mod.Identifier, entry, ct).ConfigureAwait(false); }
+                catch (UpdateException e) when (entry.Seq != channel.Latest && e.Problem is UpdateProblem.BadManifest or UpdateProblem.UnsafePath)
+                {
+                    host.Log.Info($"[Pickles] DJ mod update: skipped release {entry.Seq} ({e.Problem}).");   // an old release can't block every later one
+                }
+            }
+            if (!manifests.TryGetValue(channel.Latest, out var upstream)) throw new UpdateException(UpdateProblem.BadManifest);
 
             byte[] localMeta = File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile));
             var localJson = MetaFormat.Parse(localMeta);
@@ -312,6 +328,8 @@ public sealed class ModUpdater : IDisposable
             Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
             foreach (var (sha, size) in plan.Downloads) await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
             applier.CleanStrays(mod.Folder);
+            Directory.CreateDirectory(host.StateDirectory);
+            UpdateStateStore.WriteAtomic(StagingFile, System.Text.Encoding.UTF8.GetBytes(mod.Folder));
             applier.Stage(mod.Folder, plan, objects, merged, ct);
             lock (sync)
             {
@@ -319,7 +337,7 @@ public sealed class ModUpdater : IDisposable
                                       localJson["Version"]?.ToString());
                 status = new UpdateStatus(UpdatePhase.Ready, Version: upstream.Version, Seq: upstream.Seq);
             }
-            backoff = FirstBackoff;
+            lock (sync) backoff = FirstBackoff;
             host.Log.Info($"[Pickles] DJ mod update {upstream.Version} (release {upstream.Seq}) ready: {plan.Writes.Count} file(s) to write, "
                           + $"{plan.Deletes.Count} to remove, {plan.Kept.Count} of yours kept.");
         }
@@ -380,6 +398,7 @@ public sealed class ModUpdater : IDisposable
                 var pointer = UpdateFormats.ParsePointer(File.ReadAllBytes(pointerPath));
                 if (string.Equals(MetaIdentifier(folder), pointer.Identifier, StringComparison.OrdinalIgnoreCase))
                     found.Add(new Candidate(folder, dir, name, pointer.Identifier, pointer.Channel));
+                else host.Log.Info("[Pickles] DJ mod update: a mod's update file names another mod; ignored.");
             }
             catch (Exception e) when (e is UpdateException or IOException or UnauthorizedAccessException) { }
         }
@@ -458,35 +477,37 @@ public sealed class ModUpdater : IDisposable
             Set(new UpdateStatus(UpdatePhase.Ready, Version: p.Upstream.Version, Seq: p.Upstream.Seq));
             return;
         }
-        var reason = Gate(p, out var source, out var ownTemp, out var before);
+        var reason = Gate(p, out var source, out _, out _);
         if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
 
-        foreach (var c in ownTemp) host.Penumbra.RemoveOwnTemporary(c, p.Mod.Directory, p.Mod.Name);
-        host.SuppressLibrary(p.Mod.Folder, true);
-        try
+        lock (applying)
         {
-            if (!StillAsPlanned(p))
+            if (cts.IsCancellationRequested) return;
+            host.SuppressLibrary(p.Mod.Folder, true);
+            try
             {
-                host.Log.Info("[Pickles] DJ mod update: the mod changed since the update was planned; planning again.");
-                Replan();
-                return;
+                if (!StillAsPlanned(p))
+                {
+                    host.Log.Info("[Pickles] DJ mod update: the mod changed since the update was planned; planning again.");
+                    Replan();
+                    return;
+                }
+                // the check above can take a while: everything is asked again just before the swap
+                reason = Gate(p, out source, out var ownTemp, out var before);
+                if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
+                foreach (var c in ownTemp) host.Penumbra.RemoveOwnTemporary(c, p.Mod.Directory, p.Mod.Name);
+                Apply(p, before);
             }
-            if (host.SongActive() || host.Editor.Running())
+            catch (Exception e)
             {
-                Wait(host.SongActive() ? WaitReason.Song : WaitReason.Editor, "", now, p);
-                return;
+                var problem = UpdateProblems.From(e);
+                host.Log.Warning($"[Pickles] DJ mod update failed while applying: {problem}.");
+                Replan(problem);
             }
-            Apply(p, before);
-        }
-        catch (Exception e)
-        {
-            var problem = UpdateProblems.From(e);
-            host.Log.Warning($"[Pickles] DJ mod update failed while applying: {problem}.");
-            Replan(problem);
-        }
-        finally
-        {
-            host.SuppressLibrary(p.Mod.Folder, false);
+            finally
+            {
+                host.SuppressLibrary(p.Mod.Folder, false);
+            }
         }
     }
 
@@ -527,6 +548,7 @@ public sealed class ModUpdater : IDisposable
     {
         var mod = p.Mod;
         string metaPath = Path.Combine(mod.Folder, UpdateApplier.MetaFile);
+        if (applier.JournalExists) applier.Recover(BackupRoot);   // an earlier update's cleanup that couldn't finish
         applier.Swap(mod.Identifier, mod.Folder, p.Upstream.Seq, p.Plan, p.LocalMetaSha, UpdateFormats.Sha256(p.MergedMeta));
 
         bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(p.MergedMeta);
@@ -544,7 +566,13 @@ public sealed class ModUpdater : IDisposable
             Replan(UpdateProblem.MetaRewritten);
             return;
         }
-        applier.FinishCommit(BackupRoot);
+        try { applier.FinishCommit(BackupRoot); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // applied: the old copies stay next to the files, and the journal finishes moving them at the next start
+            host.Log.Info("[Pickles] DJ mod update: couldn't move the old files to the backup folder yet (" + UpdateProblems.From(e) + ").");
+        }
+        TryDelete(StagingFile);
 
         var oldMeta = MetaFormat.Parse(p.LocalMeta);
         var newMeta = MetaFormat.Parse(p.MergedMeta);
@@ -595,13 +623,21 @@ public sealed class ModUpdater : IDisposable
         return new string(chars);
     }
 
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     public void Dispose()
     {
         cts.Cancel();
+        // an apply running on another thread finishes (or rolls back) before the plugin goes away
+        if (Monitor.TryEnter(applying, TimeSpan.FromSeconds(30))) Monitor.Exit(applying);
         Task? t;
         lock (sync) t = running;
         try { t?.Wait(TimeSpan.FromSeconds(5)); }
         catch (AggregateException) { }
-        cts.Dispose();
+        // cts stays undisposed: a tick or apply still finishing on another thread may read it
     }
 }

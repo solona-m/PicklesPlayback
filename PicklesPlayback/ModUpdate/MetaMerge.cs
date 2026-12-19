@@ -209,7 +209,14 @@ public static class MetaMerge
             var order = new List<string>();
             var map = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
             foreach (var n in a)
-                if (n is JsonObject o && map.TryAdd(Key(o), o)) order.Add(Key(o));
+            {
+                if (n is not JsonObject o) continue;
+                string key = Key(o);
+                // a repeated Id or Id-less name: still its own item, never dropped
+                for (int i = 2; map.ContainsKey(key); i++) key = Key(o) + "\u0001" + i;
+                map[key] = o;
+                order.Add(key);
+            }
             return (order, map);
         }
         var (bo, bm) = Index(b);

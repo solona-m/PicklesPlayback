@@ -58,6 +58,7 @@ public static class FilePlanner
         var deletes = new List<FileDelete>();
         var kept = new List<KeptFile>();
         int repaired = 0;
+        var modified = new List<string>();   // the player's own versions of listed files
         bool Known(string key, string sha) => known.TryGetValue(key, out var set) && set.Contains(sha)
                                               || baseFiles.TryGetValue(key, out var b) && b == sha;
 
@@ -79,7 +80,12 @@ public static class FilePlanner
                 writes.Add(new FileWrite(d.Path, f.Sha256, f.Size, d.Sha));   // the disk's own spelling of the path
                 if (baseFiles.TryGetValue(f.Key, out var b) && b == f.Sha256) repaired++;
             }
-            else kept.Add(new KeptFile(d.Path, false));
+            else
+            {
+                modified.Add(d.Path);
+                // reported only when this release changed the file, so a kept edit isn't announced on every update
+                if (!baseFiles.TryGetValue(f.Key, out var b) || b != f.Sha256) kept.Add(new KeptFile(d.Path, false));
+            }
         }
         foreach (var (key, _) in baseFiles)
         {
@@ -90,11 +96,14 @@ public static class FilePlanner
 
         var touchedFolders = writes.Select(w => Folder(w.Path)).Concat(deletes.Select(x => Folder(x.Path))).ToHashSet(StringComparer.Ordinal);
         var warnings = new List<PictureWarning>();
-        foreach (var k in kept)
+        var changed = kept.Select(k => k.Path).ToHashSet(StringComparer.Ordinal);
+        foreach (var path in modified)
         {
-            string file = k.Path.Replace('\\', '/').Split('/')[^1];
-            if (PictureFiles.TryGetValue(file, out var panel)) warnings.Add(new PictureWarning(panel, k.Path));
-            else if (IsTexture(file) && touchedFolders.Contains(Folder(k.Path))) warnings.Add(new PictureWarning(file, k.Path));
+            string file = path.Replace('\\', '/').Split('/')[^1];
+            bool near = changed.Contains(path) || touchedFolders.Contains(Folder(path));
+            if (!near) continue;
+            if (PictureFiles.TryGetValue(file, out var panel)) warnings.Add(new PictureWarning(panel, path));
+            else if (IsTexture(file)) warnings.Add(new PictureWarning(file, path));
         }
         return new UpdatePlan(writes, deletes, kept, warnings) { Repaired = repaired };
     }

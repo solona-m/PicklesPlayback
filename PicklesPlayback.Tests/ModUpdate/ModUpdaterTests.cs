@@ -60,14 +60,11 @@ public class ModUpdaterTests
     public void ShippedPointerWinsOverPastedLink()
     {
         using var env = Nebula2();
-        string? asked = null;
         env.Config.ModUpdateLink = "https://other.example.test/channel.json";
-        env.Updater.Dispose();
-        var src = env.Source;
-        env.Build();
         env.Run();
         Assert.Equal("nebula v2", Nebula(env));
-        Assert.Null(asked);
+        Assert.NotEmpty(env.SourceUrls);
+        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
     }
 
     [Fact] // [AC-dj-mod-autoupdate-4] [EDGE-dj-mod-autoupdate-12]
@@ -229,7 +226,73 @@ public class ModUpdaterTests
     }
 
     [Fact] // [AC-dj-mod-autoupdate-10] [EDGE-dj-mod-autoupdate-43]
-    public void DisposeDuringSwapCompletesOrRollsBack()
+    public void DisposeWaitsForAnApplyInProgress()
+    {
+        using var env = Nebula2();
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        bool block = true;
+        env.Penumbra.OnReload = () => { if (!block) return; block = false; entered.Set(); release.Wait(); };
+        var apply = Task.Run(() => env.Run());
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+        var dispose = Task.Run(() => env.Updater.Dispose());
+        Assert.False(dispose.Wait(300));   // waits while the swap is in progress
+        release.Set();
+        Assert.True(dispose.Wait(TimeSpan.FromSeconds(10)));
+        apply.Wait(TimeSpan.FromSeconds(10));
+        Assert.Equal("nebula v2", Nebula(env));
+        Assert.Empty(Directory.GetFiles(env.ModFolder, "*.cu-*", SearchOption.AllDirectories));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-10] [EDGE-dj-mod-autoupdate-42]
+    public void StagedFilesCleanedAtRestartBeforeFirstInstall()
+    {
+        using var env = Nebula2();
+        env.Song = true;
+        env.Run(2);   // the first update is staged, never applied, and the game closes
+        Assert.NotEmpty(Directory.GetFiles(env.ModFolder, "*.cu-new", SearchOption.AllDirectories));
+        env.Updater.Dispose();
+        env.Build();
+        Assert.Empty(Directory.GetFiles(env.ModFolder, "*.cu-*", SearchOption.AllDirectories));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-10]
+    public void BackupMoveFailureStillCompletesTheUpdate()
+    {
+        using var env = Nebula2(e => { Directory.CreateDirectory(e.State); File.WriteAllText(Path.Combine(e.State, "backup"), "in the way"); });
+        var c = Guid.NewGuid();
+        env.Penumbra.Own[c] = null;
+        env.Penumbra.Choose(c, "Venue", "Nebula");
+        env.Run();
+        Assert.Equal(UpdatePhase.Applied, env.Updater.Status.Phase);
+        Assert.NotNull(env.Updater.Notice);
+        Assert.Equal("nebula v2", Nebula(env));
+        File.Delete(Path.Combine(env.State, "backup"));
+        env.Updater.Dispose();
+        env.Build();   // next start finishes moving the old copies
+        Assert.Empty(Directory.GetFiles(env.ModFolder, "*.cu-*", SearchOption.AllDirectories));
+        Assert.False(File.Exists(Path.Combine(env.State, "journal.json")));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-9] [EDGE-dj-mod-autoupdate-18]
+    public void UnreadableOlderReleaseIsSkipped()
+    {
+        var (m1, f1) = V1();
+        using var env = new UpdateEnv().Install(m1, f1);
+        env.Publisher.Publish(m1, f1);
+        var (m2, f2) = V1();
+        f2["venue/nebula.avfx"] = B("nebula 2");
+        env.Publisher.Publish(m2, f2, "6.46");
+        var (m3, f3) = V1();
+        f3["venue/nebula.avfx"] = B("nebula 3");
+        env.Publisher.Publish(m3, f3, "6.47");
+        env.Source.Tamper = (rel, b) => rel == "releases/2.json" ? B("{\"broken\":true}") : b;
+        env.Run();
+        Assert.Equal("nebula 3", Nebula(env));
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-10] [EDGE-dj-mod-autoupdate-43]
+    public void DisposeWhileWaitingLeavesModUnchanged()
     {
         using var env = Nebula2();
         env.Song = true;

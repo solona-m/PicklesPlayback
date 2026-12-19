@@ -14,9 +14,12 @@ public sealed class HttpUpdateSource : IUpdateSource, IDisposable
 {
     private readonly Uri root;
     private readonly HttpClient http;
+    private readonly TimeSpan idle;
 
-    public HttpUpdateSource(string channelUrl, HttpMessageHandler? handler = null, bool allowHttpForTests = false)
+    /// <param name="idleTimeout">How long a download may go without receiving a byte (default 30 s).</param>
+    public HttpUpdateSource(string channelUrl, HttpMessageHandler? handler = null, bool allowHttpForTests = false, TimeSpan? idleTimeout = null)
     {
+        idle = idleTimeout ?? TimeSpan.FromSeconds(30);
         if (!Uri.TryCreate(channelUrl, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && !(allowHttpForTests && u.Scheme == Uri.UriSchemeHttp)))
             throw new UpdateException(UpdateProblem.NotAChannel);
         root = new Uri(u, ".");
@@ -57,15 +60,26 @@ public sealed class HttpUpdateSource : IUpdateSource, IDisposable
             }
             res.EnsureSuccessStatusCode();
             if (res.Content.Headers.ContentLength is long len && len > maxBytes) throw new UpdateException(UpdateProblem.ShaMismatch, "larger than declared");
-            await using var body = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            var buffer = new byte[1 << 16];
-            long total = 0;
-            int n;
-            while ((n = await body.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+            // HttpClient.Timeout stops at the headers: a body that stalls is cut off here
+            using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            try
             {
-                total += n;
-                if (total > maxBytes) throw new UpdateException(UpdateProblem.ShaMismatch, "larger than declared");
-                await into.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+                stall.CancelAfter(idle);
+                await using var body = await res.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false);
+                var buffer = new byte[1 << 16];
+                long total = 0;
+                int n;
+                while ((n = await body.ReadAsync(buffer, stall.Token).ConfigureAwait(false)) > 0)
+                {
+                    stall.CancelAfter(idle);
+                    total += n;
+                    if (total > maxBytes) throw new UpdateException(UpdateProblem.ShaMismatch, "larger than declared");
+                    await into.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new UpdateException(UpdateProblem.Timeout, "download stalled");
             }
             return;
         }

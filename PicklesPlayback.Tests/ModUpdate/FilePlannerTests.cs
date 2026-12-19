@@ -105,8 +105,20 @@ public class FilePlannerTests
     {
         var c = new Case();
         c.Disk["common/4/eq55.atex"] = B("mine");
+        c.Up["common/4/eq55.atex"] = B("pickles' new table picture");
         var w = Assert.Single(c.Plan().PictureWarnings);
         Assert.Equal("table", w.Panel);
+    }
+
+    [Fact] // [AC-dj-mod-autoupdate-7] [EDGE-dj-mod-autoupdate-30]
+    public void EditedPictureNotAnnouncedWhenReleaseLeavesItAlone()
+    {
+        var c = new Case();
+        c.Disk["common/4/eq55.atex"] = B("mine");
+        c.Up["venue/nebula.avfx"] = B("nebula 2");
+        var p = c.Plan();
+        Assert.Empty(p.PictureWarnings);
+        Assert.Empty(p.Kept);
     }
 
     [Fact] // [AC-dj-mod-autoupdate-7] [EDGE-dj-mod-autoupdate-30]

@@ -79,8 +79,23 @@ public sealed class HttpUpdateSourceTests : IDisposable
         await Assert.ThrowsAsync<UpdateException>(() => s.Get("objects/ab/x", 100, CancellationToken.None));
     }
 
+    [Fact] // [AC-dj-mod-autoupdate-3] [EDGE-dj-mod-autoupdate-17]
+    public async Task StalledBodyTimesOut()
+    {
+        routes["/u/key/objects/ab/x"] = r =>
+        {
+            r.ContentLength64 = 1000;
+            r.OutputStream.Write(new byte[10]);
+            r.OutputStream.Flush();
+            Thread.Sleep(3000);
+        };
+        using var s = new HttpUpdateSource(root + "channel.json", allowHttpForTests: true, idleTimeout: TimeSpan.FromMilliseconds(400));
+        var e = await Assert.ThrowsAsync<UpdateException>(() => s.Get("objects/ab/x", 2000, CancellationToken.None));
+        Assert.Equal(UpdateProblem.Timeout, e.Problem);
+    }
+
     [Fact] // [AC-dj-mod-autoupdate-3]
-    public async Task SlowServerTimesOut()
+    public async Task CancelledRequestMapsToTimeout()
     {
         routes["/u/key/channel.json"] = _ => Thread.Sleep(3000);
         using var s = new HttpUpdateSource(root + "channel.json", allowHttpForTests: true);

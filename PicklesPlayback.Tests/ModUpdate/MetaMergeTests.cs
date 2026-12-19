@@ -112,6 +112,20 @@ public class MetaMergeTests
         Assert.Contains("Extra", GroupNames(r));
     }
 
+    [Fact] // [AC-dj-mod-autoupdate-5] [EDGE-dj-mod-autoupdate-35]
+    public void RepeatedNamesAndIdsAreAllKept()
+    {
+        var b = Base();
+        var l = Copy(b);
+        var opts = Find(l, "Venue")["Options"]!.AsArray();
+        opts.Add(new JsonObject { ["Name"] = "Mine", ["Files"] = new JsonObject() });
+        opts.Add(new JsonObject { ["Name"] = "Mine", ["Files"] = new JsonObject { ["a"] = "b" } });
+        opts.Add(FindOption(l, "Venue", "Nebula").DeepClone());   // a copied option, same Id
+        var names = Names(Merge(b, l, Copy(b)).Merged, "Venue");
+        Assert.Equal(2, names.Count(n => n == "Mine"));
+        Assert.Equal(2, names.Count(n => n == "Nebula"));
+    }
+
     [Fact] // [EDGE-dj-mod-autoupdate-46]
     public void UnreorderedLocalTakesUpstreamOrder()
     {
