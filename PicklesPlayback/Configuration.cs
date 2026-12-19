@@ -365,6 +365,18 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>A song that changes the dance runs the On Play emote again after its redraw.</summary>
     public bool CueRerunEmote { get; set; } = true;
 
+    /// <summary>DJ mod updates apply on their own when no song plays (docs/design/mod-update.md); off: Settings shows Update now.</summary>
+    public bool ModUpdateAuto { get; set; } = true;
+
+    /// <summary>The update link a V6.45 player pasted (a pickles-update.json in the mod wins over it). Never logged.</summary>
+    public string ModUpdateLink { get; set; } = "";
+
+    /// <summary>The DJ mod folder to update when several installed copies qualify.</summary>
+    public string? ModUpdateFolder { get; set; }
+
+    /// <summary>The last update notice the player closed (release seq).</summary>
+    public int ModUpdateNoticeSeenSeq { get; set; }
+
     // A malformed override list or dance &amp; VFX mod list is dropped on its own; any other bad setting still fails the
     // load as before. Bad cues are handled per item (QueueItemData), so one can't drop a whole queue.
     [OnError]
@@ -477,6 +489,7 @@ public sealed class Configuration : IPluginConfiguration
         CueSwapEmoteId = ClampEmoteId(CueSwapEmoteId);
         CompatibleEnergyRange = ClampEnergyRange(CompatibleEnergyRange);
         PreviewVolume = ClampPreviewVolume(PreviewVolume);
+        ModUpdateLink ??= "";
         SongModDirectories = (SongModDirectories ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();

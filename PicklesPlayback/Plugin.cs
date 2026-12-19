@@ -12,6 +12,7 @@ using PicklesPlayback.Interop;
 using PicklesPlayback.TitleVfx;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
+using PicklesPlayback.ModUpdate;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Preview;
@@ -54,6 +55,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WaveformStore waveforms;
     private readonly SongPreview preview;
     private readonly PlayerSyncTokenRefresh playerSyncRefresh;
+    private readonly ModUpdater modUpdater;
+    private readonly System.Collections.Generic.Dictionary<string, HttpUpdateSource> updateSources = new(StringComparer.Ordinal);
 
     private static void KeepBadConfigCopy()
     {
@@ -113,6 +116,28 @@ public sealed class Plugin : IDalamudPlugin
                                                        log, enabled: () => controller.Snapshot.RenewPlayerSyncToken, runtime: runtime);
         mainWindow.Opened += playerSyncRefresh.OnWindowOpened;
 
+        // DJ mod updates (docs/design/mod-update.md): recovery first, before anything reads the mod.
+        modUpdater = new ModUpdater(new ModUpdaterHost
+        {
+            Penumbra = penumbra,
+            SourceFor = url => { lock (updateSources) return updateSources.TryGetValue(url, out var s) ? s : updateSources[url] = new HttpUpdateSource(url); },
+            Editor = new EditorProcess(),
+            SongActive = songActive,
+            LoggedIn = () => ClientState.IsLoggedIn,
+            Now = () => DateTimeOffset.Now,
+            Log = log,
+            StateDirectory = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "mod-update"),
+            Config = config,
+            SaveConfig = () => PluginInterface.SavePluginConfig(config),
+            SuppressLibrary = ModWatcher.Suppress,
+            Rescan = () => controller.Post(new EditCommand.Rescan(false)),
+            Chat = line => Chat.Print(line),
+        });
+        modUpdater.Start();
+        var updateControl = new ModUpdaterControl(modUpdater);
+        settingsWindow.ModUpdate = new ModUpdateViewModel(updateControl, config, () => PluginInterface.SavePluginConfig(config));
+        mainWindow.ModUpdateNotice = new ModUpdateNoticeViewModel(updateControl);
+
         Framework.Update += OnUpdate;
         PluginInterface.UiBuilder.Draw += windows.Draw;
         PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
@@ -150,6 +175,8 @@ public sealed class Plugin : IDalamudPlugin
             if (updateFailures.Allow(out int suppressed))
                 log.Error("[Pickles] Update failed: " + text + (suppressed > 0 ? $" ({suppressed} more suppressed)" : ""));
         }
+        try { modUpdater.Tick(); }
+        catch (Exception e) { log.Debug("[Pickles] DJ mod update: tick failed (" + e.GetType().Name + ")."); }
         // Headphone mode notices a song's end, and brings the game's music back, even while the window isn't drawn.
         try { preview.Tick(); }
         catch (Exception e) { log.Debug("[Pickles] Headphone mode: tick failed (" + e.GetType().Name + ")."); }
@@ -171,7 +198,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         ShutdownSequence.Run(
             controller.CancelScan,
-            () => Framework.Update -= OnUpdate,
+            () => { Framework.Update -= OnUpdate; modUpdater.Dispose(); lock (updateSources) foreach (var s in updateSources.Values) s.Dispose(); },
             preview.Dispose,
             songEmitter.Dispose,   // a held song plays again and the hooks go, before Penumbra's settings are removed
             () => { try { controller.ClearHonorificTitle(); } finally { honorific.Dispose(); } },

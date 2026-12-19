@@ -1614,5 +1614,197 @@
   "Cue.UpNextDance.Fmt": {
     "message": "{0} · танец сменится на {1}",
     "description": ""
+  },
+  "ModUpdate.Head": {
+    "message": "Обновления DJ-мода",
+    "description": ""
+  },
+  "ModUpdate.Help": {
+    "message": "Держит мод DJ Pickles в актуальном состоянии: скачиваются только изменённые файлы, а ваши песни, танцы, картинки и выбор в меню сохраняются. Обновления применяются, когда не играет песня.",
+    "description": ""
+  },
+  "ModUpdate.Auto": {
+    "message": "Обновлять автоматически",
+    "description": ""
+  },
+  "ModUpdate.CheckNow": {
+    "message": "Проверить сейчас",
+    "description": ""
+  },
+  "ModUpdate.UpdateNow": {
+    "message": "Обновить сейчас",
+    "description": ""
+  },
+  "ModUpdate.LinkLabel": {
+    "message": "Ссылка на обновления",
+    "description": ""
+  },
+  "ModUpdate.LinkHelp": {
+    "message": "Нужно, только если DJ-мод не находит обновления сам: вставьте ссылку, которую опубликовала Pickles.",
+    "description": ""
+  },
+  "ModUpdate.Save": {
+    "message": "Сохранить",
+    "description": ""
+  },
+  "ModUpdate.Change": {
+    "message": "Изменить",
+    "description": ""
+  },
+  "ModUpdate.LinkInvalid": {
+    "message": "Эта ссылка — не ссылка на обновления DJ-мода.",
+    "description": ""
+  },
+  "ModUpdate.CopyPrompt": {
+    "message": "Можно обновить несколько установленных копий DJ-мода. Выберите ту, которую обновлять:",
+    "description": ""
+  },
+  "ModUpdate.Status.Idle": {
+    "message": "Ещё не проверено.",
+    "description": ""
+  },
+  "ModUpdate.Status.NotEnrolled": {
+    "message": "DJ-мод с обновлениями не найден.",
+    "description": ""
+  },
+  "ModUpdate.Status.Checking": {
+    "message": "Проверка обновлений…",
+    "description": ""
+  },
+  "ModUpdate.Status.Downloading.Fmt": {
+    "message": "Загрузка обновления {0}…",
+    "description": ""
+  },
+  "ModUpdate.Status.UpToDate.Fmt": {
+    "message": "Актуально ({0}).",
+    "description": ""
+  },
+  "ModUpdate.Status.Ready.Fmt": {
+    "message": "Обновление {0} готово.",
+    "description": ""
+  },
+  "ModUpdate.Status.Applied.Fmt": {
+    "message": "Обновлено до {0}.",
+    "description": ""
+  },
+  "ModUpdate.Status.Ambiguous": {
+    "message": "Выберите, какую копию обновлять.",
+    "description": ""
+  },
+  "ModUpdate.Status.Unsupported": {
+    "message": "Эту копию нельзя обновлять автоматически; переустановите полный пак.",
+    "description": ""
+  },
+  "ModUpdate.Status.NoMatch": {
+    "message": "Не удалось определить вашу версию; один раз переустановите полный пак.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Song": {
+    "message": "Ожидание, пока не перестанет играть песня.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Editor": {
+    "message": "Закройте Pickles Playlist Editor, чтобы завершить обновление DJ-мода.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Penumbra": {
+    "message": "Ожидание Penumbra.",
+    "description": ""
+  },
+  "ModUpdate.Wait.OtherTemp.Fmt": {
+    "message": "Временная настройка от {0} на DJ-моде задерживает обновление.",
+    "description": ""
+  },
+  "ModUpdate.OverrideWarning.Fmt": {
+    "message": "«Обновить сейчас» удалит временную настройку {0} на этом моде.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Network": {
+    "message": "Не удалось связаться с сервером обновлений.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Timeout": {
+    "message": "Сервер обновлений не ответил вовремя.",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotFound": {
+    "message": "Обновление не найдено на сервере.",
+    "description": ""
+  },
+  "ModUpdate.Problem.BadManifest": {
+    "message": "Обновление на сервере повреждено.",
+    "description": ""
+  },
+  "ModUpdate.Problem.ShaMismatch": {
+    "message": "Скачанный файл повреждён; он будет загружен снова.",
+    "description": ""
+  },
+  "ModUpdate.Problem.DiskFull.Fmt": {
+    "message": "Недостаточно места на диске: нужно {0} МБ.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Locked": {
+    "message": "Файл DJ-мода был занят; повтор позже.",
+    "description": ""
+  },
+  "ModUpdate.Problem.WrongMod": {
+    "message": "Обновление для другого мода.",
+    "description": ""
+  },
+  "ModUpdate.Problem.UnsafePath": {
+    "message": "В обновлении недопустимый путь к файлу.",
+    "description": ""
+  },
+  "ModUpdate.Problem.MetaRewritten": {
+    "message": "Penumbra сохранила свою копию файла настроек мода, поэтому обновление отменено.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Failed": {
+    "message": "Обновление не удалось; повтор позже.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Title.Fmt": {
+    "message": "DJ-мод обновлён до {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.SameVersion.Fmt": {
+    "message": "{0} (обновление {1})",
+    "description": ""
+  },
+  "ModUpdate.Notice.Kept": {
+    "message": "Ваши изменения сохранены:",
+    "description": ""
+  },
+  "ModUpdate.Notice.Picture.Fmt": {
+    "message": "Картинку на {0}, возможно, придётся заново поставить в Playlist Editor.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Repaired.Fmt": {
+    "message": "Восстановлено файлов: {0}.",
+    "description": ""
+  },
+  "ModUpdate.Notice.StayedDeleted.Fmt": {
+    "message": "Остаётся удалённым: {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.Renamed.Fmt": {
+    "message": "Переименовано: {0}",
+    "description": ""
+  },
+  "ModUpdate.Panel.Table": {
+    "message": "столе",
+    "description": ""
+  },
+  "ModUpdate.Panel.Laptop": {
+    "message": "ноутбуке",
+    "description": ""
+  },
+  "ModUpdate.NoticeCloseTip": {
+    "message": "Закрыть",
+    "description": ""
+  },
+  "ModUpdate.Chat.Fmt": {
+    "message": "DJ-мод обновлён до {0}.",
+    "description": ""
   }
 }

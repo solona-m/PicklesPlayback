@@ -210,6 +210,16 @@ window closed too; autoplay runs only while it's open.
 The plugin follows changes to your song mods: songs or playlists added in the editor show up a couple of seconds after
 the files are saved. Songs Penumbra hasn't loaded yet are marked until you reload the mod in Penumbra.
 
+### DJ mod updates
+
+If you have Pickles' DJ mod installed, Cue-cumber keeps it up to date: it downloads only the files Pickles changed and
+applies them when no song is playing and the Playlist Editor is closed. Songs, dances and pictures you added with the
+Playlist Editor stay, and so do your menu choices. A notice shows what changed and anything of yours that was kept. If
+you edited a picture whose panel changed, the notice tells you to redo it in the Playlist Editor.
+
+Settings → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
+**Update now** applies a downloaded update). If your copy doesn't find its updates, paste the link Pickles posted there.
+
 ### Languages
 
 The plugin's text follows Dalamud's UI language (Dalamud settings) and switches as soon as you change it. Besides

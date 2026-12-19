@@ -1,0 +1,648 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using PicklesPlayback.Logging;
+using PicklesPlayback.Penumbra;
+
+namespace PicklesPlayback.ModUpdate;
+
+public enum UpdatePhase { Idle, NotEnrolled, Checking, Downloading, UpToDate, Ready, Waiting, Applied, Failed, Ambiguous, Unsupported, NoMatch }
+
+public enum WaitReason { None, Song, Editor, Penumbra, OtherTemp }
+
+/// <summary>What Settings shows. Immutable; replaced on every change.</summary>
+public sealed record UpdateStatus(UpdatePhase Phase, WaitReason Wait = WaitReason.None, string WaitSource = "",
+                                  UpdateProblem Problem = UpdateProblem.None, string? Version = null, int Seq = 0,
+                                  long NeedBytes = 0, IReadOnlyList<string>? Copies = null, bool OverrideAvailable = false);
+
+/// <summary>The "DJ mod updated" notice.</summary>
+public sealed record AppliedNotice(string Version, int Seq, bool SameVersion, string Notes, IReadOnlyList<string> Kept,
+                                   IReadOnlyList<string> Panels, int Repaired, IReadOnlyList<MergeNote> MergeNotes);
+
+/// <summary>The updater's view of the game and plugin.</summary>
+public sealed class ModUpdaterHost
+{
+    public required IPenumbraModAdmin Penumbra { get; init; }
+    public required Func<string, IUpdateSource> SourceFor { get; init; }
+    public required IEditorProcess Editor { get; init; }
+    public required Func<bool> SongActive { get; init; }
+    public required Func<bool> LoggedIn { get; init; }
+    public required Func<DateTimeOffset> Now { get; init; }
+    public required ILogSink Log { get; init; }
+    public required string StateDirectory { get; init; }
+    public required Configuration Config { get; init; }
+    public required Action SaveConfig { get; init; }
+    /// <summary>Folder (full path), on: the library ignores changes there while the swap runs.</summary>
+    public Action<string, bool> SuppressLibrary { get; init; } = (_, _) => { };
+    public Action Rescan { get; init; } = () => { };
+    public Action<string> Chat { get; init; } = _ => { };
+    /// <summary>Free bytes on the volume holding the path, or null when unknown.</summary>
+    public Func<string, long?> FreeBytes { get; init; } = DefaultFreeBytes;
+    /// <summary>Runs a background check (tests run it inline).</summary>
+    public Func<Func<Task>, Task> Background { get; init; } = work => Task.Run(work);
+
+    public static long? DefaultFreeBytes(string path)
+    {
+        try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(path))!).AvailableFreeSpace; }
+        catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { return null; }
+    }
+}
+
+/// <summary>
+/// Keeps an installed DJ mod up to date from Pickles' releases (docs/design/mod-update.md). A background check finds
+/// the enrolled copy, merges the newest release into it (<see cref="MetaMerge"/>, <see cref="FilePlanner"/>), downloads
+/// only what changed and stages it. <see cref="Tick"/> applies it on the framework thread when no song plays, the
+/// Playlist Editor is closed and no other plugin holds a temporary setting on the mod: it re-checks the plan, swaps the
+/// files (<see cref="UpdateApplier"/>), reloads the mod, keeps each collection's choices (<see cref="SettingsCarry"/>)
+/// and shows a notice.
+/// </summary>
+public sealed class ModUpdater : IDisposable
+{
+    public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(6);
+    public static readonly TimeSpan FirstBackoff = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan OverrideAfter = TimeSpan.FromHours(24);
+    public const int OverrideAfterChecks = 10;
+    public const int WritesPerTick = 8;
+    private static readonly TimeSpan GateEvery = TimeSpan.FromSeconds(5);
+
+    private readonly ModUpdaterHost host;
+    private readonly UpdateStateStore store;
+    private readonly ObjectStore objects;
+    private readonly UpdateApplier applier;
+    private readonly Fingerprinter fingerprints = new();
+    private readonly CancellationTokenSource cts = new();
+    private readonly Queue<SettingWrite> settingWrites = new();
+    private readonly object sync = new();
+    private readonly object applying = new();   // held for a whole apply; Dispose waits on it
+
+    private UpdateStatus status = new(UpdatePhase.Idle);
+    private AppliedNotice? notice;
+    private Pending? pending;
+    private Task? running;
+    private DateTimeOffset nextCheck = DateTimeOffset.MinValue;
+    private TimeSpan backoff = FirstBackoff;
+    private DateTimeOffset nextGate = DateTimeOffset.MinValue;
+    private bool checkRequested;
+    private bool updateNowRequested;
+    private bool overrideAccepted;
+    private DateTimeOffset? otherTempSince;
+    private int otherTempChecks;
+    private string? reloadAfterRecovery;
+    private string? writesDir;
+    private string? writesName;
+
+    public ModUpdater(ModUpdaterHost host)
+    {
+        this.host = host;
+        store = new UpdateStateStore(host.StateDirectory);
+        objects = new ObjectStore(Path.Combine(host.StateDirectory, "objects"));
+        applier = new UpdateApplier(host.StateDirectory);
+    }
+
+    private string BackupRoot => Path.Combine(host.StateDirectory, "backup");
+
+    /// <summary>The mod folder holding staged files, so a restart cleans them even before the first update is installed.</summary>
+    private string StagingFile => Path.Combine(host.StateDirectory, "staging.txt");
+
+    public UpdateStatus Status { get { lock (sync) return status; } }
+
+    public AppliedNotice? Notice { get { lock (sync) return notice; } }
+
+    private void Set(UpdateStatus s) { lock (sync) status = s; }
+
+    /// <summary>At plugin start, before anything else: finishes or rolls back an interrupted update, then removes strays.</summary>
+    public void Start()
+    {
+        try
+        {
+            RecoverLeftover();
+            foreach (var folder in InstalledFolders()) applier.CleanStrays(folder);
+            if (File.Exists(StagingFile))
+            {
+                var staged = File.ReadAllText(StagingFile).Trim();
+                if (Directory.Exists(staged)) applier.CleanStrays(staged);
+                if (!applier.JournalExists) File.Delete(StagingFile);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or System.Text.Json.JsonException)
+        {
+            host.Log.Warning("[Pickles] DJ mod update: recovery failed (" + UpdateProblems.From(e) + ").");
+        }
+    }
+
+    private Journal? SafeJournal()
+    {
+        try { return applier.ReadJournal(); }
+        catch (System.Text.Json.JsonException) { return null; }
+    }
+
+    private IEnumerable<string> InstalledFolders()
+    {
+        if (!Directory.Exists(host.StateDirectory)) yield break;
+        foreach (var dir in Directory.GetDirectories(host.StateDirectory))
+        {
+            var id = Path.GetFileName(dir);
+            if (!UpdateFormats.IsGuid(id)) continue;
+            var s = store.Installed(id);
+            if (s != null && Directory.Exists(s.Folder)) yield return s.Folder;
+        }
+    }
+
+    public void CheckNow()
+    {
+        lock (sync)
+        {
+            checkRequested = true;
+            nextGate = DateTimeOffset.MinValue;
+            if (status.Wait == WaitReason.OtherTemp) otherTempChecks++;
+        }
+    }
+
+    /// <summary>Settings' Update now: applies a staged update with auto off, or after the wait on another plugin's setting.</summary>
+    public void UpdateNow()
+    {
+        lock (sync)
+        {
+            updateNowRequested = true;
+            if (status.OverrideAvailable) overrideAccepted = true;
+            nextGate = DateTimeOffset.MinValue;
+        }
+    }
+
+    /// <summary>Saves a pasted update link; false (nothing saved) when it isn't an https link to a channel.json.</summary>
+    public bool SetLink(string link)
+    {
+        link = link.Trim();
+        if (link.Length > 0 && !UpdateFormats.IsChannelUrl(link)) return false;
+        host.Config.ModUpdateLink = link;
+        host.SaveConfig();
+        CheckNow();
+        return true;
+    }
+
+    public void ChooseCopy(string folder)
+    {
+        host.Config.ModUpdateFolder = folder;
+        host.SaveConfig();
+        CheckNow();
+    }
+
+    public void DismissNotice()
+    {
+        lock (sync)
+        {
+            if (notice == null) return;
+            host.Config.ModUpdateNoticeSeenSeq = notice.Seq;
+            notice = null;
+        }
+        host.SaveConfig();
+    }
+
+    /// <summary>Framework thread, every frame.</summary>
+    public void Tick()
+    {
+        if (cts.IsCancellationRequested) return;   // disposed: no more checks or applies
+        var now = host.Now();
+        FlushSettingWrites();
+        if (host.Penumbra.Status != PenumbraStatus.Available) return;
+        if (Interlocked.Exchange(ref reloadAfterRecovery, null) is { } dir)   // also set by a check's recovery, off this thread
+        {
+            var name = host.Penumbra.ModList()?.GetValueOrDefault(dir);
+            if (name != null) host.Penumbra.Reload(dir, name);
+        }
+        bool due;
+        lock (sync) due = running == null && pending == null && (checkRequested || now >= nextCheck);
+        if (due && host.LoggedIn()) StartCheck(now);
+        Pending? p;
+        lock (sync) p = pending;
+        if (p != null && running == null && now >= nextGate)
+        {
+            nextGate = now + GateEvery;
+            TryApply(p, now);
+        }
+    }
+
+    private void StartCheck(DateTimeOffset now)
+    {
+        var root = host.Penumbra.ModDirectory();
+        var mods = host.Penumbra.ModList();
+        lock (sync)
+        {
+            checkRequested = false;
+            nextCheck = now + CheckEvery;
+            if (string.IsNullOrEmpty(root) || mods == null) { nextCheck = now + FirstBackoff; return; }
+            Set(status with { Phase = UpdatePhase.Checking, Problem = UpdateProblem.None });
+        }
+        var task = host.Background(() => CheckAsync(root, mods, cts.Token));
+        lock (sync) running = task.IsCompleted ? null : task;
+        task.ContinueWith(_ => { lock (sync) if (running == task) running = null; }, TaskScheduler.Default);
+    }
+
+    private sealed record Candidate(string Folder, string Directory, string Name, string Identifier, string Channel);
+
+    private sealed record Pending(Candidate Mod, Manifest Upstream, byte[] UpstreamMeta, UpdatePlan Plan, IReadOnlyList<MergeNote> Notes,
+                                  byte[] LocalMeta, string LocalMetaSha, byte[] MergedMeta, string? PreviousVersion);
+
+    /// <summary>The background check: enrol, plan, download, stage. Public for tests.</summary>
+    public async Task CheckAsync(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
+    {
+        try
+        {
+            var mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
+            if (mod == null) return;
+            var source = host.SourceFor(mod.Channel);
+            var channel = UpdateFormats.ParseChannel(await source.Get("channel.json", UpdateFormats.MaxChannelBytes, ct).ConfigureAwait(false));
+            if (!string.Equals(channel.Identifier, mod.Identifier, StringComparison.OrdinalIgnoreCase)) throw new UpdateException(UpdateProblem.WrongMod);
+
+            var manifests = new Dictionary<int, Manifest>();
+            foreach (var entry in channel.Releases)
+            {
+                try { manifests[entry.Seq] = await GetManifest(source, mod.Identifier, entry, ct).ConfigureAwait(false); }
+                catch (UpdateException e) when (entry.Seq != channel.Latest && e.Problem is UpdateProblem.BadManifest or UpdateProblem.UnsafePath)
+                {
+                    host.Log.Info($"[Pickles] DJ mod update: skipped release {entry.Seq} ({e.Problem}).");   // an old release can't block every later one
+                }
+            }
+            if (!manifests.TryGetValue(channel.Latest, out var upstream)) throw new UpdateException(UpdateProblem.BadManifest);
+
+            // an earlier update whose cleanup couldn't finish is finished first, before the mod is read or staged
+            if (applier.JournalExists) lock (applying) RecoverLeftover();
+            byte[] localMeta = File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile));
+            var localJson = MetaFormat.Parse(localMeta);
+            if (MetaNormalizer.Long(localJson["FileVersion"]) != 4 || localJson["Groups"] is not JsonArray)
+                throw new UpdateException(UpdateProblem.Unsupported, "not a FileVersion 4 meta.json with groups");
+            var disk = fingerprints.Scan(mod.Folder, ct);
+
+            var installed = store.Installed(mod.Identifier);
+            byte[]? baseMeta = installed != null ? store.BaseMeta(mod.Identifier) : null;
+            Dictionary<string, string> baseFiles;
+            if (installed != null && baseMeta != null) baseFiles = installed.Files;
+            else
+            {
+                string? localVersion = localJson["Version"] is JsonValue v && v.TryGetValue(out string? s) ? s : null;
+                var picked = BaseMatcher.Pick(disk, localVersion, manifests.Values);
+                if (picked == null) { Set(new UpdateStatus(UpdatePhase.NoMatch)); Reschedule(true); return; }
+                baseFiles = picked.Files.ToDictionary(f => f.Key, f => f.Sha256, StringComparer.Ordinal);
+                baseMeta = await GetObject(source, picked.MetaSha256, picked.MetaSize, ct).ConfigureAwait(false);
+                installed = null;
+            }
+            byte[] upMeta = await GetObject(source, upstream.MetaSha256, upstream.MetaSize, ct).ConfigureAwait(false);
+
+            var known = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            foreach (var m in manifests.Values)
+                foreach (var f in m.Files)
+                    (known.TryGetValue(f.Key, out var set) ? set : known[f.Key] = new HashSet<string>(StringComparer.Ordinal)).Add(f.Sha256);
+
+            var merge = MetaMerge.Merge(MetaFormat.Parse(baseMeta), localJson, MetaFormat.Parse(upMeta), mod.Identifier, upstream.Version);
+            var plan = FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged);
+            bool metaChanged = !MetaNormalizer.Same(merge.Merged, localJson);
+            if (plan.Empty && !metaChanged)
+            {
+                if (installed == null || installed.Seq != upstream.Seq)
+                    store.Save(mod.Identifier, Installed(mod, upstream), upMeta);
+                Set(new UpdateStatus(UpdatePhase.UpToDate, Version: upstream.Version, Seq: upstream.Seq));
+                Reschedule(false);
+                return;
+            }
+            byte[] merged = MetaFormat.Write(merge.Merged, localMeta);
+
+            long download = plan.Downloads.Where(d => !objects.Has(d.Sha256, d.Size)).Sum(d => d.Size);
+            long staged = plan.Writes.Sum(w => w.Size) + merged.Length;
+            if (host.FreeBytes(host.StateDirectory) is long freeState && freeState < download + (64 << 20)
+                || host.FreeBytes(mod.Folder) is long freeMod && freeMod < staged + (64 << 20))
+            {
+                Set(new UpdateStatus(UpdatePhase.Failed, Problem: UpdateProblem.DiskFull, NeedBytes: Math.Max(download, staged) + (64 << 20)));
+                Reschedule(true);
+                return;
+            }
+
+            Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
+            foreach (var (sha, size) in plan.Downloads) await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
+            applier.CleanStrays(mod.Folder);
+            Directory.CreateDirectory(host.StateDirectory);
+            UpdateStateStore.WriteAtomic(StagingFile, System.Text.Encoding.UTF8.GetBytes(mod.Folder));
+            applier.Stage(mod.Folder, plan, objects, merged, ct);
+            lock (sync)
+            {
+                pending = new Pending(mod, upstream, upMeta, plan, merge.Notes, localMeta, UpdateFormats.Sha256(localMeta), merged,
+                                      localJson["Version"]?.ToString());
+                status = new UpdateStatus(UpdatePhase.Ready, Version: upstream.Version, Seq: upstream.Seq);
+            }
+            lock (sync) backoff = FirstBackoff;
+            host.Log.Info($"[Pickles] DJ mod update {upstream.Version} (release {upstream.Seq}) ready: {plan.Writes.Count} file(s) to write, "
+                          + $"{plan.Deletes.Count} to remove, {plan.Kept.Count} of yours kept.");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception e)
+        {
+            var problem = UpdateProblems.From(e);
+            Set(new UpdateStatus(problem is UpdateProblem.Unsupported or UpdateProblem.WrongMod ? UpdatePhase.Unsupported : UpdatePhase.Failed,
+                                 Problem: problem));
+            host.Log.Info($"[Pickles] DJ mod update check failed: {problem}" + (e is UpdateException { Detail: { } d } ? $" ({d})" : "") + ".");
+            Reschedule(true);
+        }
+    }
+
+    private void Reschedule(bool failed)
+    {
+        lock (sync)
+        {
+            nextCheck = host.Now() + (failed ? backoff : CheckEvery);
+            backoff = failed ? TimeSpan.FromTicks(Math.Min(backoff.Ticks * 2, CheckEvery.Ticks)) : FirstBackoff;
+        }
+    }
+
+    private static InstalledState Installed(Candidate mod, Manifest m) =>
+        new(mod.Folder, m.Seq, m.Version, m.Files.ToDictionary(f => f.Key, f => f.Sha256, StringComparer.Ordinal));
+
+    private async Task<Manifest> GetManifest(IUpdateSource source, string identifier, ChannelEntry entry, CancellationToken ct)
+    {
+        var data = store.CachedManifest(identifier, entry.Seq, entry.Sha256);
+        if (data == null)
+        {
+            data = await source.Get(entry.Manifest, UpdateFormats.MaxManifestBytes, ct).ConfigureAwait(false);
+            var parsed = UpdateFormats.ParseManifest(data, entry, identifier);
+            store.CacheManifest(identifier, entry.Seq, data);
+            return parsed;
+        }
+        return UpdateFormats.ParseManifest(data, entry, identifier);
+    }
+
+    private async Task<byte[]> GetObject(IUpdateSource source, string sha, long size, CancellationToken ct)
+    {
+        await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
+        return File.ReadAllBytes(objects.PathOf(sha));
+    }
+
+    private async Task<Candidate?> Enrol(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
+    {
+        var found = new List<Candidate>();
+        foreach (var (dir, name) in mods)
+        {
+            ct.ThrowIfCancellationRequested();
+            string folder = Path.Combine(modRoot, dir);
+            string pointerPath = Path.Combine(folder, UpdateFormats.PointerFile);
+            if (!File.Exists(pointerPath)) continue;
+            try
+            {
+                if (new FileInfo(pointerPath).Length > UpdateFormats.MaxPointerBytes) continue;
+                var pointer = UpdateFormats.ParsePointer(File.ReadAllBytes(pointerPath));
+                if (string.Equals(MetaIdentifier(folder), pointer.Identifier, StringComparison.OrdinalIgnoreCase))
+                    found.Add(new Candidate(folder, dir, name, pointer.Identifier, pointer.Channel));
+                else host.Log.Info("[Pickles] DJ mod update: a mod's update file names another mod; ignored.");
+            }
+            catch (Exception e) when (e is UpdateException or IOException or UnauthorizedAccessException) { }
+        }
+        string link = host.Config.ModUpdateLink;
+        if (found.Count == 0 && link.Length > 0)
+        {
+            if (!UpdateFormats.IsChannelUrl(link)) throw new UpdateException(UpdateProblem.NotAChannel);
+            var channel = UpdateFormats.ParseChannel(await host.SourceFor(link).Get("channel.json", UpdateFormats.MaxChannelBytes, ct).ConfigureAwait(false));
+            foreach (var (dir, name) in mods)
+            {
+                ct.ThrowIfCancellationRequested();
+                string folder = Path.Combine(modRoot, dir);
+                if (string.Equals(MetaIdentifier(folder), channel.Identifier, StringComparison.OrdinalIgnoreCase))
+                    found.Add(new Candidate(folder, dir, name, channel.Identifier, link));
+            }
+        }
+        if (found.Count == 0) { Set(new UpdateStatus(UpdatePhase.NotEnrolled)); Reschedule(false); return null; }
+        if (found.Count == 1) return found[0];
+        var chosen = found.FirstOrDefault(c => string.Equals(c.Directory, host.Config.ModUpdateFolder, StringComparison.Ordinal));
+        if (chosen != null) return chosen;
+        Set(new UpdateStatus(UpdatePhase.Ambiguous, Copies: found.Select(c => c.Directory).ToList()));
+        Reschedule(false);
+        return null;
+    }
+
+    private static string? MetaIdentifier(string folder)
+    {
+        var meta = Path.Combine(folder, UpdateApplier.MetaFile);
+        if (!File.Exists(meta)) return null;
+        try
+        {
+            using var fs = new FileStream(meta, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var head = new byte[16 * 1024];
+            int n = fs.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            return UpdateFormats.IdentifierFromHead(head.AsSpan(0, n));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private WaitReason Gate(Pending p, out string source, out List<Guid> ownTemp, out Dictionary<Guid, Dictionary<string, List<string>>> before)
+    {
+        source = "";
+        ownTemp = [];
+        before = [];
+        if (host.SongActive()) return WaitReason.Song;
+        if (host.Editor.Running()) return WaitReason.Editor;
+        if (host.Penumbra.Status != PenumbraStatus.Available || !host.LoggedIn()) return WaitReason.Penumbra;
+        var collections = host.Penumbra.Collections();
+        if (collections == null) return WaitReason.Penumbra;
+        foreach (var c in collections.Keys)
+        {
+            var holder = host.Penumbra.TemporaryHolder(c, p.Mod.Directory, p.Mod.Name);
+            if (holder.Any && holder.Ours) ownTemp.Add(c);
+            else if (holder.Any && !overrideAccepted) { source = holder.Source; return WaitReason.OtherTemp; }
+            var own = host.Penumbra.OwnSettings(c, p.Mod.Directory, p.Mod.Name, out bool ok);
+            if (!ok) return WaitReason.Penumbra;
+            if (own != null) before[c] = own;
+        }
+        return WaitReason.None;
+    }
+
+    private void Wait(WaitReason reason, string source, DateTimeOffset now, Pending p)
+    {
+        if (reason == WaitReason.OtherTemp) otherTempSince ??= now;
+        else { otherTempSince = null; otherTempChecks = 0; }
+        bool offer = reason == WaitReason.OtherTemp && (now - otherTempSince >= OverrideAfter || otherTempChecks >= OverrideAfterChecks);
+        Set(new UpdateStatus(UpdatePhase.Waiting, reason, source, Version: p.Upstream.Version, Seq: p.Upstream.Seq, OverrideAvailable: offer));
+    }
+
+    private void TryApply(Pending p, DateTimeOffset now)
+    {
+        bool manual;
+        lock (sync) manual = updateNowRequested;
+        if (!host.Config.ModUpdateAuto && !manual)
+        {
+            Set(new UpdateStatus(UpdatePhase.Ready, Version: p.Upstream.Version, Seq: p.Upstream.Seq));
+            return;
+        }
+        var reason = Gate(p, out var source, out _, out _);
+        if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
+
+        lock (applying)
+        {
+            if (cts.IsCancellationRequested) return;
+            host.SuppressLibrary(p.Mod.Folder, true);
+            try
+            {
+                if (!StillAsPlanned(p))
+                {
+                    host.Log.Info("[Pickles] DJ mod update: the mod changed since the update was planned; planning again.");
+                    Replan();
+                    return;
+                }
+                // the check above can take a while: everything is asked again just before the swap
+                reason = Gate(p, out source, out var ownTemp, out var before);
+                if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
+                foreach (var c in ownTemp) host.Penumbra.RemoveOwnTemporary(c, p.Mod.Directory, p.Mod.Name);
+                Apply(p, before);
+            }
+            catch (Exception e)
+            {
+                var problem = UpdateProblems.From(e);
+                host.Log.Warning($"[Pickles] DJ mod update failed while applying: {problem}.");
+                Replan(problem);
+            }
+            finally
+            {
+                host.SuppressLibrary(p.Mod.Folder, false);
+            }
+        }
+    }
+
+    /// <summary>Apply-time check: meta.json and every file the plan writes or deletes are still as planned (no cache).</summary>
+    private bool StillAsPlanned(Pending p)
+    {
+        var metaPath = Path.Combine(p.Mod.Folder, UpdateApplier.MetaFile);
+        if (!File.Exists(metaPath) || UpdateFormats.Sha256(File.ReadAllBytes(metaPath)) != p.LocalMetaSha) return false;
+        foreach (var w in p.Plan.Writes)
+            if (fingerprints.Hash(ModPaths.ResolveInside(p.Mod.Folder, w.Path), noCache: true) != w.DiskSha) return false;
+        foreach (var d in p.Plan.Deletes)
+            if (fingerprints.Hash(ModPaths.ResolveInside(p.Mod.Folder, d.Path), noCache: true) != d.DiskSha) return false;
+        foreach (var w in p.Plan.Writes)
+        {
+            var staged = ModPaths.ResolveInside(p.Mod.Folder, w.Path) + ModPaths.NewSuffix;
+            if (!File.Exists(staged) || new FileInfo(staged).Length != w.Size) return false;
+        }
+        return File.Exists(metaPath + ModPaths.NewSuffix);
+    }
+
+    private void Replan(UpdateProblem problem = UpdateProblem.None)
+    {
+        lock (sync)
+        {
+            pending = null;
+            updateNowRequested = false;
+            checkRequested = problem == UpdateProblem.None;
+            if (problem != UpdateProblem.None)
+            {
+                status = new UpdateStatus(UpdatePhase.Failed, Problem: problem);
+                nextCheck = host.Now() + backoff;
+                backoff = TimeSpan.FromTicks(Math.Min(backoff.Ticks * 2, CheckEvery.Ticks));
+            }
+        }
+    }
+
+    private void Apply(Pending p, Dictionary<Guid, Dictionary<string, List<string>>> before)
+    {
+        var mod = p.Mod;
+        string metaPath = Path.Combine(mod.Folder, UpdateApplier.MetaFile);
+        if (applier.JournalExists) throw new UpdateException(UpdateProblem.Locked, "unfinished journal");   // finished at the next check
+        applier.Swap(mod.Identifier, mod.Folder, p.Upstream.Seq, p.Plan, p.LocalMetaSha, UpdateFormats.Sha256(p.MergedMeta));
+
+        bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(p.MergedMeta);
+        if (!ok)
+        {
+            // Penumbra may write meta.json from memory: write ours once more, then give up and put everything back.
+            File.WriteAllBytes(metaPath, p.MergedMeta);
+            ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(p.MergedMeta);
+        }
+        if (!ok)
+        {
+            var left = applier.RollbackCommitted(forceMeta: true);
+            host.Penumbra.Reload(mod.Directory, mod.Name);
+            host.Log.Warning($"[Pickles] DJ mod update: Penumbra kept its own meta.json; the update was undone ({left.Count} file(s) left as they are).");
+            Replan(UpdateProblem.MetaRewritten);
+            return;
+        }
+        try { applier.FinishCommit(BackupRoot); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // applied: the old copies stay next to the files, and the journal finishes moving them at the next start
+            host.Log.Info("[Pickles] DJ mod update: couldn't move the old files to the backup folder yet (" + UpdateProblems.From(e) + ").");
+        }
+        TryDelete(StagingFile);
+
+        var oldMeta = MetaFormat.Parse(p.LocalMeta);
+        var newMeta = MetaFormat.Parse(p.MergedMeta);
+        foreach (var (collection, settings) in before)
+        {
+            var after = host.Penumbra.OwnSettings(collection, mod.Directory, mod.Name, out bool read) ?? [];
+            if (!read) continue;
+            foreach (var w in SettingsCarry.Plan(collection, settings, oldMeta, newMeta, after)) settingWrites.Enqueue(w);
+        }
+        writesDir = mod.Directory;
+        writesName = mod.Name;
+
+        store.Save(mod.Identifier, Installed(mod, p.Upstream), p.UpstreamMeta);
+        objects.Clear();
+        host.Rescan();
+
+        var applied = new AppliedNotice(p.Upstream.Version, p.Upstream.Seq, string.Equals(p.PreviousVersion, p.Upstream.Version, StringComparison.Ordinal),
+                                        Sanitize(p.Upstream.Notes), p.Plan.Kept.Select(k => k.Path).ToList(),
+                                        p.Plan.PictureWarnings.Select(w => w.Panel).Distinct().ToList(), p.Plan.Repaired, p.Notes);
+        lock (sync)
+        {
+            pending = null;
+            updateNowRequested = false;
+            overrideAccepted = false;
+            otherTempSince = null;
+            otherTempChecks = 0;
+            notice = applied;
+            status = new UpdateStatus(UpdatePhase.Applied, Version: p.Upstream.Version, Seq: p.Upstream.Seq);
+        }
+        host.Chat(Localization.Strings.ModUpdate.ChatAppliedLine(applied.Version, applied.SameVersion ? applied.Seq : 0));
+        host.Log.Info($"[Pickles] DJ mod updated to {p.Upstream.Version} (release {p.Upstream.Seq}).");
+    }
+
+    private void FlushSettingWrites()
+    {
+        for (int i = 0; i < WritesPerTick && settingWrites.Count > 0; i++)
+        {
+            var w = settingWrites.Dequeue();
+            if (!host.Penumbra.SaveChoice(w.Collection, writesDir!, writesName!, w.Group, w.Options))
+                host.Log.Info("[Pickles] DJ mod update: couldn't restore a menu choice in one collection.");
+        }
+    }
+
+    /// <summary>Plain text for ImGui: control characters out, capped.</summary>
+    public static string Sanitize(string notes)
+    {
+        var chars = notes.Where(c => c == '\n' || !char.IsControl(c)).Take(UpdateFormats.MaxNotes).ToArray();
+        return new string(chars);
+    }
+
+    private void RecoverLeftover()
+    {
+        var journal = applier.JournalExists ? SafeJournal() : null;
+        var result = applier.Recover(BackupRoot);
+        if (!result.Found) return;
+        host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : "rolled back")}"
+                      + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
+        if (journal != null) Volatile.Write(ref reloadAfterRecovery, Path.GetFileName(journal.Folder.TrimEnd('\\', '/')));
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        // an apply running on another thread finishes (or rolls back) before the plugin goes away
+        if (Monitor.TryEnter(applying, TimeSpan.FromSeconds(30))) Monitor.Exit(applying);
+        Task? t;
+        lock (sync) t = running;
+        try { t?.Wait(TimeSpan.FromSeconds(5)); }
+        catch (AggregateException) { }
+        // cts stays undisposed: a tick or apply still finishing on another thread may read it
+    }
+}

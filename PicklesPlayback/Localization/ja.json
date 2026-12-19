@@ -1614,5 +1614,197 @@
   "Cue.UpNextDance.Fmt": {
     "message": "{0} · ダンスが{1}に変わります",
     "description": ""
+  },
+  "ModUpdate.Head": {
+    "message": "DJ MODの更新",
+    "description": ""
+  },
+  "ModUpdate.Help": {
+    "message": "DJ Pickles MODを最新に保ちます。変更されたファイルだけをダウンロードし、自分の曲・ダンス・画像・メニューの選択はそのまま残ります。更新は曲が流れていないときに適用されます。",
+    "description": ""
+  },
+  "ModUpdate.Auto": {
+    "message": "自動で更新",
+    "description": ""
+  },
+  "ModUpdate.CheckNow": {
+    "message": "今すぐ確認",
+    "description": ""
+  },
+  "ModUpdate.UpdateNow": {
+    "message": "今すぐ更新",
+    "description": ""
+  },
+  "ModUpdate.LinkLabel": {
+    "message": "更新リンク",
+    "description": ""
+  },
+  "ModUpdate.LinkHelp": {
+    "message": "DJ MODが自分で更新を見つけられないときだけ必要です。Picklesが投稿したリンクを貼り付けてください。",
+    "description": ""
+  },
+  "ModUpdate.Save": {
+    "message": "保存",
+    "description": ""
+  },
+  "ModUpdate.Change": {
+    "message": "変更",
+    "description": ""
+  },
+  "ModUpdate.LinkInvalid": {
+    "message": "このリンクはDJ MODの更新リンクではありません。",
+    "description": ""
+  },
+  "ModUpdate.CopyPrompt": {
+    "message": "更新できるDJ MODのコピーが複数あります。最新に保つものを選んでください：",
+    "description": ""
+  },
+  "ModUpdate.Status.Idle": {
+    "message": "まだ確認していません。",
+    "description": ""
+  },
+  "ModUpdate.Status.NotEnrolled": {
+    "message": "更新できるDJ MODが見つかりません。",
+    "description": ""
+  },
+  "ModUpdate.Status.Checking": {
+    "message": "更新を確認中…",
+    "description": ""
+  },
+  "ModUpdate.Status.Downloading.Fmt": {
+    "message": "更新 {0} をダウンロード中…",
+    "description": ""
+  },
+  "ModUpdate.Status.UpToDate.Fmt": {
+    "message": "最新です（{0}）。",
+    "description": ""
+  },
+  "ModUpdate.Status.Ready.Fmt": {
+    "message": "更新 {0} の準備ができました。",
+    "description": ""
+  },
+  "ModUpdate.Status.Applied.Fmt": {
+    "message": "{0} に更新しました。",
+    "description": ""
+  },
+  "ModUpdate.Status.Ambiguous": {
+    "message": "更新するコピーを選んでください。",
+    "description": ""
+  },
+  "ModUpdate.Status.Unsupported": {
+    "message": "このコピーは自動更新できません。完全版パックを入れ直してください。",
+    "description": ""
+  },
+  "ModUpdate.Status.NoMatch": {
+    "message": "どのバージョンか判別できませんでした。完全版パックを一度入れ直してください。",
+    "description": ""
+  },
+  "ModUpdate.Wait.Song": {
+    "message": "曲が止まるのを待っています。",
+    "description": ""
+  },
+  "ModUpdate.Wait.Editor": {
+    "message": "DJ MODの更新を終えるには Pickles Playlist Editor を閉じてください。",
+    "description": ""
+  },
+  "ModUpdate.Wait.Penumbra": {
+    "message": "Penumbraを待っています。",
+    "description": ""
+  },
+  "ModUpdate.Wait.OtherTemp.Fmt": {
+    "message": "{0} によるDJ MODの一時設定が更新を止めています。",
+    "description": ""
+  },
+  "ModUpdate.OverrideWarning.Fmt": {
+    "message": "「今すぐ更新」はこのMODにある {0} の一時設定を消します。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Network": {
+    "message": "更新サーバーに接続できません。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Timeout": {
+    "message": "更新サーバーが時間内に応答しませんでした。",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotFound": {
+    "message": "サーバーに更新が見つかりません。",
+    "description": ""
+  },
+  "ModUpdate.Problem.BadManifest": {
+    "message": "サーバー上の更新が壊れています。",
+    "description": ""
+  },
+  "ModUpdate.Problem.ShaMismatch": {
+    "message": "ダウンロードしたファイルが壊れていました。もう一度ダウンロードします。",
+    "description": ""
+  },
+  "ModUpdate.Problem.DiskFull.Fmt": {
+    "message": "ディスクの空きが足りません：{0} MB 必要です。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Locked": {
+    "message": "DJ MODのファイルが使用中でした。後でもう一度試します。",
+    "description": ""
+  },
+  "ModUpdate.Problem.WrongMod": {
+    "message": "この更新は別のMOD用です。",
+    "description": ""
+  },
+  "ModUpdate.Problem.UnsafePath": {
+    "message": "更新に許可されていないファイルパスがあります。",
+    "description": ""
+  },
+  "ModUpdate.Problem.MetaRewritten": {
+    "message": "Penumbraが独自の設定ファイルを残したため、更新を元に戻しました。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Failed": {
+    "message": "更新に失敗しました。後でもう一度試します。",
+    "description": ""
+  },
+  "ModUpdate.Notice.Title.Fmt": {
+    "message": "DJ MODを {0} に更新しました",
+    "description": ""
+  },
+  "ModUpdate.Notice.SameVersion.Fmt": {
+    "message": "{0}（更新 {1}）",
+    "description": ""
+  },
+  "ModUpdate.Notice.Kept": {
+    "message": "あなたの変更を残しました：",
+    "description": ""
+  },
+  "ModUpdate.Notice.Picture.Fmt": {
+    "message": "{0} の画像は Playlist Editor でやり直しが必要かもしれません。",
+    "description": ""
+  },
+  "ModUpdate.Notice.Repaired.Fmt": {
+    "message": "{0} 個のファイルを修復しました。",
+    "description": ""
+  },
+  "ModUpdate.Notice.StayedDeleted.Fmt": {
+    "message": "削除したまま：{0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.Renamed.Fmt": {
+    "message": "名前を変更：{0}",
+    "description": ""
+  },
+  "ModUpdate.Panel.Table": {
+    "message": "テーブル",
+    "description": ""
+  },
+  "ModUpdate.Panel.Laptop": {
+    "message": "ノートPC",
+    "description": ""
+  },
+  "ModUpdate.NoticeCloseTip": {
+    "message": "閉じる",
+    "description": ""
+  },
+  "ModUpdate.Chat.Fmt": {
+    "message": "DJ MODを {0} に更新しました。",
+    "description": ""
   }
 }

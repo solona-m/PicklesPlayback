@@ -83,7 +83,7 @@ internal static class ModReader
             else
             {
                 string[] files;
-                try { files = Directory.GetFiles(modPath, "group_*.json").OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToArray(); }
+                try { files = Directory.GetFiles(modPath, "group_*.json").Where(f => !ModUpdate.ModPaths.IsStaged(f)).OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToArray(); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
                     problems.Add("Couldn't list group files: " + LogText.Describe(e));

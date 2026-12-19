@@ -1614,5 +1614,197 @@
   "Cue.UpNextDance.Fmt": {
     "message": "{0} · 댄스가 {1}(으)로 바뀜",
     "description": ""
+  },
+  "ModUpdate.Head": {
+    "message": "DJ 모드 업데이트",
+    "description": ""
+  },
+  "ModUpdate.Help": {
+    "message": "DJ Pickles 모드를 최신으로 유지합니다. 바뀐 파일만 내려받고, 직접 넣은 곡·댄스·그림·메뉴 선택은 그대로 둡니다. 업데이트는 곡이 재생되지 않을 때 적용됩니다.",
+    "description": ""
+  },
+  "ModUpdate.Auto": {
+    "message": "자동으로 업데이트",
+    "description": ""
+  },
+  "ModUpdate.CheckNow": {
+    "message": "지금 확인",
+    "description": ""
+  },
+  "ModUpdate.UpdateNow": {
+    "message": "지금 업데이트",
+    "description": ""
+  },
+  "ModUpdate.LinkLabel": {
+    "message": "업데이트 링크",
+    "description": ""
+  },
+  "ModUpdate.LinkHelp": {
+    "message": "DJ 모드가 스스로 업데이트를 찾지 못할 때만 필요합니다. Pickles가 올린 링크를 붙여넣으세요.",
+    "description": ""
+  },
+  "ModUpdate.Save": {
+    "message": "저장",
+    "description": ""
+  },
+  "ModUpdate.Change": {
+    "message": "변경",
+    "description": ""
+  },
+  "ModUpdate.LinkInvalid": {
+    "message": "이 링크는 DJ 모드 업데이트 링크가 아닙니다.",
+    "description": ""
+  },
+  "ModUpdate.CopyPrompt": {
+    "message": "업데이트할 수 있는 DJ 모드 사본이 둘 이상 있습니다. 최신으로 유지할 것을 고르세요:",
+    "description": ""
+  },
+  "ModUpdate.Status.Idle": {
+    "message": "아직 확인하지 않았습니다.",
+    "description": ""
+  },
+  "ModUpdate.Status.NotEnrolled": {
+    "message": "업데이트할 DJ 모드를 찾지 못했습니다.",
+    "description": ""
+  },
+  "ModUpdate.Status.Checking": {
+    "message": "업데이트 확인 중…",
+    "description": ""
+  },
+  "ModUpdate.Status.Downloading.Fmt": {
+    "message": "업데이트 {0} 내려받는 중…",
+    "description": ""
+  },
+  "ModUpdate.Status.UpToDate.Fmt": {
+    "message": "최신입니다 ({0}).",
+    "description": ""
+  },
+  "ModUpdate.Status.Ready.Fmt": {
+    "message": "업데이트 {0} 준비 완료.",
+    "description": ""
+  },
+  "ModUpdate.Status.Applied.Fmt": {
+    "message": "{0}(으)로 업데이트했습니다.",
+    "description": ""
+  },
+  "ModUpdate.Status.Ambiguous": {
+    "message": "업데이트할 사본을 고르세요.",
+    "description": ""
+  },
+  "ModUpdate.Status.Unsupported": {
+    "message": "이 사본은 자동으로 업데이트할 수 없습니다. 전체 팩을 다시 설치하세요.",
+    "description": ""
+  },
+  "ModUpdate.Status.NoMatch": {
+    "message": "어떤 버전인지 알 수 없습니다. 전체 팩을 한 번 다시 설치하세요.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Song": {
+    "message": "곡 재생이 끝나기를 기다리는 중입니다.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Editor": {
+    "message": "DJ 모드 업데이트를 끝내려면 Pickles Playlist Editor를 닫으세요.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Penumbra": {
+    "message": "Penumbra를 기다리는 중입니다.",
+    "description": ""
+  },
+  "ModUpdate.Wait.OtherTemp.Fmt": {
+    "message": "{0}의 DJ 모드 임시 설정 때문에 업데이트가 대기 중입니다.",
+    "description": ""
+  },
+  "ModUpdate.OverrideWarning.Fmt": {
+    "message": "'지금 업데이트'는 이 모드에 있는 {0}의 임시 설정을 지웁니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Network": {
+    "message": "업데이트 서버에 연결할 수 없습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Timeout": {
+    "message": "업데이트 서버가 제시간에 응답하지 않았습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotFound": {
+    "message": "서버에서 업데이트를 찾지 못했습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.BadManifest": {
+    "message": "서버의 업데이트가 손상되었습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.ShaMismatch": {
+    "message": "내려받은 파일이 손상되어 다시 내려받습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.DiskFull.Fmt": {
+    "message": "디스크 공간이 부족합니다: {0} MB 필요.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Locked": {
+    "message": "DJ 모드 파일이 사용 중이었습니다. 나중에 다시 시도합니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.WrongMod": {
+    "message": "이 업데이트는 다른 모드용입니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.UnsafePath": {
+    "message": "업데이트에 허용되지 않는 파일 경로가 있습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.MetaRewritten": {
+    "message": "Penumbra가 모드 설정 파일을 자체 사본으로 유지해서 업데이트를 되돌렸습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Failed": {
+    "message": "업데이트에 실패했습니다. 나중에 다시 시도합니다.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Title.Fmt": {
+    "message": "DJ 모드를 {0}(으)로 업데이트했습니다",
+    "description": ""
+  },
+  "ModUpdate.Notice.SameVersion.Fmt": {
+    "message": "{0} (업데이트 {1})",
+    "description": ""
+  },
+  "ModUpdate.Notice.Kept": {
+    "message": "내 변경 사항을 유지했습니다:",
+    "description": ""
+  },
+  "ModUpdate.Notice.Picture.Fmt": {
+    "message": "{0} 그림은 Playlist Editor에서 다시 넣어야 할 수 있습니다.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Repaired.Fmt": {
+    "message": "파일 {0}개를 복구했습니다.",
+    "description": ""
+  },
+  "ModUpdate.Notice.StayedDeleted.Fmt": {
+    "message": "삭제된 상태 유지: {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.Renamed.Fmt": {
+    "message": "이름 변경: {0}",
+    "description": ""
+  },
+  "ModUpdate.Panel.Table": {
+    "message": "테이블",
+    "description": ""
+  },
+  "ModUpdate.Panel.Laptop": {
+    "message": "노트북",
+    "description": ""
+  },
+  "ModUpdate.NoticeCloseTip": {
+    "message": "닫기",
+    "description": ""
+  },
+  "ModUpdate.Chat.Fmt": {
+    "message": "DJ 모드를 {0}(으)로 업데이트했습니다.",
+    "description": ""
   }
 }
