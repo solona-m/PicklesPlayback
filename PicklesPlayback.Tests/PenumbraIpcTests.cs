@@ -60,7 +60,7 @@ public class PenumbraIpcLabelTests
         // saved settings: DJ mod updates only (ADR 0002)
         Assert.Equal(new[] { typeof(Guid), typeof(string), typeof(string), typeof(string), typeof(IReadOnlyList<string>), typeof(int) },
                      pi.Gates[PenumbraIpc.LabelTrySetModSettings]);
-        Assert.DoesNotContain(pi.Gates.Keys, k => k.StartsWith("Penumbra.TrySetModSetting.", StringComparison.Ordinal));
+        Assert.Equal(PenumbraIpc.LabelTrySetModSettings, Assert.Single(pi.Gates.Keys, k => k.Contains("TrySetMod")));   // no other permanent setter
         Assert.Equal("Int32,Int32,Object", Sig(PenumbraIpc.LabelRedrawObject));
         Assert.Equal("Object,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
         Assert.Equal("String,String,Object", Sig(PenumbraIpc.LabelModMoved));

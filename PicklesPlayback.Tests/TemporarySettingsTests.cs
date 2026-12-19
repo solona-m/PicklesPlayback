@@ -583,8 +583,10 @@ public class TemporarySettingsTests
             if (rel != "Penumbra/PenumbraIpc.cs")
                 foreach (var label in new[] { "\"Penumbra.TrySetMod", "\"Penumbra.TrySetModSetting", "\"Penumbra.GetCurrentModSettings.V5" })
                     Assert.False(src.Contains(label, StringComparison.Ordinal), $"{rel} uses {label}");
-            if (!rel.StartsWith("Penumbra/") && !rel.StartsWith("ModUpdate/"))
-                Assert.False(System.Text.RegularExpressions.Regex.IsMatch(src, @"\b(SaveChoice|OwnSettings)\("), $"{rel} reaches saved settings");
+            bool admin = rel is "Penumbra/PenumbraIpc.cs" or "Penumbra/IPenumbraModAdmin.cs" || rel.StartsWith("ModUpdate/");
+            if (!admin)
+                Assert.False(System.Text.RegularExpressions.Regex.IsMatch(src, @"\b(SaveChoice|OwnSettings)\(|\bLabel(TrySetModSettings|GetCurrentModSettings)\b"),
+                             $"{rel} reaches saved settings");
         }
         string ipc = File.ReadAllText(Path.Combine(root, "Penumbra", "PenumbraIpc.cs"));
         Assert.DoesNotContain("\"Penumbra.TrySetModSetting.", ipc);   // whole-group choices only, through TrySetModSettings
