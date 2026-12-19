@@ -17,7 +17,7 @@ internal static class ShutdownSequence
 {
     public static readonly TimeSpan ScanWait = TimeSpan.FromSeconds(2);
 
-    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action stopPreview, Action releaseSongSwap, Action clearHonorificTitle, Action removeTemporarySettings, Action disposePenumbra, Action unhookUi,
+    public static void Run(Func<Task?> cancelScan, Action stopUpdates, Action stopModUpdates, Action stopPreview, Action releaseSongSwap, Action clearHonorificTitle, Action removeTemporarySettings, Action disposePenumbra, Action unhookUi,
                            Action removeCommand, Action removeWindows, Action flushConfig, ILogSink log, TimeSpan? scanWait = null)
     {
         Step("scan", () =>
@@ -27,6 +27,7 @@ internal static class ShutdownSequence
             catch (AggregateException) { /* cancelled or failed: stopped either way */ }
         }, log);
         Step("updates", stopUpdates, log);
+        Step("DJ mod updates", stopModUpdates, log);   // an apply in progress finishes while Penumbra is still there
         Step("headphone preview", stopPreview, log);
         Step("song swap", releaseSongSwap, log);
         Step("Honorific title", clearHonorificTitle, log);

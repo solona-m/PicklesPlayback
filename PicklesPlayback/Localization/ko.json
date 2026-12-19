@@ -1803,7 +1803,7 @@
     "message": "닫기",
     "description": ""
   },
-  "ModUpdate.Chat.Fmt": {
+  "ModUpdate.ChatLine.Fmt": {
     "message": "DJ 모드를 {0}(으)로 업데이트했습니다.",
     "description": ""
   }

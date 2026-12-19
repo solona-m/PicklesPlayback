@@ -165,6 +165,12 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.StartTour();
     }
 
+    private void DisposeModUpdates()
+    {
+        modUpdater.Dispose();
+        lock (updateSources) foreach (var s in updateSources.Values) s.Dispose();
+    }
+
     private void OnUpdate(IFramework framework)
     {
         try { controller.OnFrameworkUpdate(); }
@@ -198,7 +204,8 @@ public sealed class Plugin : IDalamudPlugin
     {
         ShutdownSequence.Run(
             controller.CancelScan,
-            () => { Framework.Update -= OnUpdate; modUpdater.Dispose(); lock (updateSources) foreach (var s in updateSources.Values) s.Dispose(); },
+            () => Framework.Update -= OnUpdate,
+            DisposeModUpdates,
             preview.Dispose,
             songEmitter.Dispose,   // a held song plays again and the hooks go, before Penumbra's settings are removed
             () => { try { controller.ClearHonorificTitle(); } finally { honorific.Dispose(); } },

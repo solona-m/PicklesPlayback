@@ -1803,7 +1803,7 @@
     "message": "关闭",
     "description": ""
   },
-  "ModUpdate.Chat.Fmt": {
+  "ModUpdate.ChatLine.Fmt": {
     "message": "DJ 模组已更新到 {0}。",
     "description": ""
   }
