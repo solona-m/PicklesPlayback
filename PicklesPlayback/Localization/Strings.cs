@@ -700,7 +700,7 @@ internal sealed class ModUpdateStrings
     public readonly string PanelTable = PicklesLoc.Localize("ModUpdate.Panel.Table", "table");
     public readonly string PanelLaptop = PicklesLoc.Localize("ModUpdate.Panel.Laptop", "laptop");
     public readonly string NoticeCloseTip = PicklesLoc.Localize("ModUpdate.NoticeCloseTip", "Close");
-    public readonly string ChatFmt = PicklesLoc.Localize("ModUpdate.Chat.Fmt", "DJ mod updated to {0}.");
+    public readonly string ChatFmt = PicklesLoc.Localize("ModUpdate.ChatLine.Fmt", "DJ mod updated to {0}.");
 
     // Widget labels with stable ids.
     public readonly string AutoCheck;

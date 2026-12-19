@@ -119,7 +119,7 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
    removal) puts each cue group back mod by mod, as it was at Play.
 
 Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
-in Cue-cumber: the saved collection is never written.
+in Cue-cumber: the saved collection is never written (DJ mod updates are the one exception, ADR 0002).
 
 ## Decisions made (my calls, change any)
 

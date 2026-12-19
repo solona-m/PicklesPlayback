@@ -151,8 +151,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   log level, in /xldev, is Debug or lower. Every change Cue-cumber makes to Penumbra (the mod, playlist and song set,
   each redraw, whether Penumbra accepted it) and what caused it (a button, a chat command, autoplay, a retry) is
   logged at the default level, so it is always in the saved file.
-- **Penumbra settings**: Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection
-  is never changed. While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as
+- **Penumbra settings**: Every change Cue-cumber makes in Penumbra for playback is a temporary setting, and your saved
+  collection is never changed for it. The one exception is DJ mod updates (below): after an update moves an option in
+  Pickles' DJ mod, Cue-cumber re-selects your choice for it in your saved collection. While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as
   temporarily set by Cue-cumber. Changes you make in that mod's settings in Penumbra while it shows this go into
   Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or
   when Cue-cumber unloads. Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead,

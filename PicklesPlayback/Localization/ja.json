@@ -1803,7 +1803,7 @@
     "message": "閉じる",
     "description": ""
   },
-  "ModUpdate.Chat.Fmt": {
+  "ModUpdate.ChatLine.Fmt": {
     "message": "DJ MODを {0} に更新しました。",
     "description": ""
   }

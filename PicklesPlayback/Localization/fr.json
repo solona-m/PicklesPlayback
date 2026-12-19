@@ -1803,7 +1803,7 @@
     "message": "Fermer",
     "description": ""
   },
-  "ModUpdate.Chat.Fmt": {
+  "ModUpdate.ChatLine.Fmt": {
     "message": "Mod DJ mis à jour vers {0}.",
     "description": ""
   }

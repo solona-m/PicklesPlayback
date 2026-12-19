@@ -1803,7 +1803,7 @@
     "message": "Close",
     "description": "Tooltip on the notice's close button."
   },
-  "ModUpdate.Chat.Fmt": {
+  "ModUpdate.ChatLine.Fmt": {
     "message": "DJ mod updated to {0}.",
     "description": "Chat line after an update. {0} = version."
   }
