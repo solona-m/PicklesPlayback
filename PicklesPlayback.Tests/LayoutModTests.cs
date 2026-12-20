@@ -699,6 +699,16 @@ public class LayoutModTests : IDisposable
                    Route("odd", $$"""{ "Type": "AnySetting", "Options": [ "{{Id(11)}}", {{ids}} ] }""", "vfx/x.avfx"));
         Assert.Contains("every change and song switch", Assert.Single(r.Problems));
         Assert.Equal(FileKinds.Other, Opt(r, "S", "Off").GatedKinds);
+
+        // The same on a route's group condition, joined with a readable option condition: still the whole mod.
+        foreach (var (dir, cond) in new[] { ("Cap", $$"""{ "Type": "AnySetting", "Options": [ {{ids}} ] }"""), ("Weird", Typed("Weird")) })
+        {
+            mods.V4(dir, dir, IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("A", 11)),
+                    RouteWith("r", cond, """{ "vfx/x.avfx": "x" }""", optionCondition: Setting(11)));
+            var m = Read(dir);
+            Assert.Contains("every change and song switch", Assert.Single(m.Problems));
+            Assert.Equal(FileKinds.Other, Opt(m, "S", "Off").GatedKinds);
+        }
     }
 
     [Fact] // [EDGE-cue-layout-mods-8]

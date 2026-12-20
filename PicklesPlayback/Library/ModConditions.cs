@@ -403,6 +403,9 @@ internal static class ModConditions
         if (g == null) return o;
         if (g.Unreadable || o.Unreadable)
         {
+            // An unreadable side that names none (or too many) can't be narrowed by the other side's Ids: the whole mod.
+            if ((g.Unreadable && (g.Recovered?.Count ?? 0) == 0) || (o.Unreadable && (o.Recovered?.Count ?? 0) == 0))
+                return Broken with { Recovered = new HashSet<Guid>() };
             var rec = new HashSet<Guid>(g.Recovered ?? g.Any);
             rec.UnionWith(o.Recovered ?? o.Any);
             return Broken with { Recovered = rec };
