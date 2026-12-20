@@ -725,5 +725,10 @@ public class LayoutModTests : IDisposable
         var b = Read("B");
         Assert.True(Opt(b, "Fx", "V").DanceVfxOnly);
         Assert.Single(b.Problems);
+        // v4: a group in meta.json that can't be read counts the same.
+        var v4 = V4(IdGroup("Fog", 1, "Single", null, null, IdOption("Off", 10), IdOption("Red", 11)), Route("r", Setting(11), "vfx/x.avfx"),
+                    $$"""{ "Name": "bad", "Type": "Single", "Layout": ["Hide"], "Condition": {{Setting(11)}}, "Options": { "x": 1 } }""");
+        Assert.Contains(v4.Problems, p => p.Contains("every change and song switch", StringComparison.Ordinal));
+        Assert.False(Opt(v4, "Fog", "Red").DanceVfxOnly);
     }
 }

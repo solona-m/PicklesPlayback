@@ -78,7 +78,7 @@ internal static class ModReader
                     int index = 0;
                     foreach (var group in g.EnumerateArray())
                     {
-                        ReadGroup(group, modDirName, groups, links, problems, $"group {index}");
+                        if (!ReadGroup(group, modDirName, groups, links, problems, $"group {index}")) skippedGroups = true;
                         index++;
                     }
                 }
@@ -97,8 +97,8 @@ internal static class ModReader
                     ct.ThrowIfCancellationRequested();
                     string label = Path.GetFileName(file);
                     using var doc = TryParse(file, maxFileBytes, problems, label);
-                    if (doc != null) ReadGroup(doc.RootElement, modDirName, groups, links, problems, label);
-                    else skippedGroups = true;   // a route or gate it held is unknown (ModConditions.Attribute)
+                    // A file or group that couldn't be read may have been a route or gate (ModConditions.Attribute).
+                    if (doc == null || !ReadGroup(doc.RootElement, modDirName, groups, links, problems, label)) skippedGroups = true;
                 }
             }
         }
@@ -162,15 +162,16 @@ internal static class ModReader
         }
     }
 
-    private static void ReadGroup(JsonElement group, string modDir, List<SongGroup> groups, List<GroupLinks> links, List<string> problems,
+    /// <summary>False when the group couldn't be read at all (a problem is added); a type this plugin skips is true.</summary>
+    private static bool ReadGroup(JsonElement group, string modDir, List<SongGroup> groups, List<GroupLinks> links, List<string> problems,
                                   string label)
     {
-        if (group.ValueKind != JsonValueKind.Object) { problems.Add($"{label} isn't an object."); return; }
+        if (group.ValueKind != JsonValueKind.Object) { problems.Add($"{label} isn't an object."); return false; }
         if (!group.TryGetProperty("Name", out var nameEl) || nameEl.ValueKind != JsonValueKind.String
             || string.IsNullOrEmpty(nameEl.GetString()))
         {
             problems.Add($"{label} has no name.");
-            return;
+            return false;
         }
         string type = group.TryGetProperty("Type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
         GroupType kind;
@@ -189,14 +190,14 @@ internal static class ModReader
                                          Manipulates: !string.Equals(type, "Combining", StringComparison.OrdinalIgnoreCase),
                                          Id: ModConditions.IdOf(group)));
             }
-            return;
+            return true;
         }
 
         var options = new List<OptionInfo>();
         var optionLinks = new List<OptionLinks>();
         if (group.TryGetProperty("Options", out var opts))
         {
-            if (opts.ValueKind != JsonValueKind.Array) { problems.Add($"{label}: Options isn't a list."); return; }
+            if (opts.ValueKind != JsonValueKind.Array) { problems.Add($"{label}: Options isn't a list."); return false; }
             foreach (var o in opts.EnumerateArray())
             {
                 if (o.ValueKind != JsonValueKind.Object || !o.TryGetProperty("Name", out var on) || on.ValueKind != JsonValueKind.String)
@@ -213,6 +214,7 @@ internal static class ModReader
                      && group.TryGetProperty("Condition", out var ce) && ce.ValueKind == JsonValueKind.Object && ModConditions.IsHidden(group);
         links.Add(new GroupLinks(groups.Count, route, condition, optionLinks, Id: ModConditions.IdOf(group)));
         groups.Add(new SongGroup(modDir, groupName, options, SongGroup.FindOff(options), kind, defaults, route));
+        return true;
     }
 
     /// <summary>The most dance paths kept per option (conflict checks only need a few).</summary>

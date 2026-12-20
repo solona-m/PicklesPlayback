@@ -71,8 +71,8 @@ option can bring which files. All of this lives in `ModConditions`.
 - **Unreadable conditions** (an unknown or wrongly cased type, `AnySetting`/`AllSettings`, a malformed node, deeper
   than 32): the route credits nothing, and every option or group whose Id the condition still writes (`Setting`,
   `Options`, `Group`) is gated as other files. If it names none (or more than 4096 Ids, too many to trust), the whole
-  mod is: every change and song switch in it redraws. A v3 `group_*.json` that couldn't be read, in a mod that has
-  conditions, gates the whole mod the same way (it may have been a route or a gate). One problem per mod says which.
+  mod is: every change and song switch in it redraws. A group that couldn't be read (a v3 `group_*.json`, or a
+  malformed group in meta.json), in a mod that has conditions, gates the whole mod the same way (it may have been a route or a gate). One problem per mod says which.
 - With 6.54 this adds 14 VFX groups: the effects (`V5 Fog Color`, `v6 Rainbow Spotlights`, `v6 Rainbow Sparkles`,
   `v6 Laser Show`) and the layout/gate groups (`v6 Booth`, `Booth Size`, `Screens`, `Venue Size`, `Venue Lasers`,
   `Street Sessions Size`, `Stands`, `Laser Stands`, `Speaker Stands`, `Light Stands`). Booth Size, Venue Size, Laser
