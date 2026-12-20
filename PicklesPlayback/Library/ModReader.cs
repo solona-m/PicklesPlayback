@@ -13,9 +13,9 @@ internal sealed record ModReadResult(string ModDirectory, string ModName, bool F
 {
     public bool HasSongs => Groups.Any(g => g.Type == GroupType.Single && g.Options.Any(o => o.IsSong));
 
-    /// <summary>A group that could be a dance or VFX group: no songs, two or more options, dance or VFX files.</summary>
+    /// <summary>A group that could be a dance or VFX group: not a Layout route, no songs, two or more options, dance or VFX files.</summary>
     public static bool IsCueGroup(SongGroup g) =>
-        g.Options.Count >= 2 && !g.Options.Any(o => (o.Kinds & FileKinds.Song) != 0)
+        !g.Route && g.Options.Count >= 2 && !g.Options.Any(o => (o.Kinds & FileKinds.Song) != 0)
         && g.Options.Any(o => (o.Kinds & (FileKinds.Dance | FileKinds.Vfx)) != 0);
 
     public int CueGroupCount => Groups.Count(IsCueGroup);
@@ -28,7 +28,8 @@ internal sealed record ModReadResult(string ModDirectory, string ModName, bool F
 /// <summary>
 /// Reads a Penumbra mod's groups from disk: v4 keeps them in meta.json's Groups, v3 in group_*.json files. Files are
 /// untrusted: size-capped, depth-limited, and any bad file is skipped and counted. Single and Multi groups are kept
-/// (songs come from Single groups only; Multi ones can hold dances and VFX).
+/// (songs come from Single groups only; Multi ones can hold dances and VFX). Ids, Layout and Condition are read too, so
+/// <see cref="ModConditions.Attribute"/> can credit a Layout mod's hidden route groups to the options that select them.
 /// Nothing but cancellation escapes <see cref="Read"/>.
 /// </summary>
 internal static class ModReader
@@ -46,6 +47,7 @@ internal static class ModReader
     {
         var problems = new List<string>();
         var groups = new List<SongGroup>();
+        var links = new List<GroupLinks>();
         string modName = modDirName;
 
         if (!TryResolve(modRoot, modDirName, out string modPath))
@@ -75,7 +77,7 @@ internal static class ModReader
                     int index = 0;
                     foreach (var group in g.EnumerateArray())
                     {
-                        ReadGroup(group, modDirName, groups, problems, $"group {index}");
+                        ReadGroup(group, modDirName, groups, links, problems, $"group {index}");
                         index++;
                     }
                 }
@@ -94,10 +96,11 @@ internal static class ModReader
                     ct.ThrowIfCancellationRequested();
                     string label = Path.GetFileName(file);
                     using var doc = TryParse(file, maxFileBytes, problems, label);
-                    if (doc != null) ReadGroup(doc.RootElement, modDirName, groups, problems, label);
+                    if (doc != null) ReadGroup(doc.RootElement, modDirName, groups, links, problems, label);
                 }
             }
         }
+        groups = ModConditions.Attribute(groups, links, problems);
         return new ModReadResult(modDirName, modName, true, groups, problems);
     }
 
@@ -157,7 +160,8 @@ internal static class ModReader
         }
     }
 
-    private static void ReadGroup(JsonElement group, string modDir, List<SongGroup> groups, List<string> problems, string label)
+    private static void ReadGroup(JsonElement group, string modDir, List<SongGroup> groups, List<GroupLinks> links, List<string> problems,
+                                  string label)
     {
         if (group.ValueKind != JsonValueKind.Object) { problems.Add($"{label} isn't an object."); return; }
         if (!group.TryGetProperty("Name", out var nameEl) || nameEl.ValueKind != JsonValueKind.String
@@ -170,9 +174,24 @@ internal static class ModReader
         GroupType kind;
         if (string.Equals(type, "Single", StringComparison.OrdinalIgnoreCase)) kind = GroupType.Single;
         else if (string.Equals(type, "Multi", StringComparison.OrdinalIgnoreCase)) kind = GroupType.Multi;
-        else return;   // Combining, Imc and anything newer: not songs, dances or VFX this plugin can set
+        else
+        {
+            // Combining, Imc and anything newer: not songs, dances or VFX this plugin can set, but their conditions still gate.
+            if (group.TryGetProperty("Options", out var other) && other.ValueKind == JsonValueKind.Array || group.TryGetProperty("Condition", out _))
+            {
+                var otherLinks = new List<OptionLinks>();
+                if (other.ValueKind == JsonValueKind.Array)
+                    foreach (var o in other.EnumerateArray())
+                        if (o.ValueKind == JsonValueKind.Object) otherLinks.Add(new OptionLinks(ModConditions.IdOf(o), ModConditions.Read(o)));
+                links.Add(new GroupLinks(null, false, ModConditions.Read(group), otherLinks,
+                                         Manipulates: !string.Equals(type, "Combining", StringComparison.OrdinalIgnoreCase),
+                                         Id: ModConditions.IdOf(group), Name: nameEl.GetString()!));
+            }
+            return;
+        }
 
         var options = new List<OptionInfo>();
+        var optionLinks = new List<OptionLinks>();
         if (group.TryGetProperty("Options", out var opts))
         {
             if (opts.ValueKind != JsonValueKind.Array) { problems.Add($"{label}: Options isn't a list."); return; }
@@ -181,11 +200,17 @@ internal static class ModReader
                 if (o.ValueKind != JsonValueKind.Object || !o.TryGetProperty("Name", out var on) || on.ValueKind != JsonValueKind.String)
                     continue;
                 options.Add(ReadOption(o, on.GetString() ?? ""));
+                optionLinks.Add(new OptionLinks(ModConditions.IdOf(o), ModConditions.Read(o)));
             }
         }
         string groupName = nameEl.GetString()!;
         var defaults = DefaultsOf(group, kind, options);
-        groups.Add(new SongGroup(modDir, groupName, options, SongGroup.FindOff(options), kind, defaults));
+        var condition = ModConditions.Read(group);
+        // A route: hidden while its condition is false, one option that is always selected, so only the condition decides.
+        bool route = kind == GroupType.Single && options.Count <= 1 && condition != null
+                     && group.TryGetProperty("Condition", out var ce) && ce.ValueKind == JsonValueKind.Object && ModConditions.IsHidden(group);
+        links.Add(new GroupLinks(groups.Count, route, condition, optionLinks, Id: ModConditions.IdOf(group), Name: groupName));
+        groups.Add(new SongGroup(modDir, groupName, options, SongGroup.FindOff(options), kind, defaults, route));
     }
 
     /// <summary>The most dance paths kept per option (conflict checks only need a few).</summary>
