@@ -84,4 +84,70 @@ internal sealed class ModFixtures : IDisposable
     public static string PlainOption(string name) => $$"""{ "Name": {{Q(name)}}, "Files": { "chara/x.tex": "x.tex" } }""";
 
     public static string Q(string s) => System.Text.Json.JsonSerializer.Serialize(s);
+
+    // ---- Penumbra "Layout" mods (conditions): synthetic shapes of Pickles' V6.54 pack, never its data.
+
+    /// <summary>A fixed option or group Id: n written as the last GUID block.</summary>
+    public static string Id(int n) => $"00000000-0000-4000-8000-{n:D12}";
+
+    /// <summary>An option with an Id and, optionally, its Files map (written verbatim) and Condition.</summary>
+    public static string IdOption(string name, int id, string files = "{}", string? condition = null) =>
+        $$"""{ "Name": {{Q(name)}}, "Id": "{{Id(id)}}", "Files": {{files}}{{(condition == null ? "" : $", \"Condition\": {condition}")}} }""";
+
+    /// <summary>A group with an Id, an optional Layout array and Condition (both verbatim).</summary>
+    public static string IdGroup(string name, int id, string type, string? layout, string? condition, params string[] optionsJson) =>
+        $$"""{ "Name": {{Q(name)}}, "Id": "{{Id(id)}}", "Type": "{{type}}"{{(layout == null ? "" : $", \"Layout\": {layout}")}}{{(condition == null ? "" : $", \"Condition\": {condition}")}}, "Options": [ {{string.Join(",", optionsJson)}} ] }""";
+
+    /// <summary>A Layout route: hidden, one "Apply" option holding these game paths, switched by the condition.</summary>
+    public static string Route(string name, string condition, params string[] gamePaths) =>
+        RouteWith(name, condition, "{" + string.Join(",", gamePaths.Select((p, i) => $"{Q(p)}: \"r{i}.bin\"")) + "}");
+
+    public static string RouteWith(string name, string condition, string files, bool hide = true, string? optionCondition = null, string extra = "") =>
+        $$"""{ "Name": {{Q(name)}}, "Type": "Single"{{(hide ? ", \"Layout\": [\"Hide\"]" : "")}}, "Condition": {{condition}}, "Options": [ { "Name": "Apply", "Files": {{files}}{{extra}}{{(optionCondition == null ? "" : $", \"Condition\": {optionCondition}")}} } ] }""";
+
+    public static string Setting(int id) => $$"""{ "Type": "Setting", "Setting": "{{Id(id)}}" }""";
+    public static string And(params string[] c) => $$"""{ "Type": "And", "Conditions": [ {{string.Join(",", c)}} ] }""";
+    public static string Or(params string[] c) => $$"""{ "Type": "Or", "Conditions": [ {{string.Join(",", c)}} ] }""";
+    public static string Not(string c) => $$"""{ "Type": "Not", "Condition": {{c}} }""";
+    public static string Typed(string type, string extra = "") => $$"""{ "Type": {{Q(type)}}{{extra}} }""";
+
+    /// <summary>n Nots around the inner condition (each adds one JSON level).</summary>
+    public static string NotChain(int n, string inner)
+    {
+        string c = inner;
+        for (int i = 0; i < n; i++) c = Not(c);
+        return c;
+    }
+
+    public const string FogAvfx = "vfx/pickles5.avfx";
+
+    /// <summary>
+    /// Option Ids of <see cref="WriteLayoutMod"/>: Fog Color 100 (Off) … 109; DJ Table 200 (Off), 201, 202; Laser Show 300…302;
+    /// Booth 400 (Off), 401 (Default (On)); Rainbow Adventure 500 (Off), 501 (Custom); Rainbow Spotlights 600 (Off), 601, 602.
+    /// </summary>
+    public static readonly string[] FogColors = { "Off", "White", "Red", "Pink", "Purple", "Orange", "Yellow", "Green", "Blue", "RGB" };
+
+    /// <summary>A synthetic mod shaped like Pickles' V6.54 pack: file-less selectors, hidden one-option routes.</summary>
+    public void WriteLayoutMod(string dir = "Layout", string name = "layout", bool hide = true, params string[] extraGroups)
+    {
+        var g = new List<string>
+        {
+            IdGroup("V5 Fog Color", 10, "Single", "[\"DefaultClosed\"]", null, FogColors.Select((c, i) => IdOption(c, 100 + i)).ToArray()),
+            IdGroup("V5 DJ Table", 20, "Single", null, null, IdOption("Off", 200), IdOption("Big", 201, $$"""{ "vfx/table.avfx": "t.avfx" }"""),
+                    IdOption("Small", 202, $$"""{ "vfx/table2.avfx": "t2.avfx" }""")),
+            IdGroup("v6 Laser Show", 30, "Single", null, null, IdOption("Show A", 300), IdOption("Show B", 301), IdOption("Show C", 302)),
+            IdGroup("v6 Booth", 40, "Single", null, null, IdOption("Off", 400), IdOption("Default (On)", 401)),
+            IdGroup("V5 Rainbow Adventure", 50, "Single", null, null, IdOption("Off", 500), IdOption("Custom", 501, $$"""{ "vfx/rainbow.avfx": "r.avfx" }""")),
+            IdGroup("v6 Rainbow Spotlights", 60, "Single", null, Setting(501), IdOption("Off", 600), IdOption("Red", 601), IdOption("Blue", 602)),
+        };
+        // Fog: the 6.54 route shape, a colour And-ed with the booth gate and the table (Off included), never under a Not.
+        for (int i = 1; i < FogColors.Length; i++)
+            g.Add(RouteWith($"v6 Fog route {FogColors[i]}", And(And(Not(And(Not(Setting(400)), Setting(201))), Setting(200)), Setting(100 + i)),
+                            $$"""{ {{Q(FogAvfx)}}: "fog{{i}}.avfx" }""", hide));
+        g.Add(RouteWith("v6 Laser route", Or(Setting(300), Setting(301), Setting(302)), """{ "vfx/laser.avfx": "l.avfx" }""", hide));
+        g.Add(RouteWith("v6 Booth route", And(Setting(401), Or(Setting(300), Setting(301))), """{ "vfx/booth.avfx": "b.avfx" }""", hide));
+        g.Add(RouteWith("v6 Spot route", Or(Setting(601), Setting(602)), """{ "vfx/spot.avfx": "s.avfx" }""", hide));
+        g.AddRange(extraGroups);
+        V4(dir, name, g.ToArray());
+    }
 }

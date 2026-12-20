@@ -42,7 +42,10 @@ change the dance or VFX, the default becomes the chosen emote (it redraws until 
 `CueResult.Refreshable`: at least one write, every write accepted, no mod turned on or off, and every option added to
 or removed from a changed group is one whose files are only `.pap`, `.tmb`, `.avfx` or `.atex` (or none), with no
 manipulations (`OptionInfo.DanceVfxOnly`). `.atch` doesn't count: attach data loads with the character
-(`FileKinds.Attach`, set together with `Vfx` so role guesses don't change).
+(`FileKinds.Attach`, set together with `Vfx` so role guesses don't change). In a Layout mod an option's kinds include
+what the hidden routes it selects bring, and `OptionInfo.GatedKinds` adds what any condition naming it can switch on or
+off; a condition Cue-cumber can't read gates the options it names (or, naming none, the whole mod) as other files
+(dances-and-vfx.md, "Layout mods").
 
 ## When it runs
 
