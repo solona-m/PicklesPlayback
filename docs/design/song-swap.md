@@ -83,7 +83,8 @@ Cue-cumber can only see the DJ's own song sound through this feature's hooks, so
   check also runs with the song title scroller on. The chosen-emote check after a dance emote run (`dance-vfx-swap.md`)
   gates on Allowed as well as Ready, because its advice is about the swap feature; this one is only about seeing the sound.
 - **The verdict comes at the deadline only:** 3 s after the redraw, or 8 s after Play from Stop or Interrupted (the On
-  Play emote starts the dance up to 5 s after the redraw). First: was a new local emitter recorded for the song's game
+  Play emote starts the dance up to 5 s after the redraw; that includes a retry after a Play from Stop whose first song
+  failed). First: was a new local emitter recorded for the song's game
   paths since just before the redraw? Then, only if so: does an emitter for those paths have a playing or loading clip?
 - **The Warning,** one per redraw, at Dalamud's default level:
   - `[Pickles] Song sound check: "<song>" after its redraw: the dance's song sound never started on this client within 3 s (before the redraw the dance's song sound was live: yes|no). Trigger: <trigger>.`

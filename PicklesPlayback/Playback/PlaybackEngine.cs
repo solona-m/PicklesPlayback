@@ -113,7 +113,7 @@ internal sealed class PlaybackEngine
     public static readonly TimeSpan SongSoundWindowFromStop = TimeSpan.FromSeconds(8);   // PlayEmote.GiveUp (5 s) + SongSoundWindow: the On Play emote starts the dance
     private TimeSpan? songSoundUntil;        // the verdict's deadline (null: no check armed)
     private int songSoundMark;               // Recorded for the song's paths just before the redraw
-    private bool songSoundBefore;            // a live song sound covered the paths just before the redraw
+    private bool songSoundLiveBefore;        // a live song sound covered the paths just before the redraw
     private Song? songSoundSong;
     private ChangeCause? songSoundCause;
     private TimeSpan songSoundWindow;
@@ -954,7 +954,7 @@ internal sealed class PlaybackEngine
             // The silent song check's readings, before the redraw: Recorded first, then whether a sound is live.
             Song? checkSong = !stopping && swapper is { Status: SongEmitterStatus.Ready } ? CurrentSong : null;
             int soundMark = checkSong != null ? swapper!.Recorded(checkSong.GamePaths) : 0;
-            bool soundBefore = checkSong != null && swapper!.Covers(checkSong.GamePaths);
+            bool liveBefore = checkSong != null && swapper!.Covers(checkSong.GamePaths);
             bool redrawn = penumbra.Redraw();
             AfterRedraw(redrawn);
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
@@ -963,7 +963,7 @@ internal sealed class PlaybackEngine
             bool fromStop = playArmed;   // CompleteSongStart clears it
             CompleteSongStart();
             // After AfterRedraw: its DropRunWatch would drop a check armed before it.
-            if (redrawn && checkSong != null) ArmSongSoundCheck(checkSong, switchCause, soundMark, soundBefore, fromStop);
+            if (redrawn && checkSong != null) ArmSongSoundCheck(checkSong, switchCause, soundMark, liveBefore, fromStop);
             return;
         }
 
@@ -1165,12 +1165,12 @@ internal sealed class PlaybackEngine
     // ------------------------------------------------------------------ silent song check
 
     /// <summary>After an accepted song-start redraw: the dance's sound is looked for at the deadline (logging only).</summary>
-    private void ArmSongSoundCheck(Song song, ChangeCause? cause, int mark, bool before, bool fromStop)
+    private void ArmSongSoundCheck(Song song, ChangeCause? cause, int mark, bool liveBefore, bool fromStop)
     {
         songSoundSong = song;
         songSoundCause = cause;
         songSoundMark = mark;
-        songSoundBefore = before;
+        songSoundLiveBefore = liveBefore;
         songSoundWindow = fromStop ? SongSoundWindowFromStop : SongSoundWindow;
         songSoundUntil = clock.Now + songSoundWindow;
     }
@@ -1188,7 +1188,7 @@ internal sealed class PlaybackEngine
         if (clock.Now < until) return;
         bool started = swapper.Recorded(song.GamePaths) > songSoundMark;
         bool playing = started && swapper.Covers(song.GamePaths);
-        if (!playing) changeLog.SongSoundMissing(songSoundCause, song, started, songSoundBefore, songSoundWindow);
+        if (!playing) changeLog.SongSoundMissing(songSoundCause, song, started, songSoundLiveBefore, songSoundWindow);
         DropSongSoundCheck();
     }
 

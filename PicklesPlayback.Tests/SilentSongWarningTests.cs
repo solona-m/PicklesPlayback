@@ -279,18 +279,20 @@ public class SilentSongWarningTests
 
     // ------------------------------------------------------------------ logging only
 
-    [Fact] // [AC-silent-song-warning-6]
-    public void OnlyTheWarningDiffers()
+    [Theory] // [AC-silent-song-warning-6]
+    [InlineData(false)]
+    [InlineData(true)]   // the swap allowed: both runs must make the same swap decisions after the Warning
+    public void OnlyTheWarningDiffers(bool allowed)
     {
         List<string> Run(bool sound, out List<string> logs, out List<string> writes, out List<string> calls)
         {
-            var x = new Rig();
+            var x = new Rig(allowed);
             if (sound) x.R.Pen.OnRedraw = () => { x.E.Record(); x.E.Covers = SwapSongs.GamePath; };
             var frames = new List<string>();
             void Step(params Cmd[] cmds)
             {
                 x.R.Frame(cmds);
-                if (!sound && x.R.Pen.Redraws > 0) x.E.Covers = null;
+                if (!sound && !allowed && x.R.Pen.Redraws > 0) x.E.Covers = null;   // allowed: Covers stays, nothing recorded
                 var s = x.R.Engine.Snapshot();
                 frames.Add($"{x.R.Engine.State}|{s.State}|{s.Elapsed}|{s.RedrawIn}|{s.Swapping}|{s.Message}|{string.Join(",", s.Warnings)}|" +
                            $"{x.R.Engine.TakeSongStart()}|{x.R.Engine.TakePlayStart()}|{x.R.Selected}");
@@ -313,9 +315,10 @@ public class SilentSongWarningTests
             Step();
             WaitSteps(10);
             logs = x.R.Log.Lines.Where(l => !l.Text.StartsWith(Prefix)).Select(l => l.Level + " " + l.Text).ToList();
-            writes = x.E.Writes;
+            writes = x.E.Calls.Where(c => c != "Covered").ToList();   // Hold, Resume, Forget: all but the check's reads
             calls = x.R.Pen.Calls.ToList();
-            Assert.Equal(sound ? 0 : 3, x.Sound.Count);
+            Assert.Equal(sound ? 0 : allowed ? 1 : 3, x.Sound.Count);   // allowed: both Nexts swap, only Play's redraw is checked
+            if (allowed) Assert.Equal(new[] { "Hold", "Resume", "Hold", "Resume" }, x.E.Writes);
             return frames;
         }
 
@@ -563,6 +566,23 @@ public class SilentSongWarningTests
         var line = Assert.Single(x.Sound).Text;
         Assert.Contains($"\"{C}\"", line);
         Assert.EndsWith("Trigger: retry after a failed song (chain started by: Next button).", line);
+    }
+
+    [Fact] // [AC-silent-song-warning-4][EDGE-silent-song-warning-13]
+    public void RetryAfterFailedPlayFromStop_UsesEightSecondWindow()
+    {
+        var x = new Rig();
+        x.R.Pen.FailSetOption[A] = 5;
+        x.R.Frame(new Cmd.Play());   // a fails: the retry picks b after the delay, still a Play from stop
+        x.R.Wait(2.25);
+        Assert.StartsWith("b", x.R.Selected);
+        Assert.Equal(PlaybackState.Playing, x.R.Engine.State);
+        x.R.Wait(7.5);
+        Assert.Empty(x.Sound);
+        x.R.Wait(0.5);
+        var line = Assert.Single(x.Sound).Text;
+        Assert.Contains("within 8 s", line);
+        Assert.EndsWith("Trigger: retry after a failed song (chain started by: Play button).", line);
     }
 
     [Fact] // [EDGE-silent-song-warning-14]
