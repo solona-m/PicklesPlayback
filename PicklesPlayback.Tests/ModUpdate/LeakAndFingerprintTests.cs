@@ -4,17 +4,6 @@ using Xunit;
 
 namespace PicklesPlayback.Tests.ModUpdate;
 
-public class UrlRedactionTests
-{
-    [Fact] // [AC-dj-mod-autoupdate-12] [EDGE-dj-mod-autoupdate-40]
-    public void LogsHostOnly()
-    {
-        Assert.Equal("https://dl.example.test", UrlRedaction.Host("https://dl.example.test/u/abc123/channel.json"));
-        Assert.Equal("https://dl.example.test/…", UrlRedaction.Masked("https://dl.example.test/u/abc123/channel.json"));
-        Assert.DoesNotContain("abc123", UrlRedaction.Masked("https://dl.example.test/u/abc123/channel.json?k=abc123"));
-    }
-}
-
 public class UpdateProblemTests
 {
     [Fact] // [AC-dj-mod-autoupdate-12] [EDGE-dj-mod-autoupdate-59]

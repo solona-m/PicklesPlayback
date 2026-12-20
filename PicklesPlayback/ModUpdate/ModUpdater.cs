@@ -174,17 +174,6 @@ public sealed class ModUpdater : IDisposable
         }
     }
 
-    /// <summary>Saves a pasted update link; false (nothing saved) when it isn't an https link to a channel.json.</summary>
-    public bool SetLink(string link)
-    {
-        link = link.Trim();
-        if (link.Length > 0 && !UpdateFormats.IsChannelUrl(link)) return false;
-        host.Config.ModUpdateLink = link;
-        host.SaveConfig();
-        CheckNow();
-        return true;
-    }
-
     public void ChooseCopy(string folder)
     {
         host.Config.ModUpdateFolder = folder;
@@ -407,19 +396,6 @@ public sealed class ModUpdater : IDisposable
                 else host.Log.Info("[Pickles] DJ mod update: a mod's update file names another mod; ignored.");
             }
             catch (Exception e) when (e is UpdateException or IOException or UnauthorizedAccessException) { }
-        }
-        string link = host.Config.ModUpdateLink;
-        if (found.Count == 0 && link.Length > 0)
-        {
-            if (!UpdateFormats.IsChannelUrl(link)) throw new UpdateException(UpdateProblem.NotAChannel);
-            var channel = UpdateFormats.ParseChannel(await host.SourceFor(link).Get("channel.json", UpdateFormats.MaxChannelBytes, ct).ConfigureAwait(false));
-            foreach (var (dir, name) in mods)
-            {
-                ct.ThrowIfCancellationRequested();
-                string folder = Path.Combine(modRoot, dir);
-                if (string.Equals(MetaIdentifier(folder), channel.Identifier, StringComparison.OrdinalIgnoreCase))
-                    found.Add(new Candidate(folder, dir, name, channel.Identifier, link));
-            }
         }
         if (found.Count == 0)
             foreach (var (dir, name) in mods)

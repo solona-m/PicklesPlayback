@@ -1635,22 +1635,6 @@
     "message": "Update now",
     "description": "Button: apply a downloaded DJ mod update now."
   },
-  "ModUpdate.LinkLabel": {
-    "message": "Update link",
-    "description": "Label above the field where the player pastes the update link Pickles posted."
-  },
-  "ModUpdate.LinkHelp": {
-    "message": "Only needed if your DJ mod doesn't find its updates by itself: paste the link Pickles posted.",
-    "description": "Help text under the update link field."
-  },
-  "ModUpdate.Save": {
-    "message": "Save",
-    "description": "Button: save the pasted update link."
-  },
-  "ModUpdate.Change": {
-    "message": "Change",
-    "description": "Button: replace the saved update link."
-  },
   "ModUpdate.LinkInvalid": {
     "message": "This link isn't a DJ mod update link.",
     "description": "Warning when the pasted text isn't an update link."

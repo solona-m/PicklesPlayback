@@ -658,10 +658,6 @@ internal sealed class ModUpdateStrings
     public readonly string Auto = PicklesLoc.Localize("ModUpdate.Auto", "Update automatically");
     public readonly string CheckNow = PicklesLoc.Localize("ModUpdate.CheckNow", "Check now");
     public readonly string UpdateNow = PicklesLoc.Localize("ModUpdate.UpdateNow", "Update now");
-    public readonly string LinkLabel = PicklesLoc.Localize("ModUpdate.LinkLabel", "Update link");
-    public readonly string LinkHelp = PicklesLoc.Localize("ModUpdate.LinkHelp", "Only needed if your DJ mod doesn't find its updates by itself: paste the link Pickles posted.");
-    public readonly string Save = PicklesLoc.Localize("ModUpdate.Save", "Save");
-    public readonly string Change = PicklesLoc.Localize("ModUpdate.Change", "Change");
     public readonly string LinkInvalid = PicklesLoc.Localize("ModUpdate.LinkInvalid", "This link isn't a DJ mod update link.");
     public readonly string CopyPrompt = PicklesLoc.Localize("ModUpdate.CopyPrompt", "More than one installed copy of the DJ mod can be updated. Pick the one to keep up to date:");
     public readonly string StatusIdle = PicklesLoc.Localize("ModUpdate.Status.Idle", "Not checked yet.");
@@ -706,16 +702,12 @@ internal sealed class ModUpdateStrings
     public readonly string AutoCheck;
     public readonly string CheckNowButton;
     public readonly string UpdateNowButton;
-    public readonly string SaveButton;
-    public readonly string ChangeButton;
 
     public ModUpdateStrings()
     {
         AutoCheck = Auto + "###modupdate-auto";
         CheckNowButton = CheckNow + "###modupdate-check";
         UpdateNowButton = UpdateNow + "###modupdate-now";
-        SaveButton = Save + "###modupdate-save";
-        ChangeButton = Change + "###modupdate-change";
         _ = string.Format(StatusDownloadingFmt, "6.46") + string.Format(NoticeSameVersionFmt, "6.46", 2) + string.Format(ChatFmt, "6.46");
     }
 

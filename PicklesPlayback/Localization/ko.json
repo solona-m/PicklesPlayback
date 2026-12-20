@@ -1635,22 +1635,6 @@
     "message": "지금 업데이트",
     "description": ""
   },
-  "ModUpdate.LinkLabel": {
-    "message": "업데이트 링크",
-    "description": ""
-  },
-  "ModUpdate.LinkHelp": {
-    "message": "DJ 모드가 스스로 업데이트를 찾지 못할 때만 필요합니다. Pickles가 올린 링크를 붙여넣으세요.",
-    "description": ""
-  },
-  "ModUpdate.Save": {
-    "message": "저장",
-    "description": ""
-  },
-  "ModUpdate.Change": {
-    "message": "변경",
-    "description": ""
-  },
   "ModUpdate.LinkInvalid": {
     "message": "이 링크는 DJ 모드 업데이트 링크가 아닙니다.",
     "description": ""

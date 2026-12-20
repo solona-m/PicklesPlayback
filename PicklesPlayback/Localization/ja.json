@@ -1635,22 +1635,6 @@
     "message": "今すぐ更新",
     "description": ""
   },
-  "ModUpdate.LinkLabel": {
-    "message": "更新リンク",
-    "description": ""
-  },
-  "ModUpdate.LinkHelp": {
-    "message": "DJ MODが自分で更新を見つけられないときだけ必要です。Picklesが投稿したリンクを貼り付けてください。",
-    "description": ""
-  },
-  "ModUpdate.Save": {
-    "message": "保存",
-    "description": ""
-  },
-  "ModUpdate.Change": {
-    "message": "変更",
-    "description": ""
-  },
   "ModUpdate.LinkInvalid": {
     "message": "このリンクはDJ MODの更新リンクではありません。",
     "description": ""

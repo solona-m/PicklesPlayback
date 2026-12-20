@@ -15,13 +15,6 @@ internal sealed class FakeUpdateControl : IModUpdateControl
     public Configuration? Config { get; set; }
     public void CheckNow() => Calls.Add("check");
     public void UpdateNow() => Calls.Add("now");
-    public bool SetLink(string link)
-    {
-        Calls.Add("link");
-        if (link.Length > 0 && !UpdateFormats.IsChannelUrl(link)) return false;
-        if (Config != null) Config.ModUpdateLink = link;
-        return true;
-    }
     public void ChooseCopy(string folder) => Calls.Add("copy " + folder);
     public void DismissNotice() { Calls.Add("dismiss"); Notice = null; }
 }
@@ -107,31 +100,6 @@ public class ModUpdateViewModelTests
         Assert.Contains("Glamourer", vm.UpdateNowWarning);
         control.Status = control.Status with { OverrideAvailable = false };
         Assert.False(vm.ShowUpdateNow);
-    }
-
-    [Fact] // [AC-dj-mod-autoupdate-11]
-    public void LinkValidated()
-    {
-        vm.LinkInput = "https://dl.example.test/latest.json";
-        vm.SaveLink();
-        Assert.True(vm.LinkInvalid);
-        Assert.Equal("", config.ModUpdateLink);
-        vm.LinkInput = UpdateEnv.Link;
-        vm.SaveLink();
-        Assert.False(vm.LinkInvalid);
-        Assert.Equal(UpdateEnv.Link, config.ModUpdateLink);
-    }
-
-    [Fact] // [AC-dj-mod-autoupdate-11] [EDGE-dj-mod-autoupdate-60]
-    public void LinkMaskedAfterSave()
-    {
-        vm.LinkInput = "https://dl.example.test/u/abcdefgh1234/channel.json";
-        vm.SaveLink();
-        Assert.False(vm.EditingLink);
-        Assert.DoesNotContain("abcdefgh1234", vm.MaskedLink);
-        vm.ChangeLink();
-        Assert.True(vm.EditingLink);
-        Assert.Equal("", vm.LinkInput);   // never refilled with the saved link
     }
 
     [Fact] // [AC-dj-mod-autoupdate-11]

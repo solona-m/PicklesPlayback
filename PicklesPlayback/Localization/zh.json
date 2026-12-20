@@ -1635,22 +1635,6 @@
     "message": "立即更新",
     "description": ""
   },
-  "ModUpdate.LinkLabel": {
-    "message": "更新链接",
-    "description": ""
-  },
-  "ModUpdate.LinkHelp": {
-    "message": "仅当你的 DJ 模组无法自行找到更新时需要：粘贴 Pickles 发布的链接。",
-    "description": ""
-  },
-  "ModUpdate.Save": {
-    "message": "保存",
-    "description": ""
-  },
-  "ModUpdate.Change": {
-    "message": "更改",
-    "description": ""
-  },
   "ModUpdate.LinkInvalid": {
     "message": "这个链接不是 DJ 模组的更新链接。",
     "description": ""

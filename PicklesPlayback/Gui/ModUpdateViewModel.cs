@@ -12,7 +12,6 @@ internal interface IModUpdateControl
     AppliedNotice? Notice { get; }
     void CheckNow();
     void UpdateNow();
-    bool SetLink(string link);
     void ChooseCopy(string folder);
     void DismissNotice();
 }
@@ -23,45 +22,19 @@ internal sealed class ModUpdaterControl(ModUpdater updater) : IModUpdateControl
     public AppliedNotice? Notice => updater.Notice;
     public void CheckNow() => updater.CheckNow();
     public void UpdateNow() => updater.UpdateNow();
-    public bool SetLink(string link) => updater.SetLink(link);
     public void ChooseCopy(string folder) => updater.ChooseCopy(folder);
     public void DismissNotice() => updater.DismissNotice();
 }
 
-/// <summary>Settings → DJ mod updates: the status line, buttons and the update link (shown masked once saved).</summary>
+/// <summary>Settings → DJ mod updates: the status line and buttons.</summary>
 internal sealed class ModUpdateViewModel(IModUpdateControl control, Configuration config, Action save)
 {
-    /// <summary>The link being typed (empty unless editing).</summary>
-    public string LinkInput { get; set; } = "";
-
-    public bool EditingLink { get; private set; } = config.ModUpdateLink.Length == 0;
-
-    public bool LinkInvalid { get; private set; }
-
-    /// <summary>The saved link as shown: scheme and host only.</summary>
-    public string MaskedLink => UrlRedaction.Masked(config.ModUpdateLink);
-
     public bool Auto => config.ModUpdateAuto;
 
     public void ToggleAuto()
     {
         config.ModUpdateAuto = !config.ModUpdateAuto;
         save();
-    }
-
-    public void SaveLink()
-    {
-        LinkInvalid = !control.SetLink(LinkInput);
-        if (LinkInvalid) return;
-        LinkInput = "";
-        EditingLink = config.ModUpdateLink.Length == 0;
-    }
-
-    /// <summary>Change: an empty field, never the old link.</summary>
-    public void ChangeLink()
-    {
-        LinkInput = "";
-        EditingLink = true;
     }
 
     public bool CheckNowEnabled => control.Status.Phase is not (UpdatePhase.Checking or UpdatePhase.Downloading);
