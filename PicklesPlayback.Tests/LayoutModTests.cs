@@ -263,17 +263,26 @@ public class LayoutModTests : IDisposable
     [Fact] // [EDGE-cue-layout-mods-4]
     public void GuidForms_Match_NonGuidOrEmptyUnreadable_OthersSalvaged()
     {
-        string upper = $$"""{ "Type": "Setting", "Setting": "{{Id(11).ToUpperInvariant()}}" }""";
+        const string Hex = "0000abcd-0000-4000-8000-0000000000ab";
+        string hexOption = $$"""{ "Name": "H", "Id": "{{Hex}}", "Files": {} }""";
+        string upper = $$"""{ "Type": "Setting", "Setting": "{{Hex.ToUpperInvariant()}}" }""";
         string braced = $$"""{ "Type": "Setting", "Setting": "{{{Id(12)}}}" }""";
-        var r = V4(IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("A", 11), IdOption("B", 12), IdOption("C", 13)),
+        var r = V4(IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), hexOption, IdOption("B", 12), IdOption("C", 13), IdOption("D", 14)),
                    Route("u", upper, "vfx/u.avfx"), Route("b", braced, "vfx/b.avfx"),
                    Route("bad", And(Setting(13), """{ "Type": "Setting", "Setting": "nope" }"""), "vfx/c.avfx"),
-                   Route("empty", """{ "Type": "Setting", "Setting": "00000000-0000-0000-0000-000000000000" }""", "vfx/d.avfx"));
-        Assert.True(Opt(r, "S", "A").HasFiles);
-        Assert.True(Opt(r, "S", "B").HasFiles);
+                   Route("d", Setting(14), "vfx/d.avfx"));
+        Assert.True(Opt(r, "S", "H").HasFiles);                          // upper case matches a lower-case hex Id
+        Assert.True(Opt(r, "S", "B").HasFiles);                          // braced
         Assert.False(Opt(r, "S", "C").HasFiles);                         // its route is unreadable: no credit
         Assert.Equal(FileKinds.Other, Opt(r, "S", "C").GatedKinds);     // but salvaged
-        Assert.Single(r.Problems);
+        Assert.Equal(FileKinds.Vfx, Opt(r, "S", "D").GatedKinds);       // targeted: D isn't named, so not gated Other
+        Assert.Contains("changes to the options they use", Assert.Single(r.Problems));
+        // An empty GUID is unreadable and names nothing: the whole mod.
+        mods.V4("Empty", "e", IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("A", 11)),
+                Route("empty", """{ "Type": "Setting", "Setting": "00000000-0000-0000-0000-000000000000" }""", "vfx/d.avfx"));
+        var empty = Read("Empty");
+        Assert.Contains("every change and song switch", Assert.Single(empty.Problems));
+        Assert.Equal(FileKinds.Other, Opt(empty, "S", "A").GatedKinds);
     }
 
     [Fact] // [EDGE-cue-layout-mods-5]
@@ -312,14 +321,14 @@ public class LayoutModTests : IDisposable
     {
         string Deep(int n) => And(Setting(11), NotChain(n, Setting(12)));
         var deep = V4(IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("White", 11), IdOption("x", 12)),
-                      Route("r", Deep(ModConditions.MaxConditionDepth + 2), "vfx/x.avfx"));
+                      Route("r", Deep(31), "vfx/x.avfx"));   // the innermost Setting at depth 33
         Assert.False(Opt(deep, "S", "White").HasFiles);
         Assert.Equal(FileKinds.Other, Opt(deep, "S", "White").GatedKinds);
         Assert.Equal(FileKinds.Other, Opt(deep, "S", "x").GatedKinds);
         Assert.Single(deep.Problems);
 
         mods.V4("Ok", "ok", IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("White", 11), IdOption("x", 12)),
-                Route("r", Deep(28), "vfx/x.avfx"));
+                Route("r", Deep(30), "vfx/x.avfx"));   // at depth 32: the last readable
         var ok = Read("Ok");
         Assert.Empty(ok.Problems);
         Assert.True(Opt(ok, "S", "White").HasFiles);
@@ -354,6 +363,14 @@ public class LayoutModTests : IDisposable
         Assert.Equal(ModReader.MaxDancePaths, many.Dances.Count);
         Assert.Equal(many.Dances.Count, many.Dances.Distinct().Count());
         Assert.Equal(3, Cat(r).Mod("M")!.Groups.Count);
+
+        // Under the cap: a path credited twice, and one the option already has, are kept once.
+        const string Own = "chara/human/c0101/animation/a0001/bt_common/emote/dance_male_loop.pap";
+        const string P = "chara/human/c0101/animation/a0001/bt_common/emote/p.pap";
+        mods.V4("Dup", "dup", IdGroup("D", 1, "Single", null, null, IdOption("Off", 10),
+                                      IdOption("X", 11, $$"""{ {{Q(Own)}}: "o.pap" }""")),
+                Route("a", Setting(11), P), Route("b", Setting(11), P), Route("c", Setting(11), Own));
+        Assert.Equal(new[] { Own, P }, Opt(Read("Dup"), "D", "X").Dances);
     }
 
     [Fact] // [EDGE-cue-layout-mods-8]
@@ -623,5 +640,80 @@ public class LayoutModTests : IDisposable
         var sw = new SongSwitcher(pen).Select(lib.Get(new SongKey("M", "Songs", "b (00:01:00)"))!, lib);
         Assert.True(sw.Ok);
         Assert.False(sw.SoundOnly);
+    }
+
+    [Fact] // [EDGE-cue-layout-mods-9]
+    public void RouteCondition_UnreadableSide_Salvaged_LoneFromOneSide()
+    {
+        const string P = "chara/human/c0101/animation/a0001/bt_common/emote/x.pap";
+        var r = V4(IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("A", 11), IdOption("B", 12), IdOption("C", 13)),
+                   // the option condition is unreadable: the route credits nothing, both sides' Ids are gated
+                   RouteWith("r1", Setting(11), """{ "vfx/a.avfx": "a" }""", optionCondition: Typed("Weird", $$""", "Setting": "{{Id(12)}}" """)),
+                   // the group side has no positive term: the option side's Lone set decides the dance paths
+                   RouteWith("r2", Not(Setting(10)), $$"""{ {{Q(P)}}: "x" }""", optionCondition: Setting(13)));
+        Assert.False(Opt(r, "S", "A").HasFiles);
+        Assert.Equal(FileKinds.Other, Opt(r, "S", "A").GatedKinds & FileKinds.Other);
+        Assert.Equal(FileKinds.Other, Opt(r, "S", "B").GatedKinds & FileKinds.Other);
+        Assert.Equal(new[] { P }, Opt(r, "S", "C").Dances);
+    }
+
+    [Fact] // [EDGE-cue-layout-mods-5]
+    public void UnreadableOptionLevelCondition_OnVisibleOption_Salvaged()
+    {
+        var r = V4(IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("A", 11), IdOption("B", 12)),
+                   IdGroup("T", 2, "Single", null, null, IdOption("Off", 20),
+                           IdOption("V", 21, """{ "vfx/v.avfx": "v" }""", Typed("AllSettings", $$""", "Options": [ "{{Id(11)}}" ]"""))));
+        Assert.Single(r.Problems);
+        Assert.Equal(FileKinds.Other, Opt(r, "S", "A").GatedKinds);
+        Assert.Equal(FileKinds.None, Opt(r, "S", "B").GatedKinds);
+    }
+
+    [Fact] // [EDGE-cue-layout-mods-25]
+    public void SingleOff_TrimmedAnyCase_NoCredit()
+    {
+        var r = V4(IdGroup("S", 1, "Single", null, null, IdOption(" off ", 10), IdOption("A", 11)),
+                   Route("r", And(Setting(10), Setting(11)), "vfx/x.avfx"));
+        Assert.False(Opt(r, "S", " off ").HasFiles);
+        Assert.Equal(FileKinds.Vfx, Opt(r, "S", " off ").GatedKinds);
+        Assert.True(Opt(r, "S", "A").HasFiles);
+        Assert.Equal(" off ", Cat(r).Find("M", "S")!.OffOption);
+    }
+
+    [Fact] // [EDGE-cue-layout-mods-26]
+    public void OrAsSoleAndTerm_LendsLoneToDancePaths()
+    {
+        const string P = "chara/human/c0101/animation/a0001/bt_common/emote/x.pap";
+        var r = V4(IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("A", 11), IdOption("B", 12), IdOption("C", 13)),
+                   Route("r", And(Or(Setting(11), Setting(12)), Not(Setting(13)), Typed("True")), P));
+        Assert.Equal(new[] { P }, Opt(r, "S", "A").Dances);
+        Assert.Equal(new[] { P }, Opt(r, "S", "B").Dances);
+        Assert.Empty(Opt(r, "S", "C").Dances);
+        Assert.Equal(FileKinds.Dance, Opt(r, "S", "C").GatedKinds);
+    }
+
+    [Fact] // [EDGE-cue-layout-mods-23]
+    public void SalvageOverCap_NamesNone_ModWide()
+    {
+        var ids = string.Join(",", Enumerable.Range(0, 5000).Select(i => Q(Id(10_000 + i))));
+        var r = V4(IdGroup("S", 1, "Single", null, null, IdOption("Off", 10), IdOption("A", 11)),
+                   Route("odd", $$"""{ "Type": "AnySetting", "Options": [ "{{Id(11)}}", {{ids}} ] }""", "vfx/x.avfx"));
+        Assert.Contains("every change and song switch", Assert.Single(r.Problems));
+        Assert.Equal(FileKinds.Other, Opt(r, "S", "Off").GatedKinds);
+    }
+
+    [Fact] // [EDGE-cue-layout-mods-8]
+    public void V3_SkippedGroupFile_InConditionalMod_ModWide()
+    {
+        mods.V3("A", "a", IdGroup("Fog", 1, "Single", null, null, IdOption("Off", 10), IdOption("Red", 11)), Route("r", Setting(11), "vfx/x.avfx"),
+                "{ not json");
+        var r = Read("A");
+        Assert.Contains(r.Problems, p => p.Contains("every change and song switch", StringComparison.Ordinal));
+        Assert.False(Opt(r, "Fog", "Red").DanceVfxOnly);
+        Assert.True(Opt(r, "Fog", "Red").HasFiles);
+        // A mod without conditions: a bad file changes nothing more than before.
+        mods.V3("B", "b", Group("Fx", Off(), VfxOption("V")), "{ not json");
+        var b = Read("B");
+        Assert.True(Opt(b, "Fx", "V").DanceVfxOnly);
+        Assert.Single(b.Problems);
     }
 }

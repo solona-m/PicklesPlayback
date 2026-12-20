@@ -48,6 +48,7 @@ internal static class ModReader
         var problems = new List<string>();
         var groups = new List<SongGroup>();
         var links = new List<GroupLinks>();
+        bool skippedGroups = false;
         string modName = modDirName;
 
         if (!TryResolve(modRoot, modDirName, out string modPath))
@@ -97,10 +98,11 @@ internal static class ModReader
                     string label = Path.GetFileName(file);
                     using var doc = TryParse(file, maxFileBytes, problems, label);
                     if (doc != null) ReadGroup(doc.RootElement, modDirName, groups, links, problems, label);
+                    else skippedGroups = true;   // a route or gate it held is unknown (ModConditions.Attribute)
                 }
             }
         }
-        groups = ModConditions.Attribute(groups, links, problems);
+        groups = ModConditions.Attribute(groups, links, problems, skippedGroups);
         return new ModReadResult(modDirName, modName, true, groups, problems);
     }
 
@@ -177,7 +179,7 @@ internal static class ModReader
         else
         {
             // Combining, Imc and anything newer: not songs, dances or VFX this plugin can set, but their conditions still gate.
-            if (group.TryGetProperty("Options", out var other) && other.ValueKind == JsonValueKind.Array || group.TryGetProperty("Condition", out _))
+            if ((group.TryGetProperty("Options", out var other) && other.ValueKind == JsonValueKind.Array) || group.TryGetProperty("Condition", out _))
             {
                 var otherLinks = new List<OptionLinks>();
                 if (other.ValueKind == JsonValueKind.Array)
@@ -185,7 +187,7 @@ internal static class ModReader
                         if (o.ValueKind == JsonValueKind.Object) otherLinks.Add(new OptionLinks(ModConditions.IdOf(o), ModConditions.Read(o)));
                 links.Add(new GroupLinks(null, false, ModConditions.Read(group), otherLinks,
                                          Manipulates: !string.Equals(type, "Combining", StringComparison.OrdinalIgnoreCase),
-                                         Id: ModConditions.IdOf(group), Name: nameEl.GetString()!));
+                                         Id: ModConditions.IdOf(group)));
             }
             return;
         }
@@ -209,7 +211,7 @@ internal static class ModReader
         // A route: hidden while its condition is false, one option that is always selected, so only the condition decides.
         bool route = kind == GroupType.Single && options.Count <= 1 && condition != null
                      && group.TryGetProperty("Condition", out var ce) && ce.ValueKind == JsonValueKind.Object && ModConditions.IsHidden(group);
-        links.Add(new GroupLinks(groups.Count, route, condition, optionLinks, Id: ModConditions.IdOf(group), Name: groupName));
+        links.Add(new GroupLinks(groups.Count, route, condition, optionLinks, Id: ModConditions.IdOf(group)));
         groups.Add(new SongGroup(modDir, groupName, options, SongGroup.FindOff(options), kind, defaults, route));
     }
 

@@ -20,7 +20,7 @@ internal sealed record ConditionRefs(IReadOnlySet<Guid> Positive, IReadOnlySet<G
 /// <see cref="GroupIndex"/> is null for a group <see cref="ModReader"/> doesn't keep (Combining, Imc and newer);
 /// <see cref="Manipulates"/> marks those that always change metadata (Imc).</summary>
 internal sealed record GroupLinks(int? GroupIndex, bool Route, ConditionRefs? Condition, IReadOnlyList<OptionLinks> Options,
-                                  bool Manipulates = false, Guid? Id = null, string Name = "");
+                                  bool Manipulates = false, Guid? Id = null);
 
 internal sealed record OptionLinks(Guid? Id, ConditionRefs? Condition);
 
@@ -37,7 +37,7 @@ internal static class ModConditions
 
     private static readonly ConditionRefs Broken = new(new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), true);
 
-    /// <summary>The most GUIDs recovered from one unreadable condition.</summary>
+    /// <summary>The most GUIDs recovered from one unreadable condition; one that holds more names none (the whole mod is gated).</summary>
     private const int MaxRecovered = 4096;
 
     /// <summary>The owner's Condition: null when absent or JSON null (no condition).</summary>
@@ -50,6 +50,7 @@ internal static class ModConditions
         if (c.ValueKind == JsonValueKind.Object && !w.Unreadable) return new ConditionRefs(w.Positive, lone, w.Any, false);
         var recovered = new HashSet<Guid>();
         Recover(c, recovered);
+        if (recovered.Count >= MaxRecovered) recovered.Clear();   // too many to trust a partial list: treat as naming none
         return new ConditionRefs(new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), true, recovered);
     }
 
@@ -222,23 +223,17 @@ internal static class ModConditions
     /// <item>Every option a condition names, either way, gets the owner's kinds as gated kinds (redraw safety).</item>
     /// <item>References to route options are ignored: Penumbra checks only an option's stored setting, never its group's
     /// condition, and Cue-cumber never writes route groups, so they never change.</item>
+    /// <item>A group file that couldn't be read (<paramref name="skippedGroups"/>) in a mod with conditions may have been a
+    /// route or a gate: the whole mod is gated.</item>
     /// <item>An unreadable condition gates every option or group whose GUID it holds as "something else"; with none it
     /// gates the whole mod (nothing in it may skip a redraw, songs included).</item>
     /// </list>
     /// </summary>
-    public static List<SongGroup> Attribute(List<SongGroup> groups, IReadOnlyList<GroupLinks> links, List<string> problems)
+    public static List<SongGroup> Attribute(List<SongGroup> groups, IReadOnlyList<GroupLinks> links, List<string> problems,
+                                            bool skippedGroups = false)
     {
         if (!links.Any(l => l.Route || l.Condition != null || l.Options.Any(o => o.Condition != null))) return groups;
-
-        // Id → (link, option) and group Id → link; the first in read order wins.
-        var byId = new Dictionary<Guid, (int Link, int Option)>();
-        var groupById = new Dictionary<Guid, int>();
-        for (int li = 0; li < links.Count; li++)
-        {
-            if (links[li].Id is { } gid) groupById.TryAdd(gid, li);
-            for (int oi = 0; oi < links[li].Options.Count; oi++)
-                if (links[li].Options[oi].Id is { } id) byId.TryAdd(id, (li, oi));
-        }
+        var (byId, groupById) = Index(links);
 
         var credits = new Dictionary<(int Group, int Option), Credit>();
         Credit CreditOf(int g, int o)
@@ -271,7 +266,7 @@ internal static class ModConditions
         }
 
         int unreadable = 0;
-        bool modWide = false;
+        bool modWide = skippedGroups;
         void Unreadable(ConditionRefs c)
         {
             unreadable++;
@@ -349,12 +344,32 @@ internal static class ModConditions
             problems.Add(modWide
                 ? $"Some option conditions couldn't be read ({unreadable}); every change and song switch in this mod will redraw."
                 : $"Some option conditions couldn't be read ({unreadable}); changes to the options they use will redraw.");
+        else if (skippedGroups)
+            problems.Add("A group file of this mod couldn't be read; every change and song switch in this mod will redraw.");
         if (modWide)
             for (int g = 0; g < groups.Count; g++)
                 for (int o = 0; o < groups[g].Options.Count; o++)
                     CreditOf(g, o).Gated |= FileKinds.Other;
-        if (credits.Count == 0) return groups;
+        return credits.Count == 0 ? groups : Rebuild(groups, credits);
+    }
 
+    // Id → (link, option) and group Id → link; the first in read order wins.
+    private static (Dictionary<Guid, (int Link, int Option)>, Dictionary<Guid, int>) Index(IReadOnlyList<GroupLinks> links)
+    {
+        var byId = new Dictionary<Guid, (int Link, int Option)>();
+        var groupById = new Dictionary<Guid, int>();
+        for (int li = 0; li < links.Count; li++)
+        {
+            if (links[li].Id is { } gid) groupById.TryAdd(gid, li);
+            for (int oi = 0; oi < links[li].Options.Count; oi++)
+                if (links[li].Options[oi].Id is { } id) byId.TryAdd(id, (li, oi));
+        }
+        return (byId, groupById);
+    }
+
+    // The groups with each credited option rebuilt (untouched groups are kept as they are).
+    private static List<SongGroup> Rebuild(List<SongGroup> groups, Dictionary<(int Group, int Option), Credit> credits)
+    {
         var result = new List<SongGroup>(groups.Count);
         for (int g = 0; g < groups.Count; g++)
         {
