@@ -166,7 +166,7 @@ public class ModUpdaterTests
     [Fact]
     public void BuiltInChannelIsAPublicChannelUrl()
     {
-        Assert.Contains("ba68f2bc-340b-587f-8cb2-e813e12656ae", UpdateFormats.BuiltInChannels.Keys);   // Pickles' V6 mod
+        Assert.Contains("0ef099cb-c38e-5fca-afa5-7d4e0f584fcf", UpdateFormats.BuiltInChannels.Keys);   // Pickles' V6 mod
         Assert.All(UpdateFormats.BuiltInChannels, kv =>
         {
             Assert.True(Guid.TryParse(kv.Key, out _));
