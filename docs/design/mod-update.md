@@ -17,7 +17,7 @@ Pickles' release tool (`tools/v6-split/v6split.py release` in her private repo) 
   pointing `latest` at an older seq rolls players back.
 
 Pickles' V6 mod needs no setup: Cue-cumber has its public channel built in (`UpdateFormats.BuiltInChannels`,
-`https://dl.pickles.dj/v6/update/channel.json`, keyed by the mod's meta.json Identifier). A `pickles-update.json`
+`https://pickledj.download/v6/update/channel.json`, keyed by the mod's meta.json Identifier). A `pickles-update.json`
 (`schema`, `identifier`, `channel`) in the mod root, or a link pasted in Settings, overrides it, for test or unlisted
 channels; those links are shown masked and only their host is ever logged. While the built-in channel can't be
 reached (not online yet), the copy shows as not set up rather than a warning, and is checked again every 6 hours.
