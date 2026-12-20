@@ -95,23 +95,6 @@ internal sealed class SettingsWindow : Window
         foreach (var copy in m.Copies)
             if (ImGui.Selectable(copy + "##modupdate-copy-" + copy)) m.ChooseCopy(copy);
         if (m.Copies.Count > 0) Wrapped(p.TextDim, t.CopyPrompt);
-        ImGui.TextUnformatted(t.LinkLabel);
-        if (m.EditingLink)
-        {
-            string input = m.LinkInput;
-            ImGui.SetNextItemWidth(320);
-            if (ImGui.InputText("##modupdate-link", ref input, 512)) m.LinkInput = input;
-            ImGui.SameLine();
-            if (ImGui.Button(Strings.ModUpdate.SaveButton)) m.SaveLink();
-            if (m.LinkInvalid) Wrapped(p.Warn, t.LinkInvalid);
-        }
-        else
-        {
-            ImGui.TextColored(p.TextDim, m.MaskedLink);
-            ImGui.SameLine();
-            if (ImGui.Button(Strings.ModUpdate.ChangeButton)) m.ChangeLink();
-        }
-        Wrapped(p.TextDim, t.LinkHelp);
     }
 
     // Help and warning lines wrap at the window edge.

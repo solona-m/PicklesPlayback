@@ -219,7 +219,7 @@ Playlist Editor stay, and so do your menu choices. A notice shows what changed a
 you edited a picture whose panel changed, the notice tells you to redo it in the Playlist Editor.
 
 Settings → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
-**Update now** applies a downloaded update). If your copy doesn't find its updates, paste the link Pickles posted there.
+**Update now** applies a downloaded update). Pickles' V6 mod is found by itself; a copy from before V6.54 needs the V6.54 pack installed once.
 
 ### Languages
 

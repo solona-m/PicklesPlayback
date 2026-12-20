@@ -368,8 +368,6 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>DJ mod updates apply on their own when no song plays (docs/design/mod-update.md); off: Settings shows Update now.</summary>
     public bool ModUpdateAuto { get; set; } = true;
 
-    /// <summary>The update link a V6.45 player pasted (a pickles-update.json in the mod wins over it). Never logged.</summary>
-    public string ModUpdateLink { get; set; } = "";
 
     /// <summary>The DJ mod folder to update when several installed copies qualify.</summary>
     public string? ModUpdateFolder { get; set; }
@@ -489,7 +487,6 @@ public sealed class Configuration : IPluginConfiguration
         CueSwapEmoteId = ClampEmoteId(CueSwapEmoteId);
         CompatibleEnergyRange = ClampEnergyRange(CompatibleEnergyRange);
         PreviewVolume = ClampPreviewVolume(PreviewVolume);
-        ModUpdateLink ??= "";
         SongModDirectories = (SongModDirectories ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
         CurrentQueue = (CurrentQueue ?? []).Where(i => i != null && i.IsValid).ToList();

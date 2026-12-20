@@ -23,20 +23,6 @@ public class ModUpdaterTests
     }
 
     [Fact] // [AC-dj-mod-autoupdate-3]
-    public void EnrolsFromPastedLink()
-    {
-        var (m1, f1) = V1();
-        using var env = new UpdateEnv().Install(m1, f1, pointer: false);
-        env.Publisher.Publish(m1, f1);
-        var (m2, f2) = V1();
-        f2["venue/nebula.avfx"] = B("nebula v2");
-        env.Publisher.Publish(m2, f2, "6.46");
-        Assert.True(env.Updater.SetLink(UpdateEnv.Link));
-        env.Run();
-        Assert.Equal("nebula v2", Nebula(env));
-    }
-
-    [Fact] // [AC-dj-mod-autoupdate-3]
     public void EnrolsFromBuiltInChannelWithNoSetup()
     {
         var (m1, f1) = V1();
@@ -55,26 +41,10 @@ public class ModUpdaterTests
     }
 
     [Fact] // [AC-dj-mod-autoupdate-3]
-    public void PointerWinsOverPastedLinkAndBuiltIn()
+    public void PointerWinsOverBuiltIn()
     {
         using var env = Nebula2();
         env.BuiltIn[UpdateFixtures.Ident] = "https://elsewhere.example.test/v6/update/channel.json";
-        env.Config.ModUpdateLink = "https://other.example.test/channel.json";
-        env.Updater.Dispose();
-        env.Build();
-        env.Updater.CheckNow();
-        env.Run();
-        Assert.Equal("nebula v2", Nebula(env));
-        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
-    }
-
-    [Fact] // [AC-dj-mod-autoupdate-3]
-    public void PastedLinkWinsOverBuiltIn()
-    {
-        using var env = Nebula2();
-        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
-        env.BuiltIn[UpdateFixtures.Ident] = "https://elsewhere.example.test/v6/update/channel.json";
-        env.Config.ModUpdateLink = UpdateEnv.Link;
         env.Updater.Dispose();
         env.Build();
         env.Updater.CheckNow();
@@ -184,26 +154,6 @@ public class ModUpdaterTests
         env.Run();
         Assert.Equal(UpdatePhase.NotEnrolled, env.Updater.Status.Phase);
         Assert.Empty(env.Source.Requests);
-    }
-
-    [Fact] // [EDGE-dj-mod-autoupdate-19]
-    public void PastedLinkNotAChannelShowsMessage()
-    {
-        using var env = Nebula2();
-        Assert.False(env.Updater.SetLink("https://dl.example.test/latest.json"));
-        Assert.False(env.Updater.SetLink("http://dl.example.test/channel.json"));
-        Assert.Equal("", env.Config.ModUpdateLink);
-    }
-
-    [Fact] // [EDGE-dj-mod-autoupdate-58]
-    public void ShippedPointerWinsOverPastedLink()
-    {
-        using var env = Nebula2();
-        env.Config.ModUpdateLink = "https://other.example.test/channel.json";
-        env.Run();
-        Assert.Equal("nebula v2", Nebula(env));
-        Assert.NotEmpty(env.SourceUrls);
-        Assert.All(env.SourceUrls, u => Assert.Equal(UpdateEnv.Link, u));
     }
 
     [Fact] // [AC-dj-mod-autoupdate-4] [EDGE-dj-mod-autoupdate-12]
@@ -673,7 +623,6 @@ public class ModUpdaterTests
     public void LogLinesNeverContainPath()
     {
         using var env = Nebula2();
-        env.Config.ModUpdateLink = "https://dl.example.test/u/secretkey123/channel.json";
         env.Source.FailWith = r => new HttpRequestException("GET https://dl.example.test/u/secretkey123/" + r + " failed");
         env.Run();
         env.Source.FailWith = _ => null;

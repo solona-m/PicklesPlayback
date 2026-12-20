@@ -1635,22 +1635,6 @@
     "message": "Обновить сейчас",
     "description": ""
   },
-  "ModUpdate.LinkLabel": {
-    "message": "Ссылка на обновления",
-    "description": ""
-  },
-  "ModUpdate.LinkHelp": {
-    "message": "Нужно, только если DJ-мод не находит обновления сам: вставьте ссылку, которую опубликовала Pickles.",
-    "description": ""
-  },
-  "ModUpdate.Save": {
-    "message": "Сохранить",
-    "description": ""
-  },
-  "ModUpdate.Change": {
-    "message": "Изменить",
-    "description": ""
-  },
   "ModUpdate.LinkInvalid": {
     "message": "Эта ссылка — не ссылка на обновления DJ-мода.",
     "description": ""

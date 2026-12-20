@@ -1635,22 +1635,6 @@
     "message": "Mettre à jour maintenant",
     "description": ""
   },
-  "ModUpdate.LinkLabel": {
-    "message": "Lien de mise à jour",
-    "description": ""
-  },
-  "ModUpdate.LinkHelp": {
-    "message": "Nécessaire seulement si ton mod DJ ne trouve pas ses mises à jour tout seul : colle le lien publié par Pickles.",
-    "description": ""
-  },
-  "ModUpdate.Save": {
-    "message": "Enregistrer",
-    "description": ""
-  },
-  "ModUpdate.Change": {
-    "message": "Modifier",
-    "description": ""
-  },
   "ModUpdate.LinkInvalid": {
     "message": "Ce lien n'est pas un lien de mise à jour du mod DJ.",
     "description": ""
