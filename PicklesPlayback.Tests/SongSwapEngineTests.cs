@@ -352,6 +352,22 @@ public class SongSwapEngineTests
         Assert.Empty(x.E.Writes);
     }
 
+    [Fact] // [AC-silent-song-warning-5]
+    public void ScrollerOn_HooksReady_CheckOnlyReads()
+    {
+        var x = new Rig();
+        x.Allowed = false;   // the scroller on; the hooks stay Ready
+        x.Playing();
+        x.R.Frame(NextCmd);
+        x.R.Frame();
+        x.R.Wait(10);
+        Assert.Equal(2, x.Redraws);
+        Assert.NotEmpty(x.E.Calls);
+        Assert.All(x.E.Calls, c => Assert.Equal("Covered", c));   // reads only: never Hold or Resume
+        Assert.Empty(x.Log);   // no swap
+        Assert.Contains(x.R.Log.Lines, l => l.Text.StartsWith("[Pickles] Song sound check:"));
+    }
+
     [Fact] // [AC-song-swap-4][EDGE-song-swap-34]
     public void MarkRedrawOwed_NextSwitchRedraws()
     {
@@ -509,6 +525,7 @@ public class SongSwapEngineTests
     {
         var x = new Rig();
         x.Allowed = false;
+        x.E.Status = SongEmitterStatus.Off;   // as the game has it with the setting off: no hooks
         x.Playing();
         x.R.Frame(NextCmd);
         x.R.Frame();

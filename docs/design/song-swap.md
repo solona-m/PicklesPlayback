@@ -11,6 +11,9 @@ song's sound replaces the redraw with a *swap*: the dance's own song sound is st
 played again from the start, so the game resolves the sound through Penumbra again and gets the new file. The dance
 keeps going.
 
+While the hooks are in, a redraw that starts a song is also checked: if the dance's song sound isn't playing on the DJ's
+own client a few seconds later, a Warning says so (see Silent song check). It only logs.
+
 Credit: based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by
 Ottermandias. The implementation is Cue-cumber's own; the function signatures and field offsets come from those
 sources (Penumbra's `ApricotListenerSoundPlayCaller` and `VolatileOffsets`).
@@ -67,6 +70,37 @@ queue always redraw; Apply now redraws, unless Change dances and VFX without red
 - During a jump's swap the bar shows the jump point, not the old position.
 - The change log records each swap: held (with its trigger), started, or fell back to a redraw (with why).
 
+## Silent song check (diagnostic)
+
+A DJ reported autoplay switching songs with the Penumbra change and the redraw both OK, the progress bar moving and sync
+partners hearing the song, while their own client stayed silent with the zone music playing; a second redraw fixed it.
+Cue-cumber can only see the DJ's own song sound through this feature's hooks, so the check runs only while they are in.
+
+- **Armed by** an accepted switch redraw to a song: Play (from Stop or Interrupted), Next, Prev, a row's Play, autoplay,
+  a retry, and a swap that fell back to its redraw. Not by the silence redraw (Stop, queue end), Apply now's or a seek's
+  redraw, a swap's start (no redraw; the swap confirms its own start) or a refused redraw.
+- **The gate is the hooks' status (Ready), not the swap's Allowed.** The hooks record whenever the setting is on, so the
+  check also runs with the song title scroller on. The chosen-emote check after a dance emote run (`dance-vfx-swap.md`)
+  gates on Allowed as well as Ready, because its advice is about the swap feature; this one is only about seeing the sound.
+- **The verdict comes at the deadline only:** 3 s after the redraw, or 8 s after Play from Stop or Interrupted (the On
+  Play emote starts the dance up to 5 s after the redraw). First: was a new local emitter recorded for the song's game
+  paths since just before the redraw? Then, only if so: does an emitter for those paths have a playing or loading clip?
+- **The Warning,** one per redraw, at Dalamud's default level:
+  - `[Pickles] Song sound check: "<song>" after its redraw: the dance's song sound never started on this client within 3 s (before the redraw the dance's song sound was live: yes|no). Trigger: <trigger>.`
+  - `[Pickles] Song sound check: "<song>" after its redraw: the dance's song sound started but isn't playing on this client after 3 s (before the redraw the dance's song sound was live: yes|no). Trigger: <trigger>.`
+- **"Live before the redraw":** "yes" means that just before the redraw a local `bpm*.scd` emitter for the song's game
+  path had a playing or loading clip, or was one Cue-cumber held after a swap that fell back (read it next to that
+  switch's "song swap … fell back to a redraw" line). "no" means none did: usually the DJ wasn't dancing, or the dance's
+  sound had already stopped. So "no" points to "not dancing", "yes" to "the redraw lost the sound".
+- **It never** redraws, retries or changes anything else.
+- **Dropped,** with no line, by any switch attempt, a seek (including one that fails before its redraw: the cut fails or
+  Penumbra refuses the seek mod), an accepted redraw (Apply now's, a seek's), Stop, idle, an interruption, or the hooks
+  leaving Ready. A dance/VFX-only Apply now run keeps it: a run that re-creates the song's effect counts as the start.
+- **Limits:** blind with the setting off. "Playing or loading" isn't "audible": a clip the game plays but mixes out
+  (volume, a muted channel) or one stuck loading counts as playing. A new emitter that isn't playing next to an old one
+  that survived for the same path reads as playing. A verdict exactly as an emitter is re-created could misread; nothing
+  Cue-cumber schedules near the deadline re-creates it.
+
 ## Failures and fallbacks
 
 | Case | What happens |
@@ -85,7 +119,7 @@ queue always redraw; Apply now redraws, unless Change dances and VFX without red
 | The setting turned off, or a hook fault, mid-swap | re-armed, then redrawn: the song restarts once |
 | Unload during a hold | the sound re-arms and plays what the saved settings select, since Cue-cumber's temporary settings are removed in the same unload |
 | A zone change or logout | the known emitters are dropped (no writes); the next switch redraws |
-| A fallback redraw Penumbra accepts but defers | silent until it runs |
+| A fallback redraw Penumbra accepts but defers | silent until it runs; the silent song check logs it |
 
 ## Dances and VFX
 
@@ -134,3 +168,5 @@ is skipped. A resume restarts only an emitter with no sound, never one already p
 13. The dance keeps its phase while the song restarts: is that acceptable for bpm-synced dances?
 14. Someone else redrawing the DJ, then Next: a swap or a clean redraw, never silence.
 15. Does a held emitter's sound arrive late after a cancel during the wait for it (Next right as a swapped song starts)?
+16. The silent song check: redraws while dancing (each trigger, and Play from Stop with the On Play emote) never log its
+    Warning; with the camera turned away and the song silent after a redraw, it does.

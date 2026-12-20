@@ -55,6 +55,8 @@ internal enum ApplyNowResult { Applied, NothingToChange, Failed, NotPlaying }
 /// With the experimental song swap on (docs/design/song-swap.md), a switch or seek that changed only the song's sound
 /// replaces its redraw with a <see cref="SongSwapper"/> swap: the dance's sound is held and replayed, so the game
 /// resolves the new file without a redraw. Anything it can't do falls back to the redraw.
+/// While the song swap's hooks are Ready, a switch's song-start redraw is followed by the silent song check, which only
+/// logs: a Warning when the dance's song sound isn't playing on this client by its deadline.
 /// </summary>
 internal sealed class PlaybackEngine
 {
@@ -105,6 +107,16 @@ internal sealed class PlaybackEngine
     private int restartMark;
     private TimeSpan? postCheckAt;           // after a chosen emote: still running, song still playing?
     private ushort postCheckEmote;
+
+    // Silent song check (docs/design/song-swap.md): after a switch's song-start redraw, the dance's sound is looked for.
+    public static readonly TimeSpan SongSoundWindow = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan SongSoundWindowFromStop = TimeSpan.FromSeconds(8);   // PlayEmote.GiveUp (5 s) + SongSoundWindow: the On Play emote starts the dance
+    private TimeSpan? songSoundUntil;        // the verdict's deadline (null: no check armed)
+    private int songSoundMark;               // Recorded for the song's paths just before the redraw
+    private bool songSoundBefore;            // a live song sound covered the paths just before the redraw
+    private Song? songSoundSong;
+    private ChangeCause? songSoundCause;
+    private TimeSpan songSoundWindow;
 
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
@@ -939,12 +951,19 @@ internal sealed class PlaybackEngine
                 Owe(true, "the song's dance or VFX cue changed");   // before the redraw: a refused one stays owed
                 switchRefreshPending = false;
             }
+            // The silent song check's readings, before the redraw: Recorded first, then whether a sound is live.
+            Song? checkSong = !stopping && swapper is { Status: SongEmitterStatus.Ready } ? CurrentSong : null;
+            int soundMark = checkSong != null ? swapper!.Recorded(checkSong.GamePaths) : 0;
+            bool soundBefore = checkSong != null && swapper!.Covers(checkSong.GamePaths);
             bool redrawn = penumbra.Redraw();
             AfterRedraw(redrawn);
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
             if (trimAfterRedraw) Trim();   // the game is off the old cut now
             if (stopping) { var kept = warnings; GoIdle(Message); warnings = kept; return; }   // a refused restore stays shown
+            bool fromStop = playArmed;   // CompleteSongStart clears it
             CompleteSongStart();
+            // After AfterRedraw: its DropRunWatch would drop a check armed before it.
+            if (redrawn && checkSong != null) ArmSongSoundCheck(checkSong, switchCause, soundMark, soundBefore, fromStop);
             return;
         }
 
@@ -963,6 +982,7 @@ internal sealed class PlaybackEngine
         }
 
         WatchRun();
+        WatchSongSound();
 
         if ((cueRedrawPending || seekRedrawPending) && State == PlaybackState.Playing && !switchedThisFrame && !seekAppliedNow
             && game.PlayerPresent)
@@ -1134,10 +1154,49 @@ internal sealed class PlaybackEngine
         }
     }
 
+    /// <summary>Drops every post-start watch: the run's restart watch and post-check, and the silent song check.</summary>
     private void DropRunWatch()
     {
         restartWatchUntil = null;
         postCheckAt = null;
+        DropSongSoundCheck();
+    }
+
+    // ------------------------------------------------------------------ silent song check
+
+    /// <summary>After an accepted song-start redraw: the dance's sound is looked for at the deadline (logging only).</summary>
+    private void ArmSongSoundCheck(Song song, ChangeCause? cause, int mark, bool before, bool fromStop)
+    {
+        songSoundSong = song;
+        songSoundCause = cause;
+        songSoundMark = mark;
+        songSoundBefore = before;
+        songSoundWindow = fromStop ? SongSoundWindowFromStop : SongSoundWindow;
+        songSoundUntil = clock.Now + songSoundWindow;
+    }
+
+    /// <summary>The verdict comes at the deadline only: a new emitter recorded for the song's paths (read first), then a
+    /// playing or loading clip. Dropped silently when the hooks leave Ready or the song isn't the one playing.</summary>
+    private void WatchSongSound()
+    {
+        if (songSoundUntil is not { } until || songSoundSong is not { } song) return;
+        if (State != PlaybackState.Playing || !ReferenceEquals(CurrentSong, song) || swapper is not { Status: SongEmitterStatus.Ready })
+        {
+            DropSongSoundCheck();
+            return;
+        }
+        if (clock.Now < until) return;
+        bool started = swapper.Recorded(song.GamePaths) > songSoundMark;
+        bool playing = started && swapper.Covers(song.GamePaths);
+        if (!playing) changeLog.SongSoundMissing(songSoundCause, song, started, songSoundBefore, songSoundWindow);
+        DropSongSoundCheck();
+    }
+
+    private void DropSongSoundCheck()
+    {
+        songSoundUntil = null;
+        songSoundSong = null;
+        songSoundCause = null;
     }
 
     /// <summary>Stop, an interruption or idle: no run comes. A change not yet shown is owed a redraw.</summary>
