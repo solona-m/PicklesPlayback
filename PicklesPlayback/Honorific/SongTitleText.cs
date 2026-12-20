@@ -5,7 +5,8 @@ using PicklesPlayback.Library;
 namespace PicklesPlayback.Honorific;
 
 /// <summary>
-/// A song's name as an Honorific title: the library's base name ("Title - Artist", no stats), with control characters
+/// A song's name as an Honorific title: the name the library shows (<see cref="ParsedSongName.Display"/>: "Title - Artist"
+/// from the song file's tags, else the base name, no stats; docs/design/song-tags.md), with control characters
 /// made spaces and invisible format characters (bidi overrides, zero-width spaces) dropped, so a mod's option name
 /// can't reorder or hide text on the nameplate other players see; the joiners (ZWJ for emoji, ZWNJ for Persian and
 /// Indic scripts) stay. Then cut to Honorific's limit (32 UTF-16 units; a longer or control-character title is silently not
@@ -22,13 +23,13 @@ internal static class SongTitleText
     private const char ZeroWidthJoiner = '\u200D';
     private const char ZeroWidthNonJoiner = '\u200C';
 
-    public static string? Format(ParsedSongName parsed) => Format(parsed.Base);
+    public static string? Format(ParsedSongName parsed) => Format(parsed.Display);
 
     /// <summary>
-    /// The whole cleaned base name ("Title - Artist"), not cut, for the title scroller; null when nothing is left. Cleaned
+    /// The whole cleaned name the library shows ("Title - Artist"), not cut, for the title scroller; null when nothing is left. Cleaned
     /// as <see cref="Format(string)"/> cleans, so the scroller can't show reordered or hidden text either.
     /// </summary>
-    public static string? Full(ParsedSongName parsed) => Full(parsed.Base);
+    public static string? Full(ParsedSongName parsed) => Full(parsed.Display);
 
     internal static string? Full(string baseName)
     {

@@ -93,7 +93,8 @@ internal sealed class CueModCatalog
 
     /// <summary>
     /// The catalog for the ticked mods, in tick order. Mods that weren't read (not installed) are left out. Overrides
-    /// apply to unlocked groups only; a repeated group name keeps the first (Penumbra's rule).
+    /// apply to unlocked groups only; a repeated group name keeps the first (Penumbra's rule). Layout routes are left out
+    /// but keep their names (any case).
     /// </summary>
     public static CueModCatalog Build(IReadOnlyDictionary<string, ModReadResult> reads, IReadOnlyList<CueModData> ticked, Func<string, bool> isSongMod)
     {
@@ -106,9 +107,17 @@ internal sealed class CueModCatalog
                 if (!string.IsNullOrEmpty(r.GroupName)) overrides.TryAdd(r.GroupName, r.Role);
             var groups = new List<CueGroup>();
             var names = new HashSet<string>(StringComparer.Ordinal);
+            var routeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var g in read.Groups)
             {
-                if (!names.Add(g.Name)) continue;
+                // A Layout route is never a cue group, but it keeps its name: Penumbra finds a group by name, any case,
+                // first match, so a later group of that name couldn't be set.
+                if (routeNames.Contains(g.Name) || !names.Add(g.Name)) continue;
+                if (g.Route)
+                {
+                    routeNames.Add(g.Name);
+                    continue;
+                }
                 var (guess, locked) = Guess(g);
                 bool hasOverride = !locked && overrides.ContainsKey(g.Name);
                 var role = hasOverride ? overrides[g.Name] : guess;

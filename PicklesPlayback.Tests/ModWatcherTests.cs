@@ -78,4 +78,36 @@ public class ModWatcherTests
         mods.WriteFile("Muzik", "group_009_new.json", "{}");
         Assert.True(WaitFor(w.TakeChanged));
     }
+
+    [Fact] // [EDGE-dj-mod-autoupdate-69]
+    public void IgnoresCuFiles()
+    {
+        using var mods = new ModFixtures();
+        mods.V4("Muzik", "Muzik Mod", ModFixtures.Group("Love", ModFixtures.Off()));
+        using var w = new ModWatcher(new FakeLog());
+        w.Watch(mods.Root, new[] { "Muzik" });
+        mods.WriteFile("Muzik", "meta.json.cu-new", "{}");
+        Thread.Sleep(300);
+        Assert.False(w.TakeChanged());
+    }
+
+    [Fact] // [EDGE-dj-mod-autoupdate-54]
+    public void SuppressedFolderIgnored()
+    {
+        using var mods = new ModFixtures();
+        mods.V4("Muzik", "Muzik Mod", ModFixtures.Group("Love", ModFixtures.Off()));
+        using var w = new ModWatcher(new FakeLog());
+        w.Watch(mods.Root, new[] { "Muzik" });
+        string folder = Path.Combine(mods.Root, "Muzik");
+        ModWatcher.Suppress(folder, true);
+        try
+        {
+            mods.WriteFile("Muzik", "group_002_party.json", "{}");
+            Thread.Sleep(300);
+            Assert.False(w.TakeChanged());
+        }
+        finally { ModWatcher.Suppress(folder, false); }
+        mods.WriteFile("Muzik", "group_003_more.json", "{}");
+        Assert.True(WaitFor(w.TakeChanged));
+    }
 }

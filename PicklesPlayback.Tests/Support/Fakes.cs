@@ -192,9 +192,13 @@ internal sealed class FakePenumbra : IPenumbraService
         return (r.Ok ? TempWrite.Written : TempWrite.WriteFailed, r);
     }
 
+    /// <summary>Runs inside an accepted Redraw (the game re-creating the dance's emitter); null by default, set per rig.</summary>
+    public Action? OnRedraw { get; set; }
+
     public bool Redraw()
     {
         Calls.Add("Redraw");
+        if (RedrawOk) OnRedraw?.Invoke();
         return RedrawOk;
     }
 

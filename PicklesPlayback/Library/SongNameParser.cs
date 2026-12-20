@@ -5,15 +5,28 @@ using System.Text.RegularExpressions;
 
 namespace PicklesPlayback.Library;
 
-/// <summary>A song option's name split into its base and the stats the editor appends.</summary>
+/// <summary>
+/// A song option's name split into its base and the stats the editor appends, plus the song file's own
+/// <see cref="Tags"/> when it has them (docs/design/song-tags.md). Tags change only what is shown: <see cref="Base"/>
+/// stays the option name's base (energy overrides and renames match on it), and the stats always come from the name.
+/// </summary>
 internal sealed record ParsedSongName(string Base, IReadOnlyList<string> Segments, int? Bpm, string? CamelotCode,
                                       string? KeyName, TimeSpan? Length, int? Energy = null)
 {
-    /// <summary>The first " - " part: often the title, sometimes the artist.</summary>
-    public string Primary => Segments.Count > 0 ? Segments[0] : Base;
+    /// <summary>The song file's TITLE/ARTIST, cleaned; null when it has none (the name is used then).</summary>
+    public SongTags? Tags { get; init; }
 
-    /// <summary>Every part after the first, joined back with " - ".</summary>
-    public string Rest => string.Join(" - ", Segments.Skip(1));
+    /// <summary>The tag title; without tags the first " - " part (often the title, sometimes the artist).</summary>
+    public string Primary => Tags?.Title ?? (Segments.Count > 0 ? Segments[0] : Base);
+
+    /// <summary>The tag artist ("" when the file has a title only); without tags every part after the first, joined back with " - ".</summary>
+    public string Rest => Tags != null ? Tags.Artist : string.Join(" - ", Segments.Skip(1));
+
+    /// <summary>The name as rows show it: "Title - Artist" (or the title alone) from the tags, else the base name.</summary>
+    public string Display => Tags is { } t ? (t.Artist.Length > 0 ? t.Title + " - " + t.Artist : t.Title) : Base;
+
+    /// <summary>This name with other tags; the same instance when they are equal.</summary>
+    public ParsedSongName WithTags(SongTags? tags) => Equals(Tags, tags) ? this : this with { Tags = tags };
 }
 
 /// <summary>

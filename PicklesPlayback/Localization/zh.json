@@ -1614,5 +1614,181 @@
   "Cue.UpNextDance.Fmt": {
     "message": "{0} · 舞蹈改为 {1}",
     "description": ""
+  },
+  "ModUpdate.Head": {
+    "message": "DJ 模组更新",
+    "description": ""
+  },
+  "ModUpdate.Help": {
+    "message": "让你的 DJ Pickles 模组保持最新：只下载改动过的文件，你自己的歌曲、舞蹈、图片和菜单选择都会保留。更新会在没有歌曲播放时应用。",
+    "description": ""
+  },
+  "ModUpdate.Auto": {
+    "message": "自动更新",
+    "description": ""
+  },
+  "ModUpdate.CheckNow": {
+    "message": "立即检查",
+    "description": ""
+  },
+  "ModUpdate.UpdateNow": {
+    "message": "立即更新",
+    "description": ""
+  },
+  "ModUpdate.LinkInvalid": {
+    "message": "这个链接不是 DJ 模组的更新链接。",
+    "description": ""
+  },
+  "ModUpdate.CopyPrompt": {
+    "message": "有多个已安装的 DJ 模组副本可以更新。请选择要保持最新的那一个：",
+    "description": ""
+  },
+  "ModUpdate.Status.Idle": {
+    "message": "尚未检查。",
+    "description": ""
+  },
+  "ModUpdate.Status.NotEnrolled": {
+    "message": "未找到可更新的 DJ 模组。",
+    "description": ""
+  },
+  "ModUpdate.Status.Checking": {
+    "message": "正在检查更新…",
+    "description": ""
+  },
+  "ModUpdate.Status.Downloading.Fmt": {
+    "message": "正在下载更新 {0}…",
+    "description": ""
+  },
+  "ModUpdate.Status.UpToDate.Fmt": {
+    "message": "已是最新（{0}）。",
+    "description": ""
+  },
+  "ModUpdate.Status.Ready.Fmt": {
+    "message": "更新 {0} 已就绪。",
+    "description": ""
+  },
+  "ModUpdate.Status.Applied.Fmt": {
+    "message": "已更新到 {0}。",
+    "description": ""
+  },
+  "ModUpdate.Status.Ambiguous": {
+    "message": "请选择要更新的副本。",
+    "description": ""
+  },
+  "ModUpdate.Status.Unsupported": {
+    "message": "此副本无法自动更新，请重新安装完整包。",
+    "description": ""
+  },
+  "ModUpdate.Status.NoMatch": {
+    "message": "无法判断你的版本，请重新安装一次完整包。",
+    "description": ""
+  },
+  "ModUpdate.Wait.Song": {
+    "message": "正在等待歌曲停止播放。",
+    "description": ""
+  },
+  "ModUpdate.Wait.Editor": {
+    "message": "请关闭 Pickles Playlist Editor 以完成 DJ 模组更新。",
+    "description": ""
+  },
+  "ModUpdate.Wait.Penumbra": {
+    "message": "正在等待 Penumbra。",
+    "description": ""
+  },
+  "ModUpdate.Wait.OtherTemp.Fmt": {
+    "message": "{0} 对 DJ 模组的临时设置正在阻止更新。",
+    "description": ""
+  },
+  "ModUpdate.OverrideWarning.Fmt": {
+    "message": "“立即更新”会清除 {0} 在此模组上的临时设置。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Network": {
+    "message": "无法连接更新服务器。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Timeout": {
+    "message": "更新服务器未及时响应。",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotFound": {
+    "message": "服务器上找不到更新。",
+    "description": ""
+  },
+  "ModUpdate.Problem.BadManifest": {
+    "message": "服务器上的更新已损坏。",
+    "description": ""
+  },
+  "ModUpdate.Problem.ShaMismatch": {
+    "message": "下载的文件已损坏，将重新下载。",
+    "description": ""
+  },
+  "ModUpdate.Problem.DiskFull.Fmt": {
+    "message": "磁盘空间不足：需要 {0} MB。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Locked": {
+    "message": "DJ 模组文件正在使用中，稍后重试。",
+    "description": ""
+  },
+  "ModUpdate.Problem.WrongMod": {
+    "message": "此更新属于另一个模组。",
+    "description": ""
+  },
+  "ModUpdate.Problem.UnsafePath": {
+    "message": "更新中包含不允许的文件路径。",
+    "description": ""
+  },
+  "ModUpdate.Problem.MetaRewritten": {
+    "message": "Penumbra 保留了自己的模组设置文件副本，因此已撤销更新。",
+    "description": ""
+  },
+  "ModUpdate.Problem.Failed": {
+    "message": "更新失败，稍后重试。",
+    "description": ""
+  },
+  "ModUpdate.Notice.Title.Fmt": {
+    "message": "DJ 模组已更新到 {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.SameVersion.Fmt": {
+    "message": "{0}（更新 {1}）",
+    "description": ""
+  },
+  "ModUpdate.Notice.Kept": {
+    "message": "已保留你的更改：",
+    "description": ""
+  },
+  "ModUpdate.Notice.Picture.Fmt": {
+    "message": "你的{0}图片可能需要在 Playlist Editor 中重新设置。",
+    "description": ""
+  },
+  "ModUpdate.Notice.Repaired.Fmt": {
+    "message": "已修复 {0} 个文件。",
+    "description": ""
+  },
+  "ModUpdate.Notice.StayedDeleted.Fmt": {
+    "message": "保持删除：{0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.Renamed.Fmt": {
+    "message": "已重命名：{0}",
+    "description": ""
+  },
+  "ModUpdate.Panel.Table": {
+    "message": "桌面",
+    "description": ""
+  },
+  "ModUpdate.Panel.Laptop": {
+    "message": "笔记本电脑",
+    "description": ""
+  },
+  "ModUpdate.NoticeCloseTip": {
+    "message": "关闭",
+    "description": ""
+  },
+  "ModUpdate.ChatLine.Fmt": {
+    "message": "DJ 模组已更新到 {0}。",
+    "description": ""
   }
 }

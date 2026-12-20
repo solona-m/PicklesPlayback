@@ -1614,5 +1614,181 @@
   "Cue.UpNextDance.Fmt": {
     "message": "{0} · dance changes to {1}",
     "description": "Up next line with the next song's new dance. {0} = 'Up next: song', {1} = dance."
+  },
+  "ModUpdate.Head": {
+    "message": "DJ mod updates",
+    "description": "Settings section heading. The DJ mod is Pickles' Penumbra mod for DJ performances."
+  },
+  "ModUpdate.Help": {
+    "message": "Keeps your DJ Pickles mod up to date: only changed files are downloaded, and your own songs, dances, pictures and menu choices are kept. Updates are applied when no song is playing.",
+    "description": "Help text under the DJ mod updates heading."
+  },
+  "ModUpdate.Auto": {
+    "message": "Update automatically",
+    "description": "Settings checkbox: apply DJ mod updates without asking."
+  },
+  "ModUpdate.CheckNow": {
+    "message": "Check now",
+    "description": "Button: look for a DJ mod update now."
+  },
+  "ModUpdate.UpdateNow": {
+    "message": "Update now",
+    "description": "Button: apply a downloaded DJ mod update now."
+  },
+  "ModUpdate.LinkInvalid": {
+    "message": "This link isn't a DJ mod update link.",
+    "description": "Warning when the pasted text isn't an update link."
+  },
+  "ModUpdate.CopyPrompt": {
+    "message": "More than one installed copy of the DJ mod can be updated. Pick the one to keep up to date:",
+    "description": "Shown above a list of installed DJ mod folders when there are several."
+  },
+  "ModUpdate.Status.Idle": {
+    "message": "Not checked yet.",
+    "description": "Update status before the first check."
+  },
+  "ModUpdate.Status.NotEnrolled": {
+    "message": "No DJ mod with updates found.",
+    "description": "Update status: no installed DJ mod can be updated."
+  },
+  "ModUpdate.Status.Checking": {
+    "message": "Checking for updates…",
+    "description": "Update status while checking online."
+  },
+  "ModUpdate.Status.Downloading.Fmt": {
+    "message": "Downloading update {0}…",
+    "description": "Update status while downloading. {0} = version, e.g. 6.46."
+  },
+  "ModUpdate.Status.UpToDate.Fmt": {
+    "message": "Up to date ({0}).",
+    "description": "Update status. {0} = installed version, e.g. 6.46."
+  },
+  "ModUpdate.Status.Ready.Fmt": {
+    "message": "Update {0} is ready.",
+    "description": "Update status: downloaded, waiting to apply. {0} = version."
+  },
+  "ModUpdate.Status.Applied.Fmt": {
+    "message": "Updated to {0}.",
+    "description": "Update status after applying. {0} = version."
+  },
+  "ModUpdate.Status.Ambiguous": {
+    "message": "Pick which copy to update.",
+    "description": "Update status when several DJ mod copies are installed."
+  },
+  "ModUpdate.Status.Unsupported": {
+    "message": "This copy can't be updated automatically; reinstall the full pack.",
+    "description": "Update status: this installed copy can't be updated; 'full pack' = the complete .pmp download."
+  },
+  "ModUpdate.Status.NoMatch": {
+    "message": "Couldn't tell which version you have; reinstall the full pack once.",
+    "description": "Update status: the installed files match no release; 'full pack' = the complete .pmp download."
+  },
+  "ModUpdate.Wait.Song": {
+    "message": "Waiting until no song is playing.",
+    "description": "Update status: waiting until the current song ends."
+  },
+  "ModUpdate.Wait.Editor": {
+    "message": "Close Pickles Playlist Editor to finish the DJ mod update.",
+    "description": "Update status. 'Pickles Playlist Editor' is an app name; don't translate it."
+  },
+  "ModUpdate.Wait.Penumbra": {
+    "message": "Waiting for Penumbra.",
+    "description": "Update status. 'Penumbra' is a plugin name; don't translate it."
+  },
+  "ModUpdate.Wait.OtherTemp.Fmt": {
+    "message": "A temporary setting from {0} on the DJ mod is holding the update.",
+    "description": "Update status. {0} = another plugin's name, e.g. Glamourer."
+  },
+  "ModUpdate.OverrideWarning.Fmt": {
+    "message": "Update now clears {0}'s temporary setting on this mod.",
+    "description": "Warning under the Update now button. {0} = another plugin's name."
+  },
+  "ModUpdate.Problem.Network": {
+    "message": "Couldn't reach the update server.",
+    "description": "Update error."
+  },
+  "ModUpdate.Problem.Timeout": {
+    "message": "The update server didn't answer in time.",
+    "description": "Update error."
+  },
+  "ModUpdate.Problem.NotFound": {
+    "message": "The update wasn't found on the server.",
+    "description": "Update error."
+  },
+  "ModUpdate.Problem.BadManifest": {
+    "message": "The update on the server is damaged.",
+    "description": "Update error: the published update files are broken."
+  },
+  "ModUpdate.Problem.ShaMismatch": {
+    "message": "A downloaded file was damaged; it will be downloaded again.",
+    "description": "Update error: a download was corrupt."
+  },
+  "ModUpdate.Problem.DiskFull.Fmt": {
+    "message": "Not enough free disk space: {0} MB needed.",
+    "description": "Update error. {0} = megabytes needed."
+  },
+  "ModUpdate.Problem.Locked": {
+    "message": "A DJ mod file was in use; trying again later.",
+    "description": "Update error: another program had a file open."
+  },
+  "ModUpdate.Problem.WrongMod": {
+    "message": "The update is for a different mod.",
+    "description": "Update error: the link points at another mod's updates."
+  },
+  "ModUpdate.Problem.UnsafePath": {
+    "message": "The update has a file path that isn't allowed.",
+    "description": "Update error: the update tried to write outside the mod folder."
+  },
+  "ModUpdate.Problem.MetaRewritten": {
+    "message": "Penumbra kept its own copy of the mod's settings file, so the update was undone.",
+    "description": "Update error. 'Penumbra' is a plugin name; 'settings file' = the mod's meta.json."
+  },
+  "ModUpdate.Problem.Failed": {
+    "message": "The update failed; trying again later.",
+    "description": "Generic update error."
+  },
+  "ModUpdate.Notice.Title.Fmt": {
+    "message": "DJ mod updated to {0}",
+    "description": "Title of the notice after an update. {0} = version, or the 'update N' form."
+  },
+  "ModUpdate.Notice.SameVersion.Fmt": {
+    "message": "{0} (update {1})",
+    "description": "{0} = version, {1} = release number, for a re-release under the same version."
+  },
+  "ModUpdate.Notice.Kept": {
+    "message": "Kept your changes:",
+    "description": "Before a list of the player's own edited files the update left alone."
+  },
+  "ModUpdate.Notice.Picture.Fmt": {
+    "message": "Your {0} picture may need redoing in the Playlist Editor.",
+    "description": "{0} = a panel name (table or laptop). 'Playlist Editor' is an app name."
+  },
+  "ModUpdate.Notice.Repaired.Fmt": {
+    "message": "Repaired {0} files.",
+    "description": "{0} = number of missing or outdated files restored."
+  },
+  "ModUpdate.Notice.StayedDeleted.Fmt": {
+    "message": "Stays deleted: {0}",
+    "description": "{0} = a menu or option the player deleted and the update didn't bring back."
+  },
+  "ModUpdate.Notice.Renamed.Fmt": {
+    "message": "Renamed: {0}",
+    "description": "{0} = a new menu or option renamed because the player already had one by that name."
+  },
+  "ModUpdate.Panel.Table": {
+    "message": "table",
+    "description": "The DJ table's picture panel; fills {0} of the picture line, so lower case where the language allows."
+  },
+  "ModUpdate.Panel.Laptop": {
+    "message": "laptop",
+    "description": "The laptop's picture panel; fills {0} of the picture line."
+  },
+  "ModUpdate.NoticeCloseTip": {
+    "message": "Close",
+    "description": "Tooltip on the notice's close button."
+  },
+  "ModUpdate.ChatLine.Fmt": {
+    "message": "DJ mod updated to {0}.",
+    "description": "Chat line after an update. {0} = version."
   }
 }

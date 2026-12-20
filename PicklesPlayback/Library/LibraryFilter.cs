@@ -5,8 +5,9 @@ using System.Linq;
 namespace PicklesPlayback.Library;
 
 /// <summary>
-/// Library filters; every active one must match. The artist text matches any " - " part of the name, because names are
-/// "Title - Artist" as often as "Artist - Title".
+/// Library filters; every active one must match. The name text matches the option's base name or the song file's tag
+/// title or artist; the artist text matches any " - " part of the name (names are "Title - Artist" as often as
+/// "Artist - Title") or the tag artist (docs/design/song-tags.md).
 /// </summary>
 internal sealed record LibraryFilter(string Name, string Artist, int? BpmMin, int? BpmMax, string? Group,
                                      IReadOnlySet<string> Keys, bool Compatible, int? EnergyMin = null, int? EnergyMax = null)
@@ -34,8 +35,11 @@ internal sealed record LibraryFilter(string Name, string Artist, int? BpmMin, in
         foreach (var s in songs)
         {
             var p = s.Parsed;
-            if (name.Length > 0 && !p.Base.Contains(name, StringComparison.OrdinalIgnoreCase)) continue;
-            if (artist.Length > 0 && !p.Segments.Any(seg => seg.Contains(artist, StringComparison.OrdinalIgnoreCase))) continue;
+            if (name.Length > 0 && !p.Base.Contains(name, StringComparison.OrdinalIgnoreCase)
+                && p.Tags?.Title.Contains(name, StringComparison.OrdinalIgnoreCase) != true
+                && p.Tags?.Artist.Contains(name, StringComparison.OrdinalIgnoreCase) != true) continue;
+            if (artist.Length > 0 && !p.Segments.Any(seg => seg.Contains(artist, StringComparison.OrdinalIgnoreCase))
+                && p.Tags?.Artist.Contains(artist, StringComparison.OrdinalIgnoreCase) != true) continue;
             if ((BpmMin.HasValue || BpmMax.HasValue) && p.Bpm == null) continue;
             if (BpmMin.HasValue && p.Bpm < BpmMin) continue;
             if (BpmMax.HasValue && p.Bpm > BpmMax) continue;

@@ -572,13 +572,24 @@ public class TemporarySettingsTests
     [Fact] // [AC-penumbra-temp-settings-1]
     public void Source_NoPermanentSettingLabels()
     {
-        foreach (var file in Directory.EnumerateFiles(PlayEmoteTests.SourceRoot(), "*.cs", SearchOption.AllDirectories))
+        // The one exception (ADR 0002): DJ mod updates re-select a player's choices after an update moved them. The saved-settings
+        // labels live only in PenumbraIpc's IPenumbraModAdmin, and only ModUpdate calls its settings members.
+        string root = PlayEmoteTests.SourceRoot();
+        foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
         {
             if (file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)) continue;
+            string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
             string src = File.ReadAllText(file);
-            foreach (var label in new[] { "\"Penumbra.TrySetMod", "\"Penumbra.TrySetModSetting", "\"Penumbra.GetCurrentModSettings.V5" })
-                Assert.False(src.Contains(label, StringComparison.Ordinal), $"{Path.GetFileName(file)} uses {label}");
+            if (rel != "Penumbra/PenumbraIpc.cs")
+                foreach (var label in new[] { "\"Penumbra.TrySetMod", "\"Penumbra.TrySetModSetting", "\"Penumbra.GetCurrentModSettings.V5" })
+                    Assert.False(src.Contains(label, StringComparison.Ordinal), $"{rel} uses {label}");
+            bool admin = rel is "Penumbra/PenumbraIpc.cs" or "Penumbra/IPenumbraModAdmin.cs" || rel.StartsWith("ModUpdate/");
+            if (!admin)
+                Assert.False(System.Text.RegularExpressions.Regex.IsMatch(src, @"\b(SaveChoice|OwnSettings)\(|\bLabel(TrySetModSettings|GetCurrentModSettings)\b"),
+                             $"{rel} reaches saved settings");
         }
+        string ipc = File.ReadAllText(Path.Combine(root, "Penumbra", "PenumbraIpc.cs"));
+        Assert.DoesNotContain("\"Penumbra.TrySetModSetting.", ipc);   // whole-group choices only, through TrySetModSettings
     }
 
     [Fact] // [AC-penumbra-temp-settings-6]
@@ -597,7 +608,8 @@ public class TemporarySettingsTests
         var readme = Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
         foreach (var s in new[]
         {
-            "Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection is never changed.",
+            "Every change Cue-cumber makes in Penumbra for playback is a temporary setting, and your saved collection is never changed for it.",
+            "The one exception is DJ mod updates (below): after an update moves an option in Pickles' DJ mod, Cue-cumber re-selects your choice for it in your saved collection.",
             "While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as temporarily set by Cue-cumber.",
             "Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or when Cue-cumber unloads.",
             "Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it; Stop leaves it in place.",

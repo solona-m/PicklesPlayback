@@ -17,6 +17,12 @@ song switch, with the same temporary Penumbra settings and the same redraw.
 - **About 30 installed mods** have one song plus one animation group (single-song dance mods, NSFW poses, etc.).
   Treating every mod that has a `.pap` as a dance source would flood the panel with noise.
 
+- **DJ Pickles Base DJ Mod for All V6.54** (checked 2026-12-19) is a Penumbra **Layout** mod
+  (`RequiredFeatures: ["Layout"]`). It has 4084 Single groups. 4042 of them are hidden one-option "route" groups
+  (`Layout: ["Hide"]`, one `Apply` option of `.avfx`/`.atex` files) switched by a `Condition` over other options' Ids.
+  Visible selectors such as `V5 Fog Color`, `v6 Laser Show` and `v6 Booth Size` have options with **no files**: the
+  routes they switch hold the files. See "Layout mods" below.
+
 So which mods are sources is **opt-in**, with a suggestion. Within a ticked mod, each group's role is **guessed from
 its files and can be changed by the user**.
 
@@ -35,6 +41,44 @@ its files and can be changed by the user**.
 - Cues live on `QueueEntry` (so a duplicate song can have its own), and are saved in `CurrentQueue` and saved queues
   (`QueueItemData.Cue`, optional, so old configs still load). They are matched by group/option **names** (like
   songs). A name that's gone marks the row with a warning, and the song still plays.
+
+## Layout mods (conditions)
+
+Penumbra's Layout feature lets a group or option carry a `Condition` (a tree of `And`/`Or`/`Not`/`True`/`False` and
+`Setting` nodes; a `Setting` names an option Id and holds while that option is selected) and a `Layout` with `Hide`
+(hidden while the condition is false). Penumbra evaluates conditions itself; Cue-cumber only needs to know which
+option can bring which files. All of this lives in `ModConditions`.
+
+- **Route**: a Single group with at most one option, `Hide` in its Layout and a group Condition object. Its one option
+  is always selected, so only its condition decides. Routes stay in `ModReadResult.Groups` (songs, the loaded-state
+  check and Penumbra's own list see every group), but are never cue groups and never shown. A route still claims its
+  name, in any case: Penumbra finds a group by name, ignoring case, first match, so a later group with that name
+  couldn't be set.
+- **Credit**: a route's kinds and files go to every option its condition names outside a `Not` (the union over `And`
+  and `Or`), so `V5 Fog Color = Red` is a VFX option. Its dance **paths** (dance conflicts) go only to an option that
+  selects it alone: the only positive term of an `And`, or alone in an `Or` branch. A gate And-ed into dance routes
+  may be guessed Dance and show in the Dance tab, but it never has paths, so a conflict never switches it Off; set it
+  to Leave alone if it's noise. A selector whose dance routes are all And-gated has no paths either, so its conflicts
+  aren't detected (mod priority decides, as for groups with no Off).
+- **Off**: an option named Off in a Single group takes no credit (6.54 And-s `V5 DJ Table = Off` into its fog
+  routes); it stays the group's Off and never turns the mod on. A Multi group's "Off" is a real checkbox and is credited.
+- **Gated kinds**: every option a condition names, either way, gets what the owner can switch as
+  `OptionInfo.GatedKinds`/`GatedManipulations` (a route's kinds; a conditional group's options' kinds; Combining and
+  Imc groups count as other files, Imc as manipulations). Only the no-redraw checks (`DanceVfxOnly`, `SoundOnly`) read
+  them, so selecting an option that turns a model route off still redraws.
+- **References to route options** are ignored: Penumbra checks only an option's stored setting, never its group's
+  condition, and Cue-cumber never writes routes, so they never change.
+- **Unreadable conditions** (an unknown or wrongly cased type, `AnySetting`/`AllSettings`, a malformed node, deeper
+  than 32): the route credits nothing, and every option or group whose Id the condition still writes (`Setting`,
+  `Options`, `Group`) is gated as other files. If it names none (or more than 4096 Ids, too many to trust), the whole
+  mod is: every change and song switch in it redraws. A group that couldn't be read (a v3 `group_*.json`, or a
+  malformed group in meta.json), in a mod that has conditions, gates the whole mod the same way (it may have been a route or a gate). One problem per mod says which.
+- With 6.54 this adds 14 VFX groups: the effects (`V5 Fog Color`, `v6 Rainbow Spotlights`, `v6 Rainbow Sparkles`,
+  `v6 Laser Show`) and the layout/gate groups (`v6 Booth`, `Booth Size`, `Screens`, `Venue Size`, `Venue Lasers`,
+  `Street Sessions Size`, `Stands`, `Laser Stands`, `Speaker Stands`, `Light Stands`). Booth Size, Venue Size, Laser
+  Show and Street Sessions Size have no Off. A gate set to On counts as on in "N VFX on".
+- If a later version drops `Hide`, its routes stop being routes: the selectors fall back to file-less groups (not cue
+  groups) and the routes show as locked rows. That's the symptom to look for.
 
 ## UI
 
@@ -119,7 +163,7 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
    removal) puts each cue group back mod by mod, as it was at Play.
 
 Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
-in Cue-cumber: the saved collection is never written.
+in Cue-cumber: the saved collection is never written (DJ mod updates are the one exception, ADR 0002).
 
 ## Decisions made (my calls, change any)
 

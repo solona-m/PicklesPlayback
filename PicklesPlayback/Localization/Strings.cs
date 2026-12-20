@@ -26,6 +26,7 @@ internal static class Strings
     public static PenumbraStrings Penumbra { get; private set; } = new();
     public static CommandStrings Command { get; private set; } = new();
     public static CueStrings Cue { get; private set; } = new();
+    public static ModUpdateStrings ModUpdate { get; private set; } = new();
 
     /// <summary>Goes up on every <see cref="Reload"/>: caches that hold text key on it.</summary>
     public static int Generation { get; private set; }
@@ -46,6 +47,7 @@ internal static class Strings
         Penumbra = new();
         Command = new();
         Cue = new();
+        ModUpdate = new();
         Generation++;
         Changed?.Invoke();
     }
@@ -647,4 +649,69 @@ internal sealed class CueStrings
         CopyCueItem = CopyCue + "###qcuecopy";
         PasteCueItem = PasteCue + "###qcuepaste";
     }
+}
+
+internal sealed class ModUpdateStrings
+{
+    public readonly string Head = PicklesLoc.Localize("ModUpdate.Head", "DJ mod updates");
+    public readonly string Help = PicklesLoc.Localize("ModUpdate.Help", "Keeps your DJ Pickles mod up to date: only changed files are downloaded, and your own songs, dances, pictures and menu choices are kept. Updates are applied when no song is playing.");
+    public readonly string Auto = PicklesLoc.Localize("ModUpdate.Auto", "Update automatically");
+    public readonly string CheckNow = PicklesLoc.Localize("ModUpdate.CheckNow", "Check now");
+    public readonly string UpdateNow = PicklesLoc.Localize("ModUpdate.UpdateNow", "Update now");
+    public readonly string LinkInvalid = PicklesLoc.Localize("ModUpdate.LinkInvalid", "This link isn't a DJ mod update link.");
+    public readonly string CopyPrompt = PicklesLoc.Localize("ModUpdate.CopyPrompt", "More than one installed copy of the DJ mod can be updated. Pick the one to keep up to date:");
+    public readonly string StatusIdle = PicklesLoc.Localize("ModUpdate.Status.Idle", "Not checked yet.");
+    public readonly string StatusNotEnrolled = PicklesLoc.Localize("ModUpdate.Status.NotEnrolled", "No DJ mod with updates found.");
+    public readonly string StatusChecking = PicklesLoc.Localize("ModUpdate.Status.Checking", "Checking for updates…");
+    public readonly string StatusDownloadingFmt = PicklesLoc.Localize("ModUpdate.Status.Downloading.Fmt", "Downloading update {0}…");
+    public readonly string StatusUpToDateFmt = PicklesLoc.Localize("ModUpdate.Status.UpToDate.Fmt", "Up to date ({0}).");
+    public readonly string StatusReadyFmt = PicklesLoc.Localize("ModUpdate.Status.Ready.Fmt", "Update {0} is ready.");
+    public readonly string StatusAppliedFmt = PicklesLoc.Localize("ModUpdate.Status.Applied.Fmt", "Updated to {0}.");
+    public readonly string StatusAmbiguous = PicklesLoc.Localize("ModUpdate.Status.Ambiguous", "Pick which copy to update.");
+    public readonly string StatusUnsupported = PicklesLoc.Localize("ModUpdate.Status.Unsupported", "This copy can't be updated automatically; reinstall the full pack.");
+    public readonly string StatusNoMatch = PicklesLoc.Localize("ModUpdate.Status.NoMatch", "Couldn't tell which version you have; reinstall the full pack once.");
+    public readonly string WaitSong = PicklesLoc.Localize("ModUpdate.Wait.Song", "Waiting until no song is playing.");
+    public readonly string WaitEditor = PicklesLoc.Localize("ModUpdate.Wait.Editor", "Close Pickles Playlist Editor to finish the DJ mod update.");
+    public readonly string WaitPenumbra = PicklesLoc.Localize("ModUpdate.Wait.Penumbra", "Waiting for Penumbra.");
+    public readonly string WaitOtherTempFmt = PicklesLoc.Localize("ModUpdate.Wait.OtherTemp.Fmt", "A temporary setting from {0} on the DJ mod is holding the update.");
+    public readonly string OverrideWarningFmt = PicklesLoc.Localize("ModUpdate.OverrideWarning.Fmt", "Update now clears {0}'s temporary setting on this mod.");
+    public readonly string ProblemNetwork = PicklesLoc.Localize("ModUpdate.Problem.Network", "Couldn't reach the update server.");
+    public readonly string ProblemTimeout = PicklesLoc.Localize("ModUpdate.Problem.Timeout", "The update server didn't answer in time.");
+    public readonly string ProblemNotFound = PicklesLoc.Localize("ModUpdate.Problem.NotFound", "The update wasn't found on the server.");
+    public readonly string ProblemBadManifest = PicklesLoc.Localize("ModUpdate.Problem.BadManifest", "The update on the server is damaged.");
+    public readonly string ProblemShaMismatch = PicklesLoc.Localize("ModUpdate.Problem.ShaMismatch", "A downloaded file was damaged; it will be downloaded again.");
+    public readonly string ProblemDiskFullFmt = PicklesLoc.Localize("ModUpdate.Problem.DiskFull.Fmt", "Not enough free disk space: {0} MB needed.");
+    public readonly string ProblemLocked = PicklesLoc.Localize("ModUpdate.Problem.Locked", "A DJ mod file was in use; trying again later.");
+    public readonly string ProblemWrongMod = PicklesLoc.Localize("ModUpdate.Problem.WrongMod", "The update is for a different mod.");
+    public readonly string ProblemUnsafePath = PicklesLoc.Localize("ModUpdate.Problem.UnsafePath", "The update has a file path that isn't allowed.");
+    public readonly string ProblemMetaRewritten = PicklesLoc.Localize("ModUpdate.Problem.MetaRewritten", "Penumbra kept its own copy of the mod's settings file, so the update was undone.");
+    public readonly string ProblemFailed = PicklesLoc.Localize("ModUpdate.Problem.Failed", "The update failed; trying again later.");
+    public readonly string NoticeTitleFmt = PicklesLoc.Localize("ModUpdate.Notice.Title.Fmt", "DJ mod updated to {0}");
+    public readonly string NoticeSameVersionFmt = PicklesLoc.Localize("ModUpdate.Notice.SameVersion.Fmt", "{0} (update {1})");
+    public readonly string NoticeKept = PicklesLoc.Localize("ModUpdate.Notice.Kept", "Kept your changes:");
+    public readonly string NoticePictureFmt = PicklesLoc.Localize("ModUpdate.Notice.Picture.Fmt", "Your {0} picture may need redoing in the Playlist Editor.");
+    public readonly string NoticeRepairedFmt = PicklesLoc.Localize("ModUpdate.Notice.Repaired.Fmt", "Repaired {0} files.");
+    public readonly string NoticeStayedDeletedFmt = PicklesLoc.Localize("ModUpdate.Notice.StayedDeleted.Fmt", "Stays deleted: {0}");
+    public readonly string NoticeRenamedFmt = PicklesLoc.Localize("ModUpdate.Notice.Renamed.Fmt", "Renamed: {0}");
+    public readonly string PanelTable = PicklesLoc.Localize("ModUpdate.Panel.Table", "table");
+    public readonly string PanelLaptop = PicklesLoc.Localize("ModUpdate.Panel.Laptop", "laptop");
+    public readonly string NoticeCloseTip = PicklesLoc.Localize("ModUpdate.NoticeCloseTip", "Close");
+    public readonly string ChatFmt = PicklesLoc.Localize("ModUpdate.ChatLine.Fmt", "DJ mod updated to {0}.");
+
+    // Widget labels with stable ids.
+    public readonly string AutoCheck;
+    public readonly string CheckNowButton;
+    public readonly string UpdateNowButton;
+
+    public ModUpdateStrings()
+    {
+        AutoCheck = Auto + "###modupdate-auto";
+        CheckNowButton = CheckNow + "###modupdate-check";
+        UpdateNowButton = UpdateNow + "###modupdate-now";
+        _ = string.Format(StatusDownloadingFmt, "6.46") + string.Format(NoticeSameVersionFmt, "6.46", 2) + string.Format(ChatFmt, "6.46");
+    }
+
+    /// <summary>The chat line after an update; <paramref name="seq"/> above 0 adds the update number (same Version).</summary>
+    public string ChatAppliedLine(string version, int seq) =>
+        string.Format(ChatFmt, seq > 0 ? string.Format(NoticeSameVersionFmt, version, seq) : version);
 }

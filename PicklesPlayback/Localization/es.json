@@ -1614,5 +1614,181 @@
   "Cue.UpNextDance.Fmt": {
     "message": "{0} · el baile cambia a {1}",
     "description": ""
+  },
+  "ModUpdate.Head": {
+    "message": "Actualizaciones del mod de DJ",
+    "description": ""
+  },
+  "ModUpdate.Help": {
+    "message": "Mantiene tu mod DJ Pickles al día: solo se descargan los archivos que cambiaron, y tus propias canciones, bailes, imágenes y opciones de menú se conservan. Las actualizaciones se aplican cuando no suena ninguna canción.",
+    "description": ""
+  },
+  "ModUpdate.Auto": {
+    "message": "Actualizar automáticamente",
+    "description": ""
+  },
+  "ModUpdate.CheckNow": {
+    "message": "Comprobar ahora",
+    "description": ""
+  },
+  "ModUpdate.UpdateNow": {
+    "message": "Actualizar ahora",
+    "description": ""
+  },
+  "ModUpdate.LinkInvalid": {
+    "message": "Este enlace no es un enlace de actualización del mod de DJ.",
+    "description": ""
+  },
+  "ModUpdate.CopyPrompt": {
+    "message": "Se puede actualizar más de una copia instalada del mod de DJ. Elige la que quieres mantener al día:",
+    "description": ""
+  },
+  "ModUpdate.Status.Idle": {
+    "message": "Aún no se ha comprobado.",
+    "description": ""
+  },
+  "ModUpdate.Status.NotEnrolled": {
+    "message": "No se encontró ningún mod de DJ con actualizaciones.",
+    "description": ""
+  },
+  "ModUpdate.Status.Checking": {
+    "message": "Buscando actualizaciones…",
+    "description": ""
+  },
+  "ModUpdate.Status.Downloading.Fmt": {
+    "message": "Descargando la actualización {0}…",
+    "description": ""
+  },
+  "ModUpdate.Status.UpToDate.Fmt": {
+    "message": "Al día ({0}).",
+    "description": ""
+  },
+  "ModUpdate.Status.Ready.Fmt": {
+    "message": "La actualización {0} está lista.",
+    "description": ""
+  },
+  "ModUpdate.Status.Applied.Fmt": {
+    "message": "Actualizado a {0}.",
+    "description": ""
+  },
+  "ModUpdate.Status.Ambiguous": {
+    "message": "Elige qué copia actualizar.",
+    "description": ""
+  },
+  "ModUpdate.Status.Unsupported": {
+    "message": "Esta copia no se puede actualizar automáticamente; reinstala el paquete completo.",
+    "description": ""
+  },
+  "ModUpdate.Status.NoMatch": {
+    "message": "No se pudo saber qué versión tienes; reinstala el paquete completo una vez.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Song": {
+    "message": "Esperando a que no suene ninguna canción.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Editor": {
+    "message": "Cierra Pickles Playlist Editor para terminar la actualización del mod de DJ.",
+    "description": ""
+  },
+  "ModUpdate.Wait.Penumbra": {
+    "message": "Esperando a Penumbra.",
+    "description": ""
+  },
+  "ModUpdate.Wait.OtherTemp.Fmt": {
+    "message": "Un ajuste temporal de {0} en el mod de DJ está retrasando la actualización.",
+    "description": ""
+  },
+  "ModUpdate.OverrideWarning.Fmt": {
+    "message": "«Actualizar ahora» borra el ajuste temporal de {0} en este mod.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Network": {
+    "message": "No se pudo conectar con el servidor de actualizaciones.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Timeout": {
+    "message": "El servidor de actualizaciones no respondió a tiempo.",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotFound": {
+    "message": "No se encontró la actualización en el servidor.",
+    "description": ""
+  },
+  "ModUpdate.Problem.BadManifest": {
+    "message": "La actualización del servidor está dañada.",
+    "description": ""
+  },
+  "ModUpdate.Problem.ShaMismatch": {
+    "message": "Un archivo descargado estaba dañado; se descargará de nuevo.",
+    "description": ""
+  },
+  "ModUpdate.Problem.DiskFull.Fmt": {
+    "message": "No hay espacio libre suficiente: se necesitan {0} MB.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Locked": {
+    "message": "Un archivo del mod de DJ estaba en uso; se reintentará más tarde.",
+    "description": ""
+  },
+  "ModUpdate.Problem.WrongMod": {
+    "message": "La actualización es para otro mod.",
+    "description": ""
+  },
+  "ModUpdate.Problem.UnsafePath": {
+    "message": "La actualización tiene una ruta de archivo no permitida.",
+    "description": ""
+  },
+  "ModUpdate.Problem.MetaRewritten": {
+    "message": "Penumbra conservó su propia copia del archivo de ajustes del mod, así que la actualización se deshizo.",
+    "description": ""
+  },
+  "ModUpdate.Problem.Failed": {
+    "message": "La actualización falló; se reintentará más tarde.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Title.Fmt": {
+    "message": "Mod de DJ actualizado a {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.SameVersion.Fmt": {
+    "message": "{0} (actualización {1})",
+    "description": ""
+  },
+  "ModUpdate.Notice.Kept": {
+    "message": "Se conservaron tus cambios:",
+    "description": ""
+  },
+  "ModUpdate.Notice.Picture.Fmt": {
+    "message": "Puede que tengas que volver a poner tu imagen de {0} en el Playlist Editor.",
+    "description": ""
+  },
+  "ModUpdate.Notice.Repaired.Fmt": {
+    "message": "Se repararon {0} archivos.",
+    "description": ""
+  },
+  "ModUpdate.Notice.StayedDeleted.Fmt": {
+    "message": "Sigue eliminado: {0}",
+    "description": ""
+  },
+  "ModUpdate.Notice.Renamed.Fmt": {
+    "message": "Renombrado: {0}",
+    "description": ""
+  },
+  "ModUpdate.Panel.Table": {
+    "message": "mesa",
+    "description": ""
+  },
+  "ModUpdate.Panel.Laptop": {
+    "message": "portátil",
+    "description": ""
+  },
+  "ModUpdate.NoticeCloseTip": {
+    "message": "Cerrar",
+    "description": ""
+  },
+  "ModUpdate.ChatLine.Fmt": {
+    "message": "Mod de DJ actualizado a {0}.",
+    "description": ""
   }
 }

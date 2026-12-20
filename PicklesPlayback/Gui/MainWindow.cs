@@ -52,6 +52,9 @@ internal sealed class MainWindow : Window
     private float maximizeButtonWidth = 24;  // measured last frame
     private float closeButtonWidth = 24;     // measured last frame
     private float noticeCloseWidth = 24;     // measured last frame
+
+    /// <summary>The "DJ mod updated" strip; set by the plugin after construction.</summary>
+    public ModUpdateNoticeViewModel? ModUpdateNotice { get; set; }
     private readonly CueNoticeViewModel notice;
     private readonly PreviewViewModel previewVm;   // headphone mode: the library rows' play buttons and the line under the songs
     private float collapseButtonWidth = 24;  // measured last frame
@@ -181,6 +184,37 @@ internal sealed class MainWindow : Window
         ImGui.Spacing();
     }
 
+    private void DrawModUpdateNotice(ModUpdateNoticeViewModel n)
+    {
+        var style = ImGui.GetStyle();
+        var lines = n.Lines;
+        float wrap = ImGui.GetContentRegionAvail().X - style.WindowPadding.X * 2;
+        float height = ImGui.GetFrameHeight() + style.WindowPadding.Y * 2 + style.ItemSpacing.Y;
+        foreach (var (text, _) in lines) height += ImGui.CalcTextSize(LibraryViewModel.Safe(text), false, wrap).Y + style.ItemSpacing.Y;
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, p.SurfaceActive);
+        if (ImGui.BeginChild("##modupdatenotice", new Vector2(0, Math.Min(height, ImGui.GetFontSize() * 16)), true, ImGuiWindowFlags.None))
+        {
+            ImGui.AlignTextToFramePadding();
+            Shiny.SparkleIcon(p.Highlight);
+            ImGui.SameLine();
+            ImGui.TextColored(p.Highlight, n.Title);
+            ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - ImGui.GetFrameHeight());
+            ImGui.PushID("modupdate-notice-close");
+            if (ImGuiComponents.IconButton(FontAwesomeIcon.Times)) n.Close();
+            ImGui.PopID();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.ModUpdate.NoticeCloseTip);
+            foreach (var (text, warn) in lines)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Text, warn ? p.Warn : p.Text);
+                ImGui.TextWrapped(LibraryViewModel.Safe(text));
+                ImGui.PopStyleColor();
+            }
+        }
+        ImGui.EndChild();
+        ImGui.PopStyleColor();
+        ImGui.Spacing();
+    }
+
     public override void Draw()
     {
         var s = snapshot();
@@ -207,6 +241,7 @@ internal sealed class MainWindow : Window
         var (status, tone) = StatusLine.For(s.Status, s.Collection);
         if (tone != Tone.Ok) ImGui.TextColored(ToneColor(tone), status);
         if (notice.Visible(s)) DrawCueNotice();
+        if (ModUpdateNotice is { Visible: true } mu) DrawModUpdateNotice(mu);
 
         if (ImGui.GetFrameCount() != lastDrawFrame + 1) seekDrag = default;   // a press held while the window wasn't drawn
         DrawNowPlaying(s);
@@ -868,7 +903,7 @@ internal sealed class MainWindow : Window
         string? reason = LibraryViewModel.Reason(song);
         if (reason != null) ImGui.PushStyleColor(ImGuiCol.Text, p.Warn);
         bool sel = library.Selected.Contains(song.Key);
-        if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Base) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick | ImGuiSelectableFlags.AllowItemOverlap) && !library.Dragging && !overPreview)
+        if (ImGui.Selectable(LibraryViewModel.Label(song.Parsed.Display) + "##row", sel, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick | ImGuiSelectableFlags.AllowItemOverlap) && !library.Dragging && !overPreview)
         {
             if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) library.Add(lib, song.Key);
             else if (ImGui.GetIO().KeyShift) library.SelectRange(lib, song.Key);
@@ -876,8 +911,8 @@ internal sealed class MainWindow : Window
         }
         if (reason != null) ImGui.PopStyleColor();
         if (!overPreview && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))
-            library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
-        if (!overPreview && ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Base, 1, true, song));
+            library.BeginDrag(lib, new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Display, 1, true, song));
+        if (!overPreview && ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(new LibraryRow(LibraryViewModel.FolderKeyOf(song.Key), song.Parsed.Display, 1, true, song));
         if (!overPreview && !library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);
         ImGui.SameLine();
         ImGui.SetCursorPosX(cellX);
@@ -1060,7 +1095,7 @@ internal sealed class MainWindow : Window
         bool picked = cue.Open && queue.Selection.Contains(row.EntryId);   // the panel's target
         if (dragged) color = color with { W = 0.35f };   // its slot shows as a ghost while it floats
         ImGui.PushStyleColor(ImGuiCol.Text, color);
-        bool clicked = ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Name) + "##q", dragged || picked, ImGuiSelectableFlags.AllowDoubleClick);
+        bool clicked = ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Shown) + "##q", dragged || picked, ImGuiSelectableFlags.AllowDoubleClick);
         if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
         {
             if (transport && row.Status == EntryStatus.Ok) queue.Play(s, row.EntryId);   // double-click skips to this song
@@ -1072,7 +1107,7 @@ internal sealed class MainWindow : Window
         if (library.Dragging) queue.RowSpans.Add((ImGui.GetItemRectMin().Y, ImGui.GetItemRectMax().Y));
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) queue.BeginDrag(row.EntryId);
         if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);
-        if (dragged) Shiny.DragCard(p, LibraryViewModel.Safe(row.Name));
+        if (dragged) Shiny.DragCard(p, LibraryViewModel.Safe(row.Shown));
         if (queue.Dragging != null && queue.DropIndex == index && !dragged && QueueViewModel.DropBelow(s, queue.Dragging.Value, index) is { } below)
         {
             var win = ImGui.GetWindowPos();

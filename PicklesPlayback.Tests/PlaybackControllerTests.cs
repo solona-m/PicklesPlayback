@@ -40,6 +40,10 @@ internal sealed class ControllerRig : IDisposable
     public ITitleTextureFactory? TitleTextures;
     public Func<string>? TitleIds;
     public ISongEmitter? SongEmitter;                  // SongSwapSettingsTests
+    // The song-tag pass (SongTagDisplayTests): synchronous by default, so a scan's tags apply in the frame that applies it.
+    public Func<Func<SongTagIndex?>, Task<SongTagIndex?>> TagRun = f => Task.FromResult(f());
+    public Func<string, SongTagFileResult>? TagRead;
+    public Func<string, (long, DateTime)?>? TagStat;
 
     public ControllerRig(Configuration? config = null)
     {
@@ -68,7 +72,8 @@ internal sealed class ControllerRig : IDisposable
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
             windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific,
-            titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds, songEmitter: SongEmitter);
+            titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds, songEmitter: SongEmitter,
+            songTags: new SongTagStore(Log, TagRun, TagStat, TagRead));
         return Controller;
     }
 
@@ -79,7 +84,7 @@ internal sealed class ControllerRig : IDisposable
             Scans++;
             ScanFull.Add(only == null);
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
-        }, watcher: Watcher, mainMod: source, windowOpen: () => WindowOpen);
+        }, watcher: Watcher, mainMod: source, windowOpen: () => WindowOpen, songTags: new SongTagStore(Log, TagRun, TagStat, TagRead));
         return Controller;
     }
 

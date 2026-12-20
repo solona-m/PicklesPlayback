@@ -336,4 +336,12 @@ public class ModReaderTests : IDisposable
         Assert.Equal("b.scd", options[1].SongFiles!["sound/bpmloop.scd"]);
         Assert.Equal("b.scd", options[2].SongFiles!["sound/bpmloop.scd"]);
     }
+
+    [Fact] // [EDGE-dj-mod-autoupdate-69]
+    public void IgnoresCuFiles()
+    {
+        mods.V3("Old", "Old Mod", Group("First", Off(), SongOption("A", "a.scd")));
+        mods.WriteFile("Old", "group_002_second.json.cu-new", Group("Staged", Off()));
+        Assert.Equal(new[] { "First" }, Read("Old").Groups.Select(g => g.Name));
+    }
 }

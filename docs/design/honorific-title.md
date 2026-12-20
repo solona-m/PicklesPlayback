@@ -55,8 +55,10 @@ incompatible. Nothing at Warning or Error, nothing in chat.
 
 ## The text
 
-The library's base name (`ParsedSongName.Base`: the editor's `Title - Artist` with BPM, key, energy and length
-stripped), as written:
+The name the library shows (`ParsedSongName.Display`): `Title - Artist` from the song file's own `TITLE`/`ARTIST`
+tags when it has them ([song-tags.md](song-tags.md)), else the base name (the editor's `Title - Artist` with BPM, key,
+energy and length stripped). The text is taken when a song starts: a song already playing when its tags arrive keeps
+its title until the next song. Then:
 
 1. Control characters become spaces; format characters (bidi overrides and isolates, zero-width spaces, soft hyphens)
    are dropped, except the joiners (ZWJ for emoji, ZWNJ for Persian and Indic scripts), so an option name can't

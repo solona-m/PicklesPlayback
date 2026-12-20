@@ -17,7 +17,12 @@ namespace PicklesPlayback.Playback;
 
 internal sealed record QueueRow(Guid EntryId, SongKey Key, string Primary, string Rest, string Name, TimeSpan? Length, string? Code,
                                 EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed, int? Bpm = null,
-                                int? Energy = null, bool EnergyOverridden = false, Cue? Cue = null);
+                                int? Energy = null, bool EnergyOverridden = false, Cue? Cue = null, string? Display = null)
+{
+    /// <summary>The name the row shows: "Title - Artist" from the song file's tags, else the option's base name
+    /// (<see cref="Name"/>, which the tooltip keeps so two options on one file stay apart).</summary>
+    public string Shown => Display ?? Name;
+}
 
 /// <summary>A found song mod for the settings checklist.</summary>
 internal sealed record SongModChoice(string Directory, string Name, int Songs, bool Selected, bool Missing);
@@ -107,6 +112,8 @@ internal sealed class PlaybackController : IDisposable
     private readonly ConcurrentQueue<PlaybackCommand> commands = new();
 
     private SongLibrary library = SongLibrary.Empty;
+    private readonly SongTagStore songTags;   // the song files' own titles and artists, read in the background
+    private (Song? Engine, SongLibrary? Library, Guid? Entry, Song? Shown) shownSong;   // the playing song as Now Playing shows it
     private bool libraryLoaded;
     private CollectionState collection = CollectionState.Unknown;
     private bool started;
@@ -163,8 +170,9 @@ internal sealed class PlaybackController : IDisposable
                               IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null,
                               ISeekFiles? seeks = null, IHonorificService? honorific = null,
                               ITitleVfxFiles? titleFiles = null, ITitleTextureFactory? titleTextures = null, Func<string>? titleIds = null,
-                              ISongEmitter? songEmitter = null)
+                              ISongEmitter? songEmitter = null, SongTagStore? songTags = null)
     {
+        this.songTags = songTags ?? new SongTagStore(log);
         this.songEmitter = songEmitter ?? NullSongEmitter.Instance;
         if (titleFiles != null && titleTextures != null) scroller = new TitleScroller(penumbra, titleFiles, titleTextures, log, titleIds);
         this.seeks = seeks;
@@ -212,7 +220,9 @@ internal sealed class PlaybackController : IDisposable
     public Task? CancelScan()
     {
         scanCts?.Cancel();
-        return scan;
+        var tags = songTags.Cancel();
+        if (tags == null) return scan;
+        return scan == null ? tags : Task.WhenAll(scan, tags);
     }
 
     public void OnFrameworkUpdate()
@@ -221,6 +231,7 @@ internal sealed class PlaybackController : IDisposable
         RefreshIfDue();
         songEmitter.Update(config.ExperimentalSongSwap);
         ApplyFinishedScan();
+        if (songTags.Poll()) library = library.WithTags(songTags.Current);   // keys don't change: nothing to revalidate
         StartScanIfPending();
         DrainEdits();
         DrainCommands();
@@ -461,9 +472,10 @@ internal sealed class PlaybackController : IDisposable
                                                         || (result.FullScan && result.SongMods.All(m => m.ModDirectory != d))).ToList();
         var mods = result.SongMods.Where(m => selected.Contains(m.ModDirectory)).ToList();
         int before = library.Songs.Count;
-        library = new SongLibrary(mods);
+        library = new SongLibrary(mods, songTags.Current);   // the last tags at once; this library's own pass follows
         libraryRoot = scanRoot;
         if (penumbra.Status == PenumbraStatus.Available) library = CrossCheck(library);
+        if (libraryRoot != null) songTags.Request(libraryRoot, library);
         bool first = !libraryLoaded;
         libraryLoaded = true;
         Queue.Revalidate(library);
@@ -884,6 +896,7 @@ internal sealed class PlaybackController : IDisposable
     private void Publish()
     {
         var pb = Engine.Snapshot();
+        if (Shown(pb) is var song && !ReferenceEquals(song, pb.Song)) pb = pb with { Song = song };
         var stamp = (Queue.Version, Queue.StatusVersion, pb.CurrentEntryId, pb.LastPlayedEntryId, library, overrides);
         if (stamp != rowsStamp)
         {
@@ -922,9 +935,33 @@ internal sealed class PlaybackController : IDisposable
             bool current = e.EntryId == pb.CurrentEntryId;
             bool played = markerIndex >= 0 && (i < markerIndex || (i == markerIndex && pb.CurrentEntryId == null));
             list.Add(new QueueRow(e.EntryId, e.Key, parsed.Primary, parsed.Rest, parsed.Base, parsed.Length, parsed.CamelotCode, e.Status, e.Reason,
-                                  current, played, parsed.Bpm, own ?? parsed.Energy, own != null, e.Cue.IsEmpty ? null : e.Cue));
+                                  current, played, parsed.Bpm, own ?? parsed.Energy, own != null, e.Cue.IsEmpty ? null : e.Cue, parsed.Display));
         }
         return list;
+    }
+
+    /// <summary>
+    /// The playing song with the tags its library entry has now (they can arrive mid-song), resolved as the waveform
+    /// resolves it. Display only: <see cref="PlaybackEngine.CurrentSong"/> is never swapped, so the Honorific title and
+    /// the scroller keep their text until the next song. The same instance while neither the song nor the library
+    /// changes; when the library no longer finds it (renamed mid-song), the last copy shown, so tags are never lost.
+    /// </summary>
+    private Song? Shown(PlaybackSnapshot pb)
+    {
+        var s = pb.Song;
+        if (s == null) { shownSong = default; return null; }
+        var (engine, lib, entry, shown) = shownSong;
+        bool same = ReferenceEquals(s, engine) && entry == pb.CurrentEntryId;
+        if (same && ReferenceEquals(lib, library)) return shown;
+        Song next;
+        if (library.Resolve(s.Key).Song is { } now)
+        {
+            var parsed = s.Parsed.WithTags(now.Parsed.Tags);
+            next = ReferenceEquals(parsed, s.Parsed) ? s : s with { Parsed = parsed };
+        }
+        else next = same && shown != null ? shown : s;
+        shownSong = (s, library, pb.CurrentEntryId, next);
+        return next;
     }
 
     private IReadOnlyList<SongModChoice> BuildSongModChoices()
@@ -947,6 +984,7 @@ internal sealed class PlaybackController : IDisposable
     /// <summary>Runs after Penumbra's cleanup (ShutdownSequence): the seek mods are gone, so their cut files go too.</summary>
     public void Dispose()
     {
+        songTags.Cancel();
         playEmote.Cancel();
         stopEmote.Cancel();
         expressionEmote.Cancel();

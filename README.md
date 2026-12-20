@@ -10,7 +10,8 @@ waits a moment (2 seconds by default), and redraws your character so the new son
 - Penumbra, with your DJ mod installed (Cue-cumber turns it on for you, temporarily).
 - Song names in the editor's format, which gives the plugin each song's length:
   `Title - Artist (124 BPM) [8B C] (00:03:04)`. Songs without a length still play, but won't move on by themselves:
-  press Next.
+  press Next. Songs the editor has tagged show the title and artist from their file's tags; the stats still come from
+  the name.
 - Optional: [Honorific](https://github.com/Caraxi/Honorific), to show the playing song as your title.
 - Optional: the DJ Pickles dances, for the song title scroller.
 
@@ -150,8 +151,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   log level, in /xldev, is Debug or lower. Every change Cue-cumber makes to Penumbra (the mod, playlist and song set,
   each redraw, whether Penumbra accepted it) and what caused it (a button, a chat command, autoplay, a retry) is
   logged at the default level, so it is always in the saved file.
-- **Penumbra settings**: Every change Cue-cumber makes in Penumbra is a temporary setting, and your saved collection
-  is never changed. While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as
+- **Penumbra settings**: Every change Cue-cumber makes in Penumbra for playback is a temporary setting, and your saved
+  collection is never changed for it. The one exception is DJ mod updates (below): after an update moves an option in
+  Pickles' DJ mod, Cue-cumber re-selects your choice for it in your saved collection. While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as
   temporarily set by Cue-cumber. Changes you make in that mod's settings in Penumbra while it shows this go into
   Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or
   when Cue-cumber unloads. Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead,
@@ -208,6 +210,16 @@ window closed too; autoplay runs only while it's open.
 
 The plugin follows changes to your song mods: songs or playlists added in the editor show up a couple of seconds after
 the files are saved. Songs Penumbra hasn't loaded yet are marked until you reload the mod in Penumbra.
+
+### DJ mod updates
+
+If you have Pickles' DJ mod installed, Cue-cumber keeps it up to date: it downloads only the files Pickles changed and
+applies them when no song is playing and the Playlist Editor is closed. Songs, dances and pictures you added with the
+Playlist Editor stay, and so do your menu choices. A notice shows what changed and anything of yours that was kept. If
+you edited a picture whose panel changed, the notice tells you to redo it in the Playlist Editor.
+
+Settings → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
+**Update now** applies a downloaded update). Pickles' V6 mod is found by itself; a copy from before V6.54 needs the V6.54 pack installed once.
 
 ### Languages
 

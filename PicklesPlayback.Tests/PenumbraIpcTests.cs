@@ -29,6 +29,10 @@ public class PenumbraIpcLabelTests
     [InlineData(PenumbraIpc.LabelModAdded, "Penumbra.ModAdded")]
     [InlineData(PenumbraIpc.LabelModDeleted, "Penumbra.ModDeleted")]
     [InlineData(PenumbraIpc.LabelModMoved, "Penumbra.ModMoved")]
+    [InlineData(PenumbraIpc.LabelReloadMod, "Penumbra.ReloadMod.V5")]                          // [AC-dj-mod-autoupdate-8]
+    [InlineData(PenumbraIpc.LabelGetCollections, "Penumbra.GetCollections.V5")]                // [AC-dj-mod-autoupdate-8]
+    [InlineData(PenumbraIpc.LabelGetCurrentModSettings, "Penumbra.GetCurrentModSettings.V5")]  // [AC-dj-mod-autoupdate-8]
+    [InlineData(PenumbraIpc.LabelTrySetModSettings, "Penumbra.TrySetModSettings.V5")]          // [AC-dj-mod-autoupdate-8]
     [InlineData(PenumbraIpc.LabelModDirectoryChanged, "Penumbra.ModDirectoryChanged")]
     [InlineData(PenumbraIpc.LabelModSettingChanged, "Penumbra.ModSettingChanged.V5")]
     [InlineData(PenumbraIpc.LabelAddTemporaryMod, "Penumbra.AddTemporaryMod.V5")]         // [AC-song-seek-4]
@@ -53,12 +57,15 @@ public class PenumbraIpcLabelTests
                              typeof(string), typeof(int), typeof(int) },
                      pi.Gates[PenumbraIpc.LabelSetTemporaryModSettings]);
         Assert.Equal(new[] { typeof(Guid), typeof(int), typeof(int) }, pi.Gates[PenumbraIpc.LabelRemoveAllTemporaryModSettings]);
-        Assert.DoesNotContain(pi.Gates.Keys, k => k.Contains("TrySetMod") || k == "Penumbra.GetCurrentModSettings.V5");
+        // saved settings: DJ mod updates only (ADR 0002)
+        Assert.Equal(new[] { typeof(Guid), typeof(string), typeof(string), typeof(string), typeof(IReadOnlyList<string>), typeof(int) },
+                     pi.Gates[PenumbraIpc.LabelTrySetModSettings]);
+        Assert.Equal(PenumbraIpc.LabelTrySetModSettings, Assert.Single(pi.Gates.Keys, k => k.Contains("TrySetMod")));   // no other permanent setter
         Assert.Equal("Int32,Int32,Object", Sig(PenumbraIpc.LabelRedrawObject));
         Assert.Equal("Object,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
         Assert.Equal("String,String,Object", Sig(PenumbraIpc.LabelModMoved));
         Assert.Equal("String,String", Sig(PenumbraIpc.LabelResolvePlayerPath));   // [AC-title-scroller-6]
-        Assert.Equal(23, pi.Gates.Count);   // + Query and Remove for dances & VFX [AC-dances-vfx-13]; + Add/RemoveTemporaryMod for seek [AC-song-seek-4]; + ResolvePlayerPath for the title scroller
+        Assert.Equal(27, pi.Gates.Count);   // + Query and Remove for dances & VFX [AC-dances-vfx-13]; + Add/RemoveTemporaryMod for seek [AC-song-seek-4]; + ResolvePlayerPath for the title scroller; + ReloadMod, GetCollections, GetCurrentModSettings, TrySetModSettings for DJ mod updates [AC-dj-mod-autoupdate-8]
     }
 
     [Theory] // [AC-playback-plugin-1][EDGE-playback-plugin-2][EDGE-playback-plugin-3]
