@@ -1083,6 +1083,66 @@ public class DanceVfxSwapTests
         Assert.Empty(x.Warnings);
     }
 
+    // ------------------------------------------------------------------ the silent song check (song-swap.md)
+
+    private static List<string> SoundCheck(Rig x) => x.Lines("[Pickles] Song sound check:");
+
+    [Fact] // [AC-silent-song-warning-7]
+    public void ApplyNowRedraw_NoSoundCheckLine()
+    {
+        using var x = new Rig(lights: true);
+        x.R.Pen.OnRedraw = () => x.E.Record();   // a's Play redraw re-creates the dance's sound: its check passes
+        x.Playing();
+        x.Wait(10);
+        x.R.Pen.OnRedraw = null;
+        x.R.Cue(0, Set("Lights", "Model", "Big"));
+        int redraws = x.Redraws;
+        x.ApplyNow();   // not dance/VFX only: a redraw
+        Assert.Equal(redraws + 1, x.Redraws);
+        x.E.Covers = null;
+        x.Wait(10);
+        Assert.Empty(SoundCheck(x));
+    }
+
+    [Theory] // [EDGE-silent-song-warning-5]
+    [InlineData("redraw")]
+    [InlineData("run-restarts")]
+    [InlineData("run-silent")]
+    public void ApplyNowInsideWindow(string how)
+    {
+        using var x = new Rig(lights: true);
+        x.R.Pen.OnRedraw = () => x.E.Record();
+        x.R.Cue(1, Set("Lights", "Model", "Big"));
+        x.Playing();
+        x.Wait(10);
+        x.R.Pen.OnRedraw = null;
+        int redraws = x.Redraws;
+        x.Next(1);   // b's cue isn't dance/VFX only: the switch redraws
+        x.R.R.Update(1);
+        Assert.Equal(redraws + 1, x.Redraws);
+        x.Wait(1);
+        redraws = x.Redraws;
+        if (how == "redraw")
+        {
+            x.R.Cue(1, Set("Lights", "Model", "Off"));
+            x.ApplyNow(1);
+            Assert.Equal(redraws + 1, x.Redraws);
+            x.E.Covers = null;
+        }
+        else
+        {
+            x.R.Cue(1, Set("Lights", "Model", "Big"), RunItDown);
+            x.ApplyNow(1);   // dance/VFX only: a run, no redraw; the check carries on
+            Assert.Equal(redraws, x.Redraws);
+            Assert.Single(x.Ran);
+            if (how == "run-restarts") x.E.Record();   // the run re-created the song's effect, playing
+            else x.E.Covers = null;
+        }
+        x.Wait(10);
+        if (how == "run-silent") Assert.Contains("never started", Assert.Single(SoundCheck(x)));
+        else Assert.Empty(SoundCheck(x));
+    }
+
     [Fact] // [EDGE-dance-vfx-swap-46]
     public void PostRunCheck_DroppedByAcceptedRedraw()
     {

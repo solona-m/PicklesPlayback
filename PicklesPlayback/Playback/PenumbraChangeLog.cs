@@ -14,7 +14,7 @@ namespace PicklesPlayback.Playback;
 /// queue running out log the removal of all of them. The two cleanup
 /// lines (unload, and a previous collection after a collection change) are written by PenumbraIpc, which does the
 /// cleanup. Never a collection ID or name, and every line has its paths stripped. Deliberately outside the localization
-/// scan: this is diagnostic text.
+/// scan: this is diagnostic text. It also logs the silent song check's Warning (docs/design/song-swap.md).
 /// </summary>
 internal sealed class PenumbraChangeLog(ILogSink log)
 {
@@ -158,6 +158,18 @@ internal sealed class PenumbraChangeLog(ILogSink log)
     public void ChosenEmoteLostSong(Song song, ushort emoteId) =>
         Warning($"{Prefix} the song \"{song.Key.OptionName}\" stopped after emote {emoteId} played: pick a looping dance emote your DJ mod replaces, " +
                 "with its song effect. The next switch, or Apply now with a changed cue, redraws you.");
+
+    /// <summary>After a song start's redraw, the dance's song sound wasn't seen playing on this client
+    /// (docs/design/song-swap.md, Silent song check). <paramref name="started"/>: a new emitter was recorded.</summary>
+    public void SongSoundMissing(ChangeCause? cause, Song song, bool started, bool liveBefore, TimeSpan window)
+    {
+        int n = (int)window.TotalSeconds;
+        string what = started
+            ? $"the dance's song sound started but isn't playing on this client after {n} s"
+            : $"the dance's song sound never started on this client within {n} s";
+        Warning($"[Pickles] Song sound check: \"{song.Key.OptionName}\" after its redraw: {what} " +
+                $"(before the redraw the dance's song sound was live: {(liveBefore ? "yes" : "no")}). Trigger: {cause?.Describe() ?? "?"}.");
+    }
 
     private static string SwapWhat(Song song, TimeSpan? seekTo) =>
         seekTo is { } at ? $"jump in \"{song.Key.OptionName}\" to {Time(at)}" : $"\"{song.Key.OptionName}\"";
