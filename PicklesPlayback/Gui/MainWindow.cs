@@ -918,7 +918,13 @@ internal sealed class MainWindow : Window
         ImGui.SetCursorPosX(cellX);
         var (stop, enabled, tip) = previewVm.Button(song, modRoot);
         ImGui.BeginDisabled(!enabled);
-        if (ImGuiComponents.IconButton(PreviewViewModel.ButtonLabel(stop), new Vector2(previewSize / ImGuiHelpers.GlobalScale))) previewVm.Press(song, modRoot);
+        // No vertical frame padding: a button's padding becomes the row's text baseline, which pushes the text of the later
+        // columns down and makes the row taller than rowHeight. The list clipper sizes the scroll from rowHeight, so the
+        // last songs ended up out of reach. The button's size is explicit and its icon centred, so it looks the same.
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(ImGui.GetStyle().FramePadding.X, 0));
+        bool pressed = ImGuiComponents.IconButton(PreviewViewModel.ButtonLabel(stop), new Vector2(previewSize / ImGuiHelpers.GlobalScale));
+        ImGui.PopStyleVar();
+        if (pressed) previewVm.Press(song, modRoot);
         ImGui.EndDisabled();
         if (!library.Dragging && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
         ImGui.PopID();

@@ -49,6 +49,18 @@ public class HeadphoneModeSourceTests
         Assert.Contains("if (!library.Dragging && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);", row);
     }
 
+    [Fact] // the play button must not raise the row's text baseline (rows taller than rowHeight hid the last songs)
+    public void SongRow_PreviewButton_NoVerticalFramePadding_SoRowsKeepRowHeight()
+    {
+        string row = SongRow;
+        int push = Needle.At(row, "ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(ImGui.GetStyle().FramePadding.X, 0));");
+        int button = Needle.At(row, "bool pressed = ImGuiComponents.IconButton(PreviewViewModel.ButtonLabel(stop), new Vector2(previewSize / ImGuiHelpers.GlobalScale));");
+        int pop = Needle.At(row, "ImGui.PopStyleVar();", button);
+        int press = Needle.At(row, "if (pressed) previewVm.Press(song, modRoot);", pop);
+        int tooltip = Needle.At(row, "ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);", press);
+        Assert.True(push < button && button < pop && pop < press && press < tooltip);
+    }
+
     [Fact] // [EDGE-headphone-mode-27]
     public void SongRow_ClickDragMenuAndTooltipGatedByOverPreview_ButtonBranchNoLibraryCall()
     {
@@ -60,8 +72,8 @@ public class HeadphoneModeSourceTests
         Assert.Contains("if (!overPreview && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4))", row);
         Assert.Contains("if (!overPreview && ImGui.IsItemClicked(ImGuiMouseButton.Right)) library.OpenMenu(", row);
         Assert.Contains("if (!overPreview && !library.Dragging && ImGui.IsItemHovered()) ImGui.SetTooltip(reason ?? Strings.Main.SongRowTip);", row);
-        string pressLine = row.Split('\n').Single(l => l.Contains("PreviewViewModel.ButtonLabel(stop)"));
-        Assert.EndsWith(") previewVm.Press(song, modRoot);", pressLine.TrimEnd());
+        string pressLine = row.Split('\n').Single(l => l.Contains("if (pressed)"));
+        Assert.Equal("if (pressed) previewVm.Press(song, modRoot);", pressLine.Trim());
         Assert.DoesNotContain("library.", pressLine);
     }
 
