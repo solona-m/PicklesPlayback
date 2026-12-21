@@ -1743,6 +1743,10 @@
     "message": "Penumbra a gardé sa propre copie du fichier de réglages du mod, la mise à jour a donc été annulée.",
     "description": ""
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "Penumbra a cessé de charger le mod DJ pendant la mise à jour, elle a donc été annulée. Rechargez les mods dans Penumbra pour le récupérer.",
+    "description": ""
+  },
   "ModUpdate.Problem.Failed": {
     "message": "La mise à jour a échoué ; nouvel essai plus tard.",
     "description": ""

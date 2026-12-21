@@ -1743,6 +1743,10 @@
     "message": "Penumbra сохранила свою копию файла настроек мода, поэтому обновление отменено.",
     "description": ""
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "Penumbra перестала загружать DJ-мод во время обновления, поэтому обновление отменено. Перезагрузите моды в Penumbra, чтобы вернуть его.",
+    "description": ""
+  },
   "ModUpdate.Problem.Failed": {
     "message": "Обновление не удалось; повтор позже.",
     "description": ""

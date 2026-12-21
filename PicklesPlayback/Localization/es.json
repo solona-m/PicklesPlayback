@@ -1743,6 +1743,10 @@
     "message": "Penumbra conservó su propia copia del archivo de ajustes del mod, así que la actualización se deshizo.",
     "description": ""
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "Penumbra dejó de cargar el mod de DJ durante la actualización, así que se deshizo. Recarga los mods en Penumbra para recuperarlo.",
+    "description": ""
+  },
   "ModUpdate.Problem.Failed": {
     "message": "La actualización falló; se reintentará más tarde.",
     "description": ""

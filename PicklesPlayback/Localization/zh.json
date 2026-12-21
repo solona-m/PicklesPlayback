@@ -1743,6 +1743,10 @@
     "message": "Penumbra 保留了自己的模组设置文件副本，因此已撤销更新。",
     "description": ""
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "更新期间 Penumbra 停止加载 DJ 模组，因此已撤销更新。请在 Penumbra 中重新加载模组以恢复。",
+    "description": ""
+  },
   "ModUpdate.Problem.Failed": {
     "message": "更新失败，稍后重试。",
     "description": ""

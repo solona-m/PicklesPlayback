@@ -1743,6 +1743,10 @@
     "message": "Penumbraが独自の設定ファイルを残したため、更新を元に戻しました。",
     "description": ""
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "更新中にPenumbraがDJ Modを読み込めなくなったため、更新を元に戻しました。PenumbraでModを再読み込みすると元に戻ります。",
+    "description": ""
+  },
   "ModUpdate.Problem.Failed": {
     "message": "更新に失敗しました。後でもう一度試します。",
     "description": ""

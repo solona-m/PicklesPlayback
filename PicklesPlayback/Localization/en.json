@@ -1743,6 +1743,10 @@
     "message": "Penumbra kept its own copy of the mod's settings file, so the update was undone.",
     "description": "Update error. 'Penumbra' is a plugin name; 'settings file' = the mod's meta.json."
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "Penumbra stopped loading the DJ mod during the update, so the update was undone. Reload mods in Penumbra to get it back.",
+    "description": "Update error. 'Penumbra' is a plugin name. 'Reload mods' is Penumbra's button that rescans the mod folder."
+  },
   "ModUpdate.Problem.Failed": {
     "message": "The update failed; trying again later.",
     "description": "Generic update error."

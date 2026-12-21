@@ -99,6 +99,7 @@ internal sealed class ModUpdateViewModel(IModUpdateControl control, Configuratio
             UpdateProblem.WrongMod => t.ProblemWrongMod,
             UpdateProblem.UnsafePath => t.ProblemUnsafePath,
             UpdateProblem.MetaRewritten => t.ProblemMetaRewritten,
+            UpdateProblem.NotLoaded => t.ProblemNotLoaded,
             UpdateProblem.Unsupported => t.StatusUnsupported,
             _ => t.ProblemFailed,
         };

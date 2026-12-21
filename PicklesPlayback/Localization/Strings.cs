@@ -685,6 +685,7 @@ internal sealed class ModUpdateStrings
     public readonly string ProblemWrongMod = PicklesLoc.Localize("ModUpdate.Problem.WrongMod", "The update is for a different mod.");
     public readonly string ProblemUnsafePath = PicklesLoc.Localize("ModUpdate.Problem.UnsafePath", "The update has a file path that isn't allowed.");
     public readonly string ProblemMetaRewritten = PicklesLoc.Localize("ModUpdate.Problem.MetaRewritten", "Penumbra kept its own copy of the mod's settings file, so the update was undone.");
+    public readonly string ProblemNotLoaded = PicklesLoc.Localize("ModUpdate.Problem.NotLoaded", "Penumbra stopped loading the DJ mod during the update, so the update was undone. Reload mods in Penumbra to get it back.");
     public readonly string ProblemFailed = PicklesLoc.Localize("ModUpdate.Problem.Failed", "The update failed; trying again later.");
     public readonly string NoticeTitleFmt = PicklesLoc.Localize("ModUpdate.Notice.Title.Fmt", "DJ mod updated to {0}");
     public readonly string NoticeSameVersionFmt = PicklesLoc.Localize("ModUpdate.Notice.SameVersion.Fmt", "{0} (update {1})");

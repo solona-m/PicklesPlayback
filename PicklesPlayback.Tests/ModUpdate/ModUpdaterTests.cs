@@ -482,6 +482,21 @@ public class ModUpdaterTests
         Assert.True(env.Penumbra.Reloads >= 3);
     }
 
+    [Fact] // #70
+    public void ModDroppedByPenumbraOnReloadRollsBack()
+    {
+        using var env = Nebula2();
+        var before = ModUpdateEndToEndTests.Snapshot(env.ModFolder);
+        var (dir, name) = env.Penumbra.Mods.Single();
+        int reloads = 0;
+        env.Penumbra.OnReload = () => { if (++reloads == 1) env.Penumbra.Mods.Remove(dir); };   // the new meta.json fails to load
+        env.Run(1);
+        Assert.True(env.Updater.Status.Problem == UpdateProblem.NotLoaded, env.Updater.Status + " | " + string.Join(" / ", env.Log.Lines.Select(l => l.Text)));
+        Assert.Equal(before, ModUpdateEndToEndTests.Snapshot(env.ModFolder));
+        Assert.False(Directory.Exists(Path.Combine(env.State, "backup")));
+        env.Penumbra.Mods[dir] = name;
+    }
+
     [Fact] // [EDGE-dj-mod-autoupdate-28]
     public void MovedFolderFollowsIdentifier()
     {

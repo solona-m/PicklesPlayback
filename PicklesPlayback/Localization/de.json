@@ -1743,6 +1743,10 @@
     "message": "Penumbra hat seine eigene Kopie der Einstellungsdatei behalten, daher wurde das Update rückgängig gemacht.",
     "description": ""
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "Penumbra hat den DJ-Mod während des Updates nicht mehr geladen, daher wurde das Update rückgängig gemacht. Lade die Mods in Penumbra neu, um ihn zurückzubekommen.",
+    "description": ""
+  },
   "ModUpdate.Problem.Failed": {
     "message": "Das Update ist fehlgeschlagen; später neuer Versuch.",
     "description": ""

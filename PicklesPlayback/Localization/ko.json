@@ -1743,6 +1743,10 @@
     "message": "Penumbra가 모드 설정 파일을 자체 사본으로 유지해서 업데이트를 되돌렸습니다.",
     "description": ""
   },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "업데이트 중 Penumbra가 DJ 모드를 불러오지 못해 업데이트를 되돌렸습니다. Penumbra에서 모드를 다시 불러오면 돌아옵니다.",
+    "description": ""
+  },
   "ModUpdate.Problem.Failed": {
     "message": "업데이트에 실패했습니다. 나중에 다시 시도합니다.",
     "description": ""
