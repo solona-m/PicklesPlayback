@@ -192,7 +192,7 @@ public class LogSaveButtonTests
         Assert.Contains("/xldev", help);
         Assert.Contains("Cue-cumber <date>.log", help);
         Assert.DoesNotContain("Log level)", help);
-        Assert.Equal("Save the last 10 minutes of logs", Strings.Settings.SaveLogs);
+        Assert.Equal("Save the last hour of logs", Strings.Settings.SaveLogs);
     }
 
     private static string Src(params string[] path) =>

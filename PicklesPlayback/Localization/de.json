@@ -1112,11 +1112,11 @@
     "description": ""
   },
   "Settings.SaveLogs": {
-    "message": "Logs der letzten 10 Minuten speichern",
+    "message": "Logs der letzten Stunde speichern",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Speichert die Zeilen von Cue-cumber aus dalamud.log der letzten 10 Minuten als Cue-cumber <date>.log in einem Ordner deiner Wahl, zum Anhängen an einen Fehlerbericht. Ordnerpfade darin werden auf ihren letzten Teil gekürzt. Nichts wird irgendwohin gesendet. Detaillierte Zeilen sind nur enthalten, wenn Dalamuds Log-Level (in /xldev) Debug oder niedriger ist.",
+    "message": "Speichert die Zeilen von Cue-cumber aus dalamud.log der letzten Stunde als Cue-cumber <date>.log in einem Ordner deiner Wahl, zum Anhängen an einen Fehlerbericht. Ordnerpfade darin werden auf ihren letzten Teil gekürzt. Nichts wird irgendwohin gesendet. Detaillierte Zeilen sind nur enthalten, wenn Dalamuds Log-Level (in /xldev) Debug oder niedriger ist.",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {

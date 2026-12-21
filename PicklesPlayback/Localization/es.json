@@ -1112,11 +1112,11 @@
     "description": ""
   },
   "Settings.SaveLogs": {
-    "message": "Guardar los registros de los últimos 10 minutos",
+    "message": "Guardar los registros de la última hora",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Guarda las líneas de Cue-cumber de dalamud.log de los últimos 10 minutos en una carpeta que elijas, como Cue-cumber <date>.log, para adjuntarlas a un informe de errores. Las rutas de carpetas se recortan a su última parte. No se envía nada a ningún sitio. Las líneas detalladas solo se incluyen si el nivel de registro de Dalamud, en /xldev, es Debug o inferior.",
+    "message": "Guarda las líneas de Cue-cumber de dalamud.log de la última hora en una carpeta que elijas, como Cue-cumber <date>.log, para adjuntarlas a un informe de errores. Las rutas de carpetas se recortan a su última parte. No se envía nada a ningún sitio. Las líneas detalladas solo se incluyen si el nivel de registro de Dalamud, en /xldev, es Debug o inferior.",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {

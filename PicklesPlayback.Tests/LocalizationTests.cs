@@ -652,8 +652,8 @@ public class LocalizationTests
         Assert.Equal(new[] { "Song switch", "On Play", "On Stop", "Expression", "Honorific title", "Filter compatible", "Song mods" },
                      new[] { s.HeadSongSwitch, s.HeadOnPlay, s.HeadOnStop, s.HeadExpression, s.HeadHonorific, s.HeadFilterCompatible, s.HeadSongMods });
         // Save logs (LogSaveButtonTests).   [AC-log-capture-1][AC-log-capture-4][AC-log-capture-9]
-        Assert.Equal("Save the last 10 minutes of logs", LabelText(s.SaveLogsButton));
-        Assert.Equal("Saves Cue-cumber's lines from dalamud.log for the last 10 minutes to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.", s.SaveLogsHelp);
+        Assert.Equal("Save the last hour of logs", LabelText(s.SaveLogsButton));
+        Assert.Equal("Saves Cue-cumber's lines from dalamud.log for the last hour to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.", s.SaveLogsHelp);
         Assert.Equal("Choose a folder for the log", s.LogFolderTitle);
         Assert.Equal("Saving the log\u2026", s.SavingLogs);
         Assert.Equal("Saved {0} ({1} lines).", s.LogSavedFmt);

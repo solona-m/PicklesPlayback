@@ -1112,11 +1112,11 @@
     "description": ""
   },
   "Settings.SaveLogs": {
-    "message": "保存最近 10 分钟的日志",
+    "message": "保存最近 1 小时的日志",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "将 dalamud.log 中最近 10 分钟的 Cue-cumber 记录保存到你选择的文件夹，文件名为 Cue-cumber <date>.log，可附在错误报告中。其中的文件夹路径只保留最后一段。不会发送到任何地方。只有当 Dalamud 的日志级别（在 /xldev 中）为 Debug 或更低时，才会包含详细记录。",
+    "message": "将 dalamud.log 中最近 1 小时的 Cue-cumber 记录保存到你选择的文件夹，文件名为 Cue-cumber <date>.log，可附在错误报告中。其中的文件夹路径只保留最后一段。不会发送到任何地方。只有当 Dalamud 的日志级别（在 /xldev 中）为 Debug 或更低时，才会包含详细记录。",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {

@@ -1112,11 +1112,11 @@
     "description": ""
   },
   "Settings.SaveLogs": {
-    "message": "直近10分間のログを保存",
+    "message": "直近1時間のログを保存",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "dalamud.log から直近10分間の Cue-cumber の行を、選んだフォルダーに Cue-cumber <date>.log として保存します。不具合報告に添付できます。フォルダーのパスは最後の部分だけに短縮されます。どこにも送信されません。詳細な行は、/xldev で設定する Dalamud のログレベルが Debug 以下のときだけ含まれます。",
+    "message": "dalamud.log から直近1時間の Cue-cumber の行を、選んだフォルダーに Cue-cumber <date>.log として保存します。不具合報告に添付できます。フォルダーのパスは最後の部分だけに短縮されます。どこにも送信されません。詳細な行は、/xldev で設定する Dalamud のログレベルが Debug 以下のときだけ含まれます。",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
