@@ -482,6 +482,44 @@ public class ModUpdaterTests
         Assert.True(env.Penumbra.Reloads >= 3);
     }
 
+    [Fact] // #69
+    public void FileCheckBeforeTheSwapRunsInTheBackground()
+    {
+        using var env = Nebula2();
+        env.Check().GetAwaiter().GetResult();
+        var queued = new List<Func<Task>>();
+        var done = new TaskCompletionSource();
+        env.BackgroundHook = w => { queued.Add(w); return done.Task; };
+        env.Run();
+        Assert.Single(queued);   // started once, not again while it runs
+        Assert.NotEqual(UpdatePhase.Applied, env.Updater.Status.Phase);
+        Assert.NotEqual("nebula v2", Nebula(env));
+        queued[0]().GetAwaiter().GetResult();
+        done.SetResult();
+        env.BackgroundHook = null;
+        env.Run(1);
+        Assert.Equal(UpdatePhase.Applied, env.Updater.Status.Phase);
+        Assert.Equal("nebula v2", Nebula(env));
+    }
+
+    [Fact] // #69
+    public void FileChangedDuringTheBackgroundCheckPlansAgain()
+    {
+        using var env = Nebula2();
+        env.Check().GetAwaiter().GetResult();
+        Func<Task>? held = null;
+        var done = new TaskCompletionSource();
+        env.BackgroundHook = w => { held = w; return done.Task; };
+        env.Run(1);
+        env.WriteFile("venue/nebula.avfx", B("edited meanwhile"));
+        held!().GetAwaiter().GetResult();
+        done.SetResult();
+        env.BackgroundHook = null;
+        env.Run(1);
+        Assert.Equal("edited meanwhile", Nebula(env));
+        Assert.Contains(env.Log.Lines, l => l.Text.Contains("planning again"));
+    }
+
     [Fact] // #70
     public void ModDroppedByPenumbraOnReloadRollsBack()
     {

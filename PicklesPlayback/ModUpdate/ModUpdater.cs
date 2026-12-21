@@ -87,6 +87,11 @@ public sealed class ModUpdater : IDisposable
     private DateTimeOffset nextCheck = DateTimeOffset.MinValue;
     private TimeSpan backoff = FirstBackoff;
     private DateTimeOffset nextGate = DateTimeOffset.MinValue;
+    // The pre-swap file check hashes every file the plan replaces, so it runs in the background (#69).
+    private Task? verifyTask;
+    private Pending? verifyFor;
+    private bool verifyOk;
+    private Exception? verifyError;
     private bool checkRequested;
     private bool updateNowRequested;
     private bool overrideAccepted;
@@ -471,19 +476,39 @@ public sealed class ModUpdater : IDisposable
         var reason = Gate(p, out var source, out _, out _);
         if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
 
+        if (verifyTask is { IsCompleted: false }) return;   // the file check is still running
+        if (!ReferenceEquals(verifyFor, p))
+        {
+            verifyFor = p;
+            verifyOk = false;
+            verifyError = null;
+            verifyTask = host.Background(() =>
+            {
+                try { verifyOk = StillAsPlanned(p); }
+                catch (Exception e) { verifyError = e; }
+                return Task.CompletedTask;
+            });
+            if (!verifyTask.IsCompleted) return;   // applied at a later tick, once the check is done
+        }
+        bool planned = verifyOk;
+        var verifyFailed = verifyError;
+        verifyFor = null;
+        verifyTask = null;
+
         lock (applying)
         {
             if (cts.IsCancellationRequested) return;
             host.SuppressLibrary(p.Mod.Folder, true);
             try
             {
-                if (!StillAsPlanned(p))
+                if (verifyFailed != null) throw verifyFailed;
+                if (!planned || !MetaAsPlanned(p))
                 {
                     host.Log.Info("[Pickles] DJ mod update: the mod changed since the update was planned; planning again.");
                     Replan();
                     return;
                 }
-                // the check above can take a while: everything is asked again just before the swap
+                // the check above ran in the background: everything is asked again just before the swap
                 reason = Gate(p, out source, out var ownTemp, out var before);
                 if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
                 foreach (var c in ownTemp) host.Penumbra.RemoveOwnTemporary(c, p.Mod.Directory, p.Mod.Name);
@@ -502,11 +527,17 @@ public sealed class ModUpdater : IDisposable
         }
     }
 
-    /// <summary>Apply-time check: meta.json and every file the plan writes or deletes are still as planned (no cache).</summary>
+    private static bool MetaAsPlanned(Pending p)
+    {
+        var metaPath = Path.Combine(p.Mod.Folder, UpdateApplier.MetaFile);
+        return File.Exists(metaPath) && UpdateFormats.Sha256(File.ReadAllBytes(metaPath)) == p.LocalMetaSha;
+    }
+
+    /// <summary>Apply-time check, off the game thread: meta.json and every file the plan writes or deletes are still as planned (no cache).</summary>
     private bool StillAsPlanned(Pending p)
     {
         var metaPath = Path.Combine(p.Mod.Folder, UpdateApplier.MetaFile);
-        if (!File.Exists(metaPath) || UpdateFormats.Sha256(File.ReadAllBytes(metaPath)) != p.LocalMetaSha) return false;
+        if (!MetaAsPlanned(p)) return false;
         foreach (var w in p.Plan.Writes)
             if (fingerprints.Hash(ModPaths.ResolveInside(p.Mod.Folder, w.Path), noCache: true) != w.DiskSha) return false;
         foreach (var d in p.Plan.Deletes)
