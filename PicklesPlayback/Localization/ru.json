@@ -1112,11 +1112,11 @@
     "description": ""
   },
   "Settings.SaveLogs": {
-    "message": "Сохранить логи за последние 10 минут",
+    "message": "Сохранить логи за последний час",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Сохраняет строки Cue-cumber из dalamud.log за последние 10 минут в выбранную папку как Cue-cumber <date>.log, чтобы приложить к отчёту об ошибке. Пути к папкам в нём сокращаются до последней части. Ничего никуда не отправляется. Подробные строки попадают туда, только если уровень логов Dalamud в /xldev — Debug или ниже.",
+    "message": "Сохраняет строки Cue-cumber из dalamud.log за последний час в выбранную папку как Cue-cumber <date>.log, чтобы приложить к отчёту об ошибке. Пути к папкам в нём сокращаются до последней части. Ничего никуда не отправляется. Подробные строки попадают туда, только если уровень логов Dalamud в /xldev — Debug или ниже.",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
@@ -1741,6 +1741,10 @@
   },
   "ModUpdate.Problem.MetaRewritten": {
     "message": "Penumbra сохранила свою копию файла настроек мода, поэтому обновление отменено.",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "Penumbra перестала загружать DJ-мод во время обновления, поэтому обновление отменено. Перезагрузите моды в Penumbra, чтобы вернуть его.",
     "description": ""
   },
   "ModUpdate.Problem.Failed": {

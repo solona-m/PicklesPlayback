@@ -22,6 +22,7 @@ public enum UpdateProblem
     WrongMod,
     UnsafePath,
     MetaRewritten,
+    NotLoaded,
     Failed,
 }
 

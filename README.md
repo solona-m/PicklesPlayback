@@ -145,8 +145,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   dance or VFX doesn't change, try the other way. People synced to you see the change when their sync plugin re-sends
   your files: PlayerSync does that when the new dance or VFX loads a file it hasn't seen from you yet, then redraws you
   on their side. See `docs/design/dance-vfx-swap.md`.
-- **Save the last 10 minutes of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
-  lines from dalamud.log for the last 10 minutes there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
+- **Save the last hour of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
+  lines from dalamud.log for the last hour there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
   log level, in /xldev, is Debug or lower. Every change Cue-cumber makes to Penumbra (the mod, playlist and song set,
   each redraw, whether Penumbra accepted it) and what caused it (a button, a chat command, autoplay, a retry) is

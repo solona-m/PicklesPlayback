@@ -425,8 +425,8 @@ internal sealed class SettingsStrings
     public readonly string NotFollowingNone = PicklesLoc.Localize("Settings.NotFollowingNone", "Not following changes: none of your song mods has songs right now.");
     public readonly string NotFollowingNoMod = PicklesLoc.Localize("Settings.NotFollowingNoMod", "Not following changes: no song mod chosen yet.");
     public readonly string OtherReRead = PicklesLoc.Localize("Settings.OtherReRead", "Other song mods are re-read along with it, or when you press Look for song mods again.");
-    public readonly string SaveLogs = PicklesLoc.Localize("Settings.SaveLogs", "Save the last 10 minutes of logs");
-    public readonly string SaveLogsHelp = PicklesLoc.Localize("Settings.SaveLogsHelp", "Saves Cue-cumber's lines from dalamud.log for the last 10 minutes to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.");
+    public readonly string SaveLogs = PicklesLoc.Localize("Settings.SaveLogs", "Save the last hour of logs");
+    public readonly string SaveLogsHelp = PicklesLoc.Localize("Settings.SaveLogsHelp", "Saves Cue-cumber's lines from dalamud.log for the last hour to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.");
     public readonly string LogFolderTitle = PicklesLoc.Localize("Settings.LogFolderTitle", "Choose a folder for the log");
     public readonly string SavingLogs = PicklesLoc.Localize("Settings.SavingLogs", "Saving the log…");
     public readonly string LogSavedFmt = PicklesLoc.Localize("Settings.LogSaved.Fmt", "Saved {0} ({1} lines).");
@@ -685,6 +685,7 @@ internal sealed class ModUpdateStrings
     public readonly string ProblemWrongMod = PicklesLoc.Localize("ModUpdate.Problem.WrongMod", "The update is for a different mod.");
     public readonly string ProblemUnsafePath = PicklesLoc.Localize("ModUpdate.Problem.UnsafePath", "The update has a file path that isn't allowed.");
     public readonly string ProblemMetaRewritten = PicklesLoc.Localize("ModUpdate.Problem.MetaRewritten", "Penumbra kept its own copy of the mod's settings file, so the update was undone.");
+    public readonly string ProblemNotLoaded = PicklesLoc.Localize("ModUpdate.Problem.NotLoaded", "Penumbra stopped loading the DJ mod during the update, so the update was undone. Reload mods in Penumbra to get it back.");
     public readonly string ProblemFailed = PicklesLoc.Localize("ModUpdate.Problem.Failed", "The update failed; trying again later.");
     public readonly string NoticeTitleFmt = PicklesLoc.Localize("ModUpdate.Notice.Title.Fmt", "DJ mod updated to {0}");
     public readonly string NoticeSameVersionFmt = PicklesLoc.Localize("ModUpdate.Notice.SameVersion.Fmt", "{0} (update {1})");

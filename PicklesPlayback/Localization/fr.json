@@ -1112,11 +1112,11 @@
     "description": ""
   },
   "Settings.SaveLogs": {
-    "message": "Enregistrer les journaux des 10 dernières minutes",
+    "message": "Enregistrer les journaux de la dernière heure",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Enregistre les lignes de Cue-cumber de dalamud.log des 10 dernières minutes dans un dossier de votre choix, sous le nom Cue-cumber <date>.log, à joindre à un rapport de bug. Les chemins de dossiers y sont réduits à leur dernière partie. Rien n'est envoyé nulle part. Les lignes détaillées ne sont incluses que si le niveau de journal de Dalamud, dans /xldev, est Debug ou inférieur.",
+    "message": "Enregistre les lignes de Cue-cumber de dalamud.log de la dernière heure dans un dossier de votre choix, sous le nom Cue-cumber <date>.log, à joindre à un rapport de bug. Les chemins de dossiers y sont réduits à leur dernière partie. Rien n'est envoyé nulle part. Les lignes détaillées ne sont incluses que si le niveau de journal de Dalamud, dans /xldev, est Debug ou inférieur.",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
@@ -1741,6 +1741,10 @@
   },
   "ModUpdate.Problem.MetaRewritten": {
     "message": "Penumbra a gardé sa propre copie du fichier de réglages du mod, la mise à jour a donc été annulée.",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "Penumbra a cessé de charger le mod DJ pendant la mise à jour, elle a donc été annulée. Rechargez les mods dans Penumbra pour le récupérer.",
     "description": ""
   },
   "ModUpdate.Problem.Failed": {

@@ -557,6 +557,14 @@ public sealed class ModUpdater : IDisposable
             Replan(UpdateProblem.MetaRewritten);
             return;
         }
+        // Penumbra drops a mod whose meta.json it can't load but still reports the reload as a success (#70).
+        if (host.Penumbra.ModList() is { } loaded && !loaded.ContainsKey(mod.Directory))
+        {
+            var left = applier.RollbackCommitted(forceMeta: true);
+            host.Log.Warning($"[Pickles] DJ mod update: Penumbra stopped loading the mod after the reload; the update was undone ({left.Count} file(s) left as they are).");
+            Replan(UpdateProblem.NotLoaded);
+            return;
+        }
         try { applier.FinishCommit(BackupRoot); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

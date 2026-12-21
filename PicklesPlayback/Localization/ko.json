@@ -1112,11 +1112,11 @@
     "description": ""
   },
   "Settings.SaveLogs": {
-    "message": "최근 10분간의 로그 저장",
+    "message": "최근 1시간의 로그 저장",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "dalamud.log에서 최근 10분간의 Cue-cumber 줄을 선택한 폴더에 Cue-cumber <date>.log로 저장합니다. 버그 보고에 첨부할 수 있습니다. 폴더 경로는 마지막 부분만 남깁니다. 어디에도 전송되지 않습니다. 자세한 줄은 /xldev에서 설정하는 Dalamud 로그 수준이 Debug 이하일 때만 포함됩니다.",
+    "message": "dalamud.log에서 최근 1시간의 Cue-cumber 줄을 선택한 폴더에 Cue-cumber <date>.log로 저장합니다. 버그 보고에 첨부할 수 있습니다. 폴더 경로는 마지막 부분만 남깁니다. 어디에도 전송되지 않습니다. 자세한 줄은 /xldev에서 설정하는 Dalamud 로그 수준이 Debug 이하일 때만 포함됩니다.",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
@@ -1741,6 +1741,10 @@
   },
   "ModUpdate.Problem.MetaRewritten": {
     "message": "Penumbra가 모드 설정 파일을 자체 사본으로 유지해서 업데이트를 되돌렸습니다.",
+    "description": ""
+  },
+  "ModUpdate.Problem.NotLoaded": {
+    "message": "업데이트 중 Penumbra가 DJ 모드를 불러오지 못해 업데이트를 되돌렸습니다. Penumbra에서 모드를 다시 불러오면 돌아옵니다.",
     "description": ""
   },
   "ModUpdate.Problem.Failed": {
