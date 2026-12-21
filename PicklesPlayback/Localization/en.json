@@ -1112,11 +1112,11 @@
     "description": "'Look for song mods again' is the button's name: use its translation."
   },
   "Settings.SaveLogs": {
-    "message": "Save the last 10 minutes of logs",
+    "message": "Save the last hour of logs",
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Saves Cue-cumber's lines from dalamud.log for the last 10 minutes to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.",
+    "message": "Saves Cue-cumber's lines from dalamud.log for the last hour to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {

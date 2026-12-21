@@ -15,7 +15,7 @@ namespace PicklesPlayback.Logging;
 /// </remarks>
 internal static class LogCapture
 {
-    public static readonly TimeSpan Window = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan Window = TimeSpan.FromHours(1);
 
     /// <summary>Cap on what one capture keeps, in characters (not bytes); past it the oldest entries are dropped.</summary>
     public const int MaxChars = 16 * 1024 * 1024;
