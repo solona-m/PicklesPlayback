@@ -55,7 +55,7 @@ public class PluginManifestTests
     }
 
     [Fact] // [AC-cue-cumber-main-channel-8]
-    public void BuildNumber_Is20() => Assert.Equal(20, Plugin.BuildNumber);
+    public void BuildNumber_Is21() => Assert.Equal(21, Plugin.BuildNumber);
 
     [Fact]
     public void Solution_ListsBothProjects()
