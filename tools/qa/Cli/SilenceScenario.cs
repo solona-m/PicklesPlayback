@@ -71,7 +71,9 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         if ((string?)state["engine"] is "Playing" or "Switching") { await Send("stop"); await Until(s => (string?)s["engine"] == "Idle", StartLimit, "the song didn't stop"); }
         await Send("window", new() { ["open"] = true });   // autoplay runs only while it's open
         await Send("set", new() { ["name"] = "game-background-sound", ["value"] = true });
-        await Send("set", new() { ["name"] = "game-bgm-muted", ["value"] = true });
+        // The zone music stays on: the song plays through the same channel, so muting it silences the song too. If the user has it
+        // muted, it's unmuted for the run. A song has to be clearly louder than the zone music.
+        await Send("set", new() { ["name"] = "game-bgm-muted", ["value"] = false });
 
         var ids = o.Ids.ToList();
         if (ids.Count == 0)
@@ -236,10 +238,10 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         if (heard.Sessions == 0) return "the game has no Windows audio session";
         if (heard.MixerMuted || heard.MixerVolume == 0) return "the game is muted in the Windows volume mixer";
         if ((bool?)config?["IsSndMaster"] == true || (uint?)config?["SoundMaster"] == 0) return "the game's master volume is off";
-        if ((bool?)config?["IsSndSe"] == true || (uint?)config?["SoundSe"] == 0) return "the game's sound effects are off, and the song seems to be one";
+        if ((bool?)config?["IsSndBgm"] == true || (uint?)config?["SoundBgm"] == 0) return "the game's music (BGM) is off, and the song plays through it";
         if ((uint?)config?["SoundPlayer"] == 0) return "the game's volume for your own character's sounds is 0";
-        if ((bool?)manager?["windowInactive"] == true && ((bool?)config?["IsSoundAlways"] == false || (bool?)config?["IsSoundSeAlways"] == false))
-            return "the game is in the background and is set not to play sound effects there";
+        if ((bool?)manager?["windowInactive"] == true && ((bool?)config?["IsSoundAlways"] == false || (bool?)config?["IsSoundBgmAlways"] == false))
+            return "the game is in the background and is set not to play music there";
         return null;
     }
 

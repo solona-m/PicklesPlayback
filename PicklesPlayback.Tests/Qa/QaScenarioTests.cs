@@ -102,7 +102,8 @@ public class QaScenarioTests
         Assert.True((bool)r["reproduced"]!);
         Assert.Contains("reproduced: 1 of 4", (string)r["summary"]!);
         Assert.Contains("camera alternate", (string)r["summary"]!);
-        Assert.Contains("set game-bgm-muted true", g.Ops);
+        Assert.Contains("set game-bgm-muted false", g.Ops);   // the song plays through the music channel
+        Assert.DoesNotContain("set game-bgm-muted true", g.Ops);
         Assert.Contains("restore", g.Ops);
         Assert.False(g.Open);   // as it was
         Assert.Equal(new[] { "restore", "window", "log" }, g.Ops.TakeLast(3));   // the song stops while the window is still open
@@ -286,9 +287,9 @@ public class QaScenarioTests
     [Fact] // [AC-qa-harness-8]
     public void Blocked_NamesTheSetting()
     {
-        static JsonObject S(uint master = 100, uint self = 100, bool mute = false, bool away = false, bool plays = true, bool always = true, uint effects = 100, bool effectsMuted = false) => new()
+        static JsonObject S(uint master = 100, uint self = 100, bool mute = false, bool away = false, bool plays = true, bool always = true, uint music = 100, bool musicMuted = false) => new()
         {
-            ["config"] = new JsonObject { ["IsSndMaster"] = mute, ["SoundMaster"] = master, ["SoundPlayer"] = self, ["IsSoundAlways"] = always, ["IsSoundSeAlways"] = plays, ["SoundSe"] = effects, ["IsSndSe"] = effectsMuted },
+            ["config"] = new JsonObject { ["IsSndMaster"] = mute, ["SoundMaster"] = master, ["SoundPlayer"] = self, ["IsSoundAlways"] = always, ["IsSoundBgmAlways"] = plays, ["SoundBgm"] = music, ["IsSndBgm"] = musicMuted },
             ["manager"] = new JsonObject { ["windowInactive"] = away },
         };
         var ok = new Listening([0], 1, false, 1);
@@ -297,8 +298,8 @@ public class QaScenarioTests
         Assert.Contains("background", SilenceScenario.Blocked(S(away: true, plays: false), ok));
         Assert.Contains("background", SilenceScenario.Blocked(S(away: true, always: false), ok));
         Assert.Null(SilenceScenario.Blocked(S(always: false), ok));
-        Assert.Contains("effects are off", SilenceScenario.Blocked(S(effects: 0), ok));
-        Assert.Contains("effects are off", SilenceScenario.Blocked(S(effectsMuted: true), ok));
+        Assert.Contains("(BGM) is off", SilenceScenario.Blocked(S(music: 0), ok));
+        Assert.Contains("(BGM) is off", SilenceScenario.Blocked(S(musicMuted: true), ok));
         Assert.Contains("own character", SilenceScenario.Blocked(S(self: 0), ok));
         Assert.Contains("master", SilenceScenario.Blocked(S(master: 0), ok));
         Assert.Contains("master", SilenceScenario.Blocked(S(mute: true), ok));

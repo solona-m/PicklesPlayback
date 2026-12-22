@@ -98,7 +98,9 @@ Saves a PNG and prints its path: open it to see your UI as the game draws it. It
 | `sound`: an emitter with `playing` true | the game plays, or is loading, the dance's sound | that it can be heard |
 | `hear`: a level over the floor | the game process sends sound to Windows | which sound, or that speakers are on |
 
-Compare `hear` with a level taken with no song on and the zone music muted (`set --name game-bgm-muted --value true`).
+Compare `hear` with a level taken with no song on. Leave the zone music on: the song plays through the game's music (BGM)
+channel, so `game-bgm-muted` silences the song too (measured in game: 0.22 with the song on, 0.03 with only the zone music,
+0 with the song on and BGM muted). The sound effects settings make no difference to it.
 
 ## The silence scenario
 
@@ -109,7 +111,7 @@ silence --switches 10 --mode next --camera alternate
 silence --switches 6 --mode autoplay --natural --camera alternate
 ```
 
-It replaces the queue (yours is back at `release`), opens the window for the run, mutes the zone music, measures the level with no song on, plays, then switches and samples each song. `autoplay` jumps to
+It replaces the queue (yours is back at `release`), opens the window for the run, unmutes the zone music, measures its level with no song on (a song has to be clearly louder), plays, then switches and samples each song. `autoplay` jumps to
 8 s before each song's end; `--natural` lets songs play out, as in a real set. Use `--camera alternate`: the reported case was
 a redraw with the camera turned away, and a run needs songs that are heard to prove the silent ones mean something.
 
