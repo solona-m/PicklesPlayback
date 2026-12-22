@@ -1129,7 +1129,7 @@
   },
   "Settings.SaveLogsHelp": {
     "message": "dalamud.log에서 최근 1시간의 Cue-cumber 줄을 Cue-cumber <date>.log로 저장해 버그 신고에 쓸 수 있게 합니다. 폴더 경로는 줄이며, 어디에도 보내지 않습니다. 자세한 줄이 필요하면 /xldev에서 Dalamud 로그 레벨을 Debug로 하세요.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "로그를 저장할 폴더 선택",

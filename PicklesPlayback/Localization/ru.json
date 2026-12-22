@@ -1129,7 +1129,7 @@
   },
   "Settings.SaveLogsHelp": {
     "message": "Сохраняет строки Cue-cumber из dalamud.log за последний час как Cue-cumber <date>.log для отчёта об ошибке. Пути к папкам сокращаются, и ничего никуда не отправляется. Для подробных строк поставьте уровень журнала Dalamud на Debug в /xldev.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Выберите папку для лога",

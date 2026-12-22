@@ -1129,7 +1129,7 @@
   },
   "Settings.SaveLogsHelp": {
     "message": "Guarda las líneas de Cue-cumber de la última hora de dalamud.log como Cue-cumber <date>.log, para un informe de errores. Las rutas de carpetas se acortan y no se envía nada a ninguna parte. Para líneas detalladas, pon el nivel de registro de Dalamud en Debug en /xldev.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Elige una carpeta para el registro",

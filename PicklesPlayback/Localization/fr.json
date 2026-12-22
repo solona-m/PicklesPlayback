@@ -1129,7 +1129,7 @@
   },
   "Settings.SaveLogsHelp": {
     "message": "Enregistre les lignes de Cue-cumber de la dernière heure de dalamud.log sous Cue-cumber <date>.log, pour un rapport de bug. Les chemins de dossier sont raccourcis, et rien n'est envoyé nulle part. Pour des lignes détaillées, mets le niveau de log de Dalamud sur Debug dans /xldev.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Choisir un dossier pour le journal",

@@ -86,7 +86,7 @@ public class LocalizationTests
         Assert.True(orphaned.Count == 0, $"[{lang}] not in en.json:\n  " + string.Join("\n  ", orphaned));
     }
 
-    [Theory] // [AC-localization-1][EDGE-localization-14][AC-honorific-title-9]
+    [Theory] // [AC-localization-1][EDGE-localization-14][AC-honorific-title-9][EDGE-settings-tabs-11]
     [MemberData(nameof(Translations))]
     public void TranslationsAreNotCopiedEnglish(string lang)
     {

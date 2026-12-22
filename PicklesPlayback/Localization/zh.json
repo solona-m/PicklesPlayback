@@ -1129,7 +1129,7 @@
   },
   "Settings.SaveLogsHelp": {
     "message": "将 dalamud.log 中最近一小时的 Cue-cumber 记录保存为 Cue-cumber <date>.log，用于错误报告。文件夹路径会被缩短，不会发送到任何地方。要获取详细记录，请在 /xldev 中将 Dalamud 的日志级别设为 Debug。",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "选择日志的保存文件夹",

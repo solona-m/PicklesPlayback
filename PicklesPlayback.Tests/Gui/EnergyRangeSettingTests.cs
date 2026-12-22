@@ -262,7 +262,7 @@ public class EnergyRangeSettingTests
 
     // ---------------------------------------------------------------- settings
 
-    [Fact] // [AC-energy-range-setting-1][EDGE-energy-range-setting-15]
+    [Fact] // [AC-energy-range-setting-1][EDGE-energy-range-setting-15][AC-settings-tabs-7]
     public void SettingsWindow_EnergyRangeSlider_Placement()
     {
         var src = Src("SettingsWindow.cs");
@@ -284,7 +284,7 @@ public class EnergyRangeSettingTests
         Assert.Equal("Energy either side", Messages.CompatibleEnergyRangeLabel);
     }
 
-    [Fact] // [AC-energy-range-setting-6][EDGE-energy-range-setting-7]
+    [Fact] // [AC-energy-range-setting-6][EDGE-energy-range-setting-7][EDGE-settings-tabs-7]
     public void SettingsVm_RangeDrag_NoPostUntilRelease_OnePost()
     {
         var edits = new List<EditCommand>();

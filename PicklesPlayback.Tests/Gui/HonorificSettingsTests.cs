@@ -50,8 +50,8 @@ public class HonorificSettingsTests
         Assert.Null(SettingsViewModel.HonorificHint(s with { HonorificAvailable = true, HonorificTitleEnabled = true }));
     }
 
-    [Fact] // [AC-honorific-title-4][AC-honorific-title-5][AC-honorific-title-8]
-    public void SettingsWindow_DrawsHonorificSection_BetweenExpressionAndFilterCompatible()
+    [Fact] // [AC-honorific-title-4][AC-honorific-title-5][AC-honorific-title-8][AC-settings-tabs-7]
+    public void SettingsWindow_DrawsHonorificSection_OnCharacterTabAfterExpression()
     {
         var src = Src(Path.Combine("Gui", "SettingsWindow.cs"));
         // [AC-settings-tabs-2] On the Character tab, after Expression.

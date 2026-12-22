@@ -141,7 +141,7 @@ public class PlayerSyncRefreshSettingTests
         }
     }
 
-    [Fact] // [AC-psync-refresh-setting-1][AC-psync-refresh-setting-5][EDGE-psync-refresh-setting-15]
+    [Fact] // [AC-psync-refresh-setting-1][AC-psync-refresh-setting-5][EDGE-psync-refresh-setting-15][AC-settings-tabs-7]
     public void SettingsWindow_DrawsPlayerSyncSection()
     {
         var src = Src(Path.Combine("Gui", "SettingsWindow.cs"));

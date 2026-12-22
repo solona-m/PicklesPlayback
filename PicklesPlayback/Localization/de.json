@@ -1129,7 +1129,7 @@
   },
   "Settings.SaveLogsHelp": {
     "message": "Speichert Cue-cumbers Zeilen der letzten Stunde aus dalamud.log als Cue-cumber <date>.log, für einen Fehlerbericht. Ordnerpfade werden gekürzt, und nichts wird irgendwohin gesendet. Für ausführliche Zeilen stelle Dalamuds Log-Level in /xldev auf Debug.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Ordner für das Log wählen",

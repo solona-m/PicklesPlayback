@@ -1129,7 +1129,7 @@
   },
   "Settings.SaveLogsHelp": {
     "message": "dalamud.log から直近1時間の Cue-cumber の行を Cue-cumber <date>.log として保存します。不具合報告に添付してください。フォルダーパスは短縮され、どこにも送信されません。詳細な行が必要なら、/xldev で Dalamud のログレベルを Debug にしてください。",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "ログの保存先フォルダーを選択",
