@@ -28,7 +28,7 @@ a mod's VFX and role overrides are used.
 - Then: once at the session's start (stamps checked: Penumbra raises no "added" event for mods it finds at startup),
   after `ModsChanged` (stamps checked), and after a mod is added, moved or edited (that folder read whatever its stamp).
   Events are debounced by `ChangeQuiet` (2 s).
-- The refresh button (`RescanDances`) and Settings' full rescan read every mod.
+- The refresh button (`RescanDances`) reads every mod, and so does Settings' full rescan once the list is wanted (before then the first pass checks stamps). A full rescan always drops the read memo. A failed pass is retried after `RefreshInterval` (the refresh button at once), keeping its forced and named re-reads.
 - With no mod root or mod list yet, the start is retried every `RefreshInterval`, not every frame.
 - It only reads: `ModDirectory()`, `ModList()` and the mod files. It never writes to Penumbra.
 

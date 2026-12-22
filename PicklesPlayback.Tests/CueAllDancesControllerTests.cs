@@ -156,16 +156,10 @@ public class CueAllDancesControllerTests
         r.Update(3);
         Assert.Equal(message, r.Snap.EditMessage);
 
-        // Held saves stay held through the index, a startup prune and an adoption.
+        // Held saves stay held through the index and a startup prune. (Adoption follows only Load or Append, DJ edits.)
         using var held = Rig(start: false);
         held.HoldSaves = true;
         held.Config.CueMods.Add(new CueModData { ModDirectory = "Other", AutoTicked = true });   // pruned at startup
-        held.Config.SavedQueues.Add(new SavedQueue
-        {
-            Name = "set",
-            Items = [new QueueItemData { ModDirectory = "Muzik", GroupName = "Love", OptionName = "a",
-                                         Cue = [new CueItemData { ModDirectory = "Solo", GroupName = "Dance", Options = ["Twirl"] }] }],
-        });
         held.Start();
         Assert.Null(Mod(held, "Other"));
         held.Controller.Post(new Edit.WantDanceIndex());
@@ -598,6 +592,38 @@ public class CueAllDancesControllerTests
         Assert.Null(Mod(r, "Other"));   // used for a dance, but no room among the panel-added mods
     }
 
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-46]
+    public void HandUntick_DanceOnlyByOverride_Removed()
+    {
+        using var r = Rig(start: false);
+        r.Mods.V4("Poses", "Pose pack", Group("Sits", PlainOption("Sit A"), PlainOption("Sit B")));
+        r.Pen.List!["Poses"] = "Pose pack";
+        r.Config.CueMods.Add(new CueModData { ModDirectory = "Poses", Roles = [new CueRoleData { GroupName = "Sits", Role = CueRole.Dance }] });
+        r.Start();
+        r.Add("a");
+        r.Update(3);
+        Want(r);
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 0) }, new CueEdit.Set(new CueChange("Poses", "Sits", new[] { "Sit B" }))));
+        r.Update();
+        Assert.Equal(CueRole.Dance, r.Snap.Cues.Catalog.Find("Poses", "Sits")!.Role);
+        r.Controller.Post(new Edit.SetCueMods(Array.Empty<string>()));
+        r.Update();
+        Assert.Null(Mod(r, "Poses"));   // as a panel mod it would be left alone: removed as before
+    }
+
+    [Fact] // [AC-cue-all-dances-3][EDGE-cue-all-dances-17]
+    public void PickDance_CapRefusal_LeavesWaitingPickOnSameSong()
+    {
+        using var r = Rig();
+        Pick(r, Wave, rows: 1);   // waits for Solo's read
+        Assert.Null(r.Snap.Queue[1].Cue);
+        for (int i = 0; i < Configuration.MaxAutoCueMods; i++) r.Config.CueMods.Add(new CueModData { ModDirectory = "auto" + i, AutoTicked = true });
+        Pick(r, Hop, rows: 1);   // a 33rd mod: refused, and nothing changes
+        Assert.Equal(string.Format(Strings.Cue.DanceModCapFmt, Configuration.MaxAutoCueMods), r.Snap.EditMessage);
+        r.Update(3);
+        Has(r, 1, Wave);   // the waiting pick still resolved
+    }
+
     [Fact] // [EDGE-cue-all-dances-41]
     public void SetCueModsFromSettings_KeepsPanelEntries_HandCapCountsHandOnly()
     {
@@ -642,6 +668,7 @@ public class CueAllDancesControllerTests
         int scans = r.Scans;
         Pick(r, Twirl, rows: 0);
         Has(r, 0, Twirl);   // same frame, from the memo
+        Assert.Equal(scans, r.Scans);   // no new scan
         Pick(r, Hop, rows: 0);
         r.Update();
         Assert.Null(Mod(r, "Solo"));
@@ -649,7 +676,6 @@ public class CueAllDancesControllerTests
         r.Update();
         Pick(r, Twirl, rows: 0);
         Assert.Equal(string.Format(Strings.Cue.AddingDanceModFmt, "Solo"), r.Snap.EditMessage);
-        Assert.True(r.Scans >= scans);
     }
 
     [Fact] // [EDGE-cue-all-dances-48]
@@ -782,28 +808,44 @@ public class CueAllDancesControllerTests
     public void ModEventDuringRunningPass_DoesNotCancelIt_ForceDoes()
     {
         using var r = Rig(start: false);
-        var gates = new List<TaskCompletionSource<DanceIndexPass?>>();
+        var gates = new List<TaskCompletionSource<bool>>();
         r.DanceIndex = new DanceIndexStore(r.Log, null, f =>
         {
-            var t = new TaskCompletionSource<DanceIndexPass?>();
+            var t = new TaskCompletionSource<bool>();
             gates.Add(t);
             return t.Task.ContinueWith(_ => f(), TaskScheduler.Default);
         });
         r.Start();
+        void Release(int i)
+        {
+            gates[i].TrySetResult(true);
+            r.DanceIndex!.Running?.Wait(TimeSpan.FromSeconds(5));
+            r.Update();
+        }
         r.Controller.Post(new Edit.WantDanceIndex());
         r.Update(2);
-        gates[0].SetResult(null);   // the saved list (none)
-        for (int i = 0; i < 20 && gates.Count < 2; i++) { Thread.Sleep(5); r.Update(); }
-        Assert.Equal(2, gates.Count);   // the stamp pass is running
-        var running = r.DanceIndex.Running;
-        r.Pen.EditedMods.Add("Solo");
-        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
-        Assert.Same(running, r.DanceIndex.Running);   // not cancelled: it finishes first
+        Release(0);   // the saved list (none); the stamp pass starts
         Assert.Equal(2, gates.Count);
+        r.Pen.EditedMods.Add("Solo");
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);   // due while the pass runs
+        Release(1);
+        Assert.NotEmpty(r.Snap.Cues.Installed);   // it finished and published (a cancelled pass never does)
+        Assert.Equal(3, gates.Count);   // then the event's re-read
+        Release(2);
+
+        // The refresh button cancels a running pass: it never publishes, and a forced pass follows.
+        r.Mods.V4("Solo", "Solo Dances by Ann", Group("Dance", DanceOption("Wave"), DanceOption("Twirl"), DanceOption("Spin")));
+        r.Pen.EditedMods.Add("Other");
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
+        Assert.Equal(4, gates.Count);
         r.Controller.Post(new Edit.RescanDances());
-        r.Update();
-        Assert.True(r.DanceIndex.Busy);
-        foreach (var g in gates.ToList()) g.TrySetResult(null);
+        r.Update();   // drained: forced
+        r.Update();   // the forced request cancels the running pass
+        Release(3);   // cancelled: the change it read isn't shown
+        Assert.Equal(2, r.Snap.Cues.Installed.Single(m => m.Directory == "Solo").Groups[0].Options.Count);
+        Assert.Equal(5, gates.Count);
+        Release(4);   // the forced pass reads every mod, Solo's new option too
+        Assert.Equal(3, r.Snap.Cues.Installed.Single(m => m.Directory == "Solo").Groups[0].Options.Count);
     }
 
     [Fact] // [EDGE-cue-all-dances-31]

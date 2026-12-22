@@ -164,6 +164,24 @@ public class DanceIndexStoreTests : IDisposable
         Assert.Equal("One", s.Current.Find("A")!.Groups[0].Options.Single());
     }
 
+    [Fact] // [AC-cue-all-dances-5][EDGE-cue-all-dances-34]
+    public void FailedPass_KeepsForceAndRereads_ForTheNextRequest()
+    {
+        Dances("A", "One");
+        Dances("B", "Two");
+        int runs = 0;
+        var s = new DanceIndexStore(log, new MemoryFile(), f => ++runs == 3 ? Task.FromException<DanceIndexPass?>(new IOException("disk")) : Task.FromResult(f()),
+                                    read: Counting);
+        Run(s, Dirs("A", "B"));
+        reads.Clear();
+        s.Request(mods.Root, Dirs("A", "B"), force: true);
+        s.Poll();   // fails
+        Assert.True(s.TakeFailed());
+        s.Request(mods.Root, Dirs("A", "B"));   // the retry: a plain request
+        s.Poll();
+        Assert.Equal(new[] { "A", "B" }, reads.Order());   // still forced
+    }
+
     [Fact] // [EDGE-cue-all-dances-4]
     public void RootChanged_SavedListNeverPublished()
     {

@@ -77,6 +77,8 @@ internal sealed class DanceIndexStore
     /// <summary>A pass failed since the last <see cref="TakeFailed"/> (the caller retries later).</summary>
     private bool Failed { get; set; }
 
+    private PassRequest? failedRequest;   // a failed pass's force and re-reads, merged into the next request
+
     public bool TakeFailed()
     {
         bool f = Failed;
@@ -93,13 +95,14 @@ internal sealed class DanceIndexStore
         if (stopped) return;
         var set = new HashSet<string>(reread ?? Array.Empty<string>(), StringComparer.Ordinal);
         bool f = force;
-        foreach (var earlier in new[] { queued, running != null ? runningRequest : null })
+        foreach (var earlier in new[] { queued, running != null ? runningRequest : null, failedRequest })
         {
             if (earlier == null || earlier.Root != root) continue;
             f |= earlier.Force;
             set.UnionWith(earlier.Reread);
         }
         queued = new PassRequest(root, dirs.OrderBy(d => d, StringComparer.Ordinal).ToList(), f, set);
+        failedRequest = null;
         runningCts?.Cancel();   // stale: it stops at its next mod and never publishes or saves
     }
 
@@ -146,6 +149,7 @@ internal sealed class DanceIndexStore
     {
         if (running is not { IsCompleted: true } done) return false;
         running = null;
+        var request = runningRequest;
         runningRequest = null;
         bool cancelled = runningCts?.IsCancellationRequested ?? true;
         runningCts?.Dispose();
@@ -166,7 +170,7 @@ internal sealed class DanceIndexStore
         }
         // A cancelled pass's request was merged into the queued one when it was cancelled.
         if (cancelled || stopped) return false;
-        if (result == null) { Failed = true; return false; }
+        if (result == null) { Failed = true; failedRequest = request; return false; }
         if (result.SaveError is { } e && saveWarnings.Allow(out int suppressed))
             log.Warning("[Pickles] Dances: couldn't save the list of installed dances (" + e.GetType().Name + ")"
                         + (suppressed > 0 ? $" ({suppressed} more)" : "") + ". It will be read again next time.");

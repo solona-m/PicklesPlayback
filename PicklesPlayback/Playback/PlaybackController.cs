@@ -780,7 +780,11 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.Rescan rs:
                 scanPending = true;
                 scanFullPending |= rs.Full;
-                if (rs.Full && danceIndexWanted) ForceDanceIndex();   // before the list is wanted, its first pass checks stamps
+                if (rs.Full)
+                {
+                    panel.ForgetAll();   // a full look: no remembered read is trusted
+                    if (danceIndexWanted) ForceDanceIndex();   // before the list is wanted, its first pass checks stamps
+                }
                 return null;
             case EditCommand.SetEnergyOverride eo:
                 return SetEnergyOverride(eo.Keys, eo.Energy);
@@ -834,11 +838,12 @@ internal sealed class PlaybackController : IDisposable
 
     /// <summary>
     /// Queued songs (or a waiting pick) use this mod for a dance: a group the index lists as a dance, or one the catalog
-    /// has as Dance now (read whether or not the index is, and with the DJ's role overrides).
+    /// guesses Dance (read whether or not the index is; a group that is Dance only by the DJ's override wouldn't play).
     /// </summary>
     private bool UsedForDance(string mod, IReadOnlyList<Cue> queueCues) =>
         panel.ShouldDemote(mod, queueCues, danceIndex.Current)
-        || queueCues.Any(c => c.Changes.Any(ch => ch.Mod == mod && cueCatalog.Find(mod, ch.Group)?.Role == CueRole.Dance));
+        // The guess, not an override: as a panel-added mod only its guessed Dance groups play.
+        || queueCues.Any(c => c.Changes.Any(ch => ch.Mod == mod && cueCatalog.Find(mod, ch.Group) is { Role: CueRole.Dance, Guess: CueRole.Dance }));
 
     private int AutoCount() => (config.CueMods ?? []).Count(m => m.AutoTicked);
 
@@ -854,6 +859,7 @@ internal sealed class PlaybackController : IDisposable
     {
         danceIndexForce = danceIndexStale = true;
         danceIndexDueAt = null;
+        danceIndexRetryAt = null;   // the button doesn't wait out a failed pass's back-off
         panel.ForgetAll();
     }
 
@@ -1027,10 +1033,10 @@ internal sealed class PlaybackController : IDisposable
         return take.LeftOut > 0 ? string.Format(Strings.Cue.LoadDanceCapFmt, take.LeftOut) : null;
     }
 
-    /// <summary>Drops panel-added mods nothing holds (the queue, a waiting pick, or Cue-cumber's writes since the last restore).</summary>
     /// <summary>How many times the panel-added mods were checked for removal (tests: never every frame).</summary>
     internal int PruneChecks { get; private set; }
 
+    /// <summary>Drops panel-added mods nothing holds (the queue, a waiting pick, or Cue-cumber's writes since the last restore).</summary>
     private void PruneAutoTicked()
     {
         PruneChecks++;
