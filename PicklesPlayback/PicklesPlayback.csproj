@@ -4,6 +4,12 @@
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
   </PropertyGroup>
 
+  <!-- The in-game QA harness (docs/qa-harness.md), only with -p:QaHarness=true. Its own output folder, so the package a
+       release ships from bin\Release can never hold it; check-package.ps1 refuses one that does. -->
+  <PropertyGroup Condition="'$(QaHarness)' == 'true'">
+    <BaseOutputPath>bin\qa\</BaseOutputPath>
+  </PropertyGroup>
+
   <!-- The SDK version comes from global.json. -->
   <Import Project="Sdk.props" Sdk="Dalamud.NET.Sdk" />
 
@@ -43,6 +49,14 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PicklesPlayback.Tests" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(QaHarness)' == 'true'">
+    <DefineConstants>$(DefineConstants);QA_HARNESS</DefineConstants>
+    <IntermediateOutputPath>obj\qa\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(QaHarness)' == 'true'">
+    <Compile Include="..\tools\qa\Shared\**\*.cs;..\tools\qa\Plugin\**\*.cs" LinkBase="Qa" />
   </ItemGroup>
 
   <ItemGroup>

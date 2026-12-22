@@ -418,10 +418,13 @@ public class StopEmoteTests
         foreach (var s in new[] { "Shiny.SectionHeading(p, Strings.Settings.HeadOnStop)", "Strings.Settings.StopEmoteCheck", "Messages.StopEmoteHelp",
                                   "SettingsViewModel.StopEmoteHints(", "vm.PickStopEmote", "vm.ToggleStopEmote(s)", "DrawOnStop(s);" })
             Assert.Contains(s, src);
-        int play = Needle.At(src, "DrawOnPlay(s);");
-        int stop = Needle.At(src, "DrawOnStop(s);");
-        int compat = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible)");
-        Assert.True(play > 0 && play < stop && stop < compat);
+        // [AC-settings-tabs-2] On the Character tab, after On Play.
+        string tab = src[Needle.At(src, "private void DrawCharacterTab(")..];
+        tab = tab[..tab.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        int play = Needle.At(tab, "DrawOnPlay(s);");
+        int stop = Needle.At(tab, "DrawOnStop(s);");
+        Assert.True(play > 0 && play < stop);
+        Assert.Contains("vm.ToggleStopEmote(s);\n        Shiny.HelpMarker(p, Messages.StopEmoteHelp);", src);   // [AC-settings-tabs-4]
     }
 
     [Fact] // [EDGE-stop-emote-21]
@@ -713,7 +716,7 @@ public class StopEmoteTests
                                   "cut short", "it replaces any emote you're doing" })
             Assert.Contains(s, readme);
         Assert.Contains("the emotes on Play and Stop", Messages.TourSettingsBody);
-        Assert.Equal("Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only. Expressions are picked under Expression.", Messages.StopEmoteHelp);
+        Assert.Equal("About a second after Stop, if you're still doing the On Play emote, so people synced to you see the dance end. Pick a short emote. If it can't run, the dance ends on your screen only. Expressions are picked under Expression.", Messages.StopEmoteHelp);   // [AC-settings-tabs-5]
     }
 
     [Fact] // [EDGE-stop-emote-2]

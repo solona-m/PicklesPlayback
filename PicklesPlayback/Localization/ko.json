@@ -12,7 +12,7 @@
     "description": ""
   },
   "Messages.AutoFilterCompatibleHelp": {
-    "message": "대기열의 곡을 우클릭하거나 대기열 끝에 곡을 추가하면, 라이브러리에 그 곡과 잘 어울리는 곡이 표시됩니다(여러 곡을 추가하면 마지막 곡 기준): 10 BPM 이내, 아래에서 정한 에너지 범위, 호환되는 키. 이름과 아티스트 필터는 유지됩니다. 이 정보가 하나라도 없는 곡은 숨겨집니다. 우클릭 메뉴도 그대로 열립니다.",
+    "message": "대기열의 곡을 우클릭하거나 대기열 끝에 곡을 추가하면 그 곡과 잘 섞이는 곡을 보여 줍니다: BPM 10 이내, 아래 에너지 범위 안, 호환되는 키. 이 중 하나라도 없는 곡은 숨겨집니다.",
     "description": ""
   },
   "Messages.CompatibleEnergyRangeLabel": {
@@ -20,7 +20,7 @@
     "description": ""
   },
   "Messages.CompatibleEnergyRangeHelp": {
-    "message": "필터 기준 곡과 에너지가 위아래로 얼마나 달라도 되는지 정합니다: 3이면 에너지 5인 곡에 대해 2-8을 표시합니다. 0이면 같은 에너지만 표시합니다. 표시되는 곡이 20곡 미만이면 범위가 한 단계 넓어집니다. 위 체크박스가 꺼져 있어도 대기열 메뉴 항목을 포함한 모든 호환 곡 필터에 쓰입니다. 변경 사항은 다음에 호환 곡 필터를 실행할 때 적용됩니다.",
+    "message": "곡에서 에너지가 위아래로 얼마나 떨어져도 되는지: 에너지 5인 곡에 3이면 2-8을 보여 줍니다. 20곡 미만이 보이면 범위가 하나 넓어집니다. 대기열 메뉴의 호환 곡 필터에도 쓰입니다.",
     "description": ""
   },
   "Messages.PenumbraMissing": {
@@ -92,7 +92,7 @@
     "description": ""
   },
   "Messages.EmoteHelp": {
-    "message": "아무것도 재생 중이 아닐 때 재생을 누르면, 곡이 시작되고 약 1초 후에 실행되며 하던 감정 표현을 대체합니다. 실행할 수 없으면(미해금, 탈것 탑승, 전투 중, 컷신 중) 건너뜁니다. 표정은 표정 항목에서 고릅니다.",
+    "message": "정지 상태에서 재생을 누르고 약 1초 뒤에 실행합니다. 하고 있던 감정 표현을 대체합니다. 실행할 수 없으면 건너뜁니다. 표정은 표정에서 고릅니다.",
     "description": ""
   },
   "Messages.EmoteNotUnlocked": {
@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "정지 후 약 1초 뒤에, 재생 시 감정 표현을 아직 하고 있을 때만 실행되어 동기화한 사람들에게도 춤이 끝나는 것이 보입니다. 짧은 감정 표현을 고르세요. 반복되는 감정 표현이면 계속 춤을 춥니다. 실행할 수 없으면(미해금, 탈것 탑승, 전투 중, 컷신 중) 정지는 내 화면에서만 춤을 끝냅니다. 표정은 표정 항목에서 고릅니다.",
+    "message": "정지 후 약 1초 뒤, 아직 재생 시 감정 표현을 하고 있으면 실행해서 당신과 동기화된 사람도 춤이 끝나는 것을 봅니다. 짧은 감정 표현을 고르세요. 실행할 수 없으면 춤은 당신 화면에서만 끝납니다. 표정은 표정에서 고릅니다.",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {
@@ -136,7 +136,7 @@
     "description": ""
   },
   "Messages.ExpressionEmoteHelp": {
-    "message": "다시 그리기로 표정이 사라지므로, 곡이 시작될 때마다(재생, 다음, 이전, 자동 재생, 곡의 재생) 약 1초 후에 실행됩니다. 정지 상태에서 재생을 누르면 재생 시 감정 표현 다음에 실행되며 춤을 멈추지 않습니다. 일반 감정 표현이므로 주변 사람에게 보이고 채팅 문구도 표시됩니다. 실행할 수 없으면(미해금, 탈것 탑승, 전투 중, 컷신 중) 건너뜁니다. 변경해도 다시 그리기가 필요 없으며 다음 곡부터 적용됩니다. 표정은 여기서만 고릅니다.",
+    "message": "각 곡이 시작되고 약 1초 뒤에 실행합니다. 다시 그리기가 표정을 지우기 때문입니다. 일반 감정 표현이라 근처 사람도 보고 채팅 문구도 봅니다. 실행할 수 없으면 건너뜁니다.",
     "description": ""
   },
   "Messages.ExpressionDefaultMissing": {
@@ -220,7 +220,7 @@
     "description": ""
   },
   "Tour.SettingsBody": {
-    "message": "자동 재생 간격, 재생과 정지 시 감정 표현, 곡 시작 시 표정, 우클릭과 곡 추가 시 호환 곡 필터, 사용할 곡 모드를 정합니다. 채팅에서 /pickles play, next, prev, stop을 쓸 수 있습니다. '투어 다시 보기'는 설정 맨 아래에 있습니다.",
+    "message": "모드, 자동 재생 간격, 재생 시와 정지 시 감정 표현, 각 곡 시작 후 표정, 우클릭과 곡 추가 시 호환 곡 필터가 탭으로 나뉘어 있습니다. /pickles play, next, prev, stop은 채팅에서 쓸 수 있습니다. 투어 다시 보기는 도움말 탭에 있습니다.",
     "description": ""
   },
   "Tour.Back": {
@@ -884,7 +884,7 @@
     "description": ""
   },
   "Settings.HonorificHelp": {
-    "message": "곡이 재생되는 동안 Honorific 플러그인을 통해 칭호에 곡 이름과 아티스트를 32자까지 표시합니다. 나와 동기화된 사람들도 볼 수 있습니다. Stop, 대기열 끝, 또는 이 항목 체크 해제 시 원래 칭호로 돌아갑니다.",
+    "message": "곡이 재생되는 동안 Honorific 칭호에 곡 이름과 아티스트를 표시합니다(최대 32자). 당신과 동기화된 사람도 봅니다.",
     "description": ""
   },
   "Settings.HonorificMissing": {
@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "DJ Pickles 댄스 중 하나를 추는 동안 머리 위 패널에 곡의 전체 제목과 아티스트가 스크롤됩니다. 나와 싱크된 사람들도 볼 수 있습니다. 댄스의 인트로가 아니라 반복 부분부터 시작하며, TMP: BPM Breakdown과 TMP: BeatzBunny에서는 표시되지 않습니다. Cue-cumber가 곡마다 자체 Penumbra 임시 모드로 추가하며, DJ 모드는 바뀌지 않습니다.",
+    "message": "DJ Pickles 춤을 추는 동안 춤의 반복 구간부터 머리 위 패널에 곡 이름과 아티스트가 흐릅니다. 당신과 동기화된 사람도 봅니다. TMP: BPM Breakdown과 TMP: BeatzBunny에서는 나오지 않습니다. DJ 모드는 바뀌지 않습니다.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -932,7 +932,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "곡만 바뀔 때(춤이나 VFX 변경 없음) Cue-cumber는 캐릭터를 다시 그리지 않고 곡을 바꿉니다. 춤은 계속되고 곡이 시작을 놓치지 않습니다. 그 밖의 경우는 여전히 다시 그리며, 정지 후 재생도 마찬가지입니다. 실험적 기능: 게임 함수를 후킹하며, 곡 제목 스크롤러가 켜져 있는 동안에는 사용되지 않습니다. 동기화된 사람들은 곡 옵션이 바뀔 때 동기화 플러그인이 내 파일을 다시 보내야만 새 곡을 듣습니다. PlayerSync는 아직 지원하지 않습니다. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "곡만 바뀔 때는 다시 그리지 않고 바꾸므로 춤이 계속됩니다. 게임 함수를 후킹하며, 곡 제목 스크롤이 켜져 있는 동안은 쓰이지 않습니다. 당신과 동기화된 사람은 그들의 동기화 플러그인이 파일을 다시 보낼 때만 새 곡을 듣습니다. PlayerSync는 아직 그렇게 하지 않습니다. Suterusu의 PlayerSync 음악 코드와 Ottermandias의 Penumbra 사운드 후크를 바탕으로 합니다.",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
@@ -948,7 +948,7 @@
     "description": ""
   },
   "Settings.RenewPlayerSyncHelp": {
-    "message": "PlayerSync는 약 6시간마다 로그인 토큰을 갱신한 뒤 다시 연결합니다. 당신과 동기화된 모든 사람이 파일을 다시 불러오고, 공연 중이라면 노래가 끊깁니다. 이 옵션을 켜면, 노래가 재생 중이 아닐 때 Cue-cumber 창을 열면 토큰이 2시간 15분 미만 남은 경우 PlayerSync가 바로 토큰을 갱신하므로, 재연결이 약 30초 안에, 공연 전에 일어납니다. 시작하기 최소 1분 전에 창을 여세요. PlayerSync에는 이를 요청할 방법이 없어 Cue-cumber가 직접 내부에 접근합니다. 원하지 않으면 체크를 해제하세요.",
+    "message": "PlayerSync는 약 6시간마다 다시 연결하고, 그때 당신과 동기화된 사람은 곡이 끊깁니다. 이 옵션을 켜면, 곡이 재생 중이 아닐 때 Cue-cumber 창을 열면 토큰을 미리 갱신하므로(2시간 15분 미만 남았을 때) 재연결이 공연 전에 일어납니다. 공연 최소 1분 전에 여세요. 이를 위해 Cue-cumber가 PlayerSync 내부에 접근합니다. 원하지 않으면 체크를 해제하세요.",
     "description": ""
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "곡의 춤 & VFX(또는 지금 적용)가 춤과 VFX 옵션만 바꾸고, Cue-cumber가 시작했거나 마지막으로 실행한 춤 감정 표현을 아직 하고 있으면, Cue-cumber는 다시 그리는 대신 춤 감정 표현을 다시 실행합니다. 다시 그리지 않고 곡 바꾸기가 필요합니다. 그 밖의 경우는 계속 다시 그립니다: 모드 켜기/끄기, 다른 파일, 정지 후 재생, 정지. 춤 반복을 조용히 다시 시작은 시작 부분 없이 내 화면에서만 춤을 다시 시작합니다. 고른 감정 표현 실행은 여기서 고른 감정 표현을 게임을 통해 실행하므로 다른 사람도 봅니다. DJ 모드가 곡 효과와 함께 바꾸는 반복 춤 감정 표현 중 시작 부분이 없는 것을 고르세요. 춤이나 VFX가 바뀌지 않으면 다른 방식을 써 보세요. 나와 동기화된 사람은 그 사람의 동기화 플러그인이 내 파일을 다시 보낼 때 변화를 봅니다. PlayerSync는 새 춤이나 VFX가 아직 나에게서 본 적 없는 파일을 불러올 때 다시 보내고, 그쪽에서 나를 다시 그립니다.",
+    "message": "춤과 VFX만 바뀔 때 Cue-cumber는 다시 그리지 않고 춤 감정 표현을 다시 합니다. 다시 그리지 않고 곡 바꾸기가 필요합니다. 고른 감정 표현 실행에는 DJ 모드가 대체하는, 반복되고 시작 부분이 없는 춤 감정 표현을 고르세요. 아무것도 바뀌지 않으면 다른 모드를 써 보세요. 당신과 동기화된 사람은 PlayerSync가 새 파일을 불러와 상대 쪽에서 당신을 다시 그릴 때 봅니다.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {
@@ -1002,6 +1002,18 @@
   "Settings.HeadSongMods": {
     "message": "곡 모드",
     "description": ""
+  },
+  "Settings.TabMods": {
+    "message": "모드"
+  },
+  "Settings.TabPlayback": {
+    "message": "재생"
+  },
+  "Settings.TabCharacter": {
+    "message": "캐릭터"
+  },
+  "Settings.TabAdvanced": {
+    "message": "고급"
   },
   "Settings.EmoteOnPlay": {
     "message": "재생을 누르면 감정 표현 실행",
@@ -1116,8 +1128,8 @@
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "dalamud.log에서 최근 1시간의 Cue-cumber 줄을 선택한 폴더에 Cue-cumber <date>.log로 저장합니다. 버그 보고에 첨부할 수 있습니다. 폴더 경로는 마지막 부분만 남깁니다. 어디에도 전송되지 않습니다. 자세한 줄은 /xldev에서 설정하는 Dalamud 로그 수준이 Debug 이하일 때만 포함됩니다.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "message": "dalamud.log에서 최근 1시간의 Cue-cumber 줄을 Cue-cumber <date>.log로 저장해 버그 신고에 쓸 수 있게 합니다. 폴더 경로는 줄이며, 어디에도 보내지 않습니다. 자세한 줄이 필요하면 /xldev에서 Dalamud 로그 레벨을 Debug로 하세요.",
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "로그를 저장할 폴더 선택",
@@ -1192,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "라이브러리 아래의 댄스 & VFX 패널에 설치된 모든 춤이 나옵니다. 그 모드의 VFX도 쓰거나 그룹의 역할을 바꾸려면 여기서 모드를 체크하세요. 대기열의 각 곡은 시작할 때 곡과 같은 임시 설정과 다시 그리기로 이를 바꿀 수 있습니다. 각 그룹의 역할은 파일로 추측하며, 틀렸다면 바꾸세요.",
+    "message": "라이브러리 아래 패널에 설치된 모든 춤이 나옵니다. 그 모드의 VFX도 쓰거나 그룹의 역할(파일로 추측)을 바꾸려면 여기서 모드를 체크하세요. 대기열의 각 곡이 시작할 때 이를 바꿀 수 있습니다.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1668,7 +1680,7 @@
     "description": ""
   },
   "ModUpdate.Help": {
-    "message": "DJ Pickles 모드를 최신으로 유지합니다. 바뀐 파일만 내려받고, 직접 넣은 곡·댄스·그림·메뉴 선택은 그대로 둡니다. 업데이트는 곡이 재생되지 않을 때 적용됩니다.",
+    "message": "DJ Pickles 모드를 최신으로 유지합니다. 바뀐 파일만 내려받고, 직접 넣은 곡, 춤, 그림, 메뉴 선택은 유지됩니다. 업데이트는 곡이 재생 중이 아닐 때 적용됩니다.",
     "description": ""
   },
   "ModUpdate.Auto": {

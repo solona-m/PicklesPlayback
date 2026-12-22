@@ -118,6 +118,9 @@ internal sealed unsafe class GameSongEmitter : ISongEmitter, IEmitterMemory
 
     public int Recorded(IReadOnlyCollection<string> gamePaths) => registry.Recorded(gamePaths);
 
+    /// <summary>The known emitters, for diagnostics; none while the hooks are off. Reads only.</summary>
+    public IReadOnlyList<SongEmitterInfo> Describe() => Status == SongEmitterStatus.Ready ? registry.Describe() : [];
+
     public bool Hold() => Status == SongEmitterStatus.Ready && registry.Hold();
 
     public bool Resume() => registry.Resume();

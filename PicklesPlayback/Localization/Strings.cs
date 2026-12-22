@@ -58,9 +58,9 @@ internal sealed class MessageStrings
     public readonly string PlayingCantBeRemoved = PicklesLoc.Localize("Messages.PlayingCantBeRemoved", "The playing song can't be removed. Use Next or Stop.");
     public readonly string NoBpmKeyOrEnergy = PicklesLoc.Localize("Messages.NoBpmKeyOrEnergy", "This song has no BPM, key or energy.");
     public readonly string AutoFilterCompatibleLabel = PicklesLoc.Localize("Messages.AutoFilterCompatibleLabel", "Filter compatible on right-click and when adding songs");
-    public readonly string AutoFilterCompatibleHelp = PicklesLoc.Localize("Messages.AutoFilterCompatibleHelp", "Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.");
+    public readonly string AutoFilterCompatibleHelp = PicklesLoc.Localize("Messages.AutoFilterCompatibleHelp", "Right-clicking a queued song, or adding songs to the end of the queue, shows songs that mix well with it: within 10 BPM, the energy range below and a compatible key. Songs missing any of these are hidden.");
     public readonly string CompatibleEnergyRangeLabel = PicklesLoc.Localize("Messages.CompatibleEnergyRangeLabel", "Energy either side");
-    public readonly string CompatibleEnergyRangeHelp = PicklesLoc.Localize("Messages.CompatibleEnergyRangeHelp", "How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off. A change applies the next time Filter compatible runs.");
+    public readonly string CompatibleEnergyRangeHelp = PicklesLoc.Localize("Messages.CompatibleEnergyRangeHelp", "How far energy can be from the song, either side: 3 shows 2-8 for a song at 5. If fewer than 20 songs show, the range goes one wider. Also used by the queue menu's Filter compatible.");
     public readonly string PenumbraMissing = PicklesLoc.Localize("Messages.PenumbraMissing", "Penumbra isn't running. Cue-cumber needs it to switch songs.");
     public readonly string PenumbraIncompatible = PicklesLoc.Localize("Messages.PenumbraIncompatible", "This Penumbra version isn't supported (needs API 5).");
     public readonly string PenumbraModsDisabled = PicklesLoc.Localize("Messages.PenumbraModsDisabled", "Penumbra mods are turned off.");
@@ -78,18 +78,18 @@ internal sealed class MessageStrings
     public readonly string PenumbraNotAvailable = PicklesLoc.Localize("Messages.PenumbraNotAvailable", "Penumbra isn't available.");
     public readonly string WaitingForCharacter = PicklesLoc.Localize("Messages.WaitingForCharacter", "Waiting for your character to redraw.");
     public readonly string DelayHelp = PicklesLoc.Localize("Messages.DelayHelp", "Only between songs during autoplay; Play, Next, Prev and Stop switch at once.");
-    public readonly string EmoteHelp = PicklesLoc.Localize("Messages.EmoteHelp", "Done about a second after the song starts, when you press Play while nothing is playing; it replaces any emote you're doing. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). Expressions are picked under Expression.");
+    public readonly string EmoteHelp = PicklesLoc.Localize("Messages.EmoteHelp", "About a second after you press Play from Stop; it replaces any emote you're doing. Skipped if it can't run. Expressions are picked under Expression.");
     public readonly string EmoteNotUnlocked = PicklesLoc.Localize("Messages.EmoteNotUnlocked", "Not unlocked on this character, so it's skipped.");
     public readonly string EmoteDefaultMissing = PicklesLoc.Localize("Messages.EmoteDefaultMissing", "Step Dance wasn't found in the game data. Pick an emote.");
     public readonly string EmoteListUnreadable = PicklesLoc.Localize("Messages.EmoteListUnreadable", "The emote list couldn't be read.");
     public readonly string EmotesOff = PicklesLoc.Localize("Messages.EmotesOff", "Emotes are off until the plugin reloads (a game error).");
     public readonly string EmoteNotInGameFmt = PicklesLoc.Localize("Messages.EmoteNotInGame.Fmt", "Emote #{0} isn't in this game version. Pick another.");
     public readonly string StopEmoteLabel = PicklesLoc.Localize("Messages.StopEmoteLabel", "Do an emote when I press Stop");
-    public readonly string StopEmoteHelp = PicklesLoc.Localize("Messages.StopEmoteHelp", "Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only. Expressions are picked under Expression.");
+    public readonly string StopEmoteHelp = PicklesLoc.Localize("Messages.StopEmoteHelp", "About a second after Stop, if you're still doing the On Play emote, so people synced to you see the dance end. Pick a short emote. If it can't run, the dance ends on your screen only. Expressions are picked under Expression.");
     public readonly string StopEmoteDefaultMissing = PicklesLoc.Localize("Messages.StopEmoteDefaultMissing", "Bow wasn't found in the game data. Pick an emote.");
     public readonly string StopEmoteSameAsPlay = PicklesLoc.Localize("Messages.StopEmoteSameAsPlay", "This is also your On Play emote, so Stop ends the dance on your screen only. Pick another.");
     public readonly string ExpressionEmoteLabel = PicklesLoc.Localize("Messages.ExpressionEmoteLabel", "Do an expression when each song starts");
-    public readonly string ExpressionEmoteHelp = PicklesLoc.Localize("Messages.ExpressionEmoteHelp", "Done about a second after each song starts (Play, Next, Prev, autoplay or a song's Play), since the redraw clears your expression; after the On Play emote when you press Play while stopped, and it doesn't stop the dance. It's a normal emote, so people near you see it and its chat text. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). A change needs no redraw: the next song uses it. Expressions are picked here only.");
+    public readonly string ExpressionEmoteHelp = PicklesLoc.Localize("Messages.ExpressionEmoteHelp", "About a second after each song starts, since the redraw clears your expression. It's a normal emote: people near you see it and its chat text. Skipped if it can't run.");
     public readonly string ExpressionDefaultMissing = PicklesLoc.Localize("Messages.ExpressionDefaultMissing", "Smile wasn't found in the game data. Pick an expression.");
     public readonly string ExpressionNoneFound = PicklesLoc.Localize("Messages.ExpressionNoneFound", "No expressions were found in the game data.");
     public readonly string ExpressionNotExpressionFmt = PicklesLoc.Localize("Messages.ExpressionNotExpression.Fmt", "Emote #{0} isn't an expression. Pick one from the list.");
@@ -114,7 +114,7 @@ internal sealed class TourStrings
     public readonly string SavedTitle = PicklesLoc.Localize("Tour.SavedTitle", "Saved queues");
     public readonly string SavedBody = PicklesLoc.Localize("Tour.SavedBody", "Name the queue and press Save. Saved queues then appear here to Load (while stopped) or Append (any time).");
     public readonly string SettingsTitle = PicklesLoc.Localize("Tour.SettingsTitle", "Settings");
-    public readonly string SettingsBody = PicklesLoc.Localize("Tour.SettingsBody", "Autoplay delay, the emotes on Play and Stop, the expression after each song starts, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.");
+    public readonly string SettingsBody = PicklesLoc.Localize("Tour.SettingsBody", "Your mods, the autoplay delay, the emotes on Play and Stop, the expression after each song starts, and Filter compatible on right-click and when adding songs, split into tabs. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is on the Help tab.");
     public readonly string Back = PicklesLoc.Localize("Tour.Back", "Back");
     public readonly string Next = PicklesLoc.Localize("Tour.Next", "Next");
     public readonly string Done = PicklesLoc.Localize("Tour.Done", "Done");
@@ -127,6 +127,7 @@ internal sealed class TourStrings
     public readonly string BackButton;
     public readonly string SkipButton;
     public readonly string ReplayButton;
+    public readonly string HelpTabItem;
     public readonly IReadOnlyList<TourStep> Steps;
     public readonly string[] Counters;
 
@@ -135,6 +136,7 @@ internal sealed class TourStrings
         BackButton = Back + "###tourback";
         SkipButton = Skip + "###tourskip";
         ReplayButton = Replay + "###tourreplay";
+        HelpTabItem = HelpHeading + "###settingshelp";   // the Settings Help tab
         Steps = new TourStep[]
         {
             new(TourTarget.NowPlaying, NowPlayingTitle, NowPlayingBody),
@@ -369,11 +371,11 @@ internal sealed class SettingsStrings
     public readonly string HeadFilterCompatible = PicklesLoc.Localize("Settings.HeadFilterCompatible", "Filter compatible");
     public readonly string HonorificTitle = PicklesLoc.Localize("Settings.HonorificTitle", "Show the playing song as my title");
     public readonly string HonorificAbove = PicklesLoc.Localize("Settings.HonorificAbove", "Show it above my name");
-    public readonly string HonorificHelp = PicklesLoc.Localize("Settings.HonorificHelp", "While a song plays, your title shows its name and artist through the Honorific plugin, cut to 32 characters. People synced to you see it too. Stop, the end of the queue, or unticking this brings your own title back.");
+    public readonly string HonorificHelp = PicklesLoc.Localize("Settings.HonorificHelp", "While a song plays, your Honorific title shows its name and artist (up to 32 characters). People synced to you see it too.");
     public readonly string HonorificMissing = PicklesLoc.Localize("Settings.HonorificMissing", "Needs the Honorific plugin (installed and up to date); without it no title is set.");
     public readonly string HeadTitleVfx = PicklesLoc.Localize("Settings.HeadTitleVfx", "Song title scroller");
     public readonly string TitleVfx = PicklesLoc.Localize("Settings.TitleVfx", "Scroll the playing song's title above my head");
-    public readonly string TitleVfxHelp = PicklesLoc.Localize("Settings.TitleVfxHelp", "While you dance one of the DJ Pickles dances, a panel above your head scrolls the song's full name and artist. People synced to you see it too. It starts with the dance's loop, not its intro, and doesn't show in TMP: BPM Breakdown or TMP: BeatzBunny. Cue-cumber adds it as its own temporary Penumbra mod for each song; your DJ mod isn't changed.");
+    public readonly string TitleVfxHelp = PicklesLoc.Localize("Settings.TitleVfxHelp", "While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist from the dance's loop on. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.");
     public readonly string TitleVfxNoFont = PicklesLoc.Localize("Settings.TitleVfxNoFont", "The font for the scroller couldn't be loaded, so no title is shown.");
     public readonly string TitleVfxFolder = PicklesLoc.Localize("Settings.TitleVfxFolder", "The scroller's folder in your Penumbra mod folder can't be used (a link or a mod is in the way), so no title is shown.");
     public readonly string TitleVfxPathTooLong = PicklesLoc.Localize("Settings.TitleVfxPathTooLong", "Your Penumbra mod folder's path is too long for the scroller's files, so no title is shown.");
@@ -381,11 +383,11 @@ internal sealed class SettingsStrings
     public readonly string TitleVfxNotApplied = PicklesLoc.Localize("Settings.TitleVfxNotApplied", "The scroller's mod is set, but your character doesn't use it. Check that Penumbra gives your character the collection Cue-cumber plays songs in.");
     public readonly string HeadExperimental = PicklesLoc.Localize("Settings.HeadExperimental", "Experimental");
     public readonly string SongSwap = PicklesLoc.Localize("Settings.SongSwap", "Switch songs without redrawing me");
-    public readonly string SongSwapHelp = PicklesLoc.Localize("Settings.SongSwapHelp", "When only the song changes (no dance or VFX change), Cue-cumber switches it without redrawing you, so your dance keeps going and the song can't miss its start. Anything else still redraws, and so does Play from Stop. Experimental: it hooks game functions, and it isn't used while the song title scroller is on. People synced to you hear the new song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.");
+    public readonly string SongSwapHelp = PicklesLoc.Localize("Settings.SongSwapHelp", "When only the song changes, it switches without a redraw, so your dance keeps going. It hooks game functions, and is off while the title scroller is on. People synced to you hear the new song only if their sync plugin re-sends your files; PlayerSync doesn't yet. Based on Suterusu's PlayerSync music code and Ottermandias' Penumbra sound hook.");
     public readonly string SongSwapUnavailable = PicklesLoc.Localize("Settings.SongSwapUnavailable", "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.");
     public readonly string HeadPlayerSync = PicklesLoc.Localize("Settings.HeadPlayerSync", "PlayerSync reconnects");
     public readonly string RenewPlayerSync = PicklesLoc.Localize("Settings.RenewPlayerSync", "Renew PlayerSync's token when I open this window");
-    public readonly string RenewPlayerSyncHelp = PicklesLoc.Localize("Settings.RenewPlayerSyncHelp", "PlayerSync renews its login token about every 6 hours and then reconnects: everyone synced to you reloads your files, and during a set they lose your song. With this on, opening Cue-cumber's window while no song plays makes PlayerSync renew the token then, if it has less than 2 h 15 min left, so the reconnect comes within about 30 s, before your set. Open the window at least a minute before you start. PlayerSync has no way to ask for this, so Cue-cumber reaches into it; untick this if you'd rather it didn't.");
+    public readonly string RenewPlayerSyncHelp = PicklesLoc.Localize("Settings.RenewPlayerSyncHelp", "PlayerSync reconnects about every 6 hours, and people synced to you lose your song then. With this on, opening Cue-cumber's window while no song plays renews its token early (under 2 h 15 min left), so the reconnect comes first. Open it at least a minute before your set. Cue-cumber reaches into PlayerSync for this; untick it if you'd rather not.");
     public readonly string RenewPlayerSyncUnavailableFmt = PicklesLoc.Localize("Settings.RenewPlayerSyncUnavailable.Fmt", "Not available on .NET {0}: it reaches into Dalamud and PlayerSync, and has only been checked on .NET 10.");
     public readonly string SongSwapScroller = PicklesLoc.Localize("Settings.SongSwapScroller", "The song title scroller is on, so songs switch with a redraw.");
     public readonly string CueSwap = PicklesLoc.Localize("Settings.CueSwap", "Change dances and VFX without redrawing me");
@@ -395,9 +397,13 @@ internal sealed class SettingsStrings
     public readonly string CueSwapEmoteNone = PicklesLoc.Localize("Settings.CueSwapEmoteNone", "No emote chosen, so dance and VFX changes redraw you.");
     public readonly string CueSwapEmoteNotUnlocked = PicklesLoc.Localize("Settings.CueSwapEmoteNotUnlocked", "Not unlocked on this character, so dance and VFX changes redraw you.");
     public readonly string CueSwapEmoteNotLooping = PicklesLoc.Localize("Settings.CueSwapEmoteNotLooping", "This emote doesn't loop, so dance and VFX changes redraw you. Pick a looping dance emote your DJ mod replaces.");
-    public readonly string CueSwapHelp = PicklesLoc.Localize("Settings.CueSwapHelp", "When a song's dances & VFX (or Apply now) change only dance and VFX options, and you're still doing the dance emote Cue-cumber started or last played, Cue-cumber does a dance emote again instead of redrawing you. Needs Switch songs without redrawing me. Anything else still redraws: a mod turned on or off, other files, Play from Stop, Stop. Restart the dance loop quietly restarts your dance on your screen only, with no start part. Play a chosen emote plays the emote you pick here through the game, so others see it; pick a looping dance emote your DJ mod replaces, with its song effect, and one with no start part. If the dance or VFX doesn't change, try the other mode. People synced to you see the change when their sync plugin re-sends your files; PlayerSync does that when the new dance or VFX loads a file it hasn't seen from you yet, and then redraws you on their side.");
+    public readonly string CueSwapHelp = PicklesLoc.Localize("Settings.CueSwapHelp", "If only dances and VFX change, Cue-cumber redoes the dance emote without a redraw. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. People synced to you see it when PlayerSync loads a new file and redraws you on their side.");
     public readonly string TitleVfxConflict = PicklesLoc.Localize("Settings.TitleVfxConflict", "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.");
     public readonly string HeadSongMods = PicklesLoc.Localize("Settings.HeadSongMods", "Song mods");
+    public readonly string TabMods = PicklesLoc.Localize("Settings.TabMods", "Mods");
+    public readonly string TabPlayback = PicklesLoc.Localize("Settings.TabPlayback", "Playback");
+    public readonly string TabCharacter = PicklesLoc.Localize("Settings.TabCharacter", "Character");
+    public readonly string TabAdvanced = PicklesLoc.Localize("Settings.TabAdvanced", "Advanced");
     public readonly string EmoteOnPlay = PicklesLoc.Localize("Settings.EmoteOnPlay", "Do an emote when I press Play");
     public readonly string Emote = PicklesLoc.Localize("Settings.Emote", "Emote");
     public readonly string Expression = PicklesLoc.Localize("Settings.Expression", "Expression");
@@ -426,7 +432,7 @@ internal sealed class SettingsStrings
     public readonly string NotFollowingNoMod = PicklesLoc.Localize("Settings.NotFollowingNoMod", "Not following changes: no song mod chosen yet.");
     public readonly string OtherReRead = PicklesLoc.Localize("Settings.OtherReRead", "Other song mods are re-read along with it, or when you press Look for song mods again.");
     public readonly string SaveLogs = PicklesLoc.Localize("Settings.SaveLogs", "Save the last hour of logs");
-    public readonly string SaveLogsHelp = PicklesLoc.Localize("Settings.SaveLogsHelp", "Saves Cue-cumber's lines from dalamud.log for the last hour to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.");
+    public readonly string SaveLogsHelp = PicklesLoc.Localize("Settings.SaveLogsHelp", "Saves the last hour of Cue-cumber's lines from dalamud.log as Cue-cumber <date>.log, for a bug report. Folder paths are shortened, and nothing is sent anywhere. For detailed lines, set Dalamud's log level to Debug in /xldev.");
     public readonly string LogFolderTitle = PicklesLoc.Localize("Settings.LogFolderTitle", "Choose a folder for the log");
     public readonly string SavingLogs = PicklesLoc.Localize("Settings.SavingLogs", "Saving the log…");
     public readonly string LogSavedFmt = PicklesLoc.Localize("Settings.LogSaved.Fmt", "Saved {0} ({1} lines).");
@@ -453,9 +459,17 @@ internal sealed class SettingsStrings
     public readonly string CueSwapEmoteCombo;
     public readonly string EnergyRangeSlider;
     public readonly string SaveLogsButton;
+    public readonly string ModsTabItem;
+    public readonly string PlaybackTabItem;
+    public readonly string CharacterTabItem;
+    public readonly string AdvancedTabItem;
 
     public SettingsStrings()
     {
+        ModsTabItem = TabMods + "###settingsmods";
+        PlaybackTabItem = TabPlayback + "###settingsplayback";
+        CharacterTabItem = TabCharacter + "###settingscharacter";
+        AdvancedTabItem = TabAdvanced + "###settingsadvanced";
         EmoteOnPlayCheck = EmoteOnPlay + "###emoteonplay";
         EmoteCombo = Emote + "###emote";
         StopEmoteCombo = Emote + "###stopemote";
@@ -504,7 +518,7 @@ internal sealed class CueStrings
 {
     // Settings
     public readonly string Head = PicklesLoc.Localize("Cue.Head", "Dances & VFX");
-    public readonly string SettingsHelp = PicklesLoc.Localize("Cue.SettingsHelp", "The Dances & VFX panel under the library lists every dance you have installed. Tick a mod here to use its VFX too, or to change a group's role. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.");
+    public readonly string SettingsHelp = PicklesLoc.Localize("Cue.SettingsHelp", "The panel under the library lists every installed dance. Tick a mod here for its VFX too, or to change a group's role (guessed from its files); each queued song can change them when it starts.");
     public readonly string NoneTicked = PicklesLoc.Localize("Cue.NoneTicked", "No dance & VFX mod ticked yet.");
     public readonly string NoneFound = PicklesLoc.Localize("Cue.NoneFound", "No mod with dance or VFX groups found.");
     public readonly string NoFullScan = PicklesLoc.Localize("Cue.NoFullScan", "Only your ticked mods have been read so far. Press the button below to look through every mod.");
@@ -666,7 +680,7 @@ internal sealed class CueStrings
 internal sealed class ModUpdateStrings
 {
     public readonly string Head = PicklesLoc.Localize("ModUpdate.Head", "DJ mod updates");
-    public readonly string Help = PicklesLoc.Localize("ModUpdate.Help", "Keeps your DJ Pickles mod up to date: only changed files are downloaded, and your own songs, dances, pictures and menu choices are kept. Updates are applied when no song is playing.");
+    public readonly string Help = PicklesLoc.Localize("ModUpdate.Help", "Keeps your DJ Pickles mod up to date. Only changed files download; your own songs, dances, pictures and menu choices are kept. Updates apply when no song is playing.");
     public readonly string Auto = PicklesLoc.Localize("ModUpdate.Auto", "Update automatically");
     public readonly string CheckNow = PicklesLoc.Localize("ModUpdate.CheckNow", "Check now");
     public readonly string UpdateNow = PicklesLoc.Localize("ModUpdate.UpdateNow", "Update now");

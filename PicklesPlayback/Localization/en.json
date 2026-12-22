@@ -12,16 +12,16 @@
     "description": "Settings checkbox. 'Filter compatible' is the name of the queue menu item and the Settings heading; use the same words."
   },
   "Messages.AutoFilterCompatibleHelp": {
-    "message": "Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.",
-    "description": "Help text under the Filter compatible checkbox."
+    "message": "Right-clicking a queued song, or adding songs to the end of the queue, shows songs that mix well with it: within 10 BPM, the energy range below and a compatible key. Songs missing any of these are hidden.",
+    "description": "Tooltip of the (?) beside the Filter compatible checkbox."
   },
   "Messages.CompatibleEnergyRangeLabel": {
     "message": "Energy either side",
     "description": "Settings slider label: how far energy may differ, up or down. Short."
   },
   "Messages.CompatibleEnergyRangeHelp": {
-    "message": "How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off. A change applies the next time Filter compatible runs.",
-    "description": "Help text under the energy slider."
+    "message": "How far energy can be from the song, either side: 3 shows 2-8 for a song at 5. If fewer than 20 songs show, the range goes one wider. Also used by the queue menu's Filter compatible.",
+    "description": "Tooltip of the (?) beside the energy slider. 'Filter compatible' is the queue menu item: use its translation."
   },
   "Messages.PenumbraMissing": {
     "message": "Penumbra isn't running. Cue-cumber needs it to switch songs.",
@@ -89,11 +89,11 @@
   },
   "Messages.DelayHelp": {
     "message": "Only between songs during autoplay; Play, Next, Prev and Stop switch at once.",
-    "description": "Help under the delay slider. Play, Next, Prev, Stop are the transport buttons."
+    "description": "Tooltip of the (?) beside the delay slider. Play, Next, Prev, Stop are the transport buttons."
   },
   "Messages.EmoteHelp": {
-    "message": "Done about a second after the song starts, when you press Play while nothing is playing; it replaces any emote you're doing. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). Expressions are picked under Expression.",
-    "description": "Help under the On Play emote picker. The last 'Expression' is the Settings heading of that name; use its translation."
+    "message": "About a second after you press Play from Stop; it replaces any emote you're doing. Skipped if it can't run. Expressions are picked under Expression.",
+    "description": "Tooltip of the (?) beside the On Play checkbox. 'Play' and 'Stop' are the transport buttons; the last 'Expression' is the Settings heading of that name: use its translation."
   },
   "Messages.EmoteNotUnlocked": {
     "message": "Not unlocked on this character, so it's skipped.",
@@ -120,8 +120,8 @@
     "description": "Settings checkbox."
   },
   "Messages.StopEmoteHelp": {
-    "message": "Done about a second after Stop, only while you're still doing the On Play emote, so people synced to you see the dance end too. Pick a short emote: a looping one keeps you dancing. If it can't run (not unlocked, mounted, in combat, in a cutscene), Stop ends the dance on your screen only. Expressions are picked under Expression.",
-    "description": "Help under the On Stop picker. 'On Play' and 'Expression' are Settings headings; use their translations."
+    "message": "About a second after Stop, if you're still doing the On Play emote, so people synced to you see the dance end. Pick a short emote. If it can't run, the dance ends on your screen only. Expressions are picked under Expression.",
+    "description": "Tooltip of the (?) beside the On Stop checkbox. 'On Play' and 'Expression' are Settings headings: use their translations."
   },
   "Messages.StopEmoteDefaultMissing": {
     "message": "Bow wasn't found in the game data. Pick an emote.",
@@ -136,8 +136,8 @@
     "description": "Settings checkbox. 'expression' is a face emote (the game's Expressions category)."
   },
   "Messages.ExpressionEmoteHelp": {
-    "message": "Done about a second after each song starts (Play, Next, Prev, autoplay or a song's Play), since the redraw clears your expression; after the On Play emote when you press Play while stopped, and it doesn't stop the dance. It's a normal emote, so people near you see it and its chat text. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). A change needs no redraw: the next song uses it. Expressions are picked here only.",
-    "description": "Help under the Expression picker."
+    "message": "About a second after each song starts, since the redraw clears your expression. It's a normal emote: people near you see it and its chat text. Skipped if it can't run.",
+    "description": "Tooltip of the (?) beside the Expression checkbox."
   },
   "Messages.ExpressionDefaultMissing": {
     "message": "Smile wasn't found in the game data. Pick an expression.",
@@ -220,8 +220,8 @@
     "description": "Tour step title."
   },
   "Tour.SettingsBody": {
-    "message": "Autoplay delay, the emotes on Play and Stop, the expression after each song starts, Filter compatible on right-click and when adding songs, and which song mods to use. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is at the bottom of Settings.",
-    "description": "Tour step text. Keep '/pickles play' and the words next, prev, stop verbatim (chat commands). 'Show the tour again' is the button's name: use its translation."
+    "message": "Your mods, the autoplay delay, the emotes on Play and Stop, the expression after each song starts, and Filter compatible on right-click and when adding songs, split into tabs. /pickles play, next, prev and stop work from chat. \"Show the tour again\" is on the Help tab.",
+    "description": "Tour step text. Keep '/pickles play' and the words next, prev, stop verbatim (chat commands). 'Show the tour again' is the button's name and 'Help' the Settings tab's name: use their translations."
   },
   "Tour.Back": {
     "message": "Back",
@@ -241,7 +241,7 @@
   },
   "Tour.HelpHeading": {
     "message": "Help",
-    "description": "Settings heading."
+    "description": "Settings tab label for the tour and log buttons; keep it short (16 characters at most)."
   },
   "Tour.Replay": {
     "message": "Show the tour again",
@@ -884,8 +884,8 @@
     "description": "Checkbox: the title shows above the character's name instead of below it."
   },
   "Settings.HonorificHelp": {
-    "message": "While a song plays, your title shows its name and artist through the Honorific plugin, cut to 32 characters. People synced to you see it too. Stop, the end of the queue, or unticking this brings your own title back.",
-    "description": "Help under the Honorific title checkboxes. Keep Honorific in Latin letters, the button name Stop, and the number 32."
+    "message": "While a song plays, your Honorific title shows its name and artist (up to 32 characters). People synced to you see it too.",
+    "description": "Tooltip of the (?) beside the Honorific title checkbox. Keep Honorific in Latin letters and the number 32."
   },
   "Settings.HonorificMissing": {
     "message": "Needs the Honorific plugin (installed and up to date); without it no title is set.",
@@ -900,8 +900,8 @@
     "description": "Checkbox: while a song plays, a VFX panel above the character's head scrolls the song's name and artist."
   },
   "Settings.TitleVfxHelp": {
-    "message": "While you dance one of the DJ Pickles dances, a panel above your head scrolls the song's full name and artist. People synced to you see it too. It starts with the dance's loop, not its intro, and doesn't show in TMP: BPM Breakdown or TMP: BeatzBunny. Cue-cumber adds it as its own temporary Penumbra mod for each song; your DJ mod isn't changed.",
-    "description": "Help under the title scroller checkbox. Keep DJ Pickles, the dance names TMP: BPM Breakdown and TMP: BeatzBunny, Penumbra and Cue-cumber in Latin letters."
+    "message": "While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist from the dance's loop on. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.",
+    "description": "Tooltip of the (?) beside the title scroller checkbox. Keep DJ Pickles and the dance names TMP: BPM Breakdown and TMP: BeatzBunny in Latin letters."
   },
   "Settings.TitleVfxNoFont": {
     "message": "The font for the scroller couldn't be loaded, so no title is shown.",
@@ -932,8 +932,8 @@
     "description": "Checkbox: when only the song changes, switch it without redrawing the character."
   },
   "Settings.SongSwapHelp": {
-    "message": "When only the song changes (no dance or VFX change), Cue-cumber switches it without redrawing you, so your dance keeps going and the song can't miss its start. Anything else still redraws, and so does Play from Stop. Experimental: it hooks game functions, and it isn't used while the song title scroller is on. People synced to you hear the new song only once their sync plugin re-sends your files when a song option changes; PlayerSync doesn't yet. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
-    "description": "Help under the song swap checkbox. Keep Cue-cumber, Suterusu, PlayerSync, Penumbra and Ottermandias untranslated, in Latin letters."
+    "message": "When only the song changes, it switches without a redraw, so your dance keeps going. It hooks game functions, and is off while the title scroller is on. People synced to you hear the new song only if their sync plugin re-sends your files; PlayerSync doesn't yet. Based on Suterusu's PlayerSync music code and Ottermandias' Penumbra sound hook.",
+    "description": "Tooltip of the (?) beside the song swap checkbox. Keep Suterusu, PlayerSync, Penumbra and Ottermandias untranslated, in Latin letters."
   },
   "Settings.SongSwapUnavailable": {
     "message": "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.",
@@ -948,8 +948,8 @@
     "description": "Checkbox: renew PlayerSync's login token when Cue-cumber's main window opens. Keep PlayerSync in Latin letters."
   },
   "Settings.RenewPlayerSyncHelp": {
-    "message": "PlayerSync renews its login token about every 6 hours and then reconnects: everyone synced to you reloads your files, and during a set they lose your song. With this on, opening Cue-cumber's window while no song plays makes PlayerSync renew the token then, if it has less than 2 h 15 min left, so the reconnect comes within about 30 s, before your set. Open the window at least a minute before you start. PlayerSync has no way to ask for this, so Cue-cumber reaches into it; untick this if you'd rather it didn't.",
-    "description": "Help under the PlayerSync checkbox. Keep PlayerSync and Cue-cumber in Latin letters; keep the numbers 6, 2 h 15 min and 30 s (translate the units)."
+    "message": "PlayerSync reconnects about every 6 hours, and people synced to you lose your song then. With this on, opening Cue-cumber's window while no song plays renews its token early (under 2 h 15 min left), so the reconnect comes first. Open it at least a minute before your set. Cue-cumber reaches into PlayerSync for this; untick it if you'd rather not.",
+    "description": "Tooltip of the (?) beside the PlayerSync checkbox. Keep PlayerSync and Cue-cumber in Latin letters; keep the numbers 6 and 2 h 15 min (translate the units)."
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {
     "message": "Not available on .NET {0}: it reaches into Dalamud and PlayerSync, and has only been checked on .NET 10.",
@@ -988,8 +988,8 @@
     "description": "Hint under the chosen-emote picker."
   },
   "Settings.CueSwapHelp": {
-    "message": "When a song's dances & VFX (or Apply now) change only dance and VFX options, and you're still doing the dance emote Cue-cumber started or last played, Cue-cumber does a dance emote again instead of redrawing you. Needs Switch songs without redrawing me. Anything else still redraws: a mod turned on or off, other files, Play from Stop, Stop. Restart the dance loop quietly restarts your dance on your screen only, with no start part. Play a chosen emote plays the emote you pick here through the game, so others see it; pick a looping dance emote your DJ mod replaces, with its song effect, and one with no start part. If the dance or VFX doesn't change, try the other mode. People synced to you see the change when their sync plugin re-sends your files; PlayerSync does that when the new dance or VFX loads a file it hasn't seen from you yet, and then redraws you on their side.",
-    "description": "Help under the dances and VFX checkbox. Keep Cue-cumber and PlayerSync untranslated, in Latin letters; use the same words as the checkbox and radio buttons."
+    "message": "If only dances and VFX change, Cue-cumber redoes the dance emote without a redraw. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. People synced to you see it when PlayerSync loads a new file and redraws you on their side.",
+    "description": "Tooltip of the (?) beside the dances and VFX checkbox. Keep Cue-cumber and PlayerSync in Latin letters; 'Switch songs without redrawing me' and 'Play a chosen emote' are the checkbox's and radio button's names: use their translations."
   },
   "Settings.TitleVfxConflict": {
     "message": "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.",
@@ -1002,6 +1002,22 @@
   "Settings.HeadSongMods": {
     "message": "Song mods",
     "description": "Settings heading."
+  },
+  "Settings.TabMods": {
+    "message": "Mods",
+    "description": "Settings tab label; keep it short (16 characters at most)."
+  },
+  "Settings.TabPlayback": {
+    "message": "Playback",
+    "description": "Settings tab label; keep it short (16 characters at most)."
+  },
+  "Settings.TabCharacter": {
+    "message": "Character",
+    "description": "Settings tab label; keep it short (16 characters at most)."
+  },
+  "Settings.TabAdvanced": {
+    "message": "Advanced",
+    "description": "Settings tab label; keep it short (16 characters at most)."
   },
   "Settings.EmoteOnPlay": {
     "message": "Do an emote when I press Play",
@@ -1116,8 +1132,8 @@
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Saves Cue-cumber's lines from dalamud.log for the last hour to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "message": "Saves the last hour of Cue-cumber's lines from dalamud.log as Cue-cumber <date>.log, for a bug report. Folder paths are shortened, and nothing is sent anywhere. For detailed lines, set Dalamud's log level to Debug in /xldev.",
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Choose a folder for the log",
@@ -1192,8 +1208,8 @@
     "description": "Settings section heading and panel title. 'Dances & VFX' is the feature's name; keep it short."
   },
   "Cue.SettingsHelp": {
-    "message": "The Dances & VFX panel under the library lists every dance you have installed. Tick a mod here to use its VFX too, or to change a group's role. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.",
-    "description": "Help text under the Dances & VFX settings heading."
+    "message": "The panel under the library lists every installed dance. Tick a mod here for its VFX too, or to change a group's role (guessed from its files); each queued song can change them when it starts.",
+    "description": "Tooltip of the (?) beside the Dances & VFX settings heading."
   },
   "Cue.NoneTicked": {
     "message": "No dance & VFX mod ticked yet.",
@@ -1668,8 +1684,8 @@
     "description": "Settings section heading. The DJ mod is Pickles' Penumbra mod for DJ performances."
   },
   "ModUpdate.Help": {
-    "message": "Keeps your DJ Pickles mod up to date: only changed files are downloaded, and your own songs, dances, pictures and menu choices are kept. Updates are applied when no song is playing.",
-    "description": "Help text under the DJ mod updates heading."
+    "message": "Keeps your DJ Pickles mod up to date. Only changed files download; your own songs, dances, pictures and menu choices are kept. Updates apply when no song is playing.",
+    "description": "Tooltip of the (?) beside the DJ mod updates heading."
   },
   "ModUpdate.Auto": {
     "message": "Update automatically",

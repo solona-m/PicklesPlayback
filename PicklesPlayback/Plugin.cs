@@ -64,14 +64,35 @@ public sealed class Plugin : IDalamudPlugin
         if (file.Exists) file.CopyTo(file.FullName + ".bad", overwrite: true);
     }
 
+    /// <summary>The only place the settings are saved.</summary>
+    private void SaveConfig()
+    {
+#if !QA_HARNESS
+        PluginInterface.SavePluginConfig(config);
+#endif
+    }
+
+#if QA_HARNESS
+    private readonly Qa.QaHarness? qa;
+#endif
+
     public Plugin()
     {
         locSetup = new LocSetup(PluginInterface);
         log = new DalamudLog(Log);
+#if QA_HARNESS
+        var qaLog = new Qa.QaLogTee(log, () => DateTimeOffset.Now, LogSaver.UserNames());
+        log = qaLog;
+#endif
         config = Configuration.Load(() => PluginInterface.GetPluginConfig(), KeepBadConfigCopy, out var loadWarning, out bool holdSaves);
         if (loadWarning != null) log.Warning("[Pickles] " + loadWarning);
         if (config.Migrate() is { } warning) log.Warning("[Pickles] " + warning);
         config.Clamp();
+#if QA_HARNESS
+        // In memory only (nothing is saved): a build under test never updates the DJ mod or touches Player Sync by itself.
+        config.ModUpdateAuto = false;
+        config.RenewPlayerSyncToken = false;
+#endif
 
         // No IPC here: the controller's first update refreshes Penumbra and scans.
         var clock = new StopwatchClock();
@@ -80,7 +101,7 @@ public sealed class Plugin : IDalamudPlugin
         honorific = new HonorificIpc(PluginInterface, log);   // subscribes only; no call into Honorific here
         songEmitter = new GameSongEmitter(GameInterop, ClientState, ObjectTable, log, clock);   // no hook until the setting is on
         controller = new PlaybackController(penumbra, clock, new DalamudGameState(ClientState, ObjectTable), config,
-                                            () => PluginInterface.SavePluginConfig(config), log,
+                                            SaveConfig, log,
                                             watcher: new ModWatcher(log), mainMod: new RegistryMainModSource(log), holdSavesUntilEdit: holdSaves,
                                             emotePlayer: new GameEmotePlayer(ClientState, ObjectTable, Condition, log), emotes: EmoteSheet.Load(Data, log),
                                             windowOpen: () => mainWindow!.IsOpen,   // read at each song end (closed = no autoplay); assigned below, before Framework.Update is hooked
@@ -131,14 +152,16 @@ public sealed class Plugin : IDalamudPlugin
             Log = log,
             StateDirectory = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "mod-update"),
             Config = config,
-            SaveConfig = () => PluginInterface.SavePluginConfig(config),
+            SaveConfig = SaveConfig,
             SuppressLibrary = ModWatcher.Suppress,
             Rescan = () => controller.Post(new EditCommand.Rescan(false)),
             Chat = line => Chat.Print(line),
         });
+#if !QA_HARNESS
         modUpdater.Start();
+#endif
         var updateControl = new ModUpdaterControl(modUpdater);
-        settingsWindow.ModUpdate = new ModUpdateViewModel(updateControl, config, () => PluginInterface.SavePluginConfig(config));
+        settingsWindow.ModUpdate = new ModUpdateViewModel(updateControl, config, SaveConfig);
         mainWindow.ModUpdateNotice = new ModUpdateNoticeViewModel(updateControl);
 
         Framework.Update += OnUpdate;
@@ -156,6 +179,14 @@ public sealed class Plugin : IDalamudPlugin
         {
             log.Warning($"[Pickles] Couldn't register {CommandParser.Name}: " + LogText.Describe(e));
         }
+#if QA_HARNESS
+        try
+        {
+            qa = new Qa.QaHarness(PluginInterface, Framework, GameConfig, ObjectTable, ClientState, Chat, qaLog, controller, windows, mainWindow, preview,
+                                  songEmitter, clock, BuildNumber);
+        }
+        catch (Exception e) { log.Warning("[Pickles] QA harness didn't start: " + LogText.Describe(e)); }
+#endif
     }
 
     // /xlhelp follows the language; the command itself is never re-registered.
@@ -184,8 +215,10 @@ public sealed class Plugin : IDalamudPlugin
             if (updateFailures.Allow(out int suppressed))
                 log.Error("[Pickles] Update failed: " + text + (suppressed > 0 ? $" ({suppressed} more suppressed)" : ""));
         }
+#if !QA_HARNESS
         try { modUpdater.Tick(); }
         catch (Exception e) { log.Debug("[Pickles] DJ mod update: tick failed (" + e.GetType().Name + ")."); }
+#endif
         // Headphone mode notices a song's end, and brings the game's music back, even while the window isn't drawn.
         try { preview.Tick(); }
         catch (Exception e) { log.Debug("[Pickles] Headphone mode: tick failed (" + e.GetType().Name + ")."); }
@@ -205,6 +238,10 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+#if QA_HARNESS
+        try { qa?.Dispose(); }
+        catch (Exception e) { log.Warning("[Pickles] QA harness didn't stop cleanly: " + LogText.Describe(e)); }
+#endif
         ShutdownSequence.Run(
             controller.CancelScan,
             () => Framework.Update -= OnUpdate,

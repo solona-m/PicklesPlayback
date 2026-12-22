@@ -66,6 +66,18 @@ if (-not ($entries | Where-Object { $_.Name -ceq 'PicklesPlayback.dll' })) { Fai
 if (-not ($entries | Where-Object { $_.Name -ceq 'Fredoka-OFL.txt' -and $_.Length -gt 0 })) { Fail 'licence' 'there is no Fredoka-OFL.txt at the root of the zip (the bundled font''s licence)' }
 # Headphone mode's NVorbis and NAudio are MIT: their licences travel in THIRD-PARTY-NOTICES.txt.
 if (-not ($entries | Where-Object { $_.Name -ceq 'THIRD-PARTY-NOTICES.txt' -and $_.Length -gt 0 })) { Fail 'licence' 'there is no THIRD-PARTY-NOTICES.txt at the root of the zip (the NVorbis and NAudio licences)' }
+# The in-game QA harness (docs/qa-harness.md) is for local builds only: its class name is in the DLL's metadata when it is in.
+$archive = [System.IO.Compression.ZipFile]::OpenRead($full)
+try {
+    $stream = $archive.GetEntry('PicklesPlayback.dll').Open()
+    $bytes = New-Object System.IO.MemoryStream
+    try { $stream.CopyTo($bytes) } finally { $stream.Dispose() }
+} finally {
+    $archive.Dispose()
+}
+if ([System.Text.Encoding]::GetEncoding(28591).GetString($bytes.ToArray()).Contains('QaHarness')) {
+    Fail 'qa harness' 'PicklesPlayback.dll was built with the QA harness (is QaHarness set in the environment?); build without it'
+}
 # Files that must never ship: runtime assemblies .NET already has, and the packages' XML docs.
 $stray = @($entries | Where-Object {
     $leaf = ($_.Name -split '/')[-1]

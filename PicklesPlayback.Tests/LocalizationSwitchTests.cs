@@ -408,4 +408,12 @@ public class LocalizationSwitchTests
         Assert.Contains("Strings.Changed -= OnLanguageChanged;", dispose);
         Assert.Contains("locSetup.Dispose();", dispose);
     }
+
+    [Fact] // [EDGE-settings-tabs-4][AC-settings-tabs-8]
+    public void SettingsTabLabels_FollowTheLanguage_KeepTheirIds() => In("ja", () =>
+    {
+        Assert.Equal(Msg("ja", "Settings.TabMods") + "###settingsmods", Strings.Settings.ModsTabItem);
+        Assert.Equal(Msg("ja", "Settings.TabAdvanced") + "###settingsadvanced", Strings.Settings.AdvancedTabItem);
+        Assert.Equal(Msg("ja", "Tour.HelpHeading") + "###settingshelp", Strings.Tour.HelpTabItem);
+    });
 }

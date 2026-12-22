@@ -506,8 +506,9 @@ public class TourTests
     public void Settings_ReplayButton_OpensFrontsAndStarts()
     {
         var settings = Src("Gui", "SettingsWindow.cs");
-        Assert.Contains("Shiny.SectionHeading(p, Messages.TourHelpHeading)", settings);
-        Assert.Contains("if (ImGui.Button(Strings.Tour.ReplayButton)) showTour();", settings);
+        // [EDGE-settings-tabs-9] The replay block sits on the Help tab.
+        int helpTab = Needle.At(settings, "private void DrawHelpTab(ControllerSnapshot s)");
+        Assert.True(helpTab > 0 && Needle.At(settings, "if (ImGui.Button(Strings.Tour.ReplayButton)) showTour();") > helpTab);
         // Disabled until songs load, so replay can't use up the first-run tour.
         int ready = Needle.At(settings, "bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;");
         int disabled = Needle.At(settings, "ImGui.BeginDisabled(!ready);");

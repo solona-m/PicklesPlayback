@@ -12,7 +12,7 @@
     "description": ""
   },
   "Messages.AutoFilterCompatibleHelp": {
-    "message": "Rechtsklicke einen Song in der Warteschlange oder füge Songs am Ende hinzu, und die Bibliothek zeigt Songs, die gut dazu passen (beim Hinzufügen mehrerer zum zuletzt hinzugefügten): höchstens 10 BPM Abstand, Energie im unten eingestellten Bereich, passende Tonart. Name und Interpret bleiben. Songs, denen eines davon fehlt, werden ausgeblendet. Der Rechtsklick öffnet trotzdem das Menü.",
+    "message": "Ein Rechtsklick auf einen Song in der Warteschlange oder das Hinzufügen von Songs ans Ende zeigt Songs, die gut dazu passen: innerhalb von 10 BPM, im Energiebereich unten und in einer passenden Tonart. Songs, denen etwas davon fehlt, werden ausgeblendet.",
     "description": ""
   },
   "Messages.CompatibleEnergyRangeLabel": {
@@ -20,7 +20,7 @@
     "description": ""
   },
   "Messages.CompatibleEnergyRangeHelp": {
-    "message": "Wie weit die Energie vom Ausgangssong abweichen darf, nach oben und unten: 3 zeigt 2-8 bei einem Song mit 5. 0 zeigt nur die gleiche Energie. Werden weniger als 20 Songs angezeigt, wird der Bereich um eins erweitert. Gilt für jedes Passende filtern, auch den Menüpunkt in der Warteschlange und auch wenn das Kästchen oben aus ist. Eine Änderung wirkt beim nächsten Passende filtern.",
+    "message": "Wie weit die Energie vom Song abweichen darf, nach oben und unten: 3 zeigt 2-8 für einen Song mit 5. Zeigen sich weniger als 20 Songs, wird der Bereich um eins weiter. Gilt auch für Passende filtern im Warteschlangenmenü.",
     "description": ""
   },
   "Messages.PenumbraMissing": {
@@ -92,7 +92,7 @@
     "description": ""
   },
   "Messages.EmoteHelp": {
-    "message": "Etwa eine Sekunde nach Songstart, wenn du Abspielen drückst, während nichts läuft; ersetzt jedes laufende Emote. Entfällt, wenn es nicht geht (nicht freigeschaltet, beritten, im Kampf, in einer Zwischensequenz). Gesichtsausdrücke wählst du unter Mimik.",
+    "message": "Etwa eine Sekunde, nachdem du nach Stopp Abspielen drückst; ersetzt jedes laufende Emote. Entfällt, wenn es nicht geht. Gesichtsausdrücke wählst du unter Mimik.",
     "description": ""
   },
   "Messages.EmoteNotUnlocked": {
@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "Etwa eine Sekunde nach Stopp, nur solange du noch das Emote von Bei Abspielen ausführst, damit mit dir synchronisierte Leute das Tanzende auch sehen. Wähle ein kurzes Emote: ein endloses lässt dich weitertanzen. Geht es nicht (nicht freigeschaltet, beritten, im Kampf, in einer Zwischensequenz), beendet Stopp den Tanz nur auf deinem Bildschirm. Gesichtsausdrücke wählst du unter Mimik.",
+    "message": "Etwa eine Sekunde nach Stopp, wenn du noch das Emote von Bei Abspielen machst, damit mit dir synchronisierte Spieler das Ende des Tanzes sehen. Wähle ein kurzes Emote. Geht es nicht, endet der Tanz nur auf deinem Bildschirm. Gesichtsausdrücke wählst du unter Mimik.",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {
@@ -136,7 +136,7 @@
     "description": ""
   },
   "Messages.ExpressionEmoteHelp": {
-    "message": "Etwa eine Sekunde nach jedem Songstart (Abspielen, Weiter, Zurück, Autoplay oder das Abspielen eines Songs), da das Neuzeichnen deinen Gesichtsausdruck löscht; nach dem Emote von Bei Abspielen, wenn du im gestoppten Zustand Abspielen drückst, und es beendet den Tanz nicht. Es ist ein normales Emote, also sehen Leute in der Nähe es samt Chattext. Entfällt, wenn es nicht geht (nicht freigeschaltet, beritten, im Kampf, in einer Zwischensequenz). Eine Änderung braucht kein Neuzeichnen: der nächste Song nutzt sie. Gesichtsausdrücke wählst du nur hier.",
+    "message": "Etwa eine Sekunde nach jedem Songstart, weil das Neuzeichnen deinen Gesichtsausdruck löscht. Es ist ein normales Emote: Spieler in deiner Nähe sehen es und seinen Chattext. Entfällt, wenn es nicht geht.",
     "description": ""
   },
   "Messages.ExpressionDefaultMissing": {
@@ -220,7 +220,7 @@
     "description": ""
   },
   "Tour.SettingsBody": {
-    "message": "Autoplay-Verzögerung, die Emotes bei Abspielen und Stopp, der Gesichtsausdruck nach jedem Songstart, Passende filtern per Rechtsklick und beim Hinzufügen von Songs und welche Song-Mods genutzt werden. /pickles play, next, prev und stop funktionieren im Chat. „Tour erneut zeigen“ findest du unten in den Einstellungen.",
+    "message": "Deine Mods, die Autoplay-Verzögerung, die Emotes bei Abspielen und Stopp, der Gesichtsausdruck nach jedem Songstart und Passende filtern per Rechtsklick und beim Hinzufügen von Songs, aufgeteilt in Tabs. /pickles play, next, prev und stop funktionieren im Chat. „Tour erneut zeigen“ findest du im Tab Hilfe.",
     "description": ""
   },
   "Tour.Back": {
@@ -884,7 +884,7 @@
     "description": ""
   },
   "Settings.HonorificHelp": {
-    "message": "Während ein Song läuft, zeigt dein Titel über das Plugin Honorific seinen Namen und Interpreten, auf 32 Zeichen gekürzt. Mit dir synchronisierte Spieler sehen ihn auch. Stop, das Ende der Warteschlange oder das Abwählen hier bringt deinen eigenen Titel zurück.",
+    "message": "Während ein Song läuft, zeigt dein Honorific-Titel seinen Namen und Interpreten (bis zu 32 Zeichen). Mit dir synchronisierte Spieler sehen ihn auch.",
     "description": ""
   },
   "Settings.HonorificMissing": {
@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "Während du einen der DJ-Pickles-Tänze tanzt, läuft über deinem Kopf der volle Name und Künstler des Songs durch. Wer mit dir synchronisiert ist, sieht ihn auch. Er beginnt mit der Schleife des Tanzes, nicht mit dem Intro, und erscheint nicht bei TMP: BPM Breakdown und TMP: BeatzBunny. Cue-cumber fügt ihn für jeden Song als eigenen temporären Penumbra-Mod hinzu; dein DJ-Mod bleibt unverändert.",
+    "message": "Während du einen DJ-Pickles-Tanz tanzt, zeigt ab der Tanzschleife ein Laufband über deinem Kopf Namen und Interpreten des Songs. Mit dir synchronisierte Spieler sehen das Laufband auch. Nicht bei TMP: BPM Breakdown oder TMP: BeatzBunny. Dein DJ-Mod wird nicht verändert.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -932,7 +932,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "Wenn sich nur der Song ändert (kein Tanz- oder VFX-Wechsel), wechselt Cue-cumber ihn, ohne dich neu zu zeichnen: Dein Tanz läuft weiter und der Song kann seinen Start nicht verpassen. Alles andere zeichnet weiterhin neu, ebenso Abspielen nach Stopp. Experimentell: Es greift in Spielfunktionen ein und wird nicht genutzt, solange der Songtitel-Laufschrift an ist. Mit dir synchronisierte Spieler hören den neuen Song erst, wenn ihr Sync-Plugin deine Dateien bei einer geänderten Song-Option neu sendet; PlayerSync tut das noch nicht. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "Wenn sich nur der Song ändert, wechselt er ohne Neuzeichnen, sodass dein Tanz weiterläuft. Hakt sich in Spielfunktionen ein und ist aus, solange die Songtitel-Laufschrift an ist. Mit dir synchronisierte Spieler hören den neuen Song nur, wenn ihr Sync-Plugin deine Dateien neu sendet; PlayerSync tut das noch nicht. Basiert auf dem PlayerSync-Musikcode von Suterusu und dem Penumbra-Sound-Hook von Ottermandias.",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
@@ -948,7 +948,7 @@
     "description": ""
   },
   "Settings.RenewPlayerSyncHelp": {
-    "message": "PlayerSync erneuert sein Login-Token etwa alle 6 Stunden und verbindet sich danach neu: Alle, die mit dir synchronisiert sind, laden deine Dateien neu, und während eines Sets verlieren sie deinen Song. Ist dies an, lässt das Öffnen von Cue-cumbers Fenster, während kein Song läuft, PlayerSync das Token sofort erneuern, wenn es weniger als 2 Std. 15 Min. übrig hat. Die Neuverbindung kommt dann innerhalb von etwa 30 s, vor deinem Set. Öffne das Fenster mindestens eine Minute vor dem Start. PlayerSync bietet keinen Weg, darum zu bitten, also greift Cue-cumber direkt hinein; nimm den Haken raus, wenn du das nicht möchtest.",
+    "message": "PlayerSync verbindet sich etwa alle 6 Stunden neu, und mit dir synchronisierte Spieler verlieren dabei deinen Song. Ist dies an, erneuert das Öffnen von Cue-cumbers Fenster, während kein Song läuft, das Token früher (unter 2 Std. 15 Min. übrig), sodass die Neuverbindung vorher kommt. Öffne es mindestens eine Minute vor deinem Set. Cue-cumber greift dafür in PlayerSync ein; entferne den Haken, wenn du das nicht willst.",
     "description": ""
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "Wenn die Tänze & VFX eines Songs (oder Jetzt anwenden) nur Tanz- und VFX-Optionen ändern und du noch das Tanz-Emote machst, das Cue-cumber gestartet oder zuletzt gespielt hat, macht Cue-cumber ein Tanz-Emote erneut, statt dich neu zu zeichnen. Braucht Songs wechseln, ohne mich neu zu zeichnen. Alles andere zeichnet weiterhin neu: ein Mod an- oder ausgeschaltet, andere Dateien, Abspielen nach Stopp, Stopp. Die Tanzschleife still neu starten startet deinen Tanz nur auf deinem Bildschirm neu, ohne Anfangsteil. Ein gewähltes Emote spielen spielt das hier gewählte Emote über das Spiel, sodass andere es sehen; wähle ein Tanz-Emote in Schleife, das dein DJ-Mod mit seinem Song-Effekt ersetzt, und eines ohne Anfangsteil. Wenn sich Tanz oder VFX nicht ändern, probiere den anderen Modus. Mit dir synchronisierte Spieler sehen die Änderung, wenn ihr Sync-Plugin deine Dateien neu sendet; PlayerSync tut das, wenn der neue Tanz oder die neuen VFX eine Datei laden, die es von dir noch nicht gesehen hat, und zeichnet dich dann auf ihrer Seite neu.",
+    "message": "Wenn sich nur Tänze und VFX ändern, macht Cue-cumber das Tanz-Emote erneut, ohne Neuzeichnen. Braucht Songs wechseln, ohne mich neu zu zeichnen. Für Ein gewähltes Emote spielen wähle ein Tanz-Emote in Schleife, das dein DJ-Mod ersetzt, ohne Anfangsteil. Ändert sich nichts, probiere den anderen Modus. Mit dir synchronisierte Spieler sehen es, wenn PlayerSync eine neue Datei lädt und dich auf ihrer Seite neu zeichnet.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {
@@ -1002,6 +1002,18 @@
   "Settings.HeadSongMods": {
     "message": "Song-Mods",
     "description": ""
+  },
+  "Settings.TabMods": {
+    "message": "Mods"
+  },
+  "Settings.TabPlayback": {
+    "message": "Wiedergabe"
+  },
+  "Settings.TabCharacter": {
+    "message": "Charakter"
+  },
+  "Settings.TabAdvanced": {
+    "message": "Erweitert"
   },
   "Settings.EmoteOnPlay": {
     "message": "Emote ausführen, wenn ich Abspielen drücke",
@@ -1116,8 +1128,8 @@
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Speichert die Zeilen von Cue-cumber aus dalamud.log der letzten Stunde als Cue-cumber <date>.log in einem Ordner deiner Wahl, zum Anhängen an einen Fehlerbericht. Ordnerpfade darin werden auf ihren letzten Teil gekürzt. Nichts wird irgendwohin gesendet. Detaillierte Zeilen sind nur enthalten, wenn Dalamuds Log-Level (in /xldev) Debug oder niedriger ist.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "message": "Speichert Cue-cumbers Zeilen der letzten Stunde aus dalamud.log als Cue-cumber <date>.log, für einen Fehlerbericht. Ordnerpfade werden gekürzt, und nichts wird irgendwohin gesendet. Für ausführliche Zeilen stelle Dalamuds Log-Level in /xldev auf Debug.",
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Ordner für das Log wählen",
@@ -1192,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "Das Feld „Tänze & VFX“ unter der Bibliothek listet jeden installierten Tanz auf. Hake hier einen Mod an, um auch seine VFX zu nutzen oder die Rolle einer Gruppe zu ändern. Jeder Song in der Warteschlange kann sie beim Start ändern, mit denselben temporären Einstellungen und demselben Neuzeichnen wie der Song. Die Rolle jeder Gruppe wird aus ihren Dateien erraten; ändere sie, wenn die Vermutung falsch ist.",
+    "message": "Das Feld unter der Bibliothek listet jeden installierten Tanz auf. Hake hier einen Mod an, um auch seine VFX zu nutzen oder die Rolle einer Gruppe zu ändern (aus ihren Dateien geraten); jeder Song in der Warteschlange kann sie beim Start ändern.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1668,7 +1680,7 @@
     "description": ""
   },
   "ModUpdate.Help": {
-    "message": "Hält deinen DJ-Pickles-Mod aktuell: Nur geänderte Dateien werden geladen, und deine eigenen Songs, Tänze, Bilder und Menüauswahlen bleiben erhalten. Updates werden angewendet, wenn kein Song läuft.",
+    "message": "Hält deinen DJ-Pickles-Mod aktuell. Nur geänderte Dateien werden geladen; deine eigenen Songs, Tänze, Bilder und Menüauswahlen bleiben. Updates werden angewendet, wenn kein Song läuft.",
     "description": ""
   },
   "ModUpdate.Auto": {

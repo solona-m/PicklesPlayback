@@ -386,7 +386,7 @@ public class ModPickerTests : IDisposable
         Assert.True(Needle.At(helper, "rescanButton?.Invoke()", hint) < Needle.At(helper, "Strings.Settings.NoModMatches"));
     }
 
-    [Fact] // [EDGE-mod-pickers-24]
+    [Fact] // [EDGE-mod-pickers-24][EDGE-settings-tabs-7]
     public void SettingsWindow_ModPicker_ClosedComboClearsFilter()
     {
         var helper = Helper();
