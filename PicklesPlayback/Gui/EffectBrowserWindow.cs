@@ -26,6 +26,7 @@ internal sealed class EffectBrowserWindow : Window
     private readonly ITextureProvider textures;
     private readonly Action openSettings;
     private readonly ThemePalette p = PickleTheme.Palette;
+    private ThemeScope? scope;
     private int titleGeneration = -1;
     private string? hovered;
     private double hoverStart;
@@ -45,9 +46,18 @@ internal sealed class EffectBrowserWindow : Window
 
     public override void PreDraw()
     {
-        if (titleGeneration == Strings.Generation) return;
-        WindowName = Strings.Effects.TitleText;
-        titleGeneration = Strings.Generation;
+        if (titleGeneration != Strings.Generation)   // a language change: once, not every frame
+        {
+            WindowName = Strings.Effects.TitleText;
+            titleGeneration = Strings.Generation;
+        }
+        scope = new ThemeScope(p);   // Cue-cumber's theme, as the main and Settings windows have
+    }
+
+    public override void PostDraw()
+    {
+        scope?.Dispose();
+        scope = null;
     }
 
     public override void Draw()

@@ -748,7 +748,7 @@ internal sealed class ModUpdateStrings
 internal sealed class EffectsStrings
 {
     public readonly string Title = PicklesLoc.Localize("Effects.Title", "Effects");
-    public readonly string Open = PicklesLoc.Localize("Effects.Open", "Effects");
+    public readonly string Open = PicklesLoc.Localize("Effects.Open", "Add Effects");
     public readonly string OpenTip = PicklesLoc.Localize("Effects.OpenTip", "Browse DJ Pickles effects and add them to your DJ mod.");
     public readonly string Search = PicklesLoc.Localize("Effects.Search", "Search effects");
     public readonly string AllMenus = PicklesLoc.Localize("Effects.AllMenus", "All menus");

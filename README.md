@@ -230,7 +230,7 @@ Settings → Mods → **DJ mod updates** shows the status, has **Check now**, an
 
 ### Effects
 
-**Effects** on the main window (or `/pickles effects`) shows every DJ Pickles effect with a preview. **Add** puts one
+**Add Effects** on the main window (or `/pickles effects`) shows every DJ Pickles effect with a preview. **Add** puts one
 into your DJ mod, off until you choose it in Penumbra; **Uninstall** takes back out what you added here (files you
 changed stay). Event jars, like New Year's, are in their own tab and need a DJ mod with the event menus (V6.586 or
 later). The game's own effects are listed too, marked untested. Changes wait for the same moments as DJ mod updates.

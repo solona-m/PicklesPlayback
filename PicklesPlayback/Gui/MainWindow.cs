@@ -48,7 +48,6 @@ internal sealed class MainWindow : Window
     private float miniEstimate;
     private (string Title, string Status, string? KeyCode, int? Bpm, string? UpNext, int Generation)? miniEstimateKey;
     private ((string Text, float Width) For, (string Text, bool Cut) Result) upNextCut;
-    private float miniButtonWidth = 24;      // measured last frame
     private float maximizeButtonWidth = 24;  // measured last frame
     private float closeButtonWidth = 24;     // measured last frame
     private float noticeCloseWidth = 24;     // measured last frame
@@ -351,6 +350,7 @@ internal sealed class MainWindow : Window
         int warnLines = Math.Min(vm.Warnings.Count, 2);
         float strip = wave.Begin(s, vm.ShowBar, vm.Indeterminate);
         float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8
+                       + ImGui.GetStyle().FramePadding.Y * 2   // the title line is a frame tall: the minimize button sits on it
                        + WaveformViewModel.CardExtra(strip, 10);
         bool cardShown = ImGui.BeginChild("##now", new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar);
         if (!cardShown) seekDrag = default;   // the seek bar isn't drawn this frame
@@ -358,6 +358,13 @@ internal sealed class MainWindow : Window
         Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
         Shiny.PanelGlow(p);
 
+        // minimize, top left of the card
+        ImGui.PushID("mini-button");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMinimize)) EnterMini();
+        ImGui.PopID();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MiniTip);
+        ImGui.SameLine();
+        ImGui.AlignTextToFramePadding();
         ImGui.TextColored(p.Highlight, vm.Title);
         if (vm.KeyCode != null || vm.Bpm != null)
         {
@@ -405,16 +412,10 @@ internal sealed class MainWindow : Window
         MarkItem(TourTarget.Settings);
         settingsWidth = ImGui.GetItemRectSize().X;
         // after the cog's MarkItem and width, which read the last item
-        ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth - ImGui.GetStyle().ItemSpacing.X - miniButtonWidth, rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
-        ImGui.PushID("mini-button");
-        if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMinimize)) EnterMini();
-        ImGui.PopID();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MiniTip);
-        miniButtonWidth = ImGui.GetItemRectSize().X;
         if (OpenEffects is { } openEffects)
         {
             float spacing = ImGui.GetStyle().ItemSpacing.X;
-            ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth - miniButtonWidth - effectsButtonWidth - 2 * spacing,
+            ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth - effectsButtonWidth - spacing,
                                                  rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
             ImGui.PushID("effects-button");
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Magic, Strings.Effects.Open)) openEffects();

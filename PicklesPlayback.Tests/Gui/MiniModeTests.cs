@@ -79,19 +79,43 @@ public class MiniModeTests
         Assert.Contains("mainWindow.Toggle", Src("Plugin.cs"));
     }
 
-    [Fact] // [AC-shift-select-mini-mode-5]
-    public void NowPlaying_HasMiniButton_WiredToEnterMini()
+    [Fact] // [AC-shift-select-mini-mode-5][AC-cue-gates-try-effects-5]
+    public void NowPlaying_MiniButtonFirstInCard()
     {
+        // moved on request (2026-12-22): the minimize button is the card's first item, top left, before the title
         var src = Window();
         var now = Method(src, "private void DrawNowPlaying");
-        int mark = Needle.At(now, "MarkItem(TourTarget.Settings);");
-        int width = Needle.At(now, "settingsWidth = ImGui.GetItemRectSize().X;", mark);
-        int push = Needle.At(now, "ImGui.PushID(\"mini-button\");", width);
+        int glow = Needle.At(now, "Shiny.PanelGlow(p);");
+        int push = Needle.At(now, "ImGui.PushID(\"mini-button\");", glow);
         int button = Needle.At(now, "if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMinimize)) EnterMini();", push);
         int pop = Needle.At(now, "ImGui.PopID();", button);
-        Assert.True(Needle.At(now, "ImGui.SetTooltip(Strings.Main.MiniTip);", pop) < Needle.Last(now, "ImGui.EndChild();"));
-        Assert.Contains("private float miniButtonWidth = 24;", src);
-        Assert.Contains("miniButtonWidth = ImGui.GetItemRectSize().X;", now);
+        int tip = Needle.At(now, "if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MiniTip);", pop);
+        int same = Needle.At(now, "ImGui.SameLine();", tip);
+        int title = Needle.At(now, "ImGui.TextColored(p.Highlight, vm.Title);", same);
+        Assert.True(Needle.At(now, "ImGui.AlignTextToFramePadding();", same) < title);
+        Assert.Equal(push, now.IndexOf("ImGui.PushID(\"mini-button\");", System.StringComparison.Ordinal));   // only once
+        Assert.True(Needle.At(now, "MarkItem(TourTarget.Settings);") > title);
+        Assert.DoesNotContain("miniButtonWidth", src);   // nothing on the right is placed by it any more
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-22]
+    public void NowPlaying_RightClusterUsesMeasuredWidths()
+    {
+        var now = Method(Window(), "private void DrawNowPlaying");
+        Assert.Contains("rowStart.X + rowWidth - settingsWidth, rowStart.Y", now);
+        Assert.Contains("rowStart.X + rowWidth - settingsWidth - effectsButtonWidth - spacing,", now);
+        Assert.Contains("effectsButtonWidth = ImGui.GetItemRectSize().X;", now);
+        // the title line is a frame tall now that the button sits on it
+        Assert.Contains("ImGui.GetStyle().FramePadding.Y * 2", now);
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-20]
+    public void MiniBar_Unchanged()
+    {
+        var mini = Method(Window(), "private void DrawMini(");
+        Assert.Contains("ImGui.PushID(\"maximize-button\");", mini);
+        Assert.DoesNotContain("mini-button", mini);
+        Assert.DoesNotContain("effects-button", mini);
     }
 
     [Fact] // [AC-shift-select-mini-mode-7]

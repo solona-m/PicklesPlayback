@@ -1864,8 +1864,8 @@
     "description": "Title of the Effects window, where players browse DJ Pickles' VFX and add them to their DJ mod."
   },
   "Effects.Open": {
-    "message": "Effects",
-    "description": "Button on the main window that opens the Effects window. Keep it short."
+    "message": "Add Effects",
+    "description": "Button on the main window that opens the Effects window, where effects are added to the DJ mod. Keep it short."
   },
   "Effects.OpenTip": {
     "message": "Browse DJ Pickles effects and add them to your DJ mod.",
