@@ -77,3 +77,9 @@ files share, which must then hold nothing of the release or of the player's menu
   doesn't leave every Add on "another version" for an hour.
 - A collection whose settings can't be read in the post-flush check counts as a refused write (once more, then the
   warning).
+
+## Later notes
+
+- **Cues turn a jar on, temporarily.** "Adding a jar never turns it on" is about saved defaults. A song's cue that
+  picks a jar's show also sets Event Jars to that jar, in Cue-cumber's temporary setting only, undone on Stop
+  (docs/design/dances-and-vfx.md, "Jar gates").
