@@ -1,0 +1,55 @@
+using System.Diagnostics;
+using System.IO.Pipes;
+using System.Text.Json.Nodes;
+
+namespace PicklesPlayback.Qa;
+
+/// <summary>The harness couldn't be reached at all (no harness build loaded, or the game is busy or gone).</summary>
+internal sealed class QaUnreachableException(string message) : Exception(message);
+
+/// <summary>Sends one operation to the game. Throws <see cref="QaException"/> for a refusal.</summary>
+internal interface IQaClient
+{
+    Task<JsonNode?> SendAsync(string op, JsonObject? args = null);
+}
+
+internal sealed class GameClient(int pid, string? owner) : IQaClient
+{
+    private static readonly TimeSpan Connect = TimeSpan.FromSeconds(3), Reply = TimeSpan.FromSeconds(40);
+
+    public async Task<JsonNode?> SendAsync(string op, JsonObject? args = null)
+    {
+        string? line;
+        using var pipe = new NamedPipeClientStream(".", QaProtocol.PipeName(pid), PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        try
+        {
+            await pipe.ConnectAsync(Connect, CancellationToken.None);
+            using var limit = new CancellationTokenSource(Reply);
+            await QaProtocol.WriteLineAsync(pipe, new QaRequest(op, owner, args ?? []).ToJson(), limit.Token);
+            line = await QaProtocol.ReadLineAsync(pipe, QaProtocol.MaxReplyBytes, limit.Token);
+        }
+        catch (Exception e) when (e is TimeoutException or IOException or OperationCanceledException or UnauthorizedAccessException)
+        {
+            throw new QaUnreachableException($"the harness in the game (process {pid}) didn't answer: {e.GetType().Name}");
+        }
+        if (line == null) throw new QaUnreachableException("the harness hung up without an answer");
+        var reply = JsonNode.Parse(line)!.AsObject();
+        if ((bool?)reply["ok"] == true) return reply["data"]?.DeepClone();
+        throw new QaException((string?)reply["error"] ?? QaError.Failed, (string?)reply["message"] ?? "");
+    }
+
+    public static IReadOnlyList<int> GamePids()
+    {
+        var found = Process.GetProcessesByName("ffxiv_dx11");
+        try { return found.Select(p => p.Id).ToList(); }
+        finally { foreach (var p in found) p.Dispose(); }
+    }
+
+    public static int PickGame(IReadOnlyList<int> running, int? asked) => (running.Count, asked) switch
+    {
+        (_, { } pid) => running.Contains(pid) ? pid : throw new QaException(QaError.NotReady, $"process {pid} isn't a running game"),
+        (0, _) => throw new QaException(QaError.NotReady, "the game isn't running"),
+        (1, _) => running[0],
+        _ => throw new QaException(QaError.BadRequest, $"several games are running ({string.Join(", ", running)}): pick one with --pid"),
+    };
+}

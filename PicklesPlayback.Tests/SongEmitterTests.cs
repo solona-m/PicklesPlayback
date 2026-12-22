@@ -223,6 +223,21 @@ public class SongEmitterRegistryTests
         reg.OnCue(e, P, stamp);
     }
 
+    [Fact] // [AC-qa-harness-5]
+    public void Describe_ListsTheEmitters_AndWritesNothing()
+    {
+        Assert.Empty(reg.Describe());
+        Capture(0x10, 0x99);
+        Capture(0x20);
+        int writes = mem.Writes.Count;
+        var all = reg.Describe().OrderBy(e => e.Clip).ToList();
+        Assert.Equal(new nint[] { 0, 0x99 }, all.Select(e => e.Clip));
+        Assert.All(all, e => Assert.Equal((P, "Captured"), (e.Path, e.State)));
+        Assert.False(all[0].Playing);   // no clip: nothing to play
+        Assert.Equal(writes, mem.Writes.Count);
+        Assert.Empty(mem.Stopped);
+    }
+
     [Fact] // [EDGE-song-swap-35][EDGE-song-swap-41]
     public void Hold_AfterCancel_IsIdempotent_CoveredWhileHeld()
     {

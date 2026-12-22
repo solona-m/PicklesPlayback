@@ -1,0 +1,104 @@
+# In-game QA harness
+
+Lets an agent load its own build of Cue-cumber into the running game, drive it, and measure whether this PC really hears
+the song. It is for local QA only: the harness is compiled in with `-p:QaHarness=true`, normal builds don't have it, and
+`tools/check-package.ps1` refuses a package that does.
+
+There is one game client, and it is the user's. Agents take turns with it.
+
+## A session
+
+Run from your worktree, in PowerShell or Bash. Everything prints JSON.
+
+```
+dotnet run --project tools/qa/Cli -c Release -- <command>
+
+acquire --wait 600                    take the lease (15 min; every command renews it)
+deploy                                build this worktree with the harness, load it, wait until it answers
+wait --for ready
+songs --text "love" --limit 5         song ids for queue-add
+queue-add --ids 1a2b3c4d,5e6f7a8b
+play
+state                                 engine, song, elapsed, queue, settings, Penumbra
+sound                                 the dance's song emitters, sound settings, dance, camera
+hear --seconds 3                      what the game really sends to Windows
+release                               put the user's build and game settings back
+```
+
+Your worktree needs `test` merged in first, so that it has the harness.
+
+## Sharing rules
+
+1. **Only touch the game with the lease.** `status` says who has it. The owner is your worktree's folder name (`--owner`
+   overrides it; use the same one for every command).
+2. **Always `release`**, also after a failure. Keep sessions short: others are waiting.
+3. **Tell the user before you deploy.** The reload stops a song. While a harness build is loaded, nothing they change in
+   Cue-cumber (queue, saved queues, settings) is saved; it all goes back to how it was at `release`.
+4. **`--user-said-ok`** on `deploy` means what it says: the user told you it's fine to interrupt. The normal build can't say
+   whether a song is playing, so the first deploy over it always needs this.
+5. **`user-playing`** means the user started a song. Stop and ask; don't work around it.
+6. **Don't build or run tests in the checkout the game loads from while someone has the lease.** Its `bin/Release` *is* the
+   dev plugin folder (usually the `test` checkout), so a build there reloads the plugin under them. Merging without building
+   is fine.
+7. **Nearby and synced players see** song switches and Cue-cumber's emotes. Don't loop play and stop.
+8. **Never commit or post reports.** They are in `%LOCALAPPDATA%\cue-qa\reports` and name the user's songs.
+
+If an agent goes away, its lease runs out and the harness stops its song, puts the game's settings back, and loads the
+original build by itself. If `status` still says a harness build is installed with the lease expired, anyone may `release`.
+
+## Commands
+
+| Command | Lease | |
+|---|---|---|
+| `status`, `hello`, `state`, `sound`, `hear`, `songs`, `log`, `wait` | no | `log --since id` gives Cue-cumber's own lines, even once dalamud.log is full. `wait --for ready\|playing\|idle\|switched` |
+| `acquire`, `renew`, `release` | | `--minutes` up to 60; `--wait` seconds for your turn |
+| `deploy` | yes | `--worktree`, `--plugin-dir`, `--user-said-ok`. Always reloads the plugin |
+| `queue-add`, `queue-clear`, `play`, `next`, `prev`, `stop`, `seek` | yes | The same commands the window posts. The answer is the state two ticks later |
+| `window` | yes | `--open true`: autoplay runs only while the window is open |
+| `set` | yes | `song-swap`, `title-scroller`, `play-emote`; and the game's `game-bgm-muted`, `game-background-sound` (put back at release) |
+| `camera` | yes | `--to away`: first person, the one view that takes your character off screen. `--to toward`: third person. `refused`: ask the user |
+| `restore` | yes | Stops your song and puts the game's settings back, keeping the lease |
+| `silence` | yes | The scenario below |
+
+A change needs both the lease and the plugin load your `deploy` confirmed. `no-session` means the plugin was reloaded since:
+deploy again. Exit codes: 0 ok, 1 error, 2 usage, 3 timeout, 4 lease held by someone else.
+
+There is no chat, emote, movement or redraw command, on purpose. DJ mod updates and settings being saved can't be tested in
+a harness build: both are off.
+
+## What each signal proves
+
+| Signal | Proves | Doesn't prove |
+|---|---|---|
+| `state`: Playing, elapsed moving | Cue-cumber's timer runs | that any sound exists |
+| `sound`: an emitter with `playing` true | the game plays, or is loading, the dance's sound | that it can be heard |
+| `hear`: a level over the floor | the game process sends sound to Windows | which sound, or that speakers are on |
+
+Compare `hear` with a level taken with no song on and the zone music muted (`set --name game-bgm-muted --value true`).
+
+## The silence scenario
+
+For "I can't hear my song, others can, and the bar moves":
+
+```
+silence --switches 10 --mode next --camera alternate
+silence --switches 6 --mode autoplay --natural --camera alternate
+```
+
+It mutes the zone music, measures the level with no song on, plays, then switches and samples each song. `autoplay` jumps to
+8 s before each song's end; `--natural` lets songs play out, as in a real set. Use `--camera alternate`: the reported case was
+a redraw with the camera turned away, and a run needs songs that are heard to prove the silent ones mean something.
+
+| Verdict | Meaning |
+|---|---|
+| `heard` | the bar moves and the level is over the threshold |
+| `silent-emitter-active` | not heard, though the game says the sound plays |
+| `silent-no-emitter` | not heard, and the game has no playing sound for the dance |
+| `silent-dance-lost` | not heard, and the switch ended the dance |
+| `silent-emitter-unknown` | not heard; the emitter hooks are off (`set --name song-swap --value true`) |
+| `not-dancing` | there was no dance before the switch either, so there was no song to hear |
+| `blocked` | a sound setting explains it; the row says which |
+| `not-started`, `unclear`, `condition-not-met` | the bar didn't move; the level is in between; the camera didn't stay as asked |
+
+`reproduced` needs a silent row and a heard row in the same run. A clean run says "not reproduced under" its conditions, which
+isn't "can't happen".

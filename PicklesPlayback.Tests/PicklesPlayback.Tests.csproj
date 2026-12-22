@@ -29,6 +29,12 @@
     <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The QA harness (docs/qa-harness.md) isn't in the normal plugin build, so its sources are compiled in here, except the
+         parts that only work in the game or need the audio device. -->
+    <Compile Include="..\tools\qa\Shared\*.cs;..\tools\qa\Plugin\*.cs;..\tools\qa\Cli\*.cs" LinkBase="Qa\Harness"
+             Exclude="..\tools\qa\Plugin\QaHarness.cs;..\tools\qa\Plugin\QaGameProbe.cs;..\tools\qa\Cli\Program.cs;..\tools\qa\Cli\AudioMeter.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\PicklesPlayback\PicklesPlayback.csproj" />
   </ItemGroup>
 </Project>
