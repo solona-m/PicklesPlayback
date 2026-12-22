@@ -12,7 +12,7 @@
     "description": ""
   },
   "Messages.AutoFilterCompatibleHelp": {
-    "message": "Fais un clic droit sur un morceau de la file, ou ajoute des morceaux à la fin de la file, et la bibliothèque affiche les morceaux qui s'enchaînent bien avec lui (le dernier ajouté, si tu en ajoutes plusieurs) : à 10 BPM près, dans l'écart d'énergie réglé plus bas, et dans une tonalité compatible. Le nom et l'artiste sont conservés. Les morceaux auxquels il manque une de ces valeurs sont masqués. Le clic droit ouvre toujours le menu.",
+    "message": "Un clic droit sur un morceau de la file, ou l'ajout de morceaux à la fin de la file, affiche les morceaux qui se mixent bien avec lui : à 10 BPM près, dans la plage d'énergie ci-dessous et dans une tonalité compatible. Les morceaux auxquels il manque l'une de ces infos sont masqués.",
     "description": ""
   },
   "Messages.CompatibleEnergyRangeLabel": {
@@ -20,7 +20,7 @@
     "description": ""
   },
   "Messages.CompatibleEnergyRangeHelp": {
-    "message": "L'écart d'énergie permis par rapport au morceau filtré, vers le haut comme vers le bas : 3 affiche 2-8 pour un morceau à 5. 0 n'affiche que la même énergie. Si moins de 20 morceaux s'affichent, l'écart s'élargit d'un cran. Utilisé par chaque Filtrer les compatibles, élément du menu de la file compris, même si la case ci-dessus est décochée. Un changement s'applique au prochain Filtrer les compatibles.",
+    "message": "De combien l'énergie peut s'écarter du morceau, de chaque côté : 3 affiche 2-8 pour un morceau à 5. Si moins de 20 morceaux s'affichent, la plage s'élargit d'un cran. Sert aussi à Filtrer les compatibles du menu de la file.",
     "description": ""
   },
   "Messages.PenumbraMissing": {
@@ -92,7 +92,7 @@
     "description": ""
   },
   "Messages.EmoteHelp": {
-    "message": "Jouée environ une seconde après le début du morceau, quand tu appuies sur Lire alors que rien ne joue ; elle remplace toute emote en cours. Ignorée si elle ne peut pas être jouée (non débloquée, sur une monture, en combat, en cinématique). Les expressions se choisissent sous Expression.",
+    "message": "Environ une seconde après avoir appuyé sur Lire depuis l'arrêt ; elle remplace toute emote en cours. Ignorée si elle ne peut pas être jouée. Les expressions se choisissent sous Expression.",
     "description": ""
   },
   "Messages.EmoteNotUnlocked": {
@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "Jouée environ une seconde après l'arrêt, seulement si tu fais encore l'emote d'À la lecture, pour que les joueurs synchronisés avec toi voient aussi la danse s'arrêter. Choisis une emote courte : une emote en boucle te fait continuer à danser. Si elle ne peut pas être jouée (non débloquée, sur une monture, en combat, en cinématique), Arrêter ne termine la danse que sur ton écran. Les expressions se choisissent sous Expression.",
+    "message": "Environ une seconde après Arrêter, si tu fais encore l'emote de À la lecture, pour que les personnes synchronisées avec toi voient la danse s'arrêter. Choisis une emote courte. Si elle ne peut pas être jouée, la danse s'arrête sur ton écran seulement. Les expressions se choisissent sous Expression.",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {
@@ -136,7 +136,7 @@
     "description": ""
   },
   "Messages.ExpressionEmoteHelp": {
-    "message": "Jouée environ une seconde après le début de chaque morceau (Lire, Suivant, Précédent, lecture auto ou Lire sur un morceau), car le réaffichage efface ton expression ; après l'emote d'À la lecture quand tu appuies sur Lire à l'arrêt, sans arrêter la danse. C'est une emote normale : les joueurs proches la voient, ainsi que son texte dans le chat. Ignorée si elle ne peut pas être jouée (non débloquée, sur une monture, en combat, en cinématique). Un changement ne demande pas de réaffichage : le morceau suivant l'utilise. Les expressions se choisissent uniquement ici.",
+    "message": "Environ une seconde après le début de chaque morceau, car le redessin efface ton expression. C'est une emote normale : les personnes proches la voient, avec son texte de chat. Ignorée si elle ne peut pas être jouée.",
     "description": ""
   },
   "Messages.ExpressionDefaultMissing": {
@@ -220,7 +220,7 @@
     "description": ""
   },
   "Tour.SettingsBody": {
-    "message": "Délai de lecture auto, les emotes à la lecture et à l'arrêt, l'expression au début de chaque morceau, Filtrer les compatibles au clic droit et à l'ajout de morceaux, et les mods de musique à utiliser. /pickles play, next, prev et stop fonctionnent depuis le chat. « Revoir la visite » se trouve en bas des Paramètres.",
+    "message": "Tes mods, le délai de lecture auto, les emotes à la lecture et à l'arrêt, l'expression au début de chaque morceau et Filtrer les compatibles au clic droit et à l'ajout de morceaux, répartis en onglets. /pickles play, next, prev et stop fonctionnent depuis le chat. « Revoir la visite » se trouve dans l'onglet Aide.",
     "description": ""
   },
   "Tour.Back": {
@@ -884,7 +884,7 @@
     "description": ""
   },
   "Settings.HonorificHelp": {
-    "message": "Pendant qu'un morceau joue, ton titre affiche son nom et son artiste via le plugin Honorific, coupé à 32 caractères. Les joueurs synchronisés avec toi le voient aussi. Stop, la fin de la file ou décocher ceci rend ton propre titre.",
+    "message": "Pendant qu'un morceau joue, ton titre Honorific affiche son nom et son artiste (32 caractères au plus). Les personnes synchronisées avec toi le voient aussi.",
     "description": ""
   },
   "Settings.HonorificMissing": {
@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "Pendant que tu danses l'une des danses DJ Pickles, un panneau au-dessus de ta tête fait défiler le nom complet et l'artiste du morceau. Les personnes synchronisées avec toi le voient aussi. Il commence avec la boucle de la danse, pas son intro, et n'apparaît pas dans TMP: BPM Breakdown ni TMP: BeatzBunny. Cue-cumber l'ajoute comme son propre mod temporaire Penumbra pour chaque morceau ; ton mod DJ n'est pas modifié.",
+    "message": "Pendant que tu danses une danse DJ Pickles, dès la boucle de la danse, un panneau au-dessus de ta tête fait défiler le nom et l'artiste du morceau. Les personnes synchronisées avec toi le voient aussi. Pas dans TMP: BPM Breakdown ni TMP: BeatzBunny. Ton mod de DJ n'est pas modifié.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -932,7 +932,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "Quand seule la chanson change (pas de danse ni de VFX), Cue-cumber la change sans te redessiner : ta danse continue et la chanson ne peut pas rater son début. Tout le reste redessine encore, de même que Lecture après Stop. Expérimental : cela intercepte des fonctions du jeu, et ce n'est pas utilisé tant que le défilement du titre est activé. Les personnes synchronisées avec toi n'entendent la nouvelle chanson que si leur plugin de synchronisation renvoie tes fichiers quand une option de chanson change ; PlayerSync ne le fait pas encore. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "Quand seul le morceau change, il change sans redessin, donc ta danse continue. Il s'accroche à des fonctions du jeu et reste inactif tant que le défilement du titre est activé. Les personnes synchronisées avec toi n'entendent le nouveau morceau que si leur plugin de synchro renvoie tes fichiers ; PlayerSync ne le fait pas encore. Basé sur le code musical de Suterusu pour PlayerSync et le hook sonore de Penumbra d'Ottermandias.",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
@@ -948,7 +948,7 @@
     "description": ""
   },
   "Settings.RenewPlayerSyncHelp": {
-    "message": "PlayerSync renouvelle son jeton de connexion environ toutes les 6 heures, puis se reconnecte : toutes les personnes synchronisées avec vous rechargent vos fichiers et, pendant un set, perdent votre musique. Avec cette option, ouvrir la fenêtre de Cue-cumber quand aucune musique ne joue fait renouveler le jeton à PlayerSync tout de suite, s'il lui reste moins de 2 h 15 min. La reconnexion arrive alors en 30 s environ, avant votre set. Ouvrez la fenêtre au moins une minute avant de commencer. PlayerSync n'offre aucun moyen de le demander, donc Cue-cumber agit directement à l'intérieur ; décochez si vous préférez éviter cela.",
+    "message": "PlayerSync se reconnecte environ toutes les 6 heures, et les personnes synchronisées avec toi perdent alors ta musique. Avec cette option, ouvrir la fenêtre de Cue-cumber quand aucune musique ne joue renouvelle son jeton plus tôt (s'il reste moins de 2 h 15 min), pour que la reconnexion arrive avant. Ouvre-la au moins une minute avant ton set. Cue-cumber intervient dans PlayerSync pour cela ; décoche-la si tu préfères que non.",
     "description": ""
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "Quand les danses et VFX d'une chanson (ou Appliquer maintenant) ne changent que des options de danse et de VFX, et que tu fais encore l'emote de danse que Cue-cumber a lancée ou faite en dernier, Cue-cumber refait une emote de danse au lieu de te redessiner. Nécessite Changer de chanson sans me redessiner. Tout le reste redessine toujours : un mod activé ou désactivé, d'autres fichiers, Lire après Arrêter, Arrêter. Relancer la boucle de danse discrètement relance ta danse sur ton écran seulement, sans la partie de début. Faire une emote choisie fait l'emote choisie ici via le jeu, donc les autres la voient ; choisis une emote de danse en boucle que ton mod de DJ remplace, avec son effet de chanson, et une sans partie de début. Si la danse ou les VFX ne changent pas, essaie l'autre mode. Les personnes synchronisées avec toi voient le changement quand leur plugin de synchro renvoie tes fichiers ; PlayerSync le fait quand la nouvelle danse ou les nouveaux VFX chargent un fichier qu'il n'a pas encore vu de toi, puis te redessine de leur côté.",
+    "message": "Si seuls les danses et VFX changent, Cue-cumber refait l'emote de danse sans te redessiner. Nécessite Changer de chanson sans me redessiner. Pour Faire une emote choisie, choisis une emote de danse en boucle que ton mod de DJ remplace, sans partie de début. Si rien ne change, essaie l'autre mode. Les personnes synchronisées avec toi le voient quand PlayerSync charge un nouveau fichier et te redessine de leur côté.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {
@@ -1002,6 +1002,18 @@
   "Settings.HeadSongMods": {
     "message": "Mods de musique",
     "description": ""
+  },
+  "Settings.TabMods": {
+    "message": "Mods"
+  },
+  "Settings.TabPlayback": {
+    "message": "Lecture"
+  },
+  "Settings.TabCharacter": {
+    "message": "Personnage"
+  },
+  "Settings.TabAdvanced": {
+    "message": "Avancé"
   },
   "Settings.EmoteOnPlay": {
     "message": "Faire une emote quand j'appuie sur Lire",
@@ -1116,8 +1128,8 @@
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Enregistre les lignes de Cue-cumber de dalamud.log de la dernière heure dans un dossier de votre choix, sous le nom Cue-cumber <date>.log, à joindre à un rapport de bug. Les chemins de dossiers y sont réduits à leur dernière partie. Rien n'est envoyé nulle part. Les lignes détaillées ne sont incluses que si le niveau de journal de Dalamud, dans /xldev, est Debug ou inférieur.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "message": "Enregistre les lignes de Cue-cumber de la dernière heure de dalamud.log sous Cue-cumber <date>.log, pour un rapport de bug. Les chemins de dossier sont raccourcis, et rien n'est envoyé nulle part. Pour des lignes détaillées, mets le niveau de log de Dalamud sur Debug dans /xldev.",
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Choisir un dossier pour le journal",
@@ -1192,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "Coche les mods qui contiennent tes danses et VFX. Chaque morceau de la file peut les changer à son début, avec les mêmes réglages temporaires et le même réaffichage que le morceau. Le rôle de chaque groupe est deviné d'après ses fichiers ; change-le s'il est faux.",
+    "message": "Coche les mods qui contiennent tes danses et VFX ; chaque morceau de la file peut les changer à son début. Le rôle de chaque groupe est deviné d'après ses fichiers : change-le s'il est faux.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1620,7 +1632,7 @@
     "description": ""
   },
   "ModUpdate.Help": {
-    "message": "Garde ton mod DJ Pickles à jour : seuls les fichiers modifiés sont téléchargés, et tes propres chansons, danses, images et choix de menu sont conservés. Les mises à jour s'appliquent quand aucune chanson ne joue.",
+    "message": "Garde ton mod DJ Pickles à jour. Seuls les fichiers modifiés sont téléchargés ; tes propres morceaux, danses, images et choix de menu sont conservés. Les mises à jour s'appliquent quand aucun morceau ne joue.",
     "description": ""
   },
   "ModUpdate.Auto": {

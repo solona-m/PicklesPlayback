@@ -1448,7 +1448,7 @@ public class DanceVfxSwapTests
 
     private static string Src(string file) => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), file)).Replace("\r\n", "\n");
 
-    [Fact] // [AC-dance-vfx-swap-9]
+    [Fact] // [AC-dance-vfx-swap-9][AC-settings-tabs-7]
     public void SettingsWindow_CueSwapNestedUnderSongSwap()
     {
         string src = Src("Gui/SettingsWindow.cs");
