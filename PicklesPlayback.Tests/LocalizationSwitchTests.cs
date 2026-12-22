@@ -49,7 +49,7 @@ public class LocalizationSwitchTests
     [Fact] // [AC-localization-1][AC-dances-vfx-16] (the Cue holder makes ten)
     public void HolderList_CoversAllNine()
     {
-        Assert.Equal(new[] { "Command", "Cue", "Library", "Main", "ModUpdate", "Msg", "NowPlaying", "Penumbra", "Queue", "Settings", "Tour" }, Holders.Select(h => h.Name).Order());
+        Assert.Equal(new[] { "Command", "Cue", "Effects", "Library", "Main", "ModUpdate", "Msg", "NowPlaying", "Penumbra", "Queue", "Settings", "Tour" }, Holders.Select(h => h.Name).Order());
     }
 
     [Theory] // [AC-localization-1]

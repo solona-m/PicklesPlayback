@@ -609,7 +609,7 @@ public class TemporarySettingsTests
         foreach (var s in new[]
         {
             "Every change Cue-cumber makes in Penumbra for playback is a temporary setting, and your saved collection is never changed for it.",
-            "The one exception is DJ mod updates (below): after an update moves an option in Pickles' DJ mod, Cue-cumber re-selects your choice for it in your saved collection.",
+            "The exceptions are DJ mod updates and Effects (below): after an update, or an effect you add or uninstall, moves an option in Pickles' DJ mod, Cue-cumber re-selects your choice for it in your saved collection, and an effect it adds is never left selected.",
             "While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as temporarily set by Cue-cumber.",
             "Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or when Cue-cumber unloads.",
             "Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it; Stop leaves it in place.",
