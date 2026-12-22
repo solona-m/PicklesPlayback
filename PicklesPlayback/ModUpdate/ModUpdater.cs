@@ -43,6 +43,8 @@ public sealed class ModUpdaterHost
     public Action<string> Chat { get; init; } = _ => { };
     /// <summary>Free bytes on the volume holding the path, or null when unknown.</summary>
     public Func<string, long?> FreeBytes { get; init; } = DefaultFreeBytes;
+    /// <summary>Pickles' effect site (the catalogue's folder), for effect packages.</summary>
+    public Func<IUpdateSource>? EffectSource { get; init; }
     /// <summary>Runs a background check (tests run it inline).</summary>
     public Func<Func<Task>, Task> Background { get; init; } = work => Task.Run(work);
 
@@ -61,7 +63,7 @@ public sealed class ModUpdaterHost
 /// files (<see cref="UpdateApplier"/>), reloads the mod, keeps each collection's choices (<see cref="SettingsCarry"/>)
 /// and shows a notice.
 /// </summary>
-public sealed class ModUpdater : IDisposable
+public sealed partial class ModUpdater : IDisposable
 {
     public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(6);
     public static readonly TimeSpan FirstBackoff = TimeSpan.FromMinutes(5);
@@ -72,6 +74,7 @@ public sealed class ModUpdater : IDisposable
 
     private readonly ModUpdaterHost host;
     private readonly UpdateStateStore store;
+    private readonly Effects.EffectStore effects;
     private readonly ObjectStore objects;
     private readonly UpdateApplier applier;
     private readonly Fingerprinter fingerprints = new();
@@ -105,6 +108,7 @@ public sealed class ModUpdater : IDisposable
     {
         this.host = host;
         store = new UpdateStateStore(host.StateDirectory);
+        effects = new Effects.EffectStore(host.StateDirectory);
         objects = new ObjectStore(Path.Combine(host.StateDirectory, "objects"));
         applier = new UpdateApplier(host.StateDirectory);
     }
@@ -126,6 +130,7 @@ public sealed class ModUpdater : IDisposable
         try
         {
             RecoverLeftover();
+            SettlePendingEffects();
             foreach (var folder in InstalledFolders()) applier.CleanStrays(folder);
             if (File.Exists(StagingFile))
             {
@@ -209,6 +214,7 @@ public sealed class ModUpdater : IDisposable
             var name = host.Penumbra.ModList()?.GetValueOrDefault(dir);
             if (name != null) host.Penumbra.Reload(dir, name);
         }
+        if (TickEffect(now)) return;   // an effect change owns the updater until it is applied or given up
         bool due;
         lock (sync) due = running == null && pending == null && (checkRequested || now >= nextCheck);
         if (due && host.LoggedIn()) StartCheck(now);
@@ -294,6 +300,10 @@ public sealed class ModUpdater : IDisposable
             foreach (var m in manifests.Values)
                 foreach (var f in m.Files)
                     (known.TryGetValue(f.Key, out var set) ? set : known[f.Key] = new HashSet<string>(StringComparer.Ordinal)).Add(f.Sha256);
+            // files an effect added are Pickles' too, even when no release lists that content (yet)
+            foreach (var (_, _, rec) in effects.All(mod.Identifier))
+                foreach (var (key, sha) in rec.Files)
+                    (known.TryGetValue(key, out var set) ? set : known[key] = new HashSet<string>(StringComparer.Ordinal)).Add(sha);
 
             var merge = MetaMerge.Merge(MetaFormat.Parse(baseMeta), localJson, MetaFormat.Parse(upMeta), mod.Identifier, upstream.Version);
             var plan = FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged);
@@ -385,6 +395,20 @@ public sealed class ModUpdater : IDisposable
 
     private async Task<Candidate?> Enrol(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
     {
+        var found = Candidates(modRoot, mods, ct);
+        await Task.CompletedTask.ConfigureAwait(false);
+        if (found.Count == 0) { Set(new UpdateStatus(UpdatePhase.NotEnrolled)); Reschedule(false); return null; }
+        if (found.Count == 1) return found[0];
+        var chosen = found.FirstOrDefault(c => string.Equals(c.Directory, host.Config.ModUpdateFolder, StringComparison.Ordinal));
+        if (chosen != null) return chosen;
+        Set(new UpdateStatus(UpdatePhase.Ambiguous, Copies: found.Select(c => c.Directory).ToList()));
+        Reschedule(false);
+        return null;
+    }
+
+    /// <summary>Every DJ mod copy the updater knows how to update: those with an update file, else the built-in channel's.</summary>
+    private List<Candidate> Candidates(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
+    {
         var found = new List<Candidate>();
         foreach (var (dir, name) in mods)
         {
@@ -411,13 +435,7 @@ public sealed class ModUpdater : IDisposable
                 var builtIn = host.BuiltInChannels.FirstOrDefault(kv => string.Equals(kv.Key, id, StringComparison.OrdinalIgnoreCase)).Value;
                 if (builtIn != null) found.Add(new Candidate(folder, dir, name, id, builtIn, BuiltIn: true));
             }
-        if (found.Count == 0) { Set(new UpdateStatus(UpdatePhase.NotEnrolled)); Reschedule(false); return null; }
-        if (found.Count == 1) return found[0];
-        var chosen = found.FirstOrDefault(c => string.Equals(c.Directory, host.Config.ModUpdateFolder, StringComparison.Ordinal));
-        if (chosen != null) return chosen;
-        Set(new UpdateStatus(UpdatePhase.Ambiguous, Copies: found.Select(c => c.Directory).ToList()));
-        Reschedule(false);
-        return null;
+        return found;
     }
 
     private static string? MetaIdentifier(string folder)
@@ -434,7 +452,8 @@ public sealed class ModUpdater : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private WaitReason Gate(Pending p, out string source, out List<Guid> ownTemp, out Dictionary<Guid, Dictionary<string, List<string>>> before)
+    private WaitReason Gate(Candidate mod, bool overrideAccepted, out string source, out List<Guid> ownTemp,
+                            out Dictionary<Guid, Dictionary<string, List<string>>> before)
     {
         source = "";
         ownTemp = [];
@@ -446,10 +465,10 @@ public sealed class ModUpdater : IDisposable
         if (collections == null) return WaitReason.Penumbra;
         foreach (var c in collections.Keys)
         {
-            var holder = host.Penumbra.TemporaryHolder(c, p.Mod.Directory, p.Mod.Name);
+            var holder = host.Penumbra.TemporaryHolder(c, mod.Directory, mod.Name);
             if (holder.Any && holder.Ours) ownTemp.Add(c);
             else if (holder.Any && !overrideAccepted) { source = holder.Source; return WaitReason.OtherTemp; }
-            var own = host.Penumbra.OwnSettings(c, p.Mod.Directory, p.Mod.Name, out bool ok);
+            var own = host.Penumbra.OwnSettings(c, mod.Directory, mod.Name, out bool ok);
             if (!ok) return WaitReason.Penumbra;
             if (own != null) before[c] = own;
         }
@@ -473,7 +492,7 @@ public sealed class ModUpdater : IDisposable
             Set(new UpdateStatus(UpdatePhase.Ready, Version: p.Upstream.Version, Seq: p.Upstream.Seq));
             return;
         }
-        var reason = Gate(p, out var source, out _, out _);
+        var reason = Gate(p.Mod, overrideAccepted, out var source, out _, out _);
         if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
 
         if (verifyTask is { IsCompleted: false }) return;   // the file check is still running
@@ -509,7 +528,7 @@ public sealed class ModUpdater : IDisposable
                     return;
                 }
                 // the check above ran in the background: everything is asked again just before the swap
-                reason = Gate(p, out source, out var ownTemp, out var before);
+                reason = Gate(p.Mod, overrideAccepted, out source, out var ownTemp, out var before);
                 if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
                 foreach (var c in ownTemp) host.Penumbra.RemoveOwnTemporary(c, p.Mod.Directory, p.Mod.Name);
                 Apply(p, before);
@@ -527,24 +546,28 @@ public sealed class ModUpdater : IDisposable
         }
     }
 
-    private static bool MetaAsPlanned(Pending p)
+    private static bool MetaAsPlanned(Pending p) => MetaAsPlanned(p.Mod.Folder, p.LocalMetaSha);
+
+    private static bool MetaAsPlanned(string folder, string localMetaSha)
     {
-        var metaPath = Path.Combine(p.Mod.Folder, UpdateApplier.MetaFile);
-        return File.Exists(metaPath) && UpdateFormats.Sha256(File.ReadAllBytes(metaPath)) == p.LocalMetaSha;
+        var metaPath = Path.Combine(folder, UpdateApplier.MetaFile);
+        return File.Exists(metaPath) && UpdateFormats.Sha256(File.ReadAllBytes(metaPath)) == localMetaSha;
     }
 
+    private bool StillAsPlanned(Pending p) => StillAsPlanned(p.Mod.Folder, p.Plan, p.LocalMetaSha);
+
     /// <summary>Apply-time check, off the game thread: meta.json and every file the plan writes or deletes are still as planned (no cache).</summary>
-    private bool StillAsPlanned(Pending p)
+    private bool StillAsPlanned(string folder, UpdatePlan plan, string localMetaSha)
     {
-        var metaPath = Path.Combine(p.Mod.Folder, UpdateApplier.MetaFile);
-        if (!MetaAsPlanned(p)) return false;
-        foreach (var w in p.Plan.Writes)
-            if (fingerprints.Hash(ModPaths.ResolveInside(p.Mod.Folder, w.Path), noCache: true) != w.DiskSha) return false;
-        foreach (var d in p.Plan.Deletes)
-            if (fingerprints.Hash(ModPaths.ResolveInside(p.Mod.Folder, d.Path), noCache: true) != d.DiskSha) return false;
-        foreach (var w in p.Plan.Writes)
+        var metaPath = Path.Combine(folder, UpdateApplier.MetaFile);
+        if (!MetaAsPlanned(folder, localMetaSha)) return false;
+        foreach (var w in plan.Writes)
+            if (fingerprints.Hash(ModPaths.ResolveInside(folder, w.Path), noCache: true) != w.DiskSha) return false;
+        foreach (var d in plan.Deletes)
+            if (fingerprints.Hash(ModPaths.ResolveInside(folder, d.Path), noCache: true) != d.DiskSha) return false;
+        foreach (var w in plan.Writes)
         {
-            var staged = ModPaths.ResolveInside(p.Mod.Folder, w.Path) + ModPaths.NewSuffix;
+            var staged = ModPaths.ResolveInside(folder, w.Path) + ModPaths.NewSuffix;
             if (!File.Exists(staged) || new FileInfo(staged).Length != w.Size) return false;
         }
         return File.Exists(metaPath + ModPaths.NewSuffix);

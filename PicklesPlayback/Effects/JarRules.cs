@@ -91,7 +91,7 @@ public static class JarRules
 }
 
 /// <summary>Reading meta.json groups and options by Id.</summary>
-internal static class MetaIndex
+public static class MetaIndex
 {
     public static List<JsonObject> Groups(JsonObject meta) => (meta["Groups"] as JsonArray ?? []).OfType<JsonObject>().ToList();
 

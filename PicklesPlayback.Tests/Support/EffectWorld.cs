@@ -34,7 +34,9 @@ internal sealed class EffectWorld
         return g;
     }
 
-    public EffectWorld(bool implicitDefault = false)
+    public static readonly string JarMenu = PicklesPlayback.Effects.JarRules.JarMenuGroupId;
+
+    public EffectWorld(bool implicitDefault = false, bool framework = false)
     {
         var venue = Group("Venue", "Single", 0,
             Option("Off", ("vfx/venue.avfx", "venue/off.avfx")),
@@ -43,6 +45,12 @@ internal sealed class EffectWorld
         if (implicitDefault) venue.Remove("DefaultSettings");
         Release = Meta("6.586", venue, Group("Lights", "Multi", 0, Option("Spots", ("vfx/spots.avfx", "lights/spots.avfx"))),
                        Helper("H_A", Setting(Aurora), "a"), Helper("H_AN", Or(Setting(Aurora), Setting(Nebula)), "an"));
+        if (framework)
+        {   // the event framework as Pickles' 6.586 base has it: the jar menu with Off only, after the menus players use
+            var jars = Group("v6 Event Jars", "Single", 0, Option("Off"));
+            jars["Id"] = JarMenu;
+            ((JsonArray)Release["Groups"]!).Insert(2, jars);
+        }
         foreach (var f in new[] { "venue/off.avfx", "venue/aurora.avfx", "venue/nebula.avfx", "lights/spots.avfx", "helpers/h_a.avfx", "helpers/h_an.avfx" })
             ReleaseFiles[f] = UpdateFormats.Sha256(B(f));
         Indexes[Aurora] = 1;
@@ -52,8 +60,8 @@ internal sealed class EffectWorld
         var opts = (JsonArray)((JsonObject)groups[0]!)["Options"]!;
         opts.RemoveAt(2);
         opts.RemoveAt(1);
-        groups.RemoveAt(3);
-        groups.RemoveAt(2);
+        groups.Remove(Find(Slim, HAN));
+        groups.Remove(Find(Slim, HA));
     }
 
     public JsonObject Find(JsonObject meta, string id) => MetaIndexView.Group(meta, id)!;
@@ -98,6 +106,22 @@ internal sealed class EffectWorld
 
     public static List<string> OptionNames(JsonObject group) =>
         ((JsonArray)group["Options"]!).OfType<JsonObject>().Select(o => (string)o["Name"]!).ToList();
+
+    /// <summary>A jar: an option in the jar menu and its phase menu, gated on it, files under its own folder.</summary>
+    public EffectManifest Jar(string name, string root, bool gated = true)
+    {
+        var option = UpdateFixtures.Option(name);
+        var oid = (string)option["Id"]!;
+        var phase = Group("v6 " + name, "Single", 1, Option(name + " Off"),
+                          Option(name + " Pre-show", ("vfx/" + root + "/show.avfx", root + "/show.avfx")));
+        phase["Condition"] = gated ? new JsonObject { ["Type"] = "And", ["Conditions"] = new JsonArray(Setting(oid)) } : null;
+        if (!gated) phase.Remove("Condition");
+        int after = ((JsonArray)Release["Groups"]!).Count;
+        var helpers = new List<ManifestHelper> { new(after, [oid], phase) };
+        var files = new List<PackageFile> { new(root + "/show.avfx", UpdateFormats.Sha256(B(root + "/show.avfx")), (root + "/show.avfx").Length) };
+        return new EffectManifest(oid, JarMenu, Ident, 1, option, helpers, [], files, root,
+                                  EffectManifestFormat.ContentHash(option, helpers, [], files));
+    }
 
     /// <summary>A game effect: an option the release doesn't have, with one helper of its own.</summary>
     public EffectManifest Added(string name, string? helperId = null, string file = "game/x.avfx", JsonObject? condition = null, string? parent = null)

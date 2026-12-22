@@ -299,6 +299,8 @@ internal sealed class UpdateEnv : IDisposable
     public List<(string Folder, bool On)> Suppressions { get; } = new();
     public Dictionary<string, long?> Free { get; } = new();
     public ModUpdater Updater { get; private set; } = null!;
+    /// <summary>Pickles' effect site; the update server's files when null.</summary>
+    public IUpdateSource? EffectSite { get; set; }
     /// <summary>Replaces the synchronous background runner, to hold work back.</summary>
     public Func<Func<Task>, Task>? BackgroundHook { get; set; }
     private static Task Sync(Func<Task> work) { work().GetAwaiter().GetResult(); return Task.CompletedTask; }
@@ -332,6 +334,7 @@ internal sealed class UpdateEnv : IDisposable
             FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : "mod", out var v) ? v : null,
             Background = work => BackgroundHook?.Invoke(work) ?? Sync(work),
             BuiltInChannels = BuiltIn,
+            EffectSource = () => EffectSite ?? Source,
         });
         Updater.Start();
     }

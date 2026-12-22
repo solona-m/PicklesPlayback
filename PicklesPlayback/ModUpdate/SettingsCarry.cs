@@ -16,8 +16,10 @@ public sealed record SettingWrite(Guid Collection, string Group, IReadOnlyList<s
 /// </summary>
 public static class SettingsCarry
 {
+    /// <param name="resetRemovedToDefault">When every chosen option is gone (an effect was uninstalled), go back to the
+    /// group's default instead of leaving it to Penumbra's clamp.</param>
     public static List<SettingWrite> Plan(Guid collection, IReadOnlyDictionary<string, List<string>> before, JsonObject oldMeta,
-                                          JsonObject newMeta, IReadOnlyDictionary<string, List<string>> after)
+                                          JsonObject newMeta, IReadOnlyDictionary<string, List<string>> after, bool resetRemovedToDefault = false)
     {
         var oldGroups = Groups(oldMeta);
         var newGroups = Groups(newMeta);
@@ -33,7 +35,11 @@ public static class SettingsCarry
             if (ng == null) continue;
             var keys = options.Select(o => og.Options.FirstOrDefault(x => x.Name == o)?.Key).OfType<string>().ToList();
             var wanted = ng.Options.Where(o => keys.Contains(o.Key)).Select(o => o.Name).ToList();
-            if (wanted.Count == 0 && keys.Count > 0) continue;   // every chosen option is gone: Penumbra's clamp decides
+            if (wanted.Count == 0 && keys.Count > 0)
+            {
+                if (resetRemovedToDefault) Add(collection, ng, ng.Defaults, after, writes);
+                continue;   // every chosen option is gone: Penumbra's clamp decides
+            }
             Add(collection, ng, wanted, after, writes);
         }
         foreach (var ng in newGroups)
