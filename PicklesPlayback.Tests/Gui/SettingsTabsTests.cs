@@ -168,7 +168,9 @@ public class SettingsTabsTests
                 "ImGui.BeginTooltip();", "ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);", "ImGui.TextUnformatted(text);",
                 "ImGui.PopTextWrapPos();", "ImGui.EndTooltip();", "ImGui.PopStyleVar();");
         // Full alpha for the tooltip, also when the (?) is drawn inside a disabled block (the cue swap with song swap off).
-        InOrder(marker, "ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f);", "ImGui.BeginTooltip();");
+        InOrder(marker, "if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))", "ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f);", "ImGui.BeginTooltip();");
+        Assert.Equal(1, Count(marker, "PushStyleVar"));   // pushed and popped only inside the hover branch
+        Assert.Equal(1, Count(marker, "PopStyleVar"));
         Assert.Equal(1, Count(marker, "BeginTooltip"));
         Assert.Equal(1, Count(marker, "EndTooltip"));
         Assert.DoesNotContain("SetTooltip", marker);   // SetTooltip would read % as a format
