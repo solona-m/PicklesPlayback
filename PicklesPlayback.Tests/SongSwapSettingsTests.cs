@@ -57,13 +57,15 @@ public class SongSwapSettingsTests
     public void SettingsWindow_DrawsExperimentalSection()
     {
         var src = Src(Path.Combine("Gui", "SettingsWindow.cs"));
-        int scroller = src.IndexOf("DrawTitleVfx(s);", StringComparison.Ordinal);
-        int swap = src.IndexOf("DrawSongSwap(s);", StringComparison.Ordinal);
-        Assert.True(scroller >= 0 && swap > scroller);
+        // [AC-settings-tabs-2] First on the Advanced tab.
+        string tab = src[src.IndexOf("private void DrawAdvancedTab(", StringComparison.Ordinal)..];
+        tab = tab[..tab.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        int swap = tab.IndexOf("DrawSongSwap(s);", StringComparison.Ordinal);
+        Assert.True(swap >= 0 && swap < tab.IndexOf("DrawPlayerSync(s);", StringComparison.Ordinal));
         Assert.Contains("Shiny.SectionHeading(p, Strings.Settings.HeadExperimental);", src);
         Assert.Contains("ImGui.Checkbox(Strings.Settings.SongSwapCheck, ref on)) vm.ToggleSongSwap(s);", src);
         Assert.EndsWith("###songswap", Strings.Settings.SongSwapCheck);
-        Assert.Contains("Wrapped(p.TextDim, Strings.Settings.SongSwapHelp);", src);
+        Assert.Contains("vm.ToggleSongSwap(s);\n        Shiny.HelpMarker(p, Strings.Settings.SongSwapHelp);", src);   // [AC-settings-tabs-4]
         Assert.Contains("SettingsViewModel.SongSwapHint(s)", src);
     }
 

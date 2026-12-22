@@ -177,15 +177,37 @@ internal static class Shiny
         ImGui.GetWindowDrawList().AddRectFilledMultiColor(pos, pos + size, glow, clear, clear, clear);
     }
 
-    /// <summary>A section title with a green underline that fades out to the right.</summary>
-    public static void SectionHeading(ThemePalette p, string title)
+    /// <summary>A section title with a green underline that fades out to the right; a <paramref name="help"/> adds a (?) after the title.</summary>
+    public static void SectionHeading(ThemePalette p, string title, string? help = null)
     {
         if (title.Length > 0) ImGui.TextColored(p.AccentBright, title);   // empty: just the underline
+        if (help != null) HelpMarker(p, help);
         var dl = ImGui.GetWindowDrawList();
         var min = ImGui.GetCursorScreenPos();
         float w = ImGui.GetContentRegionAvail().X;
         dl.AddRectFilledMultiColor(min, min + new Vector2(w, 2), U32(p.Accent), U32(Clear(p.Accent)), U32(Clear(p.Accent)), U32(p.Accent));
         ImGui.Dummy(new Vector2(0, 4));
+    }
+
+    private const string HelpMark = "(?)";
+
+    /// <summary>
+    /// A dim (?) after the last item whose hover shows <paramref name="text"/>, also when that item is disabled. It drops to the next
+    /// line when it doesn't fit, so it is never clipped. BeginTooltip returns void in these bindings, so EndTooltip pairs with it always.
+    /// </summary>
+    public static void HelpMarker(ThemePalette p, string text)
+    {
+        ImGui.SameLine();
+        if (ImGui.GetContentRegionAvail().X < ImGui.CalcTextSize(HelpMark).X) ImGui.NewLine();
+        ImGui.TextColored(p.TextDim, HelpMark);
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+        {
+            ImGui.BeginTooltip();
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
+            ImGui.TextUnformatted(text);
+            ImGui.PopTextWrapPos();
+            ImGui.EndTooltip();
+        }
     }
 
     /// <summary>A glow behind a row, fading out to the right. Takes no space.</summary>

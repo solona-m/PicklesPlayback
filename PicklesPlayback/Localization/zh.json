@@ -12,7 +12,7 @@
     "description": ""
   },
   "Messages.AutoFilterCompatibleHelp": {
-    "message": "右键点击队列中的歌曲，或将歌曲添加到队列末尾时，曲库会显示与之混搭合适的歌曲（一次添加多首时以最后一首为准）：BPM 相差 10 以内、能量在下方设置的范围内、调性兼容。名称和艺人筛选保留。缺少其中任一项的歌曲会被隐藏。右键点击仍会打开菜单。",
+    "message": "右键单击队列中的歌曲，或在队列末尾添加歌曲时，会显示与它相配的歌曲：BPM 相差 10 以内、在下方的能量范围内、调性相配。缺少其中任一信息的歌曲会被隐藏。",
     "description": ""
   },
   "Messages.CompatibleEnergyRangeLabel": {
@@ -20,7 +20,7 @@
     "description": ""
   },
   "Messages.CompatibleEnergyRangeHelp": {
-    "message": "能量与筛选所依据的歌曲最多可相差多少（上下各算）：设为 3 时，能量 5 的歌曲会显示 2-8。设为 0 只显示相同能量。若显示的歌曲少于 20 首，范围会再放宽一级。所有筛选相配都会使用此设置，包括队列菜单项，即使上方的勾选框已关闭。更改会在下次筛选相配时生效。",
+    "message": "能量与该歌曲上下可相差多少：对能量为 5 的歌曲，3 会显示 2-8。显示少于 20 首时，范围会再扩大一级。队列菜单的“筛选相配”也使用它。",
     "description": ""
   },
   "Messages.PenumbraMissing": {
@@ -92,7 +92,7 @@
     "description": ""
   },
   "Messages.EmoteHelp": {
-    "message": "在停止状态下按播放时，于歌曲开始约一秒后执行；会取代你正在做的情感动作。无法执行时跳过（未解锁、骑乘中、战斗中、过场动画中）。表情在“表情”中选择。",
+    "message": "在停止状态下按播放后约一秒执行，会替换你正在做的情感动作。无法执行时跳过。表情在“表情”中选择。",
     "description": ""
   },
   "Messages.EmoteNotUnlocked": {
@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "在按停止约一秒后执行，且仅当你仍在做播放时的情感动作时，这样与你同步的人也会看到舞蹈结束。请选择简短的情感动作：循环动作会让你一直跳下去。若无法执行（未解锁、骑乘中、战斗中、过场动画中），停止只会在你自己的画面上结束舞蹈。表情在“表情”中选择。",
+    "message": "停止后约一秒执行，前提是你仍在做“播放时”的情感动作，这样与你同步的人也能看到舞蹈结束。请选择较短的动作。无法执行时，舞蹈只在你的屏幕上结束。表情在“表情”中选择。",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {
@@ -136,7 +136,7 @@
     "description": ""
   },
   "Messages.ExpressionEmoteHelp": {
-    "message": "在每首歌开始约一秒后执行（播放、下一首、上一首、自动播放或歌曲的播放），因为重绘会清除你的表情；在停止状态下按播放时，会在播放时情感动作之后执行，且不会中断舞蹈。这是普通的情感动作，附近的人会看到它及其聊天文字。无法执行时跳过（未解锁、骑乘中、战斗中、过场动画中）。更改无需重绘：下一首歌就会使用。表情只在这里选择。",
+    "message": "每首歌开始后约一秒执行，因为重绘会清除你的表情。这是普通情感动作：附近的人能看到它和它的聊天文字。无法执行时跳过。",
     "description": ""
   },
   "Messages.ExpressionDefaultMissing": {
@@ -220,7 +220,7 @@
     "description": ""
   },
   "Tour.SettingsBody": {
-    "message": "自动播放延迟、播放和停止时的情感动作、每首歌开始后的表情、右键点击和添加歌曲时的筛选相配，以及要使用哪些歌曲模组。可在聊天中使用 /pickles play、next、prev 和 stop。“再看一遍导览”在设置底部。",
+    "message": "你的模组、自动播放间隔、播放和停止时的情感动作、每首歌开始后的表情，以及右键和添加歌曲时的“筛选相配”，都分在各个标签页中。/pickles play、next、prev 和 stop 可在聊天中使用。“再看一遍导览”在“帮助”标签页中。",
     "description": ""
   },
   "Tour.Back": {
@@ -884,7 +884,7 @@
     "description": ""
   },
   "Settings.HonorificHelp": {
-    "message": "播放歌曲时,你的称号会通过 Honorific 插件显示歌名和艺术家,最多 32 个字符。与你同步的人也能看到。Stop、队列结束或取消勾选此项会恢复你自己的称号。",
+    "message": "播放歌曲时，你的 Honorific 称号会显示歌名和艺术家（最多 32 个字符）。与你同步的人也能看到。",
     "description": ""
   },
   "Settings.HonorificMissing": {
@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "当你跳 DJ Pickles 的某支舞时,头顶的面板会滚动显示歌曲的完整名称和艺术家。与你同步的人也能看到。它从舞蹈的循环部分开始,而不是前奏,在 TMP: BPM Breakdown 和 TMP: BeatzBunny 中不显示。Cue-cumber 会为每首歌添加一个自己的 Penumbra 临时模组;你的 DJ 模组不会被修改。",
+    "message": "跳 DJ Pickles 舞蹈时，头顶的面板会滚动显示歌名和艺术家。与你同步的人也能看到。TMP: BPM Breakdown 和 TMP: BeatzBunny 中不显示。你的 DJ 模组不会被修改。",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -932,7 +932,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "只有歌曲改变时（舞蹈和VFX不变），Cue-cumber 会在不重绘角色的情况下切换歌曲：舞蹈继续，歌曲也不会错过开头。其他情况仍会重绘，停止后播放也一样。实验功能：它会挂钩游戏函数，歌曲标题滚动条开启时不使用。与你同步的人只有在其同步插件于歌曲选项变化时重新发送你的文件后才会听到新歌；PlayerSync 目前还不支持。Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "只有歌曲变化时，会在不重绘的情况下切换，你的舞蹈会继续。它会挂钩游戏函数，标题滚动开启时不使用。与你同步的人只有在他们的同步插件重新发送你的文件时才会听到新歌；PlayerSync 目前还不会。基于 Suterusu 为 PlayerSync 写的音乐代码和 Ottermandias 的 Penumbra 声音钩子。",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
@@ -948,7 +948,7 @@
     "description": ""
   },
   "Settings.RenewPlayerSyncHelp": {
-    "message": "PlayerSync 大约每 6 小时 更新一次登录令牌，然后重新连接：所有与你同步的人都会重新加载你的文件，演出中他们会听不到你的歌。开启后，在没有歌曲播放时打开 Cue-cumber 的窗口，如果令牌剩余不到 2 小时 15 分钟，PlayerSync 会立即更新令牌，重新连接会在约 30 秒内、演出开始前完成。请在开始前至少一分钟打开窗口。PlayerSync 没有提供请求此操作的方式，因此 Cue-cumber 会直接访问它的内部；如果你不希望这样，请取消勾选。",
+    "message": "PlayerSync 大约每 6 小时重新连接一次，那时与你同步的人会听不到你的歌。开启后，在没有歌曲播放时打开 Cue-cumber 的窗口会提前更新令牌（剩余不到 2 小时 15 分钟时），让重新连接在演出前完成。请在演出前至少一分钟打开。为此 Cue-cumber 会访问 PlayerSync 的内部；如果你不希望这样，请取消勾选。",
     "description": ""
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "当一首歌的舞蹈和特效（或立即应用）只更改舞蹈和特效选项，并且你仍在做 Cue-cumber 开始或最后做的舞蹈情感动作时，Cue-cumber 会再做一次舞蹈情感动作，而不是重绘你。需要开启“切换歌曲时不重绘我”。其他情况仍会重绘：开启或关闭模组、其他文件、停止后播放、停止。“悄悄重新开始舞蹈循环”只在你的屏幕上重新开始舞蹈，没有开头部分。“做一个选定的情感动作”会通过游戏做你在这里选的情感动作，因此其他人能看到；请选择你的 DJ 模组连同歌曲效果一起替换的循环舞蹈情感动作，并且没有开头部分。如果舞蹈或特效没有变化，请试试另一种方式。与你同步的人会在他们的同步插件重新发送你的文件时看到变化；当新的舞蹈或特效加载了它还没从你那里见过的文件时，PlayerSync 会重新发送，然后在他们那边重绘你。",
+    "message": "只有舞蹈和 VFX 变化时，Cue-cumber 会再做一次舞蹈情感动作，而不是重绘你。需要开启“切换歌曲时不重绘我”。对于“做一个选定的情感动作”，请选择你的 DJ 模组替换的、循环且没有起始部分的舞蹈动作。如果没有变化，请试试另一种模式。PlayerSync 加载新文件时会显示变化，并在对方那边重绘你。",
     "description": ""
   },
   "Settings.TitleVfxConflict": {
@@ -1002,6 +1002,18 @@
   "Settings.HeadSongMods": {
     "message": "歌曲模组",
     "description": ""
+  },
+  "Settings.TabMods": {
+    "message": "模组"
+  },
+  "Settings.TabPlayback": {
+    "message": "播放"
+  },
+  "Settings.TabCharacter": {
+    "message": "角色"
+  },
+  "Settings.TabAdvanced": {
+    "message": "高级"
   },
   "Settings.EmoteOnPlay": {
     "message": "按播放时做一个情感动作",
@@ -1116,7 +1128,7 @@
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "将 dalamud.log 中最近 1 小时的 Cue-cumber 记录保存到你选择的文件夹，文件名为 Cue-cumber <date>.log，可附在错误报告中。其中的文件夹路径只保留最后一段。不会发送到任何地方。只有当 Dalamud 的日志级别（在 /xldev 中）为 Debug 或更低时，才会包含详细记录。",
+    "message": "将 dalamud.log 中最近一小时的 Cue-cumber 记录保存为 Cue-cumber <date>.log，用于错误报告。文件夹路径会被缩短，不会发送到任何地方。要获取详细记录，请在 /xldev 中将 Dalamud 的日志级别设为 Debug。",
     "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
@@ -1192,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "勾选包含你的舞蹈和 VFX 的模组。队列中的每首歌开始时都可以更改它们，使用与歌曲相同的临时设置和重绘。每个组的作用根据其文件推测；如果推测有误，请更改。",
+    "message": "勾选包含你的舞蹈和 VFX 的模组；队列中的每首歌开始时都可以更改它们。每个组的角色根据其文件猜测：猜错了就改一下。",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1620,7 +1632,7 @@
     "description": ""
   },
   "ModUpdate.Help": {
-    "message": "让你的 DJ Pickles 模组保持最新：只下载改动过的文件，你自己的歌曲、舞蹈、图片和菜单选择都会保留。更新会在没有歌曲播放时应用。",
+    "message": "让你的 DJ Pickles 模组保持最新。只下载改动的文件；你自己的歌曲、舞蹈、图片和菜单选择都会保留。更新会在没有歌曲播放时应用。",
     "description": ""
   },
   "ModUpdate.Auto": {

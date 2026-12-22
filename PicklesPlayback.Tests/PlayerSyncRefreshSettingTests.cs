@@ -145,9 +145,13 @@ public class PlayerSyncRefreshSettingTests
     public void SettingsWindow_DrawsPlayerSyncSection()
     {
         var src = Src(Path.Combine("Gui", "SettingsWindow.cs"));
-        int swap = Needle.At(src, "DrawSongSwap(s);");
-        int call = Needle.At(src, "DrawPlayerSync(s);");
-        Assert.True(call > swap && call < Needle.At(src, "Strings.Settings.HeadFilterCompatible"));
+        // [AC-settings-tabs-2] On the Advanced tab, after the song swap.
+        string tab = src[Needle.At(src, "private void DrawAdvancedTab(")..];
+        tab = tab[..tab.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        int swap = Needle.At(tab, "DrawSongSwap(s);");
+        int call = Needle.At(tab, "DrawPlayerSync(s);");
+        Assert.True(call > swap);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(src, @"DrawPlayerSync\(s\);"));
         Assert.True(Needle.At(src, "private void DrawPlayerSync(") < Needle.At(src, "public override void Draw()"));
 
         string body = src[Needle.At(src, "private void DrawPlayerSync(")..];
@@ -156,7 +160,7 @@ public class PlayerSyncRefreshSettingTests
         Assert.Contains("bool on = SettingsViewModel.RenewPlayerSyncTicked(s, playerSyncAvailable);\n" +
                         "        using (ImRaii.Disabled(!playerSyncAvailable))\n" +
                         "            if (ImGui.Checkbox(Strings.Settings.RenewPlayerSyncCheck, ref on)) vm.ToggleRenewPlayerSyncToken(s);\n" +
-                        "        Wrapped(p.TextDim, Strings.Settings.RenewPlayerSyncHelp);", body);
+                        "        Shiny.HelpMarker(p, Strings.Settings.RenewPlayerSyncHelp);", body);   // [EDGE-settings-tabs-2] outside the disabled scope
         Assert.Contains("SettingsViewModel.RenewPlayerSyncHint(runtime) is { } hint) Wrapped(p.Warn, hint);", body);
 
         const string assign = "playerSyncAvailable = PlayerSyncTokenRefresh.RuntimeSupported(runtime);";
@@ -172,11 +176,10 @@ public class PlayerSyncRefreshSettingTests
         Assert.Equal("PlayerSync reconnects", Strings.Settings.HeadPlayerSync);
         Assert.Equal("Renew PlayerSync's token when I open this window", Strings.Settings.RenewPlayerSync);
         Assert.EndsWith("###renewplayersync", Strings.Settings.RenewPlayerSyncCheck);
-        Assert.Equal("PlayerSync renews its login token about every 6 hours and then reconnects: everyone synced to you reloads your " +
-                     "files, and during a set they lose your song. With this on, opening Cue-cumber's window while no song plays makes " +
-                     "PlayerSync renew the token then, if it has less than 2 h 15 min left, so the reconnect comes within about 30 s, " +
-                     "before your set. Open the window at least a minute before you start. PlayerSync has no way to ask for this, so " +
-                     "Cue-cumber reaches into it; untick this if you'd rather it didn't.", Strings.Settings.RenewPlayerSyncHelp);
+        Assert.Equal("PlayerSync reconnects about every 6 hours, and people synced to you lose your song then. With this on, " +
+                     "opening Cue-cumber's window while no song plays renews its token early (under 2 h 15 min left), so the reconnect " +
+                     "comes first. Open it at least a minute before your set. Cue-cumber reaches into PlayerSync for this; untick it if " +
+                     "you'd rather not.", Strings.Settings.RenewPlayerSyncHelp);   // [AC-settings-tabs-5]
         Assert.Equal(new TimeSpan(2, 15, 0), PlayerSyncTokenRenewer.MinTimeLeft);   // the help text says it: keep them together
         Assert.Equal("Not available on .NET {0}: it reaches into Dalamud and PlayerSync, and has only been checked on .NET 10.",
                      Strings.Settings.RenewPlayerSyncUnavailableFmt);

@@ -54,19 +54,21 @@ public class HonorificSettingsTests
     public void SettingsWindow_DrawsHonorificSection_BetweenExpressionAndFilterCompatible()
     {
         var src = Src(Path.Combine("Gui", "SettingsWindow.cs"));
-        int expr = src.IndexOf("DrawExpression(s);", StringComparison.Ordinal);
-        int honorific = src.IndexOf("DrawHonorific(s);", StringComparison.Ordinal);
-        int compat = src.IndexOf("Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);", StringComparison.Ordinal);
-        Assert.True(expr >= 0 && honorific > expr && compat > honorific);
+        // [AC-settings-tabs-2] On the Character tab, after Expression.
+        var tab = Method(src, "private void DrawCharacterTab(ControllerSnapshot s)");
+        int expr = tab.IndexOf("DrawExpression(s);", StringComparison.Ordinal);
+        int honorific = tab.IndexOf("DrawHonorific(s);", StringComparison.Ordinal);
+        Assert.True(expr >= 0 && honorific > expr);
         Assert.True(src.IndexOf("private void DrawHonorific(", StringComparison.Ordinal) < src.IndexOf("public override void Draw()", StringComparison.Ordinal));
 
         var body = Method(src, "private void DrawHonorific(ControllerSnapshot s)");
         Assert.Contains("Shiny.SectionHeading(p, Strings.Settings.HeadHonorific);", body);
-        Assert.Contains("ImGui.Checkbox(Strings.Settings.HonorificTitleCheck, ref on)) vm.ToggleHonorificTitle(s);", body);
+        Assert.Contains("ImGui.Checkbox(Strings.Settings.HonorificTitleCheck, ref on)) vm.ToggleHonorificTitle(s);\n" +
+                        "        Shiny.HelpMarker(p, Strings.Settings.HonorificHelp);", body);   // [AC-settings-tabs-4]
         int disabled = body.IndexOf("using (ImRaii.Disabled(!s.HonorificTitleEnabled))", StringComparison.Ordinal);
         int above = body.IndexOf("ImGui.Checkbox(Strings.Settings.HonorificAboveCheck, ref above)) vm.ToggleHonorificAbove(s);", StringComparison.Ordinal);
         Assert.True(disabled >= 0 && above > disabled);
-        Assert.Contains("Wrapped(p.TextDim, Strings.Settings.HonorificHelp);", body);
+        Assert.True(body.IndexOf("Shiny.HelpMarker(p, Strings.Settings.HonorificHelp);", StringComparison.Ordinal) < disabled);
         Assert.Contains("SettingsViewModel.HonorificHint(s)", body);
         Assert.Contains("hint.Warn ? p.Warn : p.TextDim", body);
 

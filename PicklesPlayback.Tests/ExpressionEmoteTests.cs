@@ -440,13 +440,15 @@ public class ExpressionEmoteTests
         foreach (var s in new[] { "Shiny.SectionHeading(p, Strings.Settings.HeadExpression)", "Strings.Settings.ExpressionEmoteCheck", "Messages.ExpressionEmoteHelp",
                                   "SettingsViewModel.ExpressionHints(", "vm.PickExpression", "vm.ToggleExpression(s)", "DrawExpression(s);" })
             Assert.Contains(s, src);
-        int stop = Needle.At(src, "DrawOnStop(s);");
-        int expr = Needle.At(src, "DrawExpression(s);");
-        int compat = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible)");
-        int mods = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadSongMods)");
-        Assert.True(stop > 0 && stop < expr && expr < compat);
+        // [AC-settings-tabs-2] On the Character tab, after On Stop, and drawn only there.
+        string tab = src[Needle.At(src, "private void DrawCharacterTab(")..];
+        tab = tab[..tab.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        int stop = Needle.At(tab, "DrawOnStop(s);");
+        int expr = Needle.At(tab, "DrawExpression(s);");
+        Assert.True(stop > 0 && stop < expr);
+        Assert.Single(Regex.Matches(src, @"DrawExpression\(s\);"));
         Assert.True(Needle.At(src, "private void DrawExpression(") < Needle.At(src, "public override void Draw()"));
-        Assert.DoesNotContain("DrawExpression", src[compat..mods]);
+        Assert.Contains("vm.ToggleExpression(s);\n        Shiny.HelpMarker(p, Messages.ExpressionEmoteHelp);", src);   // [AC-settings-tabs-4]
     }
 
     [Fact] // [EDGE-expression-emote-21]
@@ -666,7 +668,7 @@ public class ExpressionEmoteTests
         var readme = Regex.Replace(File.ReadAllText(Path.Combine(dir, "README.md")), @"\s+", " ");
         foreach (var s in new[] { "Expression", "Smile by default", "after every song start", "after the On Play emote", "needs no redraw", "picked under Expression only" })
             Assert.Contains(s, readme);
-        Assert.Equal("Done about a second after each song starts (Play, Next, Prev, autoplay or a song's Play), since the redraw clears your expression; after the On Play emote when you press Play while stopped, and it doesn't stop the dance. It's a normal emote, so people near you see it and its chat text. Skipped if it can't run (not unlocked, mounted, in combat, in a cutscene). A change needs no redraw: the next song uses it. Expressions are picked here only.", Messages.ExpressionEmoteHelp);
+        Assert.Equal("About a second after each song starts, since the redraw clears your expression. It's a normal emote: people near you see it and its chat text. Skipped if it can't run.", Messages.ExpressionEmoteHelp);   // [AC-settings-tabs-5]
         Assert.Contains("the expression after each song starts", Messages.TourSettingsBody);
     }
 

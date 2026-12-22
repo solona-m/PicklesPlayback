@@ -78,8 +78,7 @@ internal sealed class SettingsWindow : Window
     private void DrawModUpdate(ModUpdateViewModel m)
     {
         var t = Strings.ModUpdate;
-        Shiny.SectionHeading(p, t.Head);
-        Wrapped(p.TextDim, t.Help);
+        Shiny.SectionHeading(p, t.Head, t.Help);
         var (status, warn) = m.StatusText();
         Wrapped(warn ? p.Warn : p.Text, status);
         bool auto = m.Auto;
@@ -111,9 +110,9 @@ internal sealed class SettingsWindow : Window
         Shiny.SectionHeading(p, Strings.Settings.HeadOnPlay);
         bool on = e.Enabled;
         if (ImGui.Checkbox(Strings.Settings.EmoteOnPlayCheck, ref on)) vm.ToggleEmote(s);
+        Shiny.HelpMarker(p, Messages.EmoteHelp);
         using (ImRaii.Disabled(!e.Enabled))
             DrawEmoteCombo(Strings.Settings.EmoteCombo, "##emotesearch", e, vm.EmoteFilter, f => vm.EmoteFilter = f, vm.PickEmote);
-        Wrapped(p.TextDim, Messages.EmoteHelp);
         foreach (var hint in SettingsViewModel.EmoteHints(e)) Wrapped(p.Warn, hint);
     }
 
@@ -123,9 +122,9 @@ internal sealed class SettingsWindow : Window
         Shiny.SectionHeading(p, Strings.Settings.HeadOnStop);
         bool on = e.Enabled;
         if (ImGui.Checkbox(Strings.Settings.StopEmoteCheck, ref on)) vm.ToggleStopEmote(s);
+        Shiny.HelpMarker(p, Messages.StopEmoteHelp);
         using (ImRaii.Disabled(!e.Enabled))
             DrawEmoteCombo(Strings.Settings.StopEmoteCombo, "##stopemotesearch", e, vm.StopEmoteFilter, f => vm.StopEmoteFilter = f, vm.PickStopEmote);
-        Wrapped(p.TextDim, Messages.StopEmoteHelp);
         foreach (var hint in SettingsViewModel.StopEmoteHints(e, s.PlayEmote)) Wrapped(p.Warn, hint);
     }
 
@@ -135,10 +134,10 @@ internal sealed class SettingsWindow : Window
         Shiny.SectionHeading(p, Strings.Settings.HeadExpression);
         bool on = e.Enabled;
         if (ImGui.Checkbox(Strings.Settings.ExpressionEmoteCheck, ref on)) vm.ToggleExpression(s);
+        Shiny.HelpMarker(p, Messages.ExpressionEmoteHelp);
         using (ImRaii.Disabled(!e.Enabled))
             DrawEmoteCombo(Strings.Settings.ExpressionCombo, "##expressionsearch", e, vm.ExpressionFilter, f => vm.ExpressionFilter = f, vm.PickExpression,
                            expressionList: true);
-        Wrapped(p.TextDim, Messages.ExpressionEmoteHelp);
         foreach (var hint in SettingsViewModel.ExpressionHints(e)) Wrapped(p.Warn, hint);
     }
 
@@ -147,12 +146,12 @@ internal sealed class SettingsWindow : Window
         Shiny.SectionHeading(p, Strings.Settings.HeadHonorific);
         bool on = s.HonorificTitleEnabled;
         if (ImGui.Checkbox(Strings.Settings.HonorificTitleCheck, ref on)) vm.ToggleHonorificTitle(s);
+        Shiny.HelpMarker(p, Strings.Settings.HonorificHelp);
         using (ImRaii.Disabled(!s.HonorificTitleEnabled))
         {
             bool above = s.HonorificTitleAbove;
             if (ImGui.Checkbox(Strings.Settings.HonorificAboveCheck, ref above)) vm.ToggleHonorificAbove(s);
         }
-        Wrapped(p.TextDim, Strings.Settings.HonorificHelp);
         if (SettingsViewModel.HonorificHint(s) is { } hint) Wrapped(hint.Warn ? p.Warn : p.TextDim, hint.Text);
     }
 
@@ -161,7 +160,7 @@ internal sealed class SettingsWindow : Window
         Shiny.SectionHeading(p, Strings.Settings.HeadTitleVfx);
         bool on = s.TitleVfxEnabled;
         if (ImGui.Checkbox(Strings.Settings.TitleVfxCheck, ref on)) vm.ToggleTitleVfx(s);
-        Wrapped(p.TextDim, Strings.Settings.TitleVfxHelp);
+        Shiny.HelpMarker(p, Strings.Settings.TitleVfxHelp);
         if (SettingsViewModel.TitleVfxHint(s) is { } hint) Wrapped(p.Warn, hint);
     }
 
@@ -170,7 +169,7 @@ internal sealed class SettingsWindow : Window
         Shiny.SectionHeading(p, Strings.Settings.HeadExperimental);
         bool on = s.SongSwapEnabled;
         if (ImGui.Checkbox(Strings.Settings.SongSwapCheck, ref on)) vm.ToggleSongSwap(s);
-        Wrapped(p.TextDim, Strings.Settings.SongSwapHelp);
+        Shiny.HelpMarker(p, Strings.Settings.SongSwapHelp);
         if (SettingsViewModel.SongSwapHint(s) is { } hint) Wrapped(p.Warn, hint);
         DrawCueSwap(s);
     }
@@ -182,7 +181,7 @@ internal sealed class SettingsWindow : Window
         bool on = SettingsViewModel.RenewPlayerSyncTicked(s, playerSyncAvailable);
         using (ImRaii.Disabled(!playerSyncAvailable))
             if (ImGui.Checkbox(Strings.Settings.RenewPlayerSyncCheck, ref on)) vm.ToggleRenewPlayerSyncToken(s);
-        Wrapped(p.TextDim, Strings.Settings.RenewPlayerSyncHelp);
+        Shiny.HelpMarker(p, Strings.Settings.RenewPlayerSyncHelp);
         if (SettingsViewModel.RenewPlayerSyncHint(runtime) is { } hint) Wrapped(p.Warn, hint);
     }
 
@@ -194,6 +193,7 @@ internal sealed class SettingsWindow : Window
         {
             bool on = s.CueSwapEnabled;
             if (ImGui.Checkbox(Strings.Settings.CueSwapCheck, ref on)) vm.ToggleCueSwap(s);
+            Shiny.HelpMarker(p, Strings.Settings.CueSwapHelp);
             var e = s.CueSwapEmote ?? PlayEmoteView.Initial with { Enabled = false };
             using (ImRaii.Disabled(!s.CueSwapEnabled))
             {
@@ -203,7 +203,6 @@ internal sealed class SettingsWindow : Window
                     DrawEmoteCombo(Strings.Settings.CueSwapEmoteCombo, "##cueswapemotesearch", e, vm.CueSwapEmoteFilter, f => vm.CueSwapEmoteFilter = f, vm.PickCueSwapEmote);
             }
             foreach (var hint in SettingsViewModel.CueSwapEmoteHints(e, s.CueSwapEmoteLoops)) Wrapped(p.Warn, hint);
-            Wrapped(p.TextDim, Strings.Settings.CueSwapHelp);
         }
         ImGui.Unindent();
     }
@@ -229,8 +228,7 @@ internal sealed class SettingsWindow : Window
     private void DrawCueMods(ControllerSnapshot s)
     {
         var cues = s.Cues;
-        Shiny.SectionHeading(p, Strings.Cue.Head);
-        Wrapped(p.TextDim, Strings.Cue.SettingsHelp);
+        Shiny.SectionHeading(p, Strings.Cue.Head, Strings.Cue.SettingsHelp);
         if (cues.Choices.Count == 0) ImGui.TextColored(p.TextDim, s.Scanning ? Strings.Settings.LookingForSongMods : cues.FullScanDone ? Strings.Cue.NoneFound : Strings.Cue.NoneTicked);
         var refused = SettingsViewModel.CueModMessage(s);
         var ticked = SettingsViewModel.TickedCueMods(cues.Choices);
@@ -367,52 +365,47 @@ internal sealed class SettingsWindow : Window
         vm.Sync(s);
         Shiny.GradientHeader(p, Strings.Settings.Header, "", 28);
 
-        Shiny.SectionHeading(p, Strings.Settings.HeadSongSwitch);
-        float delay = vm.Delay;
-        ImGui.SetNextItemWidth(220);
-        if (ImGui.SliderFloat(Strings.Settings.DelaySlider, ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
-        if (ImGui.IsItemDeactivatedAfterEdit()) vm.DelayDeactivated(s);
-        Wrapped(p.TextDim, Messages.DelayHelp);
-
-        ImGui.Spacing();
-        DrawOnPlay(s);
-
-        ImGui.Spacing();
-        DrawOnStop(s);
-
-        ImGui.Spacing();
-        DrawExpression(s);
-
-        ImGui.Spacing();
-        DrawHonorific(s);
-
-        ImGui.Spacing();
-        DrawTitleVfx(s);
-
-        ImGui.Spacing();
-        DrawSongSwap(s);
-
-        ImGui.Spacing();
-        DrawPlayerSync(s);
-
-        if (ModUpdate != null)
+        if (ImGui.BeginTabBar("##settingstabs"))
         {
-            ImGui.Spacing();
-            DrawModUpdate(ModUpdate);
+            bool mods = vm.TakeModsTabRequest();   // inside the bar's if: a frame the bar doesn't draw keeps the request
+            if (ImGui.BeginTabItem(Strings.Settings.ModsTabItem, mods ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None))
+            {
+                TabBody(DrawModsTab, s);
+                ImGui.EndTabItem();
+            }
+            if (ImGui.BeginTabItem(Strings.Settings.PlaybackTabItem))
+            {
+                TabBody(DrawPlaybackTab, s);
+                ImGui.EndTabItem();
+            }
+            if (ImGui.BeginTabItem(Strings.Settings.CharacterTabItem))
+            {
+                TabBody(DrawCharacterTab, s);
+                ImGui.EndTabItem();
+            }
+            if (ImGui.BeginTabItem(Strings.Settings.AdvancedTabItem))
+            {
+                TabBody(DrawAdvancedTab, s);
+                ImGui.EndTabItem();
+            }
+            if (ImGui.BeginTabItem(Strings.Tour.HelpTabItem))
+            {
+                TabBody(DrawHelpTab, s);
+                ImGui.EndTabItem();
+            }
+            ImGui.EndTabBar();
         }
+    }
 
-        ImGui.Spacing();
-        Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);
-        bool auto = s.AutoFilterCompatible;
-        if (ImGui.Checkbox(Strings.Settings.AutoFilterCompatibleCheck, ref auto)) vm.ToggleAutoFilterCompatible(s);
-        Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);
-        int range = vm.EnergyRange;
-        ImGui.SetNextItemWidth(220);
-        if (ImGui.SliderInt(Strings.Settings.EnergyRangeSlider, ref range, 0, Configuration.MaxCompatibleEnergyRange, "%d", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);
-        if (ImGui.IsItemDeactivatedAfterEdit()) vm.EnergyRangeDeactivated(s);
-        Wrapped(p.TextDim, Messages.CompatibleEnergyRangeHelp);
+    // Only the tab's content scrolls; the header and the tab row stay. Each tab item pushes its id, so each tab keeps its own scroll.
+    private static void TabBody(Action<ControllerSnapshot> draw, ControllerSnapshot s)
+    {
+        if (ImGui.BeginChild("##settingsbody", Vector2.Zero, false, ImGuiWindowFlags.AlwaysUseWindowPadding)) draw(s);
+        ImGui.EndChild();
+    }
 
-        ImGui.Spacing();
+    private void DrawModsTab(ControllerSnapshot s)
+    {
         Shiny.SectionHeading(p, Strings.Settings.HeadSongMods);
         Wrapped(p.TextDim, s.SongModsChosen ? Strings.Settings.YourChoice : Strings.Settings.PickedAuto);
         foreach (var (text, warn) in SettingsViewModel.FollowingText(s)) Wrapped(warn ? p.Warn : p.TextDim, LibraryViewModel.Safe(text));
@@ -451,8 +444,61 @@ internal sealed class SettingsWindow : Window
         ImGui.Spacing();
         DrawCueMods(s);
 
+        if (ModUpdate != null)
+        {
+            ImGui.Spacing();
+            DrawModUpdate(ModUpdate);
+        }
+    }
+
+    private void DrawPlaybackTab(ControllerSnapshot s)
+    {
+        Shiny.SectionHeading(p, Strings.Settings.HeadSongSwitch);
+        float delay = vm.Delay;
+        ImGui.SetNextItemWidth(220);
+        if (ImGui.SliderFloat(Strings.Settings.DelaySlider, ref delay, 0f, Configuration.MaxDelaySeconds, "%.1f")) vm.DelayChanged(delay);
+        if (ImGui.IsItemDeactivatedAfterEdit()) vm.DelayDeactivated(s);
+        Shiny.HelpMarker(p, Messages.DelayHelp);   // after the commit line: the marker becomes the last item
+
         ImGui.Spacing();
-        Shiny.SectionHeading(p, Messages.TourHelpHeading);
+        Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);
+        bool auto = s.AutoFilterCompatible;
+        if (ImGui.Checkbox(Strings.Settings.AutoFilterCompatibleCheck, ref auto)) vm.ToggleAutoFilterCompatible(s);
+        Shiny.HelpMarker(p, Messages.AutoFilterCompatibleHelp);
+        int range = vm.EnergyRange;
+        ImGui.SetNextItemWidth(220);
+        if (ImGui.SliderInt(Strings.Settings.EnergyRangeSlider, ref range, 0, Configuration.MaxCompatibleEnergyRange, "%d", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);
+        if (ImGui.IsItemDeactivatedAfterEdit()) vm.EnergyRangeDeactivated(s);
+        Shiny.HelpMarker(p, Messages.CompatibleEnergyRangeHelp);
+    }
+
+    private void DrawCharacterTab(ControllerSnapshot s)
+    {
+        DrawOnPlay(s);
+
+        ImGui.Spacing();
+        DrawOnStop(s);
+
+        ImGui.Spacing();
+        DrawExpression(s);
+
+        ImGui.Spacing();
+        DrawHonorific(s);
+
+        ImGui.Spacing();
+        DrawTitleVfx(s);
+    }
+
+    private void DrawAdvancedTab(ControllerSnapshot s)
+    {
+        DrawSongSwap(s);
+
+        ImGui.Spacing();
+        DrawPlayerSync(s);
+    }
+
+    private void DrawHelpTab(ControllerSnapshot s)
+    {
         // Not before songs load: a tour of empty panes would use up the real first one.
         bool ready = s.LibraryLoaded && s.Library.Songs.Count > 0;
         ImGui.BeginDisabled(!ready);
@@ -463,7 +509,7 @@ internal sealed class SettingsWindow : Window
         ImGui.BeginDisabled(logVm.Busy);
         if (ImGui.Button(Strings.Settings.SaveLogsButton)) logVm.Click();
         ImGui.EndDisabled();
-        Wrapped(p.TextDim, Strings.Settings.SaveLogsHelp);
+        Shiny.HelpMarker(p, Strings.Settings.SaveLogsHelp);
         if (logVm.Status is { } status) Wrapped(status.Warn ? p.Warn : p.TextDim, status.Text);
     }
 }
