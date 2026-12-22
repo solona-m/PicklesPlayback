@@ -19,7 +19,7 @@ namespace PicklesPlayback.Penumbra;
 /// and re-saves choices the update shifted (docs/adr/0002-dj-mod-updates-write-the-mod.md).
 /// Every call catches its own failure. Framework thread only, except the event handlers, which only set flags.
 /// </summary>
-internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDisposable
+internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffectTryPenumbra, IDisposable
 {
     public const string LabelApiVersion = "Penumbra.ApiVersion.V5";
     public const string LabelGetEnabledState = "Penumbra.GetEnabledState";
@@ -38,6 +38,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
     public const string LabelRedrawObject = "Penumbra.RedrawObject.V5";
     public const string LabelAddTemporaryMod = "Penumbra.AddTemporaryMod.V5";
     public const string LabelRemoveTemporaryMod = "Penumbra.RemoveTemporaryMod.V5";
+    public const string LabelAddTemporaryModAll = "Penumbra.AddTemporaryModAll.V5";
+    public const string LabelRemoveTemporaryModAll = "Penumbra.RemoveTemporaryModAll.V5";
+    public const string LabelGameObjectRedrawn = "Penumbra.GameObjectRedrawn";
     public const string LabelModAdded = "Penumbra.ModAdded";
     public const string LabelModDeleted = "Penumbra.ModDeleted";
     public const string LabelModMoved = "Penumbra.ModMoved";
@@ -69,6 +72,15 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
 
     /// <summary>The seek mod's priority, the same on add and remove (removal matches tag and priority): above any song mod's.</summary>
     public const int SeekModPriority = int.MaxValue;
+
+    /// <summary>The name of the temporary mod an effect try adds in every collection.</summary>
+    public const string TryModTag = "Cue-cumber try";
+
+    /// <summary>
+    /// The try mod's priority, the same on add and remove: above the DJ mod's (9999) so the tried files win, below the
+    /// seek mod's (which only maps .scd).
+    /// </summary>
+    public const int TryModPriority = int.MaxValue - 1;
 
     /// <summary>The start of every title scroller temporary mod's name; a 16-character hex id follows.</summary>
     public const string TitleModTagPrefix = "Cue-cumber title ";
@@ -109,6 +121,14 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
     // (tag, collection, paths, manipString, priority) -> code; (tag, collection, priority) -> code. Types exactly as Penumbra.Api's.
     private readonly ICallGateSubscriber<string, Guid, Dictionary<string, string>, string, int, int> addTemporaryMod;
     private readonly ICallGateSubscriber<string, Guid, int, int> removeTemporaryMod;
+    // (tag, paths, manipulations, priority) -> code, in every collection
+    private readonly ICallGateSubscriber<string, Dictionary<string, string>, string, int, int> addTemporaryModAll;
+    // (tag, priority) -> code
+    private readonly ICallGateSubscriber<string, int, int> removeTemporaryModAll;
+    // (game object address, object table index)
+    private readonly ICallGateSubscriber<nint, int, object> gameObjectRedrawn;
+    private readonly Action<nint, int> onGameObjectRedrawn;
+    private int tryEvents;
     // Collections holding Cue-cumber's seek temporary mod this session. Framework thread only.
     private readonly HashSet<Guid> seekWritten = new();
     // Collection -> the title scroller mod's tag there, this session. Framework thread only.
@@ -165,6 +185,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
         addTemporaryMod = pi.GetIpcSubscriber<string, Guid, Dictionary<string, string>, string, int, int>(LabelAddTemporaryMod);
         removeTemporaryMod = pi.GetIpcSubscriber<string, Guid, int, int>(LabelRemoveTemporaryMod);
         resolvePlayerPath = pi.GetIpcSubscriber<string, string>(LabelResolvePlayerPath);
+        addTemporaryModAll = pi.GetIpcSubscriber<string, Dictionary<string, string>, string, int, int>(LabelAddTemporaryModAll);
+        removeTemporaryModAll = pi.GetIpcSubscriber<string, int, int>(LabelRemoveTemporaryModAll);
+        gameObjectRedrawn = pi.GetIpcSubscriber<nint, int, object>(LabelGameObjectRedrawn);
         reloadMod = pi.GetIpcSubscriber<string, string, int>(LabelReloadMod);
         getCollections = pi.GetIpcSubscriber<Dictionary<Guid, string>>(LabelGetCollections);
         getOwnModSettings = pi.GetIpcSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)>(LabelGetCurrentModSettings);
@@ -175,8 +198,10 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
         modDirectoryChanged = pi.GetIpcSubscriber<string, bool, object>(LabelModDirectoryChanged);
         modSettingChanged = pi.GetIpcSubscriber<object, Guid, string, bool, object>(LabelModSettingChanged);
 
-        onInitialized = () => Flag(PenumbraEvents.Initialized);
-        onDisposed = () => Flag(PenumbraEvents.Disposed);
+        onInitialized = () => { Flag(PenumbraEvents.Initialized); FlagTry(TryPenumbraEvents.Reloaded); };
+        onDisposed = () => { Flag(PenumbraEvents.Disposed); FlagTry(TryPenumbraEvents.Reloaded); };
+        onGameObjectRedrawn = (_, index) => { if (index == LocalPlayerIndex) FlagTry(TryPenumbraEvents.PlayerRedrawn); };
+        gameObjectRedrawn.Subscribe(onGameObjectRedrawn);
         onEnabledChange = _ => Flag(PenumbraEvents.EnabledChanged);
         initialized.Subscribe(onInitialized);
         disposed.Subscribe(onDisposed);
@@ -474,6 +499,32 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
         return r.Ok;
     }
 
+    public IpcResult SetEffectTry(IReadOnlyDictionary<string, string> files)
+    {
+        var removed = RemoveEffectTryAll();
+        if (!removed.Ok) return removed;
+        var paths = new Dictionary<string, string>(files, StringComparer.Ordinal);
+        var added = Call("AddTemporaryModAll", Guid.Empty, () => addTemporaryModAll.InvokeFunc(TryModTag, paths, "", TryModPriority));
+        if (!added.Ok && added.Code != IpcResult.CallFailed) log.Info($"[Pickles] AddTemporaryModAll failed: code {added.Code}.");
+        return added;
+    }
+
+    public IpcResult RemoveEffectTryAll()
+    {
+        var r = Call("RemoveTemporaryModAll", Guid.Empty, () => removeTemporaryModAll.InvokeFunc(TryModTag, TryModPriority));
+        if (!r.Ok && r.Code != IpcResult.CallFailed) log.Info($"[Pickles] RemoveTemporaryModAll failed: code {r.Code}.");
+        return r;
+    }
+
+    public TryPenumbraEvents TakeTryEvents() => (TryPenumbraEvents)Interlocked.Exchange(ref tryEvents, 0);
+
+    private void FlagTry(TryPenumbraEvents e)
+    {
+        int seen, next;
+        do { seen = Volatile.Read(ref tryEvents); next = seen | (int)e; }
+        while (Interlocked.CompareExchange(ref tryEvents, next, seen) != seen);
+    }
+
     public string? ResolvePlayerPath(string gamePath)
     {
         try { return resolvePlayerPath.InvokeFunc(gamePath); }
@@ -549,6 +600,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
             seekWritten.Clear();
             log.Info($"[Pickles] Penumbra change: remove Cue-cumber's seek temporary mod in {total} collection(s). Trigger: unload. Result: {ok} of {total} OK.");
         }
+        // always, whatever this session added: a try's mod outlives nothing (despawned by the effects' Dispose first)
+        var tryRemoved = RemoveEffectTryAll();
+        log.Info($"[Pickles] Penumbra change: remove any Cue-cumber try temporary mod (unload). Result: {(tryRemoved.Ok ? "OK" : "code " + tryRemoved.Code)}.");
         if (titleWritten.Count > 0)
         {
             int ok = 0, total = titleWritten.Count;
@@ -679,5 +733,6 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IDispos
         try { modMoved.Unsubscribe(onModMoved); } catch (Exception) { }
         try { modDirectoryChanged.Unsubscribe(onModDirectoryChanged); } catch (Exception) { }
         try { modSettingChanged.Unsubscribe(onModSettingChanged); } catch (Exception) { }
+        try { gameObjectRedrawn.Unsubscribe(onGameObjectRedrawn); } catch (Exception) { }
     }
 }
