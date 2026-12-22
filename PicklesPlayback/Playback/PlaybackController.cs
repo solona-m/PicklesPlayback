@@ -897,12 +897,15 @@ internal sealed class PlaybackController : IDisposable
         : danceIndex.Busy || !danceIndex.Ready ? DanceIndexState.Looking
         : DanceIndexState.Ready;
 
-    /// <summary>Seeds a mod's read from what is already known (the last full scan, the index's reads, the reads of dropped mods).</summary>
+    /// <summary>
+    /// Seeds a mod's read from what is already known: the index's reads first (a mod edited in Penumbra is read again by
+    /// the index, not by a full scan), then the last full scan, then the reads of dropped mods.
+    /// </summary>
     private bool SeedRead(string dir)
     {
         if (cueReads.ContainsKey(dir)) return true;
-        var known = lastFull?.Cues.Concat(lastFull.SongMods).FirstOrDefault(m => m.ModDirectory == dir)
-                    ?? danceIndex.Reads.GetValueOrDefault(dir) ?? panel.Recall(dir);
+        var known = danceIndex.Reads.GetValueOrDefault(dir)
+                    ?? lastFull?.Cues.Concat(lastFull.SongMods).FirstOrDefault(m => m.ModDirectory == dir) ?? panel.Recall(dir);
         if (known == null) return false;
         cueReads[dir] = known;
         return true;
@@ -952,7 +955,9 @@ internal sealed class PlaybackController : IDisposable
                 return string.Format(Strings.Cue.AddingDanceModFmt, LogText.StripPaths(ModName(change.Mod)));
             }
         }
-        return ApplyDanceEdit(ids, change, replace);
+        var msg = ApplyDanceEdit(ids, change, replace);
+        if (msg != null) pruneDue = true;   // refused: a mod added for it is dropped again
+        return msg;
     }
 
     private string? ApplyDanceEdit(IReadOnlyList<Guid> ids, CueChange change, bool replace)
@@ -1011,6 +1016,7 @@ internal sealed class PlaybackController : IDisposable
     /// <summary>After a Load or Append: the added songs' dances bring their mods back. A message when some didn't fit.</summary>
     private string? AdoptAfterLoad(IEnumerable<Guid> added)
     {
+        PruneAutoTicked();   // the replaced queue's mods first, so they don't take the room
         panel.MarkForAdoption(added);
         danceIndexWanted = true;
         return AdoptQueuedDances();

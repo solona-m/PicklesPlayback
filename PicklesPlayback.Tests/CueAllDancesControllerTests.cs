@@ -450,7 +450,11 @@ public class CueAllDancesControllerTests
     [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-38]
     public void SavedQueue_DoesNotHold_LoadAndAppendAdoptDanceMods_OverCapMessage()
     {
-        using var r = Rig();
+        using var r = Rig(start: false);
+        ManyDanceMods(r, Configuration.MaxAutoCueMods);
+        r.Start();
+        r.Add("a", "b");
+        r.Update();
         Want(r);
         Pick(r, Wave, rows: 0);
         r.Controller.Post(new Edit.SaveQueueAs("set", false));
@@ -464,7 +468,13 @@ public class CueAllDancesControllerTests
 
         r.Controller.Post(new Edit.ClearQueue());
         r.Update(2);
-        for (int i = 0; i < Configuration.MaxAutoCueMods; i++) r.Config.CueMods.Add(new CueModData { ModDirectory = "auto" + i, AutoTicked = true });
+        r.Add("a");
+        r.Update();
+        for (int i = 0; i < Configuration.MaxAutoCueMods; i++)   // the queue really holds 32 panel-added mods
+        {
+            r.Controller.Post(new Edit.PickDance(new[] { Id(r, 0) }, new CueChange("D" + i, "Dance", new[] { "A" + i }), false));
+            r.Update();
+        }
         r.Controller.Post(new Edit.AppendQueue("set"));
         r.Update();
         Assert.Equal(string.Format(Strings.Cue.LoadDanceCapFmt, 1), r.Snap.EditMessage);
@@ -989,5 +999,77 @@ public class CueAllDancesControllerTests
         Assert.Equal(before, r.Pen.Calls.Count(IsWrite));
 
         static bool IsWrite(string c) => c.StartsWith("Set") || c.StartsWith("Enable") || c.StartsWith("Remove");
+    }
+
+    // ------------------------------------------------------------------ from adversarial QA
+
+    private static void ManyDanceMods(ControllerRig r, int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            r.Mods.V4("D" + i, "Dance Mod " + i, Group("Dance", Off(), DanceOption("A" + i, $"chara/x/a{i}.pap"), DanceOption("B" + i, $"chara/x/b{i}.pap")));
+            r.Pen.List!["D" + i] = "Dance Mod " + i;
+        }
+    }
+
+    [Fact] // [AC-cue-all-dances-11][EDGE-cue-all-dances-33] QA: Load over a queue full of panel-added mods
+    public void Load_OverQueueFullOfPanelMods_ReplacedQueuesModsDontTakeTheRoom()
+    {
+        using var r = Rig(start: false);
+        ManyDanceMods(r, 40);
+        r.Start();
+        r.Add("a", "b");
+        r.Update();
+        Want(r);
+        for (int i = 32; i < 40; i++)
+        {
+            r.Controller.Post(new Edit.PickDance(new[] { Id(r, 1) }, new CueChange("D" + i, "Dance", new[] { "A" + i }), false));
+            r.Update();
+        }
+        r.Controller.Post(new Edit.SaveQueueAs("B", false));
+        r.Controller.Post(new Edit.ClearQueue());
+        r.Update(2);
+        r.Add("a");
+        r.Update();
+        for (int i = 0; i < 32; i++)
+        {
+            r.Controller.Post(new Edit.PickDance(new[] { Id(r, 0) }, new CueChange("D" + i, "Dance", new[] { "A" + i }), false));
+            r.Update();
+        }
+        Assert.Equal(Configuration.MaxAutoCueMods, r.Config.CueMods.Count(m => m.AutoTicked));
+        r.Controller.Post(new Edit.LoadQueue("B"));
+        r.Update(3);
+        Assert.Equal(Enumerable.Range(32, 8).Select(i => "D" + i), r.Config.CueMods.Where(m => m.AutoTicked).Select(m => m.ModDirectory).Order(StringComparer.Ordinal));
+        Assert.NotEqual(string.Format(Strings.Cue.LoadDanceCapFmt, 8), r.Snap.EditMessage);
+    }
+
+    [Fact] // [AC-cue-all-dances-5][EDGE-cue-all-dances-29] QA: a mod edited after a full scan
+    public void PickDance_ModEditedAfterFullScan_UsesIndexsNewRead()
+    {
+        using var r = Rig();
+        r.Controller.Post(new Edit.Rescan(true));
+        r.Update(3);
+        Want(r);
+        r.Mods.V4("Solo", "Solo Dances by Ann", Group("Dance", DanceOption("Wave"), DanceOption("Twirl"), DanceOption("Floss", "chara/x/floss.pap")));
+        r.Pen.EditedMods.Add("Solo");
+        r.Update();
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 1);
+        Assert.Contains("Floss", r.Snap.Cues.Installed.Single(m => m.Directory == "Solo").Groups[0].Options);
+        var floss = new CueChange("Solo", "Dance", new[] { "Floss" });
+        r.Controller.Post(new Edit.PickDance(new[] { Id(r, 0) }, floss, true));
+        r.Update();
+        Has(r, 0, floss);
+    }
+
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-41] QA: a refused pick
+    public void PickDance_Refused_ModAddedForItIsDroppedAgain()
+    {
+        using var r = Rig();
+        Want(r);
+        r.Controller.Post(new Edit.PickDance(new[] { Id(r, 0) }, new CueChange("Other", "Moves", new[] { "Gone" }), true));
+        r.Update();
+        Assert.Equal(string.Format(Strings.Cue.DanceGoneFmt, "Other Moves"), r.Snap.EditMessage);
+        r.Update(2);
+        Assert.Null(Mod(r, "Other"));
     }
 }
