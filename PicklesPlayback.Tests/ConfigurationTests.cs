@@ -276,6 +276,12 @@ public class ConfigurationTests
         Assert.Equal(0, c2);
         Assert.Null(w2);
 
+        var many = new Configuration();
+        many.RecentDances.AddRange(Enumerable.Range(0, 80).Select(i => new RecentDanceData { ModDirectory = "A", GroupName = "G", OptionName = "o" + i }));
+        many.Clamp();
+        Assert.Equal(Configuration.MaxRecentDances, many.RecentDances.Count);   // capped on load too
+        Assert.Equal("o0", many.RecentDances[0].OptionName);
+
         var c = new Configuration();
         c.RecentDances.Add(new RecentDanceData { ModDirectory = "A", GroupName = "G", OptionName = "O" });
         Assert.Equal("O", RoundTrip(c).RecentDances.Single().OptionName);

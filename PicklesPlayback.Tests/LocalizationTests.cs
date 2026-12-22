@@ -581,10 +581,6 @@ public class LocalizationTests
         return label[..i];
     }
 
-    /// <summary>
-    /// The English that the rewritten source scans (Decision 26) used to pin as literals in GUI source, now pinned at the
-    /// holder each draw call reads. Under the module-initialized fallbacks the holders hold exactly today's English.
-    /// </summary>
     [Fact] // [AC-cue-all-dances-10][EDGE-cue-all-dances-49]
     public void CueAllDancesKeys_InEveryLocale_RewordedKeysChanged_NoDanceGroupsRemoved()
     {
@@ -604,6 +600,10 @@ public class LocalizationTests
         Assert.DoesNotContain("Settings", en["Cue.DanceModCap.Fmt"].Message);
     }
 
+    /// <summary>
+    /// The English that the rewritten source scans (Decision 26) used to pin as literals in GUI source, now pinned at the
+    /// holder each draw call reads. Under the module-initialized fallbacks the holders hold exactly today's English.
+    /// </summary>
     [Fact] // [AC-localization-3][AC-honorific-title-9]
     public void EnglishPins()
     {

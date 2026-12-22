@@ -8,8 +8,8 @@ a mod's VFX and role overrides are used.
 
 - **What it holds:** per installed mod, its folder, name, a stamp, and the groups `CueModCatalog` would guess Dance,
   with the options that have files. The same rules as the catalog: Layout routes, song groups, one-option groups and
-  default-only content are skipped. A mod whose dance is its always-on content (no options to pick) isn't listed; the
-  panel says so under the list ("Not yet: whole-mod dances").
+  default-only content are skipped. A mod whose dance is its always-on content (no options to pick) isn't listed (see
+  "Not yet" below); the panel says so under the list (`Cue.WholeModHint`).
 - **Caps:** 512 groups and 1024 options per mod, 1024 characters per name. A saved entry past them is dropped on load.
 - **Stamp (`ModStamp`):** the mod folder's and `meta.json`'s write times, `meta.json`'s length, and the group files'
   count, newest write time, total length and a hash of their names. A missing folder or one outside the mod root has
@@ -87,6 +87,12 @@ a mod's VFX and role overrides are used.
   ticks, prunes, adoption, catalog, recently-used and index changes never reorder. ImGui ids follow the dance, not the
   place. Selection and Mixed update at once.
 - Drawn through `ImGuiListClipper` with uniform rows, so thousands of dances scroll smoothly.
+
+## Not yet
+
+- **Whole-mod dances:** a mod whose dance is its always-on content (no group, or a group with one default option) is
+  not listed. Turning such a mod on and off per song would need the mod's enabled state managed, which the cue model
+  only does for ticked mods' groups. Deferred; the Dance tab's hint line says so.
 
 ## In-game checks (UNVERIFIED until done)
 

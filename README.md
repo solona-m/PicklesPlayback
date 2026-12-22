@@ -185,12 +185,14 @@ full window, ends it (a tour paused by the mini player waits for the full window
   list is kept between sessions and only changed mods are read again (the refresh button next to the search reads them
   all). For VFX, or to change a group's role, tick mods in Settings: open the dropdown under Dances & VFX, type in its
   search box to find a mod by name or folder, and tick the mods that hold them: a dance & VFX pack, or a song mod with
-  dance or VFX groups of its own. The number before each mod is how many dances and VFX it
-  has, and the list shows the mods with the most dances and VFX first. Cue-cumber suggests mods with such groups but
-  never ticks one for you. Each ticked mod is listed under the dropdown with each group's role (Dance, VFX or Leave
-  alone), guessed from its files, and you can change it. Until the mods have been looked through, the dropdown offers
-  Look for dance & VFX mods again. Until you tick one, a strip at the top of the window points here; close it with its
-  x, or open Settings, and it doesn't come back.
+  dance or VFX groups of its own. The number before each mod is how many dances and VFX it has, and the list shows the
+  mods with the most dances and VFX first. Cue-cumber suggests mods with such groups but never ticks one for you in
+  Settings (a mod used from the Dance tab is added for its dances only, and goes when no queued song uses it). Not
+  yet: a dance that is a mod's always-on content, with no option to pick, isn't listed. Each ticked mod is listed
+  under the dropdown with each group's role (Dance, VFX or Leave alone), guessed from its files, and you can change
+  it. Until the mods have been looked through, the dropdown offers Look for dance & VFX mods again. Until you tick
+  one, a strip at the top of the window points to the Dances & VFX panel; close it with its x, or open Settings, and
+  it doesn't come back.
   - The **Dances & VFX** bar under the library opens a panel over the library. While it's open, click a queued song
     to edit it (Ctrl-click or Shift-click for several); with none picked, it edits the next song. Pick a dance on the
     Dance tab, or set VFX groups on the VFX tab. A song keeps what earlier songs set unless it changes it, like a

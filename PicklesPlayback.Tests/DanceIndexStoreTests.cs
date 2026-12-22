@@ -164,6 +164,24 @@ public class DanceIndexStoreTests : IDisposable
         Assert.Equal("One", s.Current.Find("A")!.Groups[0].Options.Single());
     }
 
+    [Fact] // [EDGE-cue-all-dances-4]
+    public void RootChanged_SavedListNeverPublished()
+    {
+        Dances("A", "One");
+        var file = new MemoryFile { Saved = new DanceIndex("D:\\other", new[] { DanceIndexFileTests.Mod("A", ("Dances", new[] { "Stale" })) }) };
+        var d = new Deferred();
+        var s = new DanceIndexStore(log, file, d.Run, read: Counting);
+        s.Request(mods.Root, Dirs("A"));
+        s.Poll();
+        d.Finish(0);   // the saved list, under another root
+        s.Poll();
+        Assert.False(s.Ready);
+        Assert.Null(s.Current.Find("A"));
+        d.Finish(1);
+        Assert.True(s.Poll());
+        Assert.Equal("One", s.Current.Find("A")!.Groups[0].Options.Single());
+    }
+
     [Fact] // [EDGE-cue-all-dances-5]
     public void ModsNotInList_Dropped_NewDirRead()
     {

@@ -559,7 +559,7 @@ public sealed class Configuration : IPluginConfiguration
             m.Roles = (m.Roles ?? []).Where(r => r != null && !r.Broken && !string.IsNullOrEmpty(r.GroupName) && Enum.IsDefined(r.Role))
                 .GroupBy(r => r.GroupName, StringComparer.Ordinal).Select(g => g.Last()).ToList();
         RecentDances = (RecentDances ?? []).Where(r => r != null && r.IsValid)
-            .GroupBy(r => (r.ModDirectory, r.GroupName, r.OptionName)).Select(g => g.First()).ToList();
+            .GroupBy(r => (r.ModDirectory, r.GroupName, r.OptionName)).Select(g => g.First()).Take(MaxRecentDances).ToList();
         // Last entry wins for a repeated song.
         EnergyOverrides = (EnergyOverrides ?? []).Where(o => o != null && o.IsValid)
             .GroupBy(o => (o.ModDirectory, o.GroupName, o.BaseName)).Select(g => g.Last()).ToList();

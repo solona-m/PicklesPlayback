@@ -74,6 +74,16 @@ internal sealed class DanceIndexStore
 
     internal Task? Running => running;
 
+    /// <summary>A pass failed since the last <see cref="TakeFailed"/> (the caller retries later).</summary>
+    private bool Failed { get; set; }
+
+    public bool TakeFailed()
+    {
+        bool f = Failed;
+        Failed = false;
+        return f;
+    }
+
     /// <summary>
     /// Queues a pass over these mod folders (never started here); a running pass is cancelled and its request merged in.
     /// <paramref name="force"/> reads every mod; <paramref name="reread"/> names mods read whatever their stamp.
@@ -147,13 +157,16 @@ internal sealed class DanceIndexStore
             loading = false;
             diskLoaded = true;   // even when nothing was saved or the load failed: the next pass reads what it must
             if (stopped || result == null || result.Index.Mods.Count == 0) return false;
+            // Saved under another mod root: never shown; the stamp pass after starts from empty.
+            if (queued is not { } next || !string.Equals(result.Index.Root, next.Root, StringComparison.Ordinal)) return false;
             Current = result.Index;
             Ready = true;
             log.Debug($"[Pickles] Dances: {result.Index.DanceMods.Sum(m => m.Groups.Sum(g => g.Options.Count))} from the saved list.");
             return true;
         }
         // A cancelled pass's request was merged into the queued one when it was cancelled.
-        if (cancelled || stopped || result == null) return false;
+        if (cancelled || stopped) return false;
+        if (result == null) { Failed = true; return false; }
         if (result.SaveError is { } e && saveWarnings.Allow(out int suppressed))
             log.Warning("[Pickles] Dances: couldn't save the list of installed dances (" + e.GetType().Name + ")"
                         + (suppressed > 0 ? $" ({suppressed} more)" : "") + ". It will be read again next time.");

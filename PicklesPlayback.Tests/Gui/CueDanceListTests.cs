@@ -66,6 +66,22 @@ public class CueDanceListTests
         Assert.DoesNotContain(rows, x => x.Key.Option == "Stale");   // Pickles is read: its catalog groups win
         Assert.Contains(rows, x => x.Key == new DanceKey("Pickles", "Dances", "PA: Run It Down") && x.Group != null);
         Assert.DoesNotContain(rows, x => x.Key.Group is "Flamethrower" or "Required to Play Music");   // VFX and Leave alone aren't dances
+
+        // A group the DJ set to Dance in Settings is listed; one set to Leave alone isn't.
+        var poses = new CueMod("Poses", "Pose pack", false, new[]
+        {
+            Group("Poses", "Sits", CueRole.Dance, GroupType.Single, Dance("Sit A"), Dance("Sit B")),
+            Group("Poses", "Waves", CueRole.LeaveAlone, GroupType.Single, Dance("Wave A"), Dance("Wave B")),
+        });
+        var catalog = Catalog(Pickles(), Mixed(), poses);
+        var withOverrides = Dances(new CueGuiRig().Panel.DanceRows(Snap(r) with { Cue = Snap(r).Cues with { Catalog = catalog } }));
+        Assert.Contains(withOverrides, x => x.Key.Option == "Sit A");
+        Assert.DoesNotContain(withOverrides, x => x.Key.Option == "Wave A");
+
+        // A mod ticked but not read yet (not in the catalog) is listed from the index.
+        var unread = Dances(new CueGuiRig().Panel.DanceRows(Snap(r, Index.Append(Installed("Ticked", "Ticked mod",
+            new IndexedDanceGroup("Dance", GroupType.Single, false, ["Hop", "Skip"]))).ToList())));
+        Assert.Contains(unread, x => x.Key == new DanceKey("Ticked", "Dance", "Hop") && x.Group == null);
     }
 
     [Fact] // [AC-cue-all-dances-6][EDGE-cue-all-dances-24]
@@ -131,6 +147,22 @@ public class CueDanceListTests
         r.Panel.Collapse();
         r.Panel.Expand();
         Assert.Equal("Twirl", r.Panel.DanceRows(Snap(r, grown, recent: recent))[1].Key.Option);
+    }
+
+    [Fact] // [AC-cue-all-dances-8][EDGE-cue-all-dances-21]
+    public void Order_NewEpochWhenTargetSongsChange()
+    {
+        var r = new CueGuiRig();
+        r.Panel.Expand();
+        r.Queue.SelectOnly(r.Id(1));
+        r.Panel.DanceRows(Snap(r));
+        var recent = new[] { new DanceKey("Solo", "Dance", "Twirl") };
+        r.Version++;
+        Assert.NotEqual("Twirl", r.Panel.DanceRows(Snap(r, recent: recent))[1].Key.Option);   // same songs: no reorder
+        r.Queue.SelectOnly(r.Id(2));
+        var rows = r.Panel.DanceRows(Snap(r, recent: recent));
+        Assert.Equal(Strings.Cue.RecentHeading, rows[0].Short);
+        Assert.Equal("Twirl", rows[1].Key.Option);
     }
 
     [Fact] // [AC-cue-all-dances-8][EDGE-cue-all-dances-21]

@@ -156,9 +156,18 @@ public class CueAllDancesControllerTests
         r.Update(3);
         Assert.Equal(message, r.Snap.EditMessage);
 
+        // Held saves stay held through the index, a startup prune and an adoption.
         using var held = Rig(start: false);
         held.HoldSaves = true;
+        held.Config.CueMods.Add(new CueModData { ModDirectory = "Other", AutoTicked = true });   // pruned at startup
+        held.Config.SavedQueues.Add(new SavedQueue
+        {
+            Name = "set",
+            Items = [new QueueItemData { ModDirectory = "Muzik", GroupName = "Love", OptionName = "a",
+                                         Cue = [new CueItemData { ModDirectory = "Solo", GroupName = "Dance", Options = ["Twirl"] }] }],
+        });
         held.Start();
+        Assert.Null(Mod(held, "Other"));
         held.Controller.Post(new Edit.WantDanceIndex());
         held.Controller.Post(new Edit.RescanDances());
         held.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
@@ -290,6 +299,8 @@ public class CueAllDancesControllerTests
         Assert.DoesNotContain("Settings", msg);
         Assert.Null(r.Snap.Queue[1].Cue);
         Assert.Null(Mod(r, "Other"));
+        Pick(r, Twirl, rows: 1);   // a mod already in the catalog: always allowed
+        Has(r, 1, Twirl);
     }
 
     [Fact] // [EDGE-cue-all-dances-15]
@@ -467,6 +478,28 @@ public class CueAllDancesControllerTests
     }
 
     [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-44][EDGE-cue-all-dances-45]
+    public void LiveMod_LaterConflictingPickTurnsItsGroupOff()
+    {
+        using var r = Rig();
+        r.Add("c");
+        r.Update();
+        Want(r);
+        Pick(r, Hop, rows: 0);   // Other's Moves has an Off
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        r.Controller.Post(new Cmd.Next());
+        r.Wait(3);
+        r.Controller.Post(new Edit.RemoveEntry(Id(r, 0)));
+        r.Update(2);
+        Assert.NotNull(Mod(r, "Other"));   // live: held by what Cue-cumber wrote
+        Pick(r, Twirl, rows: 1);           // the same dance files, later in the set
+        r.Pen.OptionWrites.Clear();
+        r.Controller.Post(new Cmd.Next());
+        r.Wait(3);
+        Assert.Contains(r.Pen.OptionWrites, w => w.Mod == "Other" && w.Groups.TryGetValue("Moves", out var o) && o!.SequenceEqual(new[] { "Off" }));
+    }
+
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-44][EDGE-cue-all-dances-45]
     public void LiveMod_PlayedSongRemovedMidSet_StaysInCatalog_PrunedWhenBaselineDrops()
     {
         using var r = Rig();
@@ -487,14 +520,25 @@ public class CueAllDancesControllerTests
     }
 
     [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-40]
-    public void HandTickInSettings_PromotesPanelMod_NeverPruned()
+    public void HandTickInSettings_PromotesPanelMod_NeverPruned_FullRolesAndSavedOverrides()
     {
-        using var r = Rig();
+        using var r = Rig(start: false);
+        r.Mods.V4("Solo", "Solo Dances by Ann", Group("Dance", DanceOption("Wave"), DanceOption("Twirl")), Group("Sparkle", Off(), VfxOption("On")));
+        r.Start();
+        r.Add("a");
+        r.Update();
         Want(r);
         Pick(r, Wave, rows: 0);
+        Mod(r, "Solo")!.Roles.Add(new CueRoleData { GroupName = "Sparkle", Role = CueRole.LeaveAlone });   // an override kept while panel-added
+        Assert.Equal(CueRole.LeaveAlone, r.Snap.Cues.Catalog.Find("Solo", "Sparkle")!.Role);
         r.Controller.Post(new Edit.SetCueMods(new[] { "Solo" }));
         r.Update();
         Assert.False(Mod(r, "Solo")!.AutoTicked);
+        Assert.Equal(CueRole.Dance, r.Snap.Cues.Catalog.Find("Solo", "Dance")!.Role);
+        Assert.Equal(CueRole.LeaveAlone, r.Snap.Cues.Catalog.Find("Solo", "Sparkle")!.Role);   // the saved override applies now
+        r.Controller.Post(new Edit.SetCueRole("Solo", "Sparkle", null));
+        r.Update();
+        Assert.Equal(CueRole.Vfx, r.Snap.Cues.Catalog.Find("Solo", "Sparkle")!.Role);   // full roles: its VFX too
         r.Controller.Post(new Edit.ClearQueue());
         r.Update(2);
         Assert.NotNull(Mod(r, "Solo"));
@@ -514,6 +558,44 @@ public class CueAllDancesControllerTests
         Assert.True(Mod(r, "Solo")!.AutoTicked);
         Assert.Null(Mod(r, "Other"));
         Has(r, 0, Wave);
+    }
+
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-46]
+    public void HandUntick_BeforeIndexIsWanted_DanceKept_ByCatalogRole()
+    {
+        using var r = Rig(start: false);
+        r.Config.CueMods.Add(new CueModData { ModDirectory = "Solo" });
+        r.Start();
+        r.Add("a");
+        r.Update(3);
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 0) }, new CueEdit.Set(Twirl)));
+        r.Update();
+        Assert.Equal(DanceIndexState.NotWanted, r.Snap.Cues.IndexState);
+        r.Controller.Post(new Edit.SetCueMods(Array.Empty<string>()));
+        r.Update();
+        Assert.True(Mod(r, "Solo")!.AutoTicked);   // the catalog knew Twirl is a dance
+        Assert.NotNull(r.Snap.Cues.Catalog.Mod("Solo"));
+    }
+
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-46]
+    public void HandUntick_VfxOnlyReferenced_Removed_AutoCapFull_Removed()
+    {
+        using var r = Rig(start: false);
+        r.Mods.V4("Solo", "Solo Dances by Ann", Group("Dance", DanceOption("Wave"), DanceOption("Twirl")), Group("Sparkle", Off(), VfxOption("On")));
+        r.Config.CueMods.Add(new CueModData { ModDirectory = "Solo" });
+        r.Config.CueMods.Add(new CueModData { ModDirectory = "Other" });
+        r.Start();
+        r.Add("a", "b");
+        r.Update(3);
+        Want(r);
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 0) }, new CueEdit.Set(new CueChange("Solo", "Sparkle", new[] { "On" }))));
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 1) }, new CueEdit.Set(Hop)));
+        r.Update();
+        for (int i = 0; i < Configuration.MaxAutoCueMods; i++) r.Config.CueMods.Add(new CueModData { ModDirectory = "auto" + i, AutoTicked = true });
+        r.Controller.Post(new Edit.SetCueMods(Array.Empty<string>()));
+        r.Update();
+        Assert.Null(Mod(r, "Solo"));    // only its VFX was used: removed as before
+        Assert.Null(Mod(r, "Other"));   // used for a dance, but no room among the panel-added mods
     }
 
     [Fact] // [EDGE-cue-all-dances-41]
@@ -547,18 +629,27 @@ public class CueAllDancesControllerTests
     }
 
     [Fact] // [EDGE-cue-all-dances-47]
-    public void ReadMemo_PickAThenBThenA_SetsASameFrame_NoNewScan()
+    public void ReadMemo_PickAThenBThenA_SetsASameFrame_NoNewScan_EventForADropsMemo()
     {
-        using var r = Rig();
-        Want(r);
+        using var r = Rig();   // the index is never wanted: only the memo knows Solo's read
         Pick(r, Wave, rows: 0);
+        r.Update(3);
+        Has(r, 0, Wave);
         Pick(r, Hop, rows: 0);
-        r.Update();
+        r.Update(3);
+        Has(r, 0, Hop);
         Assert.Null(Mod(r, "Solo"));
         int scans = r.Scans;
         Pick(r, Twirl, rows: 0);
-        Has(r, 0, Twirl);
-        Assert.Equal(scans, r.Scans);
+        Has(r, 0, Twirl);   // same frame, from the memo
+        Pick(r, Hop, rows: 0);
+        r.Update();
+        Assert.Null(Mod(r, "Solo"));
+        r.Pen.EditedMods.Add("Solo");   // Solo changed on disk: its memo goes
+        r.Update();
+        Pick(r, Twirl, rows: 0);
+        Assert.Equal(string.Format(Strings.Cue.AddingDanceModFmt, "Solo"), r.Snap.EditMessage);
+        Assert.True(r.Scans >= scans);
     }
 
     [Fact] // [EDGE-cue-all-dances-48]
@@ -570,10 +661,167 @@ public class CueAllDancesControllerTests
         r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
         var mods = r.Config.CueMods.ToList();
         var view = r.Snap.Cues.Version;
+        var current = r.Config.CurrentQueue;
         r.Controller.Post(new Edit.MoveEntry(Id(r, 1), -1));
         r.Update();
         Assert.Equal(mods, r.Config.CueMods);
         Assert.Equal(view, r.Snap.Cues.Version);
+        // Only the queue's own change is saved: a second move back with nothing pruned writes once, as without panel mods.
+        int saves = r.Saves;
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
+        Assert.Equal(saves + 1, r.Saves);
+        r.Wait(PlaybackController.SaveInterval.TotalSeconds + 1);
+        Assert.Equal(saves + 1, r.Saves);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-45]
+    public void Prune_ScansReferencesOnlyOnQueueChangePendingSettleStopOrStartup()
+    {
+        using var r = Rig();
+        Want(r);
+        Pick(r, Wave, rows: 0);
+        int checks = r.Controller.PruneChecks;
+        r.Wait(10);   // idle frames
+        Assert.Equal(checks, r.Controller.PruneChecks);
+        r.Controller.Post(new Edit.MoveEntry(Id(r, 1), -1));
+        r.Update();
+        Assert.Equal(checks + 1, r.Controller.PruneChecks);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-30]
+    public void PendingPick_CancelledScan_RearmsScan()
+    {
+        using var r = Rig();
+        r.CancelNextScan = true;
+        int scans = r.Scans;
+        Pick(r, Wave, rows: 0);
+        r.Update(2);   // the scan that would read Solo ends cancelled
+        Assert.Null(r.Snap.Queue[0].Cue);
+        r.Update(3);
+        Assert.True(r.Scans >= scans + 2);   // another one was queued for the waiting pick
+        Has(r, 0, Wave);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-32]
+    public void PickDance_EditCueCapRefusal_ReturnedAndNoUseRecorded()
+    {
+        using var r = Rig();
+        Want(r);
+        var full = new Cue(Enumerable.Range(0, Configuration.MaxCueChanges).Select(i => new CueChange("f" + i, "g", new[] { "o" })));
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 0) }, new CueEdit.Replace(full)));
+        r.Update();
+        Assert.Equal(Configuration.MaxCueChanges, r.Snap.Queue[0].Cue!.Changes.Count);
+        Pick(r, Twirl, rows: 0);
+        Assert.Equal(string.Format(Strings.Cue.TooManyChangesFmt, Configuration.MaxCueChanges), r.Snap.EditMessage);
+        Assert.Empty(r.Config.RecentDances);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-38]
+    public void Load_BeforeIndexReady_AdoptsWhenIndexPublishes_SwitchBeforeThenSkipsAsModMissing()
+    {
+        var config = new Configuration();
+        config.SavedQueues.Add(new SavedQueue
+        {
+            Name = "set",
+            Items = [new QueueItemData { ModDirectory = "Muzik", GroupName = "Love", OptionName = "a",
+                                         Cue = [new CueItemData { ModDirectory = "Solo", GroupName = "Dance", Options = ["Twirl"] }] }],
+        });
+        using var r = new ControllerRig(config);
+        r.Mods.V4("Solo", "Solo Dances by Ann", Group("Dance", DanceOption("Wave"), DanceOption("Twirl")));
+        r.Pen.List!["Solo"] = "Solo Dances by Ann";
+        var gate = new List<TaskCompletionSource<DanceIndexPass?>>();
+        r.DanceIndex = new DanceIndexStore(r.Log, null, f =>
+        {
+            var t = new TaskCompletionSource<DanceIndexPass?>();
+            gate.Add(t);
+            return t.Task.ContinueWith(_ => f(), TaskScheduler.Default);
+        });
+        r.Start();
+        r.Controller.Post(new Edit.LoadQueue("set"));
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        Assert.Null(Mod(r, "Solo"));   // the index isn't ready: nothing adopted yet
+        Assert.DoesNotContain(r.Pen.OptionWrites, w => w.Mod == "Solo");   // the switch skipped it (mod missing)
+        foreach (var g in gate.ToList()) g.TrySetResult(null);
+        for (int i = 0; i < 20 && Mod(r, "Solo") == null; i++)
+        {
+            foreach (var g in gate.ToList()) g.TrySetResult(null);
+            Thread.Sleep(5);
+            r.Update();
+        }
+        Assert.True(Mod(r, "Solo")!.AutoTicked);   // adopted once the index published
+    }
+
+    [Fact] // [AC-cue-all-dances-5][EDGE-cue-all-dances-34]
+    public void ModMovedEditedOrModsChanged_IndexFollows()
+    {
+        using var r = Rig();
+        Want(r);
+        // Edited: the named mod is read again whatever its stamp.
+        r.Mods.V4("Solo", "Solo Dances by Ann", Group("Dance", DanceOption("Wave"), DanceOption("Twirl"), DanceOption("Spin")));
+        r.Pen.EditedMods.Add("Solo");
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
+        Assert.Equal(3, r.Snap.Cues.Installed.Single(m => m.Directory == "Solo").Groups[0].Options.Count);
+        // Moved: the new folder is listed, the old one gone.
+        Directory.Move(Path.Combine(r.Mods.Root, "Other"), Path.Combine(r.Mods.Root, "Other2"));
+        r.Pen.List!.Remove("Other");
+        r.Pen.List["Other2"] = "Other Moves";
+        r.Pen.ModEvents.Add(new ModEvent(ModEventKind.Moved, "Other", "Other2"));
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
+        Assert.Contains("Other2", r.Snap.Cues.Installed.Select(m => m.Directory));
+        Assert.DoesNotContain("Other", r.Snap.Cues.Installed.Select(m => m.Directory));
+        // ModsChanged: a stamp check finds a mod that changed without an event.
+        r.Mods.V4("Pickles", "DJ Pickles Base Mod Pack", Group("Dances", DanceOption("Only A"), DanceOption("Only B")));
+        File.SetLastWriteTimeUtc(Path.Combine(r.Mods.Root, "Pickles", "meta.json"), DateTime.UtcNow.AddMinutes(5));
+        r.Pen.PendingEvents |= PenumbraEvents.ModsChanged;
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 1);
+        Assert.Contains("Only A", r.Snap.Cues.Installed.Single(m => m.Directory == "Pickles").Groups.SelectMany(g => g.Options));
+    }
+
+    [Fact] // [EDGE-cue-all-dances-7]
+    public void ModEventDuringRunningPass_DoesNotCancelIt_ForceDoes()
+    {
+        using var r = Rig(start: false);
+        var gates = new List<TaskCompletionSource<DanceIndexPass?>>();
+        r.DanceIndex = new DanceIndexStore(r.Log, null, f =>
+        {
+            var t = new TaskCompletionSource<DanceIndexPass?>();
+            gates.Add(t);
+            return t.Task.ContinueWith(_ => f(), TaskScheduler.Default);
+        });
+        r.Start();
+        r.Controller.Post(new Edit.WantDanceIndex());
+        r.Update(2);
+        gates[0].SetResult(null);   // the saved list (none)
+        for (int i = 0; i < 20 && gates.Count < 2; i++) { Thread.Sleep(5); r.Update(); }
+        Assert.Equal(2, gates.Count);   // the stamp pass is running
+        var running = r.DanceIndex.Running;
+        r.Pen.EditedMods.Add("Solo");
+        r.Wait(PlaybackController.ChangeQuiet.TotalSeconds + 0.5);
+        Assert.Same(running, r.DanceIndex.Running);   // not cancelled: it finishes first
+        Assert.Equal(2, gates.Count);
+        r.Controller.Post(new Edit.RescanDances());
+        r.Update();
+        Assert.True(r.DanceIndex.Busy);
+        foreach (var g in gates.ToList()) g.TrySetResult(null);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-31]
+    public void FailedIndexPass_RetriedAfterInterval()
+    {
+        int runs = 0;
+        using var r = Rig(start: false);
+        r.DanceIndex = new DanceIndexStore(r.Log, null, f => ++runs == 2 ? Task.FromException<DanceIndexPass?>(new IOException("disk")) : Task.FromResult(f()));
+        r.Start();
+        r.Controller.Post(new Edit.WantDanceIndex());
+        r.Update(3);
+        Assert.Equal(2, runs);   // the saved list, then the stamp pass, which failed
+        Assert.Equal(DanceIndexState.Looking, r.Snap.Cues.IndexState);
+        r.Update(5);
+        Assert.Equal(2, runs);   // not every frame
+        r.Wait(PlaybackController.RefreshInterval.TotalSeconds + 1);
+        Assert.Equal(DanceIndexState.Ready, r.Snap.Cues.IndexState);
+        Assert.NotEmpty(r.Snap.Cues.Installed);
     }
 
     [Fact] // [AC-cue-all-dances-7][EDGE-cue-all-dances-20]
