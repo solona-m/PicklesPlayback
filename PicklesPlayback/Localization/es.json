@@ -1348,11 +1348,15 @@
     "description": ""
   },
   "Cue.CompanionConflict.Fmt": {
-    "message": "{0} y {1} necesitan opciones distintas en {2}; se usa la de {1}",
+    "message": "{0} y {1} necesitan opciones distintas en {2}; se usa la última",
     "description": ""
   },
   "Cue.NeededBy.Fmt": {
     "message": "{0} (lo necesita {1})",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "necesario",
     "description": ""
   },
   "Cue.NothingToApply": {

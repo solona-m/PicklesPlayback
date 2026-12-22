@@ -1352,12 +1352,16 @@
     "description": "Warning: a song's VFX change needs another menu's choice that Cue-cumber can't set. {0} = group, {1} = option, {2} = reason (lower case)."
   },
   "Cue.CompanionConflict.Fmt": {
-    "message": "{0} and {1} need different choices in {2}; {1}'s is used",
+    "message": "{0} and {1} need different choices in {2}; the later one is used",
     "description": "Warning: two VFX changes in one song need different choices in the same menu; the later one is used. {0}, {1} = the two groups, {2} = the menu."
   },
   "Cue.NeededBy.Fmt": {
     "message": "{0} (needed by {1})",
     "description": "Dances & VFX panel: a menu's value set because another change needs it. {0} = option, {1} = the group that needs it."
+  },
+  "Cue.NeededTag": {
+    "message": "needed",
+    "description": "Short tag beside a VFX menu in the Dances & VFX panel: this song sets it because another of its changes needs it. Keep it short, like 'set here'."
   },
   "Cue.NothingToApply": {
     "message": "Nothing to change for this song.",

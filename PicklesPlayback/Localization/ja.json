@@ -1348,11 +1348,15 @@
     "description": ""
   },
   "Cue.CompanionConflict.Fmt": {
-    "message": "{0} と {1} は {2} で別の選択が必要です。{1} の方を使います",
+    "message": "{0} と {1} は {2} で別の選択が必要です。後の方を使います",
     "description": ""
   },
   "Cue.NeededBy.Fmt": {
     "message": "{0}（{1} に必要）",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "必要",
     "description": ""
   },
   "Cue.NothingToApply": {

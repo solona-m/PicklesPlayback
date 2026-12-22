@@ -59,7 +59,20 @@ internal static class CueText
             values.Add(value);
             tips.Add(problem == CueProblem.None ? string.Format(Strings.Cue.LineFmt, group, value)
                                                 : string.Format(Strings.Cue.LineProblemFmt, group, value, CueFolding.Describe(problem)));
-            parts[kind] = (values, tips, warn || problem != CueProblem.None);
+            bool companionWarn = false;
+            if (problem == CueProblem.None)
+                foreach (var comp in catalog.Find(c.Mod, c.Group)!.CompanionsOf(c.Options))
+                {
+                    if (cue.Get(c.Mod, comp.Group) != null) continue;   // the cue sets that group itself
+                    string cg = LibraryViewModel.Safe(comp.Group), co = LibraryViewModel.Safe(comp.Option);
+                    if (CueFolding.CheckCompanion(c.Mod, comp, catalog) is { } cp)
+                    {
+                        tips.Add("  " + string.Format(Strings.Cue.CompanionMissingFmt, cg, co, CueFolding.Describe(cp)));
+                        companionWarn = true;
+                    }
+                    else tips.Add("  " + string.Format(Strings.Cue.CompanionTipFmt, cg, co));
+                }
+            parts[kind] = (values, tips, warn || problem != CueProblem.None || companionWarn);
         }
         var lines = new List<CueLine>();
         foreach (var kind in new[] { CueLineKind.Dance, CueLineKind.Vfx })
@@ -70,6 +83,21 @@ internal static class CueText
             lines.Add(new CueLine(kind, string.Format(Strings.Cue.LineFmt, word, string.Join(" · ", values)), string.Join("\n", tips), warn));
         }
         return lines;
+    }
+
+    /// <summary>The companion a cue sets on a group because another of its changes needs it (the later change wins, as in the
+    /// fold), or null: the cue sets the group itself, nothing needs it, or it can't be set.</summary>
+    public static (string Option, string NeededBy)? CompanionIn(Cue cue, CueModCatalog catalog, string mod, string group)
+    {
+        if (cue.Get(mod, group) != null) return null;
+        (string, string)? found = null;
+        foreach (var c in cue.Changes)
+        {
+            if (c.Mod != mod || CueFolding.Validate(c, catalog) != CueProblem.None) continue;
+            foreach (var comp in catalog.Find(c.Mod, c.Group)!.CompanionsOf(c.Options))
+                if (comp.Group == group && CueFolding.CheckCompanion(mod, comp, catalog) == null) found = (comp.Option, c.Group);
+        }
+        return found;
     }
 
     /// <summary>The dance options on now (every enabled Dance group that selects files), or null when none.</summary>

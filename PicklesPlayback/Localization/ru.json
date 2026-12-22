@@ -1348,11 +1348,15 @@
     "description": ""
   },
   "Cue.CompanionConflict.Fmt": {
-    "message": "{0} и {1} требуют разного выбора в {2}; используется выбор {1}",
+    "message": "{0} и {1} требуют разного выбора в {2}; используется последний",
     "description": ""
   },
   "Cue.NeededBy.Fmt": {
     "message": "{0} (нужно для {1})",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "нужно",
     "description": ""
   },
   "Cue.NothingToApply": {

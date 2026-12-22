@@ -560,8 +560,9 @@ internal sealed class CueStrings
     public readonly string SkippedFmt = PicklesLoc.Localize("Cue.Skipped.Fmt", "{0} not changed: {1}.");
     public readonly string CompanionTipFmt = PicklesLoc.Localize("Cue.CompanionTip.Fmt", "also sets {0}: {1}");
     public readonly string CompanionMissingFmt = PicklesLoc.Localize("Cue.CompanionMissing.Fmt", "needs {0}: {1}, which Cue-cumber can't set ({2})");
-    public readonly string CompanionConflictFmt = PicklesLoc.Localize("Cue.CompanionConflict.Fmt", "{0} and {1} need different choices in {2}; {1}'s is used");
+    public readonly string CompanionConflictFmt = PicklesLoc.Localize("Cue.CompanionConflict.Fmt", "{0} and {1} need different choices in {2}; the later one is used");
     public readonly string NeededByFmt = PicklesLoc.Localize("Cue.NeededBy.Fmt", "{0} (needed by {1})");
+    public readonly string NeededTag = PicklesLoc.Localize("Cue.NeededTag", "needed");
     public readonly string NothingToApply = PicklesLoc.Localize("Cue.NothingToApply", "Nothing to change for this song.");
 
     // Dances & VFX panel, queue lines, now playing

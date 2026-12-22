@@ -1348,11 +1348,15 @@
     "description": ""
   },
   "Cue.CompanionConflict.Fmt": {
-    "message": "{0} 和 {1} 需要 {2} 中不同的选项；使用 {1} 的",
+    "message": "{0} 和 {1} 需要 {2} 中不同的选项；使用后一个",
     "description": ""
   },
   "Cue.NeededBy.Fmt": {
     "message": "{0}（{1} 需要）",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "需要",
     "description": ""
   },
   "Cue.NothingToApply": {

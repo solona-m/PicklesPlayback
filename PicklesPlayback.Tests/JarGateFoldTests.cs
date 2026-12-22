@@ -23,7 +23,7 @@ public class JarGateFoldTests
     private static CueOption Show(string name, string jar) =>
         new(name, Array.Empty<string>(), false, Refreshable: true, Companions: new[] { new OptionCompanion(Jars, jar) });
 
-    private static CueMod Mod(CueRole jarsRole = CueRole.Vfx, bool withJar2Option = true, bool isSongMod = false)
+    internal static CueMod Mod(CueRole jarsRole = CueRole.Vfx, bool withJar2Option = true, bool isSongMod = false)
     {
         var jarOptions = new List<CueOption> { Empty("Off"), Vfx("Jar 1") };
         if (withJar2Option) jarOptions.Add(Vfx("Jar 2"));
