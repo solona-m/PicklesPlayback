@@ -57,13 +57,13 @@ public class LocalizationTests
     /// <summary>Keys whose translation really is the English word (a unit, a loanword the game uses such as VFX, a separator or a "{0}: {1}" pair).</summary>
     private static readonly Dictionary<string, string[]> SameAsEnglish = new()
     {
-        ["ja"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord"],
-        ["de"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
-        ["fr"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Options.Fmt"],
-        ["zh"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord"],
-        ["ko"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
-        ["es"] = ["Settings.TabMods", "Settings.HeadExperimental", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
-        ["ru"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
+        ["ja"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["de"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["fr"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Options.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["zh"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["ko"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["es"] = ["Settings.TabMods", "Settings.HeadExperimental", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["ru"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
     };
 
     // ------------------------------------------------------------------ data
@@ -345,7 +345,7 @@ public class LocalizationTests
         ("Tour.SongsBody", "Main.AddSelected.Fmt"), ("Tour.SongsBody", "Library.QueueNext"),
         ("Queue.StopFirst", "Main.Append"),
         ("Messages.EmoteHelp", "Settings.HeadExpression"), ("Messages.StopEmoteHelp", "Settings.HeadExpression"),
-        ("Cue.Notice", "Main.Settings"),   // [EDGE-dances-vfx-notice-15]
+        ("Cue.Notice", "Cue.HeaderNone"),   // [EDGE-dances-vfx-notice-15][AC-cue-all-dances-10]
     ];
 
     private static string PlainLabel(string s) => Regex.Replace(s, @"\s*[\(（]?\s*\{\d+\}\s*[\)）]?\s*", "").Trim();
@@ -582,6 +582,25 @@ public class LocalizationTests
         return label[..i];
     }
 
+    [Fact] // [AC-cue-all-dances-10][EDGE-cue-all-dances-49]
+    public void CueAllDancesKeys_InEveryLocale_RewordedKeysChanged_NoDanceGroupsRemoved()
+    {
+        string[] added = ["Cue.RecentHeading", "Cue.AllDancesHeading", "Cue.TurnOffHeading", "Cue.LookingForDances", "Cue.NoDancesFound",
+                          "Cue.RescanDancesTip", "Cue.WholeModHint", "Cue.DanceModCap.Fmt", "Cue.LoadDanceCap.Fmt", "Cue.AddingDanceMod.Fmt",
+                          "Cue.DanceGone.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"];
+        foreach (var lang in Locales)
+        {
+            var d = Load(lang);
+            foreach (var k in added) Assert.True(d.ContainsKey(k), $"[{lang}] missing {k}");
+            Assert.False(d.ContainsKey("Cue.NoDanceGroups"), $"[{lang}] still has Cue.NoDanceGroups");
+        }
+        var en = Load("en");
+        Assert.Equal("Search dances, creators or mods", en["Cue.SearchHint"].Message);
+        Assert.Equal("No dances or VFX found in your Penumbra mods.", en["Cue.EmptyNoMods"].Message);
+        Assert.StartsWith("The panel under the library lists every installed dance.", en["Cue.SettingsHelp"].Message);
+        Assert.DoesNotContain("Settings", en["Cue.DanceModCap.Fmt"].Message);
+    }
+
     /// <summary>
     /// The English that the rewritten source scans (Decision 26) used to pin as literals in GUI source, now pinned at the
     /// holder each draw call reads. Under the module-initialized fallbacks the holders hold exactly today's English.
@@ -595,7 +614,7 @@ public class LocalizationTests
         // Queue menu (QueueMenu_OpenedAndDrawnAfterEndTable).
         Assert.Equal("Delete", LabelText(m.DeleteItem));
         // [AC-dances-vfx-notice-9] the Dances & VFX notice
-        Assert.Equal("New: dances & VFX can change with each song. Pick your mods in Settings.", Strings.Cue.Notice);
+        Assert.Equal("New: the Dances & VFX panel under the library lists every dance you have installed. Pick one for each song.", Strings.Cue.Notice);
         Assert.Equal("Close. This notice won't show again.", Strings.Cue.NoticeCloseTip);
         Assert.Equal("Open settings", LabelText(Strings.Cue.NoticeOpenSettingsButton));
         Assert.Equal("Filter compatible", LabelText(m.FilterCompatibleItem));

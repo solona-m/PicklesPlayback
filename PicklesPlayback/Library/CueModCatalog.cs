@@ -119,7 +119,9 @@ internal sealed class CueModCatalog
                     continue;
                 }
                 var (guess, locked) = Guess(g);
-                bool hasOverride = !locked && overrides.ContainsKey(g.Name);
+                // A mod added from the panel (not ticked in Settings) gives only its dances; its overrides wait for a tick.
+                if (t.AutoTicked && guess != CueRole.Dance) (guess, locked) = (CueRole.LeaveAlone, true);
+                bool hasOverride = !locked && !t.AutoTicked && overrides.ContainsKey(g.Name);
                 var role = hasOverride ? overrides[g.Name] : guess;
                 var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles, o.DanceVfxOnly)).ToList();
                 groups.Add(new CueGroup(t.ModDirectory, g.Name, g.Type, role, locked, !hasOverride, options, OffOf(g.Type, options),
@@ -157,7 +159,10 @@ internal sealed class CueModCatalog
         return null;
     }
 
-    /// <summary>Suggested (never ticked automatically): song mods with a dance or VFX group, and any mod with two or more.</summary>
+    /// <summary>
+    /// Suggested in Settings (never ticked there automatically): song mods with a dance or VFX group, and any mod with two
+    /// or more. A mod whose dance is picked in the Dances &amp; VFX panel is added without a tick (docs/design/installed-dances.md).
+    /// </summary>
     public static bool Suggested(ModReadResult m) => m.CueGroupCount >= 2 || (m.HasSongs && m.CueGroupCount >= 1);
 }
 

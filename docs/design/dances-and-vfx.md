@@ -24,7 +24,9 @@ song switch, with the same temporary Penumbra settings and the same redraw.
   routes they switch hold the files. See "Layout mods" below.
 
 So which mods are sources is **opt-in**, with a suggestion. Within a ticked mod, each group's role is **guessed from
-its files and can be changed by the user**.
+its files and can be changed by the user**. Dances are the exception since 2026-12-22: the Dance tab lists every
+installed dance, and picking one from a mod not ticked adds that mod from the panel, dances only, for as long as queued
+songs use it (docs/design/installed-dances.md). Ticking in Settings is for VFX and role overrides.
 
 ## Model
 
@@ -100,10 +102,12 @@ open (no hidden drags into it). Esc or the chevron collapses it. The open/closed
   single click does nothing). Ctrl and Shift select several: then edits apply to all of them, and a group where they
   differ shows "Mixed". With nothing selected, the target is the next song to play. Double-click still plays, and
   dragging still reorders.
-- **Dance tab**: a search box (it matches the name and the creator prefix, `PA:` / `[Nyameru]`), then **No change**
-  ("keeps Maitake, set at #1"), then each dance group as a folder (`mod › group`), with radio rows (the creator shown
-  dim on the right). Multi groups have checkboxes. A group with no Off (Pickles' Dances) says so in its heading, and
-  offers no "Off".
+- **Dance tab**: a search box (it matches the name, the creator prefix, `PA:` / `[Nyameru]`, and the mod's name) with a
+  refresh button, then **No change** ("keeps Maitake, set at #1"), then one flat list of every installed dance: the
+  ticked mods' Dance groups and every other installed mod's from the dance index (docs/design/installed-dances.md).
+  Sections: Recently used, All dances (A–Z), Turn off (the Off of each Single group that has one). Each row shows the
+  creator and "mod › group" dim on the right, and "no Off option" for a Single group without one. Multi groups have
+  checkboxes. A pick from a Single group replaces the song's dance on the same files.
 - **VFX tab**: filter chips `All · Changed here · On at this song`, then one row per VFX group, grouped by mod:
   group name | a combo (`No change · <inherited>`, `Off`, the options) | a tag: **set here ✕** (the ✕ clears it back to
   No change), or "from #2". Multi groups open a checkbox popup. With 20 groups this fits the column without tabs
@@ -134,7 +138,7 @@ open (no hidden drags into it). Esc or the chevron collapses it. The open/closed
 - **Now playing**: shows "Dance: … · N VFX on". The Up next line (and the mini player's) adds "dance changes to …" when
   it does.
 - **Settings › Dances & VFX (board 4)**: the mod checklist with the per-group role combos, "Look for dance & VFX mods
-  again", and two toggles (below).
+  again", and two toggles (below). Mods added from the panel aren't ticked there; ticking one makes it a Settings mod.
 
 ImGui notes: the panel is a child window drawn after the library in the same table column, with
 `SetCursorScreenPos` at the column top. Its height animates from the bar height to the column height. The library

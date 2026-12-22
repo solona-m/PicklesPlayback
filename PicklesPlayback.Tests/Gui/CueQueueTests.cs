@@ -63,7 +63,7 @@ public class CueQueueTests
         Assert.Contains("ImGui.TableNextRow();", lines);
         Assert.Contains("ImGui.Indent(12);", lines);
         Assert.Contains("var color = line.Warn ? p.Warn : line.Kind == CueLineKind.Dance ? p.Highlight : p.AccentBright;", lines);   // Dill Flower, Gherkin
-        Assert.Contains("if (ImGuiComponents.IconButton(5, FontAwesomeIcon.Times)) cue.ClearLine(row.EntryId, line.Kind, view.Catalog, row.Cue);", lines);
+        Assert.Contains("if (ImGuiComponents.IconButton(5, FontAwesomeIcon.Times)) cue.ClearLine(row.EntryId, line.Kind, view.Catalog, row.Cue, view.Installed);", lines);
         Assert.DoesNotContain("PushFont", lines);
         Assert.DoesNotContain("AddToQueue", lines);
         // Show changes off: marks after the name, no extra rows.
@@ -185,7 +185,7 @@ public class CueQueueTests
         Assert.Contains("public static uint DropHighlight(ThemePalette p) => U32(p.Highlight with { W = 0.28f });", Src("Shiny.cs"));   // Dill Flower
         Assert.Contains("ImGui.TextColored(cue.Dragging != null ? p.Highlight : p.TextDim, cue.Dragging != null ? Strings.Cue.QueueDragHint : Strings.Cue.QueueHint);", src);
         var panel = Src("CuePanel.cs");
-        Assert.Contains("if (gripDrag || rowDrag) vm.BeginDrag(row.Group, new[] { o.Name });", panel);
+        Assert.Contains("if (gripDrag || rowDrag) vm.BeginDrag(row);", panel);
         Assert.Contains("if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) vm.BeginDrag(row.Group, row.Value);", panel);
     }
 

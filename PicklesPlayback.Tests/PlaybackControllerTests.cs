@@ -28,6 +28,7 @@ internal sealed class ControllerRig : IDisposable
     public bool SaveFails;
     public int Scans;
     public bool FailNextScan;
+    public bool CancelNextScan;   // the scan ends cancelled, as at unload (CueAllDancesControllerTests)
     public bool HoldSaves;
     public bool WindowOpen = true;   // the DJ's window (ClosedWindowTests)
     public readonly FakeEmotePlayer Emote = new();
@@ -44,6 +45,8 @@ internal sealed class ControllerRig : IDisposable
     public Func<Func<SongTagIndex?>, Task<SongTagIndex?>> TagRun = f => Task.FromResult(f());
     public Func<string, SongTagFileResult>? TagRead;
     public Func<string, (long, DateTime)?>? TagStat;
+    // The installed-dances index (CueAllDancesControllerTests): synchronous, so a pass publishes in the frame that starts it.
+    public DanceIndexStore? DanceIndex;
 
     public ControllerRig(Configuration? config = null)
     {
@@ -69,11 +72,13 @@ internal sealed class ControllerRig : IDisposable
             Scans++;
             ScanFull.Add(only == null);
             if (FailNextScan) { FailNextScan = false; return Task.FromException<ScanResult>(new InvalidOperationException("disk")); }
+            if (CancelNextScan) { CancelNextScan = false; return Task.FromCanceled<ScanResult>(new CancellationToken(true)); }
             return Task.FromResult(SongModScanner.Scan(root, list, only, ct));
         }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
             windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific,
             titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds, songEmitter: SongEmitter,
-            songTags: new SongTagStore(Log, TagRun, TagStat, TagRead));
+            songTags: new SongTagStore(Log, TagRun, TagStat, TagRead),
+            danceIndex: DanceIndex ??= new DanceIndexStore(Log, null, f => Task.FromResult(f())));
         return Controller;
     }
 

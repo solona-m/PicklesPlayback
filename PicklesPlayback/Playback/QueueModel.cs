@@ -243,7 +243,8 @@ internal sealed class QueueModel
     {
         var targets = EntriesOf(ids);
         if (targets.Count == 0) return null;
-        if (edit is CueEdit.Set { Change: var set } && set.Options.Count > Configuration.MaxCueOptions)
+        var one = edit switch { CueEdit.Set s => s.Change, CueEdit.SetDance d => d.Change, _ => null };
+        if (one != null && one.Options.Count > Configuration.MaxCueOptions)
             return string.Format(Strings.Cue.TooManyOptionsFmt, Configuration.MaxCueOptions);
         if (edit is CueEdit.Replace { Cue: var rep } && rep.Changes.Any(c => c.Options.Count > Configuration.MaxCueOptions))
             return string.Format(Strings.Cue.TooManyOptionsFmt, Configuration.MaxCueOptions);

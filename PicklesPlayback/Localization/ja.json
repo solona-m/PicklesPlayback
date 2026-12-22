@@ -1204,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "ダンスと VFX の入った Mod にチェックを入れてください。キューの各曲が開始時にそれらを変更できます。各グループの役割はファイルから推測されます。違っていたら変更してください。",
+    "message": "ライブラリの下のパネルには、インストール済みのすべてのダンスが表示されます。その VFX も使うときやグループの役割（ファイルから推測）を変えるときは、ここで Mod にチェックを入れてください。キューの各曲が開始時にそれらを変更できます。",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1408,7 +1408,7 @@
     "description": ""
   },
   "Cue.SearchHint": {
-    "message": "ダンスや作者を検索",
+    "message": "ダンス、作者、Mod を検索",
     "description": ""
   },
   "Cue.NoChange": {
@@ -1455,8 +1455,56 @@
     "message": "検索に一致するダンスはありません。",
     "description": ""
   },
-  "Cue.NoDanceGroups": {
-    "message": "チェックしたMODにダンスのグループがありません。",
+  "Cue.DanceRowTip.Fmt": {
+    "message": "{0} / {1} · {2}",
+    "description": ""
+  },
+  "Cue.DanceSource.Fmt": {
+    "message": "{0} › {1}",
+    "description": ""
+  },
+  "Cue.DanceGone.Fmt": {
+    "message": "{0} にそのダンスがもうないため、設定されませんでした。",
+    "description": ""
+  },
+  "Cue.AddingDanceMod.Fmt": {
+    "message": "{0} のダンスを追加しています…",
+    "description": ""
+  },
+  "Cue.LoadDanceCap.Fmt": {
+    "message": "さらに {0} 個の Mod のダンスを追加できませんでした。それらの曲の他の変更はそのままです。",
+    "description": ""
+  },
+  "Cue.DanceModCap.Fmt": {
+    "message": "キューの曲はすでに追加された {0} 個の Mod のダンスを使っています。先にいくつかの曲からダンスを外してください。",
+    "description": ""
+  },
+  "Cue.WholeModHint": {
+    "message": "Mod で常にオンのダンス(選べるオプションがないもの)は表示されません。",
+    "description": ""
+  },
+  "Cue.RescanDancesTip": {
+    "message": "インストール済みのダンスをもう一度探す",
+    "description": ""
+  },
+  "Cue.NoDancesFound": {
+    "message": "Penumbra の Mod にダンスが見つかりません。",
+    "description": ""
+  },
+  "Cue.LookingForDances": {
+    "message": "インストール済みのダンスを探しています…",
+    "description": ""
+  },
+  "Cue.TurnOffHeading": {
+    "message": "オフにする",
+    "description": ""
+  },
+  "Cue.AllDancesHeading": {
+    "message": "すべてのダンス",
+    "description": ""
+  },
+  "Cue.RecentHeading": {
+    "message": "最近使ったもの",
     "description": ""
   },
   "Cue.NoVfxGroups": {
@@ -1544,7 +1592,7 @@
     "description": ""
   },
   "Cue.EmptyNoMods": {
-    "message": "設定で、ダンスとVFXが入ったMODを選んでください。",
+    "message": "Penumbra の Mod にダンスも VFX も見つかりません。",
     "description": ""
   },
   "Cue.OpenSettingsButton": {
@@ -1552,7 +1600,7 @@
     "description": ""
   },
   "Cue.Notice": {
-    "message": "新機能：曲ごとにダンスとVFXを切り替えられます。設定でMODを選んでください。",
+    "message": "新機能:ライブラリの下のダンス＆VFX パネルに、インストール済みのすべてのダンスが表示されます。曲ごとに選んでください。",
     "description": ""
   },
   "Cue.NoticeCloseTip": {

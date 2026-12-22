@@ -87,6 +87,23 @@ public class CueModCatalogTests : IDisposable
         Assert.True(missing.IsTicked("Gone"));
     }
 
+    [Fact] // [AC-cue-all-dances-13] [EDGE-cue-all-dances-42]
+    public void Build_AutoTickedMod_OnlyDanceGroupsActive_OthersLockedLeaveAlone_OverridesIgnored_HandTickedUnchanged()
+    {
+        WritePickles(mods);
+        WritePickles(mods, "Pickles2");
+        var auto = Tick("Pickles", ("Snow", CueRole.Vfx), ("Idle", CueRole.Dance));
+        auto.AutoTicked = true;
+        var c = Build(_ => false, auto, Tick("Pickles2"));
+        var p = c.Mod("Pickles")!;
+        Assert.Equal(CueRole.Dance, p.Group("Dances")!.Role);
+        Assert.All(p.Groups.Where(g => g.Name != "Dances"), g => Assert.Equal((CueRole.LeaveAlone, true), (g.Role, g.Locked)));
+        Assert.Equal(new[] { "Dances" }, c.DanceGroups.Where(g => g.Mod == "Pickles").Select(g => g.Name));
+        Assert.DoesNotContain(c.VfxGroups, g => g.Mod == "Pickles");
+        Assert.Equal(2, c.VfxGroups.Count(g => g.Mod == "Pickles2"));   // hand-ticked: as before
+        Assert.Equal(2, auto.Roles.Count);                              // overrides kept for a later tick
+    }
+
     [Fact] // [AC-dances-vfx-1]
     public void CueModCatalog_Suggest_SongModsWith1Plus_ModsWith2Plus()
     {

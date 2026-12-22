@@ -1204,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "Hake die Mods mit deinen Tänzen und VFX an; jeder Song in der Warteschlange kann sie beim Start ändern. Die Rolle jeder Gruppe wird aus ihren Dateien geraten: ändere sie, wenn sie falsch ist.",
+    "message": "Das Feld unter der Bibliothek listet jeden installierten Tanz auf. Hake hier einen Mod an, um auch seine VFX zu nutzen oder die Rolle einer Gruppe zu ändern (aus ihren Dateien geraten); jeder Song in der Warteschlange kann sie beim Start ändern.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1408,7 +1408,7 @@
     "description": ""
   },
   "Cue.SearchHint": {
-    "message": "Tänze oder Ersteller suchen",
+    "message": "Tänze, Ersteller oder Mods suchen",
     "description": ""
   },
   "Cue.NoChange": {
@@ -1455,8 +1455,56 @@
     "message": "Kein Tanz passt zu deiner Suche.",
     "description": ""
   },
-  "Cue.NoDanceGroups": {
-    "message": "Deine angehakten Mods haben keine Tanzgruppen.",
+  "Cue.DanceRowTip.Fmt": {
+    "message": "{0} / {1} · {2}",
+    "description": ""
+  },
+  "Cue.DanceSource.Fmt": {
+    "message": "{0} › {1}",
+    "description": ""
+  },
+  "Cue.DanceGone.Fmt": {
+    "message": "{0} hat diesen Tanz nicht mehr, daher wurde er nicht gesetzt.",
+    "description": ""
+  },
+  "Cue.AddingDanceMod.Fmt": {
+    "message": "Tänze von {0} werden hinzugefügt…",
+    "description": ""
+  },
+  "Cue.LoadDanceCap.Fmt": {
+    "message": "Tänze aus {0} weiteren Mods konnten nicht hinzugefügt werden; diese Songs behalten ihre anderen Änderungen.",
+    "description": ""
+  },
+  "Cue.DanceModCap.Fmt": {
+    "message": "Deine Songs in der Warteschlange nutzen bereits Tänze aus {0} hinzugefügten Mods. Entferne zuerst bei einigen dieser Songs die Tänze.",
+    "description": ""
+  },
+  "Cue.WholeModHint": {
+    "message": "Tänze, die ein Mod immer aktiv hat (ohne Optionen zur Auswahl), werden nicht aufgeführt.",
+    "description": ""
+  },
+  "Cue.RescanDancesTip": {
+    "message": "Installierte Tänze erneut suchen",
+    "description": ""
+  },
+  "Cue.NoDancesFound": {
+    "message": "In deinen Penumbra-Mods wurden keine Tänze gefunden.",
+    "description": ""
+  },
+  "Cue.LookingForDances": {
+    "message": "Suche installierte Tänze…",
+    "description": ""
+  },
+  "Cue.TurnOffHeading": {
+    "message": "Ausschalten",
+    "description": ""
+  },
+  "Cue.AllDancesHeading": {
+    "message": "Alle Tänze",
+    "description": ""
+  },
+  "Cue.RecentHeading": {
+    "message": "Zuletzt verwendet",
     "description": ""
   },
   "Cue.NoVfxGroups": {
@@ -1544,7 +1592,7 @@
     "description": ""
   },
   "Cue.EmptyNoMods": {
-    "message": "Wähle in den Einstellungen die Mods, die deine Tänze und VFX enthalten.",
+    "message": "In deinen Penumbra-Mods wurden keine Tänze oder VFX gefunden.",
     "description": ""
   },
   "Cue.OpenSettingsButton": {
@@ -1552,7 +1600,7 @@
     "description": ""
   },
   "Cue.Notice": {
-    "message": "Neu: Tänze & VFX können mit jedem Song wechseln. Wähle deine Mods in den Einstellungen.",
+    "message": "Neu: Das Feld „Tänze & VFX“ unter der Bibliothek listet jeden installierten Tanz auf. Wähle einen für jeden Song.",
     "description": ""
   },
   "Cue.NoticeCloseTip": {

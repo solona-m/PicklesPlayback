@@ -240,4 +240,72 @@ public class ConfigurationTests
         var c = Configuration.Load(() => throw new JsonReaderException("bad"), () => { }, out _, out _);
         Assert.False(c.TourSeen);
     }
+
+    [Fact] // [EDGE-cue-all-dances-20]
+    public void RecentDances_MalformedEntryOrListDroppedSilently_NoBadCopy_ClampDedupes_AbsentIsEmpty()
+    {
+        static Configuration Load(string json, out int copies, out string? warning)
+        {
+            int n = 0;
+            var c = Configuration.Load(() => JsonConvert.DeserializeObject<Configuration>(json, Dalamud), () => n++, out warning, out _);
+            copies = n;
+            c.Clamp();
+            return c;
+        }
+
+        var absent = Load("{ }", out int c0, out var w0);
+        Assert.Empty(absent.RecentDances);
+
+        var entries = Load("""
+            { "RecentDances": [
+              { "ModDirectory": "A", "GroupName": "Dances", "OptionName": "X" },
+              { "ModDirectory": {}, "GroupName": "Dances", "OptionName": "Y" },
+              { "ModDirectory": "A", "GroupName": "Dances", "OptionName": "X" },
+              { "ModDirectory": "B", "GroupName": "Dances", "OptionName": "" },
+              { "ModDirectory": "C", "GroupName": "G", "OptionName": "Z" }
+            ], "SwitchDelaySeconds": 3.0 }
+            """, out int c1, out var w1);
+        Assert.Equal(new[] { "X", "Z" }, entries.RecentDances.Select(r => r.OptionName));
+        Assert.Equal(3.0f, entries.SwitchDelaySeconds);
+        Assert.Equal(0, c1);
+        Assert.Null(w1);
+
+        var list = Load("""{ "RecentDances": "nope", "SwitchDelaySeconds": 4.0 }""", out int c2, out var w2);
+        Assert.Empty(list.RecentDances);
+        Assert.Equal(4.0f, list.SwitchDelaySeconds);
+        Assert.Equal(0, c2);
+        Assert.Null(w2);
+
+        var many = new Configuration();
+        many.RecentDances.AddRange(Enumerable.Range(0, 80).Select(i => new RecentDanceData { ModDirectory = "A", GroupName = "G", OptionName = "o" + i }));
+        many.Clamp();
+        Assert.Equal(Configuration.MaxRecentDances, many.RecentDances.Count);   // capped on load too
+        Assert.Equal("o0", many.RecentDances[0].OptionName);
+
+        var c = new Configuration();
+        c.RecentDances.Add(new RecentDanceData { ModDirectory = "A", GroupName = "G", OptionName = "O" });
+        Assert.Equal("O", RoundTrip(c).RecentDances.Single().OptionName);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-43]
+    public void CueModData_AutoTicked_WrittenOnlyWhenTrue_NonBooleanReadsFalse_OldConfigsLoad()
+    {
+        var c = new Configuration();
+        c.CueMods.Add(new CueModData { ModDirectory = "Hand" });
+        c.CueMods.Add(new CueModData { ModDirectory = "Panel", AutoTicked = true });
+        string json = JsonConvert.SerializeObject(c, Dalamud);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(json, "AutoTicked"));
+        var back = RoundTrip(c);
+        Assert.Equal(new[] { false, true }, back.CueMods.Select(m => m.AutoTicked));
+
+        foreach (var bad in new[] { "\"true\"", "1", "{}", "[]", "null", "false" })
+        {
+            var loaded = JsonConvert.DeserializeObject<Configuration>($$"""{ "CueMods": [ { "ModDirectory": "M", "AutoTicked": {{bad}} } ] }""", Dalamud)!;
+            loaded.Clamp();
+            Assert.False(loaded.CueMods.Single().AutoTicked);
+            Assert.False(loaded.CueDataDropped);
+        }
+        var old = JsonConvert.DeserializeObject<Configuration>("""{ "CueMods": [ { "ModDirectory": "M" } ] }""", Dalamud)!;
+        Assert.False(old.CueMods.Single().AutoTicked);
+    }
 }

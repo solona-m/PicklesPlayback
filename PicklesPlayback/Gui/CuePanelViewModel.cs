@@ -11,16 +11,31 @@ internal enum CueTab { Dance, Vfx }
 
 internal enum VfxChip { All, Changed, On }
 
-/// <summary>A dance or VFX value held by the pointer, on its way to a queue song.</summary>
-internal sealed record CueDrag(CueChange Change, CueLineKind Kind, string Label);
+/// <summary>
+/// A dance or VFX value held by the pointer, on its way to a queue song. <see cref="Panel"/>: a dance from the list,
+/// dropped as a pick (its mod added from the panel when needed); <see cref="Replace"/>: it replaces the song's dance.
+/// </summary>
+internal sealed record CueDrag(CueChange Change, CueLineKind Kind, string Label, bool Panel = false, bool Replace = false);
 
 /// <summary>A song the panel edits: its queue row, position, cue, and what earlier songs leave on (the fold through the one before).</summary>
 internal sealed record CueTarget(QueueRow Row, int Index, Cue Cue, CueFoldResult Before);
 
-internal sealed record DanceOptionRow(string Name, string? Creator, string Short, bool Selected);
+internal enum DanceRowKind { Heading, Dance, Off }
 
-/// <summary>A dance group's folder: its heading, its options (filtered by the search), and how the targets set it.</summary>
-internal sealed record DanceGroupRow(CueGroup Group, string Heading, IReadOnlyList<DanceOptionRow> Options, bool Set, bool Mixed, string? Warn);
+/// <summary>What the Dance tab shows: the rows, "looking for installed dances…", or none found.</summary>
+internal enum DanceListState { Rows, Looking, NoDances }
+
+/// <summary>
+/// A row of the Dance tab's flat list (docs/design/installed-dances.md): a section heading, a dance (an option of a
+/// ticked mod's Dance group, or of an installed mod's from the index), or a group's Off. <see cref="Group"/> is null for
+/// a dance from the index. <see cref="Source"/>: "mod › group" and "no Off option"; <see cref="Tip"/>: the group's notes.
+/// </summary>
+internal sealed record DanceRow(DanceKey Key, DanceRowKind Kind, string Short, string? Creator, string Source, string Tip, GroupType Type,
+                                CueGroup? Group, bool Selected, bool Mixed, string? Warn)
+{
+    /// <summary>The ImGui id: the same row keeps it whatever its place in the list.</summary>
+    public string Id => Key.Mod + "\u001f" + Key.Group + "\u001f" + Key.Option + (Kind == DanceRowKind.Heading ? "\u001f\u001e" : "");
+}
 
 /// <summary>A VFX group's row: what the combo shows, its tag, whether it's on at the target, and a warning.</summary>
 internal sealed record VfxRow(CueGroup Group, string ModName, string Shown, IReadOnlyList<string> Value, bool SetHere, bool Mixed, int? From, bool On, string? Warn);
@@ -58,7 +73,21 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
 
     public CueDrag? Dragging { get; private set; }
 
-    public void Expand() => Open = true;
+    private bool danceIndexWanted;
+    private bool resort = true;   // the next DanceRows starts a new order (an epoch)
+
+    /// <summary>Opens the panel. From closed, the dance list is sorted afresh; the first time, the installed dances are asked for.</summary>
+    public void Expand()
+    {
+        if (!Open) resort = true;
+        Open = true;
+        if (danceIndexWanted) return;
+        danceIndexWanted = true;
+        postEdit(new EditCommand.WantDanceIndex());
+    }
+
+    /// <summary>The refresh button: read every installed mod's dances again.</summary>
+    public void RescanDances() => postEdit(new EditCommand.RescanDances());
 
     /// <summary>Closes the panel; the queue selection goes with it.</summary>
     public void Collapse()
@@ -171,8 +200,9 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         if (t.Count == 0) return Strings.Cue.BarNoTarget;
         if (t.Count > 1) return string.Format(Strings.Cue.BarSeveralFmt, t.Count);
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
+        var installed = (s.Cue ?? CueView.Empty).Installed;
         var parts = new List<string> { string.Format(Strings.Cue.BarForFmt, t[0].Index + 1, LibraryViewModel.Safe(Name(t[0].Row))) };
-        var dance = t[0].Cue.Changes.Where(c => IsDance(c, catalog)).ToList();
+        var dance = t[0].Cue.Changes.Where(c => IsDance(c, catalog, installed)).ToList();
         int vfx = t[0].Cue.Changes.Count - dance.Count;
         if (dance.Count == 0 && vfx == 0) parts.Add(Strings.Cue.BarNoChanges);
         if (dance.Count > 0) parts.Add(string.Format(Strings.Cue.BarDanceFmt, string.Join(" · ", dance.Select(c => CueText.Value(c.Options)))));
@@ -180,14 +210,15 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         return string.Join(" · ", parts);
     }
 
-    private static bool IsDance(CueChange c, CueModCatalog catalog) => catalog.Find(c.Mod, c.Group)?.Role == CueRole.Dance;
+    private static bool IsDance(CueChange c, CueModCatalog catalog, IReadOnlyList<IndexedMod> installed) => PanelDances.IsDance(c, catalog, installed);
 
     /// <summary>The Dance tab's label: the targets' dance, "No change", or "Mixed".</summary>
     public string DanceTabText(ControllerSnapshot s)
     {
         var t = Targets(s);
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
-        var values = t.Select(x => string.Join(" · ", x.Cue.Changes.Where(c => IsDance(c, catalog)).Select(c => CueText.Value(c.Options)))).Distinct().ToList();
+        var installed = (s.Cue ?? CueView.Empty).Installed;
+        var values = t.Select(x => string.Join(" · ", x.Cue.Changes.Where(c => IsDance(c, catalog, installed)).Select(c => CueText.Value(c.Options)))).Distinct().ToList();
         string v = values.Count > 1 ? Strings.Cue.Mixed : values.Count == 0 || values[0].Length == 0 ? Strings.Cue.NoChange : values[0];
         return string.Format(Strings.Cue.DanceTabFmt, v);
     }
@@ -196,7 +227,8 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public string VfxTabText(ControllerSnapshot s)
     {
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
-        int n = Targets(s).SelectMany(x => x.Cue.Changes).Where(c => !IsDance(c, catalog)).Select(c => c.Key).Distinct().Count();
+        var installed = (s.Cue ?? CueView.Empty).Installed;
+        int n = Targets(s).SelectMany(x => x.Cue.Changes).Where(c => !IsDance(c, catalog, installed)).Select(c => c.Key).Distinct().Count();
         return string.Format(Strings.Cue.VfxTabFmt, n);
     }
 
@@ -206,6 +238,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         var t = Targets(s);
         if (t.Count == 0) return "";
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
+        var installed = (s.Cue ?? CueView.Empty).Installed;
         var before = t[0].Before;
         var on = new List<string>();
         int? setAt = null;
@@ -224,53 +257,144 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public bool NoDanceChange(ControllerSnapshot s, out bool mixed)
     {
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
+        var installed = (s.Cue ?? CueView.Empty).Installed;
         var t = Targets(s);
-        int setting = t.Count(x => x.Cue.Changes.Any(c => IsDance(c, catalog)));
+        int setting = t.Count(x => x.Cue.Changes.Any(c => IsDance(c, catalog, installed)));
         mixed = setting > 0 && setting < t.Count;
         return setting == 0;
     }
 
     // ------------------------------------------------------------------ rows
 
-    private (IReadOnlyList<CueTarget>? Targets, int Version, string Search, int Generation, IReadOnlyList<DanceGroupRow> Rows) danceFor;
+    private (IReadOnlyList<CueTarget>? Targets, int Version, string Search, int Generation, int Epoch, IReadOnlyList<DanceRow> Rows) danceFor;
+    private readonly Dictionary<(DanceKey, DanceRowKind), (int Section, int Pos)> frozen = new();
+    private (string Ids, string Search) epochFor = ("\0", "\0");
+    private int epoch;
 
-    /// <summary>Each dance group as a folder, with the options the search matches (name or creator). Cached.</summary>
-    public IReadOnlyList<DanceGroupRow> DanceRows(ControllerSnapshot s)
+    /// <summary>
+    /// The Dance tab's flat list: every dance of the ticked mods' Dance groups and of the installed mods from the index
+    /// (a ticked mod's own groups win), filtered by the search (name, creator or mod), in sections Recently used, All
+    /// dances (A–Z) and Turn off. The order is fixed at an epoch (the panel opening, a search change, other songs
+    /// picked): between them rows keep their place and new ones go at the end of their section. Cached.
+    /// </summary>
+    public IReadOnlyList<DanceRow> DanceRows(ControllerSnapshot s)
     {
         var view = s.Cue ?? CueView.Empty;
         var t = Targets(s);
-        if (ReferenceEquals(danceFor.Targets, t) && danceFor.Version == view.Version && danceFor.Search == Search && danceFor.Generation == Strings.Generation)
+        string ids = string.Join(",", t.Select(x => x.Row.EntryId));
+        if (resort || epochFor != (ids, Search))
+        {
+            resort = false;
+            epochFor = (ids, Search);
+            frozen.Clear();
+            epoch++;
+        }
+        if (ReferenceEquals(danceFor.Targets, t) && danceFor.Version == view.Version && danceFor.Search == Search
+            && danceFor.Generation == Strings.Generation && danceFor.Epoch == epoch)
             return danceFor.Rows;
         string q = Search.Trim();
-        var rows = new List<DanceGroupRow>();
+        var all = new List<(DanceRow Row, string ModName)>();
         foreach (var g in view.Catalog.DanceGroups)
         {
             var mod = view.Catalog.Mod(g.Mod)!;
             var values = t.Select(x => x.Cue.Get(g.Mod, g.Name)?.Options).ToList();
-            bool set = values.Any(v => v != null);
             // A Multi group's checkboxes show what is on at the song (the inherited value where it sets nothing), as
             // ToggleMulti edits from it; a Single group's radios show only this song's pick, next to No change.
             if (g.Type == GroupType.Multi)
                 values = t.Select(x => (IReadOnlyList<string>?)(x.Cue.Get(g.Mod, g.Name)?.Options ?? x.Before.Get(g.Mod, g.Name) ?? g.DefaultOptions)).ToList();
-            bool mixed = values.Distinct(OptionsComparer.Instance).Count() > 1;
-            var options = new List<DanceOptionRow>();
+            string? warn = Warn(t, g, view);
             foreach (var o in g.Options)
             {
-                var (creator, shortName) = CueNames.Split(o.Name);
-                if (q.Length > 0 && !o.Name.Contains(q, StringComparison.OrdinalIgnoreCase) && !(creator?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)) continue;
-                bool selected = values.Count > 0 && !mixed && values[0] is { } v && v.Contains(o.Name);
-                options.Add(new DanceOptionRow(o.Name, creator, shortName, selected));
+                var kind = o.Name == g.OffOption ? DanceRowKind.Off : DanceRowKind.Dance;
+                all.Add((Row(new DanceKey(g.Mod, g.Name, o.Name), kind, mod.Name, g.Type, g.HasOff, g.Options.Count, g, values, warn), mod.Name));
             }
-            if (q.Length > 0 && options.Count == 0) continue;
-            var notes = new List<string> { g.Options.Count.ToString() };
-            if (g.Type == GroupType.Multi) notes.Add(Strings.Cue.PickAnyNote);
-            else if (!g.HasOff) notes.Add(Strings.Cue.NoOffNote);
-            notes.Add(Strings.Cue.DragNote);
-            string heading = LibraryViewModel.Safe(mod.Name) + " / " + LibraryViewModel.Safe(g.Name) + " · " + string.Join(" · ", notes);
-            rows.Add(new DanceGroupRow(g, heading, options, set, mixed, Warn(t, g, view)));
         }
-        danceFor = (t, view.Version, Search, Strings.Generation, rows);
+        foreach (var m in view.Installed)
+        {
+            if (view.Catalog.Mod(m.Directory) != null) continue;   // a ticked mod's own groups, read, win
+            foreach (var g in m.Groups)
+            {
+                var values = t.Select(x => x.Cue.Get(m.Directory, g.Name)?.Options).ToList();
+                foreach (var o in g.Options)
+                    all.Add((Row(new DanceKey(m.Directory, g.Name, o), DanceRowKind.Dance, m.Name, g.Type, g.HasOff, g.Options.Count, null, values, null), m.Name));
+            }
+        }
+        if (q.Length > 0)
+            all = all.Where(x => x.Row.Key.Option.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                 || (x.Row.Creator?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
+                                 || x.ModName.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        // Sections and places: kept from the epoch's order; a row new since then goes at the end of its section.
+        var recent = view.RecentDances.Select((k, i) => (k, i)).GroupBy(x => x.k).ToDictionary(x => x.Key, x => x.First().i);
+        int Section(DanceRow r) => r.Kind == DanceRowKind.Off ? 2 : recent.ContainsKey(r.Key) ? 0 : 1;
+        var fresh = all.Where(x => !frozen.ContainsKey((x.Row.Key, x.Row.Kind))).ToList();
+        foreach (var group in fresh.GroupBy(x => Section(x.Row)))
+        {
+            int next = frozen.Values.Where(v => v.Section == group.Key).Select(v => v.Pos + 1).DefaultIfEmpty(0).Max();
+            var ordered = group.Key switch
+            {
+                0 => group.OrderBy(x => recent[x.Row.Key]),
+                1 => group.OrderBy(x => x.Row.Short, StringComparer.CurrentCultureIgnoreCase)
+                          .ThenBy(x => x.Row.Creator ?? "", StringComparer.CurrentCultureIgnoreCase)
+                          .ThenBy(x => x.ModName, StringComparer.CurrentCultureIgnoreCase)
+                          .ThenBy(x => x.Row.Key.Group, StringComparer.Ordinal).ThenBy(x => x.Row.Key.Option, StringComparer.Ordinal),
+                _ => group.OrderBy(x => x.ModName, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Row.Key.Group, StringComparer.Ordinal),
+            };
+            foreach (var x in ordered) frozen[(x.Row.Key, x.Row.Kind)] = (group.Key, next++);
+        }
+        var placed = all.Select(x => (x.Row, Place: frozen[(x.Row.Key, x.Row.Kind)])).OrderBy(x => x.Place.Section).ThenBy(x => x.Place.Pos).ToList();
+        var rows = new List<DanceRow>(placed.Count + 3);
+        bool anyRecent = placed.Any(x => x.Place.Section == 0);
+        int last = -1;
+        foreach (var (row, place) in placed)
+        {
+            if (place.Section != last)
+            {
+                last = place.Section;
+                string? heading = place.Section switch
+                {
+                    0 => Strings.Cue.RecentHeading,
+                    1 => anyRecent ? Strings.Cue.AllDancesHeading : null,
+                    _ => Strings.Cue.TurnOffHeading,
+                };
+                if (heading != null)
+                    rows.Add(new DanceRow(new DanceKey("", "", place.Section.ToString()), DanceRowKind.Heading, heading, null, "", "", GroupType.Single, null, false, false, null));
+            }
+            rows.Add(row);
+        }
+        danceFor = (t, view.Version, Search, Strings.Generation, epoch, rows);
         return rows;
+    }
+
+    /// <summary>The Dance tab's state: rows, still looking (no list yet), or no dances anywhere.</summary>
+    public DanceListState DanceState(ControllerSnapshot s)
+    {
+        var view = s.Cue ?? CueView.Empty;
+        if (!view.Catalog.DanceGroups.Any() && view.Installed.Count == 0)
+            return view.IndexState == DanceIndexState.Ready ? DanceListState.NoDances : DanceListState.Looking;
+        return DanceListState.Rows;
+    }
+
+    /// <summary>The installed dances are being read (the list may grow).</summary>
+    public static bool LookingForDances(ControllerSnapshot s) => (s.Cue ?? CueView.Empty).IndexState == DanceIndexState.Looking;
+
+    private static DanceRow Row(DanceKey key, DanceRowKind kind, string modName, GroupType type, bool hasOff, int count, CueGroup? g,
+                                IReadOnlyList<IReadOnlyList<string>?> values, string? warn)
+    {
+        bool mixed = values.Distinct(OptionsComparer.Instance).Count() > 1;
+        bool selected = values.Count > 0 && !mixed && values[0] is { } v && v.Contains(key.Option);
+        bool rowMixed = mixed && values.Any(v => v != null && v.Contains(key.Option));
+        string mod = LibraryViewModel.Safe(modName), group = LibraryViewModel.Safe(key.Group);
+        string source = string.Format(Strings.Cue.DanceSourceFmt, mod, group);
+        if (type == GroupType.Single && !hasOff) source += " · " + Strings.Cue.NoOffNote;
+        var notes = new List<string> { count.ToString() };
+        if (type == GroupType.Multi) notes.Add(Strings.Cue.PickAnyNote);
+        notes.Add(Strings.Cue.DragNote);
+        string tip = string.Format(Strings.Cue.DanceRowTipFmt, mod, group, string.Join(" · ", notes));
+        if (kind == DanceRowKind.Off)
+            return new DanceRow(key, kind, Strings.Cue.OffValue, null, source, tip, type, g, selected, rowMixed, warn);
+        var (creator, shortName) = CueNames.Split(key.Option);
+        return new DanceRow(key, kind, shortName, creator, source, tip, type, g, selected, rowMixed, warn);
     }
 
     // "its mod is off" (and the other problems) for a group the targets set.
@@ -321,7 +445,21 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
 
     // ------------------------------------------------------------------ edits
 
-    public bool CanEdit(ControllerSnapshot s) => Targets(s).Count > 0 && !(s.Cue ?? CueView.Empty).Catalog.IsEmpty;
+    public bool CanEdit(ControllerSnapshot s) =>
+        Targets(s).Count > 0 && (!(s.Cue ?? CueView.Empty).Catalog.IsEmpty || (s.Cue ?? CueView.Empty).Installed.Count > 0);
+
+    /// <summary>
+    /// A row clicked: an Off row sets the group off; a ticked mod's Multi dance toggles that box per song; any other
+    /// dance is a pick (its mod added from the panel when needed), replacing the song's dance when from a Single group.
+    /// </summary>
+    public void PickRow(ControllerSnapshot s, DanceRow row)
+    {
+        var t = Targets(s);
+        if (t.Count == 0 || row.Kind == DanceRowKind.Heading) return;
+        if (row.Kind == DanceRowKind.Off && row.Group != null) { Pick(s, row.Group, new[] { row.Key.Option }); return; }
+        if (row.Group is { Type: GroupType.Multi } g) { ToggleMulti(s, g, row.Key.Option, !row.Selected); return; }
+        postEdit(new EditCommand.PickDance(Ids(t), new CueChange(row.Key.Mod, row.Key.Group, new[] { row.Key.Option }), row.Type == GroupType.Single));
+    }
 
     /// <summary>Sets a group to these options on every target.</summary>
     public void Pick(ControllerSnapshot s, CueGroup g, IReadOnlyList<string> options)
@@ -337,12 +475,17 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         var t = Targets(s);
         if (t.Count == 0) return;
         // Per target, from what that song has on, so ticking one box never copies the first song's other boxes.
+        var edits = new List<(Guid, CueChange)>();
         foreach (var x in t)
         {
             var now = x.Cue.Get(g.Mod, g.Name)?.Options ?? x.Before.Get(g.Mod, g.Name) ?? g.DefaultOptions;
             var next = g.Options.Select(o => o.Name).Where(n => n == option ? on : now.Contains(n)).ToList();
-            postEdit(new EditCommand.EditCue(new[] { x.Row.EntryId }, new CueEdit.Set(new CueChange(g.Mod, g.Name, next))));
+            edits.Add((x.Row.EntryId, new CueChange(g.Mod, g.Name, next)));
         }
+        if (g.Role == CueRole.Dance)   // one command: a dance ticked on counts as used once a song took it
+            postEdit(new EditCommand.ToggleDance(edits, on ? new DanceKey(g.Mod, g.Name, option) : null));
+        else
+            foreach (var (id, change) in edits) postEdit(new EditCommand.EditCue(new[] { id }, new CueEdit.Set(change)));
     }
 
     /// <summary>Back to No change for one group on every target.</summary>
@@ -356,14 +499,15 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public void ClearDances(ControllerSnapshot s)
     {
         var t = Targets(s);
-        if (t.Count > 0) postEdit(new EditCommand.EditCue(Ids(t), new CueEdit.ClearRole(CueRole.Dance)));
+        if (t.Count > 0) postEdit(new EditCommand.EditCue(Ids(t), new CueEdit.ClearRole(CueRole.Dance, (s.Cue ?? CueView.Empty).Installed)));
     }
 
     /// <summary>A queue line's ✕: clears that part of one song's cue.</summary>
-    public void ClearLine(Guid entryId, CueLineKind kind, CueModCatalog catalog, Cue cue)
+    public void ClearLine(Guid entryId, CueLineKind kind, CueModCatalog catalog, Cue cue, IReadOnlyList<IndexedMod>? installed = null)
     {
-        if (kind == CueLineKind.Dance) postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.ClearRole(CueRole.Dance)));
-        else postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.Replace(new Cue(cue.Changes.Where(c => IsDance(c, catalog))))));
+        installed ??= Array.Empty<IndexedMod>();
+        if (kind == CueLineKind.Dance) postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.ClearRole(CueRole.Dance, installed)));
+        else postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.Replace(new Cue(cue.Changes.Where(c => IsDance(c, catalog, installed))))));
     }
 
     public static bool CanCopy(IReadOnlyList<CueTarget> t) => t.Count == 1;
@@ -417,6 +561,15 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         Dragging = new CueDrag(new CueChange(g.Mod, g.Name, options.ToList()), kind, CueText.Value(options));
     }
 
+    /// <summary>A dance row picked up: dropped, it is a pick (replacing the song's dance when from a Single group).</summary>
+    public void BeginDrag(DanceRow row)
+    {
+        if (Dragging != null || row.Kind == DanceRowKind.Heading) return;
+        var change = new CueChange(row.Key.Mod, row.Key.Group, new[] { row.Key.Option });
+        bool pick = row.Kind == DanceRowKind.Dance;
+        Dragging = new CueDrag(change, CueLineKind.Dance, CueText.Value(change.Options), pick, pick && row.Type == GroupType.Single);
+    }
+
     public void CancelDrag() => Dragging = null;
 
     /// <summary>The preview line under the song the drag is over: "Dance: X (replaces Y) · drop to set".</summary>
@@ -453,7 +606,8 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         if (IndexOf(s.Queue, entryId) < 0) return;
         var ids = queue.ActOn(s.Queue, entryId);
         if (!queue.Selection.Contains(entryId)) queue.SelectOnly(entryId);
-        postEdit(new EditCommand.EditCue(ids, new CueEdit.Set(d.Change)));
+        if (d.Panel) postEdit(new EditCommand.PickDance(ids, d.Change, d.Replace));
+        else postEdit(new EditCommand.EditCue(ids, new CueEdit.Set(d.Change)));
     }
 
     private sealed class OptionsComparer : IEqualityComparer<IReadOnlyList<string>?>

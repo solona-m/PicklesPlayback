@@ -1204,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "勾选包含你的舞蹈和 VFX 的模组；队列中的每首歌开始时都可以更改它们。每个组的角色根据其文件猜测：猜错了就改一下。",
+    "message": "曲库下方的面板会列出所有已安装的舞蹈。在这里勾选模组可同时使用它的 VFX，或更改某个组的角色（根据其文件猜测）；队列中的每首歌开始时都可以更改它们。",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1408,7 +1408,7 @@
     "description": ""
   },
   "Cue.SearchHint": {
-    "message": "搜索舞蹈或作者",
+    "message": "搜索舞蹈、作者或模组",
     "description": ""
   },
   "Cue.NoChange": {
@@ -1455,8 +1455,56 @@
     "message": "没有符合搜索的舞蹈。",
     "description": ""
   },
-  "Cue.NoDanceGroups": {
-    "message": "你勾选的模组没有舞蹈组。",
+  "Cue.DanceRowTip.Fmt": {
+    "message": "{0} / {1} · {2}",
+    "description": ""
+  },
+  "Cue.DanceSource.Fmt": {
+    "message": "{0} › {1}",
+    "description": ""
+  },
+  "Cue.DanceGone.Fmt": {
+    "message": "{0} 中已没有该舞蹈,因此未设置。",
+    "description": ""
+  },
+  "Cue.AddingDanceMod.Fmt": {
+    "message": "正在添加 {0} 的舞蹈…",
+    "description": ""
+  },
+  "Cue.LoadDanceCap.Fmt": {
+    "message": "另有 {0} 个模组的舞蹈无法添加;这些歌曲的其他更改保持不变。",
+    "description": ""
+  },
+  "Cue.DanceModCap.Fmt": {
+    "message": "队列中的歌曲已经在使用 {0} 个已添加模组的舞蹈。请先移除其中一些歌曲的舞蹈。",
+    "description": ""
+  },
+  "Cue.WholeModHint": {
+    "message": "模组中始终开启的舞蹈(没有可选选项)不会列出。",
+    "description": ""
+  },
+  "Cue.RescanDancesTip": {
+    "message": "重新查找已安装的舞蹈",
+    "description": ""
+  },
+  "Cue.NoDancesFound": {
+    "message": "你的 Penumbra 模组中没有找到舞蹈。",
+    "description": ""
+  },
+  "Cue.LookingForDances": {
+    "message": "正在查找已安装的舞蹈…",
+    "description": ""
+  },
+  "Cue.TurnOffHeading": {
+    "message": "关闭",
+    "description": ""
+  },
+  "Cue.AllDancesHeading": {
+    "message": "全部舞蹈",
+    "description": ""
+  },
+  "Cue.RecentHeading": {
+    "message": "最近使用",
     "description": ""
   },
   "Cue.NoVfxGroups": {
@@ -1544,7 +1592,7 @@
     "description": ""
   },
   "Cue.EmptyNoMods": {
-    "message": "请在设置中选择包含你的舞蹈和 VFX 的模组。",
+    "message": "你的 Penumbra 模组中没有找到舞蹈或 VFX。",
     "description": ""
   },
   "Cue.OpenSettingsButton": {
@@ -1552,7 +1600,7 @@
     "description": ""
   },
   "Cue.Notice": {
-    "message": "新功能：舞蹈和 VFX 可以随每首歌切换。请在设置中选择你的模组。",
+    "message": "新功能:曲库下方的舞蹈与 VFX 面板会列出你安装的所有舞蹈。为每首歌选一个吧。",
     "description": ""
   },
   "Cue.NoticeCloseTip": {

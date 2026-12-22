@@ -21,7 +21,7 @@ internal sealed class CueLineCache
     {
         if (lines.TryGetValue(entryId, out var c) && ReferenceEquals(c.Cue, cue) && c.Version == view.Version && c.Generation == Strings.Generation) return c.Lines;
         if (lines.Count > 4 * QueueModel.MaxEntries) lines.Clear();   // entries come and go: never grows without bound
-        var built = CueText.Lines(cue, view.Catalog, view.Live);
+        var built = CueText.Lines(cue, view.Catalog, view.Live, view.Installed);
         lines[entryId] = (cue, view.Version, Strings.Generation, built);
         return built;
     }
@@ -38,8 +38,10 @@ internal static class CueText
     /// The lines under a song: one for its dance changes, one for its VFX changes, in that order; none when it has no cue.
     /// A change whose group isn't a Dance group of a ticked mod (gone, left alone) goes on the VFX line, marked.
     /// <paramref name="live"/>: the values now, so a song mod that's off marks its changes.
+    /// <paramref name="installed"/>: the panel's installed dances, so a dance from a mod not in the catalog (an old queue's, or
+    /// one waiting for its read) still reads as a dance, not as VFX.
     /// </summary>
-    public static IReadOnlyList<CueLine> Lines(Cue? cue, CueModCatalog catalog, CueValues? live)
+    public static IReadOnlyList<CueLine> Lines(Cue? cue, CueModCatalog catalog, CueValues? live, IReadOnlyList<IndexedMod>? installed = null)
     {
         if (cue == null || cue.IsEmpty) return Array.Empty<CueLine>();
         var parts = new Dictionary<CueLineKind, (List<string> Values, List<string> Tips, bool Warn)>
@@ -49,7 +51,7 @@ internal static class CueText
         };
         foreach (var c in cue.Changes)
         {
-            var kind = catalog.Find(c.Mod, c.Group)?.Role == CueRole.Dance ? CueLineKind.Dance : CueLineKind.Vfx;
+            var kind = PanelDances.IsDance(c, catalog, installed) ? CueLineKind.Dance : CueLineKind.Vfx;
             var problem = CueFolding.Validate(c, catalog, live);
             string value = Value(c.Options);
             string group = LibraryViewModel.Safe(c.Group);

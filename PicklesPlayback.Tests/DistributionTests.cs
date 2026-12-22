@@ -131,7 +131,7 @@ public class ReadmeTests
     public void Readme_MentionsCueNotice()
     {
         string r = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
-        Assert.Contains("a strip at the top of the window points here", r);
+        Assert.Contains("a strip at the top of the window points to the Dances & VFX panel", r);
         Assert.Contains("open Settings, and it doesn't come back", r);
     }
 

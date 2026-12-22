@@ -114,7 +114,10 @@ public sealed class Plugin : IDalamudPlugin
                                             titleFiles: new TitleVfxFileStore(log),
                                             titleTextures: new TitleTextureFactory(
                                                 FontLoader.ForPlugin(() => Assets.CreateStreamAsync(Dalamud.DalamudAsset.NotoSansCjkMedium), log), log),
-                                            songEmitter: songEmitter);
+                                            songEmitter: songEmitter,
+                                            // The list of installed dances, kept between sessions (docs/design/installed-dances.md).
+                                            danceIndex: new DanceIndexStore(log, new DanceIndexFile(
+                                                Path.Combine(PluginInterface.GetPluginConfigDirectory(), "dance-index.json"))));
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,

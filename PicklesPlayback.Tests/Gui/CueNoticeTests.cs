@@ -431,6 +431,6 @@ public class CueNoticeLanguageTests
             Assert.Equal(LocalizationTests.Load("de")["Cue.NoticeCloseTip"].Message, Strings.Cue.NoticeCloseTip);
         }
         finally { PicklesLanguage.Use("en"); }
-        Assert.Equal("New: dances & VFX can change with each song. Pick your mods in Settings.", Strings.Cue.Notice);
+        Assert.Equal("New: the Dances & VFX panel under the library lists every dance you have installed. Pick one for each song.", Strings.Cue.Notice);
     }
 }

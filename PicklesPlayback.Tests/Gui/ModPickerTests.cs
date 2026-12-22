@@ -726,7 +726,7 @@ public class ModPickerTests : IDisposable
     {
         string r = Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
         foreach (var s in new[] { "search box", "most dances and VFX first", "number before each mod", "listed under it",
-                                  "never ticks one for you", "Dance, VFX or Leave alone", "a strip at the top of the window points here",
+                                  "never ticks one for you", "Dance, VFX or Leave alone", "a strip at the top of the window points to the Dances & VFX panel",
                                   "open Settings, and it doesn't come back", "Look for song mods again" })
             Assert.Contains(s, r);
     }

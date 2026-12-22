@@ -238,7 +238,7 @@ public class SettingsTabsTests
         Assert.Equal("When only the song changes, it switches without a redraw, so your dance keeps going. It hooks game functions, and is off while the title scroller is on. People synced to you hear the new song only if their sync plugin re-sends your files; PlayerSync doesn't yet. Based on Suterusu's PlayerSync music code and Ottermandias' Penumbra sound hook.", Strings.Settings.SongSwapHelp);
         Assert.Equal("If only dances and VFX change, Cue-cumber redoes the dance emote without a redraw. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. People synced to you see it when PlayerSync loads a new file and redraws you on their side.", Strings.Settings.CueSwapHelp);
         Assert.Equal("Keeps your DJ Pickles mod up to date. Only changed files download; your own songs, dances, pictures and menu choices are kept. Updates apply when no song is playing.", Strings.ModUpdate.Help);
-        Assert.Equal("Tick the mods with your dances and VFX; each queued song can change them when it starts. Each group's role is guessed from its files: change it if it's wrong.", Strings.Cue.SettingsHelp);
+        Assert.Equal("The panel under the library lists every installed dance. Tick a mod here for its VFX too, or to change a group's role (guessed from its files); each queued song can change them when it starts.", Strings.Cue.SettingsHelp);
     }
 
     [Fact] // [AC-settings-tabs-6][EDGE-settings-tabs-12]
