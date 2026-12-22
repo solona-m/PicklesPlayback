@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "DJ Pickles 춤을 추는 동안 머리 위 패널에 곡 이름과 아티스트가 흐릅니다. 당신과 동기화된 사람도 봅니다. TMP: BPM Breakdown과 TMP: BeatzBunny에서는 나오지 않습니다. DJ 모드는 바뀌지 않습니다.",
+    "message": "DJ Pickles 춤을 추는 동안 춤의 반복 구간부터 머리 위 패널에 곡 이름과 아티스트가 흐릅니다. 당신과 동기화된 사람도 봅니다. TMP: BPM Breakdown과 TMP: BeatzBunny에서는 나오지 않습니다. DJ 모드는 바뀌지 않습니다.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "춤과 VFX만 바뀔 때 Cue-cumber는 다시 그리지 않고 춤 감정 표현을 다시 합니다. 다시 그리지 않고 곡 바꾸기가 필요합니다. 고른 감정 표현 실행에는 DJ 모드가 대체하는, 반복되고 시작 부분이 없는 춤 감정 표현을 고르세요. 아무것도 바뀌지 않으면 다른 모드를 써 보세요. PlayerSync는 새 파일을 불러올 때 이를 보여 주고, 상대 쪽에서 당신을 다시 그립니다.",
+    "message": "춤과 VFX만 바뀔 때 Cue-cumber는 다시 그리지 않고 춤 감정 표현을 다시 합니다. 다시 그리지 않고 곡 바꾸기가 필요합니다. 고른 감정 표현 실행에는 DJ 모드가 대체하는, 반복되고 시작 부분이 없는 춤 감정 표현을 고르세요. 아무것도 바뀌지 않으면 다른 모드를 써 보세요. 당신과 동기화된 사람은 PlayerSync가 새 파일을 불러와 상대 쪽에서 당신을 다시 그릴 때 봅니다.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

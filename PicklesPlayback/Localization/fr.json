@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "Pendant que tu danses une danse DJ Pickles, un panneau au-dessus de ta tête fait défiler le nom et l'artiste du morceau. Les personnes synchronisées avec toi le voient aussi. Pas dans TMP: BPM Breakdown ni TMP: BeatzBunny. Ton mod de DJ n'est pas modifié.",
+    "message": "Pendant que tu danses une danse DJ Pickles, dès la boucle de la danse, un panneau au-dessus de ta tête fait défiler le nom et l'artiste du morceau. Les personnes synchronisées avec toi le voient aussi. Pas dans TMP: BPM Breakdown ni TMP: BeatzBunny. Ton mod de DJ n'est pas modifié.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "Quand seuls les danses et VFX changent, Cue-cumber refait l'emote de danse au lieu de te redessiner. Nécessite Changer de chanson sans me redessiner. Pour Faire une emote choisie, choisis une emote de danse en boucle que ton mod de DJ remplace, sans partie de début. Si rien ne change, essaie l'autre mode. PlayerSync l'affiche quand un nouveau fichier se charge, et te redessine de leur côté.",
+    "message": "Si seuls les danses et VFX changent, Cue-cumber refait l'emote de danse sans te redessiner. Nécessite Changer de chanson sans me redessiner. Pour Faire une emote choisie, choisis une emote de danse en boucle que ton mod de DJ remplace, sans partie de début. Si rien ne change, essaie l'autre mode. Les personnes synchronisées avec toi le voient quand PlayerSync charge un nouveau fichier et te redessine de leur côté.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

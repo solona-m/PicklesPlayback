@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "Mientras bailas un baile de DJ Pickles, un panel sobre tu cabeza desplaza el nombre y el artista de la canción. Quienes están sincronizados contigo también lo ven. No aparece en TMP: BPM Breakdown ni en TMP: BeatzBunny. Tu mod de DJ no se modifica.",
+    "message": "Mientras bailas un baile de DJ Pickles, desde el bucle del baile un panel sobre tu cabeza desplaza el nombre y el artista de la canción. Quienes están sincronizados contigo también lo ven. No aparece en TMP: BPM Breakdown ni en TMP: BeatzBunny. Tu mod de DJ no se modifica.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "Cuando solo cambian bailes y VFX, Cue-cumber vuelve a hacer el emote de baile en lugar de redibujarte. Necesita Cambiar canciones sin volver a dibujarme. Para Hacer un emote elegido, elige un emote de baile en bucle que tu mod de DJ reemplace, sin parte inicial. Si nada cambia, prueba el otro modo. PlayerSync lo muestra cuando carga un archivo nuevo, y te redibuja de su lado.",
+    "message": "Si solo cambian bailes y VFX, Cue-cumber vuelve a hacer el emote de baile sin redibujarte. Necesita Cambiar canciones sin volver a dibujarme. Para Hacer un emote elegido, elige un emote de baile en bucle que tu mod de DJ reemplace, sin parte inicial. Si nada cambia, prueba el otro modo. Quienes están sincronizados contigo lo ven cuando PlayerSync carga un archivo nuevo y te redibuja de su lado.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

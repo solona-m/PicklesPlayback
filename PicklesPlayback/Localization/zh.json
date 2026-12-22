@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "跳 DJ Pickles 舞蹈时，头顶的面板会滚动显示歌名和艺术家。与你同步的人也能看到。TMP: BPM Breakdown 和 TMP: BeatzBunny 中不显示。你的 DJ 模组不会被修改。",
+    "message": "跳 DJ Pickles 舞蹈时，从舞蹈的循环部分开始，头顶的面板会滚动显示歌名和艺术家。与你同步的人也能看到。TMP: BPM Breakdown 和 TMP: BeatzBunny 中不显示。你的 DJ 模组不会被修改。",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "只有舞蹈和 VFX 变化时，Cue-cumber 会再做一次舞蹈情感动作，而不是重绘你。需要开启“切换歌曲时不重绘我”。对于“做一个选定的情感动作”，请选择你的 DJ 模组替换的、循环且没有起始部分的舞蹈动作。如果没有变化，请试试另一种模式。PlayerSync 加载新文件时会显示变化，并在对方那边重绘你。",
+    "message": "只有舞蹈和 VFX 变化时，Cue-cumber 会再做一次舞蹈情感动作，而不重绘你。需要开启“切换歌曲时不重绘我”。对于“做一个选定的情感动作”，请选择你的 DJ 模组替换的、循环且没有起始部分的舞蹈动作。如果没有变化，请试试另一种模式。与你同步的人会在 PlayerSync 加载新文件并在他们那边重绘你时看到变化。",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

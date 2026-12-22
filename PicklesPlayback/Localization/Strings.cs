@@ -375,7 +375,7 @@ internal sealed class SettingsStrings
     public readonly string HonorificMissing = PicklesLoc.Localize("Settings.HonorificMissing", "Needs the Honorific plugin (installed and up to date); without it no title is set.");
     public readonly string HeadTitleVfx = PicklesLoc.Localize("Settings.HeadTitleVfx", "Song title scroller");
     public readonly string TitleVfx = PicklesLoc.Localize("Settings.TitleVfx", "Scroll the playing song's title above my head");
-    public readonly string TitleVfxHelp = PicklesLoc.Localize("Settings.TitleVfxHelp", "While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.");
+    public readonly string TitleVfxHelp = PicklesLoc.Localize("Settings.TitleVfxHelp", "While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist from the dance's loop on. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.");
     public readonly string TitleVfxNoFont = PicklesLoc.Localize("Settings.TitleVfxNoFont", "The font for the scroller couldn't be loaded, so no title is shown.");
     public readonly string TitleVfxFolder = PicklesLoc.Localize("Settings.TitleVfxFolder", "The scroller's folder in your Penumbra mod folder can't be used (a link or a mod is in the way), so no title is shown.");
     public readonly string TitleVfxPathTooLong = PicklesLoc.Localize("Settings.TitleVfxPathTooLong", "Your Penumbra mod folder's path is too long for the scroller's files, so no title is shown.");
@@ -397,7 +397,7 @@ internal sealed class SettingsStrings
     public readonly string CueSwapEmoteNone = PicklesLoc.Localize("Settings.CueSwapEmoteNone", "No emote chosen, so dance and VFX changes redraw you.");
     public readonly string CueSwapEmoteNotUnlocked = PicklesLoc.Localize("Settings.CueSwapEmoteNotUnlocked", "Not unlocked on this character, so dance and VFX changes redraw you.");
     public readonly string CueSwapEmoteNotLooping = PicklesLoc.Localize("Settings.CueSwapEmoteNotLooping", "This emote doesn't loop, so dance and VFX changes redraw you. Pick a looping dance emote your DJ mod replaces.");
-    public readonly string CueSwapHelp = PicklesLoc.Localize("Settings.CueSwapHelp", "When only dances and VFX change, Cue-cumber does the dance emote again instead of redrawing you. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. PlayerSync shows it when a new file loads, and redraws you on their side.");
+    public readonly string CueSwapHelp = PicklesLoc.Localize("Settings.CueSwapHelp", "If only dances and VFX change, Cue-cumber redoes the dance emote without a redraw. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. People synced to you see it when PlayerSync loads a new file and redraws you on their side.");
     public readonly string TitleVfxConflict = PicklesLoc.Localize("Settings.TitleVfxConflict", "Another mod you have enabled fills the same slot (vfx/pickles20.avfx) and wins over the scroller. Turn that option off to see the scroller.");
     public readonly string HeadSongMods = PicklesLoc.Localize("Settings.HeadSongMods", "Song mods");
     public readonly string TabMods = PicklesLoc.Localize("Settings.TabMods", "Mods");

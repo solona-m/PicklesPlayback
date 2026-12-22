@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "Während du einen DJ-Pickles-Tanz tanzt, läuft über deinem Kopf Name und Interpret des Songs durch. Mit dir synchronisierte Spieler sehen es auch. Nicht bei TMP: BPM Breakdown oder TMP: BeatzBunny. Dein DJ-Mod wird nicht verändert.",
+    "message": "Während du einen DJ-Pickles-Tanz tanzt, zeigt ab der Tanzschleife ein Laufband über deinem Kopf Namen und Interpreten des Songs. Mit dir synchronisierte Spieler sehen das Laufband auch. Nicht bei TMP: BPM Breakdown oder TMP: BeatzBunny. Dein DJ-Mod wird nicht verändert.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "Wenn sich nur Tänze und VFX ändern, macht Cue-cumber das Tanz-Emote erneut, statt dich neu zu zeichnen. Braucht Songs wechseln, ohne mich neu zu zeichnen. Für Ein gewähltes Emote spielen wähle ein Tanz-Emote in Schleife, das dein DJ-Mod ersetzt, ohne Anfangsteil. Ändert sich nichts, probiere den anderen Modus. PlayerSync zeigt es, wenn eine neue Datei lädt, und zeichnet dich auf ihrer Seite neu.",
+    "message": "Wenn sich nur Tänze und VFX ändern, macht Cue-cumber das Tanz-Emote erneut, ohne Neuzeichnen. Braucht Songs wechseln, ohne mich neu zu zeichnen. Für Ein gewähltes Emote spielen wähle ein Tanz-Emote in Schleife, das dein DJ-Mod ersetzt, ohne Anfangsteil. Ändert sich nichts, probiere den anderen Modus. Mit dir synchronisierte Spieler sehen es, wenn PlayerSync eine neue Datei lädt und dich auf ihrer Seite neu zeichnet.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {

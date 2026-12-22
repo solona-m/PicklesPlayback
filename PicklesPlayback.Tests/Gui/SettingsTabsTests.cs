@@ -166,7 +166,9 @@ public class SettingsTabsTests
         InOrder(marker, "ImGui.SameLine();", "if (ImGui.GetContentRegionAvail().X < ImGui.CalcTextSize(HelpMark).X) ImGui.NewLine();",
                 "ImGui.TextColored(p.TextDim, HelpMark);", "if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))",
                 "ImGui.BeginTooltip();", "ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);", "ImGui.TextUnformatted(text);",
-                "ImGui.PopTextWrapPos();", "ImGui.EndTooltip();");
+                "ImGui.PopTextWrapPos();", "ImGui.EndTooltip();", "ImGui.PopStyleVar();");
+        // Full alpha for the tooltip, also when the (?) is drawn inside a disabled block (the cue swap with song swap off).
+        InOrder(marker, "ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f);", "ImGui.BeginTooltip();");
         Assert.Equal(1, Count(marker, "BeginTooltip"));
         Assert.Equal(1, Count(marker, "EndTooltip"));
         Assert.DoesNotContain("SetTooltip", marker);   // SetTooltip would read % as a format
@@ -219,8 +221,9 @@ public class SettingsTabsTests
         Assert.Contains("people near you see it", Messages.ExpressionEmoteHelp);
         Assert.Contains("People synced to you see it too", Strings.Settings.HonorificHelp);
         Assert.Contains("People synced to you see it too", Strings.Settings.TitleVfxHelp);
+        Assert.Contains("from the dance's loop on", Strings.Settings.TitleVfxHelp);   // the scroller waits for the loop: not broken in the intro
         foreach (var s in new[] { "hooks game functions", "Suterusu", "Ottermandias" }) Assert.Contains(s, Strings.Settings.SongSwapHelp);
-        foreach (var s in new[] { "looping dance emote your DJ mod replaces", "no start part", "try the other mode", "redraws you on their side" })
+        foreach (var s in new[] { "looping dance emote your DJ mod replaces", "no start part", "try the other mode", "People synced to you", "redraws you on their side" })
             Assert.Contains(s, Strings.Settings.CueSwapHelp);
         foreach (var s in new[] { "reaches into PlayerSync", "untick", "at least a minute before your set", "2 h 15 min" })
             Assert.Contains(s, Strings.Settings.RenewPlayerSyncHelp);
@@ -229,9 +232,9 @@ public class SettingsTabsTests
         Assert.Equal("Only between songs during autoplay; Play, Next, Prev and Stop switch at once.", Messages.DelayHelp);
         Assert.Equal("About a second after you press Play from Stop; it replaces any emote you're doing. Skipped if it can't run. Expressions are picked under Expression.", Messages.EmoteHelp);
         Assert.Equal("While a song plays, your Honorific title shows its name and artist (up to 32 characters). People synced to you see it too.", Strings.Settings.HonorificHelp);
-        Assert.Equal("While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.", Strings.Settings.TitleVfxHelp);
+        Assert.Equal("While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist from the dance's loop on. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.", Strings.Settings.TitleVfxHelp);
         Assert.Equal("When only the song changes, it switches without a redraw, so your dance keeps going. It hooks game functions, and is off while the title scroller is on. People synced to you hear the new song only if their sync plugin re-sends your files; PlayerSync doesn't yet. Based on Suterusu's PlayerSync music code and Ottermandias' Penumbra sound hook.", Strings.Settings.SongSwapHelp);
-        Assert.Equal("When only dances and VFX change, Cue-cumber does the dance emote again instead of redrawing you. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. PlayerSync shows it when a new file loads, and redraws you on their side.", Strings.Settings.CueSwapHelp);
+        Assert.Equal("If only dances and VFX change, Cue-cumber redoes the dance emote without a redraw. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. People synced to you see it when PlayerSync loads a new file and redraws you on their side.", Strings.Settings.CueSwapHelp);
         Assert.Equal("Keeps your DJ Pickles mod up to date. Only changed files download; your own songs, dances, pictures and menu choices are kept. Updates apply when no song is playing.", Strings.ModUpdate.Help);
         Assert.Equal("Tick the mods with your dances and VFX; each queued song can change them when it starts. Each group's role is guessed from its files: change it if it's wrong.", Strings.Cue.SettingsHelp);
     }

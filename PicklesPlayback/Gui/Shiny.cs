@@ -202,11 +202,13 @@ internal static class Shiny
         ImGui.TextColored(p.TextDim, HelpMark);
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
         {
+            ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 1f);   // inside a disabled block the tooltip would draw at the disabled alpha
             ImGui.BeginTooltip();
             ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
             ImGui.TextUnformatted(text);
             ImGui.PopTextWrapPos();
             ImGui.EndTooltip();
+            ImGui.PopStyleVar();
         }
     }
 

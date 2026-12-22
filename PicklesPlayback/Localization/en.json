@@ -900,7 +900,7 @@
     "description": "Checkbox: while a song plays, a VFX panel above the character's head scrolls the song's name and artist."
   },
   "Settings.TitleVfxHelp": {
-    "message": "While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.",
+    "message": "While you dance a DJ Pickles dance, a panel above your head scrolls the song's name and artist from the dance's loop on. People synced to you see it too. Not in TMP: BPM Breakdown or TMP: BeatzBunny. Your DJ mod isn't changed.",
     "description": "Tooltip of the (?) beside the title scroller checkbox. Keep DJ Pickles and the dance names TMP: BPM Breakdown and TMP: BeatzBunny in Latin letters."
   },
   "Settings.TitleVfxNoFont": {
@@ -988,7 +988,7 @@
     "description": "Hint under the chosen-emote picker."
   },
   "Settings.CueSwapHelp": {
-    "message": "When only dances and VFX change, Cue-cumber does the dance emote again instead of redrawing you. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. PlayerSync shows it when a new file loads, and redraws you on their side.",
+    "message": "If only dances and VFX change, Cue-cumber redoes the dance emote without a redraw. Needs Switch songs without redrawing me. For Play a chosen emote, pick a looping dance emote your DJ mod replaces, with no start part. If nothing changes, try the other mode. People synced to you see it when PlayerSync loads a new file and redraws you on their side.",
     "description": "Tooltip of the (?) beside the dances and VFX checkbox. Keep Cue-cumber and PlayerSync in Latin letters; 'Switch songs without redrawing me' and 'Play a chosen emote' are the checkbox's and radio button's names: use their translations."
   },
   "Settings.TitleVfxConflict": {

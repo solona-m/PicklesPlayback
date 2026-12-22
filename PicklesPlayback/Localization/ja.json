@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "DJ Pickles のダンス中、頭上のパネルに曲名とアーティストが流れます。同期している人にも見えます。TMP: BPM Breakdown と TMP: BeatzBunny では表示されません。DJ Mod は変更されません。",
+    "message": "DJ Pickles のダンス中、ダンスのループに入ると頭上のパネルに曲名とアーティストが流れます。同期している人にも見えます。TMP: BPM Breakdown と TMP: BeatzBunny では表示されません。DJ Mod は変更されません。",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "ダンスと VFX だけが変わるとき、Cue-cumber は再描画せずにダンスエモートをもう一度行います。「再描画せずに曲を切り替える」が必要です。「選んだエモートをする」では、DJ Mod が置き換えるループするダンスエモートで、始まりの部分がないものを選んでください。何も変わらない場合は、もう一方のモードを試してください。PlayerSync は新しいファイルを読み込むと変化を表示し、相手側であなたを再描画します。",
+    "message": "ダンスと VFX だけが変わるとき、Cue-cumber は再描画せずにダンスエモートをもう一度行います。「再描画せずに曲を切り替える」が必要です。「選んだエモートをする」では、DJ Mod が置き換えるループするダンスエモートで、始まりの部分がないものを選んでください。何も変わらない場合は、もう一方のモードを試してください。同期している人には、PlayerSync が新しいファイルを読み込み、相手側であなたを再描画したときに見えます。",
     "description": ""
   },
   "Settings.TitleVfxConflict": {
