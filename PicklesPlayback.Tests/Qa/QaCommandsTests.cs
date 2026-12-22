@@ -86,6 +86,33 @@ public class QaCommandsTests
         Assert.Equal("not-ready", await q.Refused("play"));
     }
 
+    [Fact] // [AC-qa-harness-5]
+    public async Task ASongThatDidNotStart_IsAnError()
+    {
+        using var q = new QaRig();
+        q.Session();
+        Assert.Equal("refused", await q.Refused("play"));   // an empty queue
+        Assert.Equal("bad-request", await q.Refused("play", new() { ["entry"] = Guid.Empty.ToString() }));
+    }
+
+    [Theory] // [AC-qa-harness-6]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASongCueLeftOn_IsSaid(bool windowOpen)
+    {
+        using var q = new QaRig();
+        q.Session();
+        q.Window = windowOpen;
+        await q.Do("queue-add", new() { ["ids"] = new JsonArray((await q.SongIds())[0]) });
+        await q.Do("play");
+        for (int i = 0; i < 400 && q.Rig.Snap.Playback.State != PlaybackState.Idle; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
+        Assert.Equal(!windowOpen, (bool)(await q.Do("restore"))["songLeftOn"]!);
+        await q.Do("play");
+        await q.Do("stop");
+        for (int i = 0; i < 5; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
+        Assert.False((bool)(await q.Do("state"))["songLeftOn"]!);
+    }
+
     [Fact] // [EDGE-qa-harness-7]
     public async Task TheUsersSong_IsLeftAlone()
     {

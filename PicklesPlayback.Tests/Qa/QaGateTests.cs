@@ -45,9 +45,11 @@ public class QaGateTests
     {
         string doc = Repo.Read("docs/qa-harness.md");
         string cli = Repo.Read("tools/qa/Cli/Program.cs");
-        var commands = Regex.Matches(cli, @"case ""([a-z-]+)""|or ""([a-z-]+)""").Select(m => m.Groups[1].Value + m.Groups[2].Value).Where(c => cli.Contains("case \"" + c) || c is "state" or "sound" or "queue-clear" or "next" or "prev" or "stop" or "restore").Distinct().ToList();
-        Assert.True(commands.Count >= 20, string.Join(",", commands));
-        foreach (var c in commands) Assert.Contains(c, doc);
+        foreach (var c in CliOptions.Commands.Keys)
+        {
+            Assert.Contains("`" + c, doc);
+            Assert.Contains("\"" + c + "\"", cli);
+        }
         foreach (var rule in new[] { "Always `release`", "--user-said-ok", "user-playing", "Don't build or run tests in the checkout the game loads from", "saved", "Never commit or post reports or screenshots", "moreBelow", "Not in the picture" })
             Assert.Contains(rule, doc);
         foreach (var f in Directory.GetFiles(Path.Combine(Repo.Root, "tools", "qa"), "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains(@"\obj\")).Append(Path.Combine(Repo.Root, "docs", "qa-harness.md")))

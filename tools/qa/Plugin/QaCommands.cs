@@ -53,7 +53,9 @@ internal sealed class QaCommands
     private readonly QaHost host;
     private readonly SemaphoreSlim changes = new(1, 1);   // one change at a time: a command, or the watchdog's restore
     private readonly object gate = new();
+    private bool stopPosted;
     private bool ours;              // the song that's on was started by the harness (or by autoplay after it)
+    private bool leftOn;            // our song ended with the window closed: Cue-cumber stops the queue then, and leaves the song on
     private TimeSpan? postedAt;     // the harness's last transport command
 
     public QaCommands(QaHost host)
@@ -122,13 +124,19 @@ internal sealed class QaCommands
 
     private bool JustPosted => postedAt is { } at && host.Clock() - at <= OwnTrigger;
 
+    private bool LeftOn { get { lock (gate) return leftOn; } }
+
     private bool Ours { get { lock (gate) return ours; } }
 
     /// <summary>Each framework tick: a set that has ended is nobody's.</summary>
     public void Tick()
     {
         lock (gate)
-            if (ours && !JustPosted && !SongActive) ours = false;
+            if (ours && !JustPosted && !SongActive)
+            {
+                ours = false;
+                leftOn = !stopPosted && !host.WindowOpen();
+            }
     }
 
     /// <summary>The watchdog, once the agent is gone: its song stops and the game's settings go back. Leaves the user's own song alone.</summary>
@@ -198,16 +206,21 @@ internal sealed class QaCommands
         lock (gate)
         {
             postedAt = host.Clock();
-            if (command is not PlaybackCommand.Stop) ours = true;
+            stopPosted = command is PlaybackCommand.Stop;
+            if (!stopPosted) (ours, leftOn) = (true, false);
         }
         host.PostPlayback(command with { Source = CommandSource.None });
-        return await StateAsync(2);
+        var state = await StateAsync(2);
+        if (command is PlaybackCommand.Play or PlaybackCommand.Next or PlaybackCommand.Previous && (string?)state!["engine"] == "Idle" && (string?)state["message"] is { } why)
+            throw new QaException(QaError.Refused, "no song started: " + why);
+        return state;
     }
 
-    private static Guid? Entry(QaRequest r)
+    private Guid? Entry(QaRequest r)
     {
         if (r.Get<string>("entry") is not { } text) return null;
-        return Guid.TryParse(text, out var id) ? id : throw new QaException(QaError.BadRequest, "'entry' isn't a queue entry id");
+        if (Guid.TryParse(text, out var id) && host.Snapshot().Queue.Any(q => q.EntryId == id)) return id;
+        throw new QaException(QaError.BadRequest, "'entry' isn't an entry in the queue: state lists them");
     }
 
     private Task<JsonNode?> QueueAddAsync(QaRequest r)
@@ -288,7 +301,7 @@ internal sealed class QaCommands
         bool stopped = false;
         if (SongActive && Ours)
         {
-            lock (gate) postedAt = host.Clock();
+            lock (gate) (postedAt, stopPosted) = (host.Clock(), true);
             host.PostPlayback(new PlaybackCommand.Stop { Source = CommandSource.None });
             for (int i = 0; i < 150 && host.Snapshot().Playback.State != PlaybackState.Idle; i++)
             {
@@ -301,7 +314,7 @@ internal sealed class QaCommands
         await host.OnFramework(() => items = host.Game.Restore(), 0);
         var result = new JsonObject();
         foreach (var (item, outcome) in items) result[item] = outcome;
-        return new JsonObject { ["stopped"] = stopped, ["userPlaying"] = UserPlaying, ["game"] = result };
+        return new JsonObject { ["stopped"] = stopped, ["songLeftOn"] = LeftOn, ["userPlaying"] = UserPlaying, ["game"] = result };
     }
 
     // ------------------------------------------------------------------ reads
@@ -354,6 +367,7 @@ internal sealed class QaCommands
         o["windowOpen"] = host.WindowOpen();
         o["preview"] = host.Preview().ToString();
         o["userPlaying"] = UserPlaying;
+        o["songLeftOn"] = LeftOn;
         o["gameSettingsPending"] = host.Game.Pending;
         o["settings"] = new JsonObject
         {

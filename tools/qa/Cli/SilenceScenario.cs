@@ -21,6 +21,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
     private readonly JsonArray rows = [];
     private readonly Dictionary<string, float> thresholds = [];
     private string? module, instance;
+    private bool closeWindow;
 
     private sealed class Abort(string why) : Exception(why);
 
@@ -49,6 +50,8 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         {
             try { report["restore"] = await game.SendAsync("restore"); }
             catch (Exception e) when (e is QaException or QaUnreachableException) { report["restore"] = "failed: " + e.Message; }
+            try { if (closeWindow) await game.SendAsync("window", new JsonObject { ["open"] = false }); }
+            catch (Exception e) when (e is QaException or QaUnreachableException) { report["window"] = "left open: " + e.Message; }
             try { report["log"] = (await game.SendAsync("log", new JsonObject { ["since"] = log }))?["lines"]?.DeepClone(); }
             catch (Exception e) when (e is QaException or QaUnreachableException) { report["log"] = "failed: " + e.Message; }
         }
@@ -63,6 +66,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
     {
         var state = await Send("state");
         NoPreview(state);
+        closeWindow = (bool?)state["windowOpen"] == false;
         if ((bool?)state["transportEnabled"] != true) throw new Abort("Penumbra or the character isn't ready");
         if ((string?)state["engine"] is "Playing" or "Switching") { await Send("stop"); await Until(s => (string?)s["engine"] == "Idle", StartLimit, "the song didn't stop"); }
         await Send("window", new() { ["open"] = true });   // autoplay runs only while it's open

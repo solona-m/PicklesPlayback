@@ -60,11 +60,12 @@ original build by itself (once no song is playing). If `status` still says a har
 | `set` | yes | `song-swap`, `title-scroller`, `play-emote`; and the game's `game-bgm-muted`, `game-background-sound` (sound and sound effects while the game isn't the active window: the song seems to count as one; put back at release) |
 | `camera` | yes | `--to away`: first person, the one view that takes your character off screen. `--to toward`: third person, stepped back if it was close up. `refused`: ask the user |
 | `screenshot` | yes | A PNG of one Cue-cumber window; see below |
-| `restore` | yes | Stops your song and puts the game's settings back, keeping the lease |
+| `restore` | yes | Stops your song and puts the game's settings back, keeping the lease. `songLeftOn: true` (also in `state`): your song ended with the window closed, and Cue-cumber then leaves it on. `play` and `stop` clear it |
 | `silence` | yes | The scenario below |
 
 A change needs both the lease and the plugin load your `deploy` confirmed. `no-session` means the plugin was reloaded since:
-deploy again. Exit codes: 0 ok, 1 error, 2 usage, 3 timeout, 4 lease held by someone else.
+deploy again. Exit codes: 0 ok, 1 error or refused, 2 a wrong command or option (nothing was sent), 3 timeout, 4 lease held by
+someone else. `message` in `state` is the window's last message and can be an old one.
 
 There is no click, typing, chat, emote, movement or redraw command, on purpose. DJ mod updates and settings being saved can't be tested in
 a harness build: both are off.
@@ -108,7 +109,7 @@ silence --switches 10 --mode next --camera alternate
 silence --switches 6 --mode autoplay --natural --camera alternate
 ```
 
-It mutes the zone music, measures the level with no song on, plays, then switches and samples each song. `autoplay` jumps to
+It replaces the queue (yours is back at `release`), opens the window for the run, mutes the zone music, measures the level with no song on, plays, then switches and samples each song. `autoplay` jumps to
 8 s before each song's end; `--natural` lets songs play out, as in a real set. Use `--camera alternate`: the reported case was
 a redraw with the camera turned away, and a run needs songs that are heard to prove the silent ones mean something.
 

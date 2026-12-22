@@ -15,7 +15,7 @@ internal interface IQaClient
 
 internal sealed class GameClient(int pid, string? owner) : IQaClient
 {
-    private static readonly TimeSpan Connect = TimeSpan.FromSeconds(3), Reply = TimeSpan.FromSeconds(40);
+    private static readonly TimeSpan Connect = TimeSpan.FromSeconds(3), Busy = TimeSpan.FromSeconds(20), Reply = TimeSpan.FromSeconds(40);
 
     public async Task<JsonNode?> SendAsync(string op, JsonObject? args = null)
     {
@@ -23,19 +23,37 @@ internal sealed class GameClient(int pid, string? owner) : IQaClient
         using var pipe = new NamedPipeClientStream(".", QaProtocol.PipeName(pid), PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         try
         {
-            await pipe.ConnectAsync(Connect, CancellationToken.None);
+            await ConnectAsync(pipe);
             using var limit = new CancellationTokenSource(Reply);
             await QaProtocol.WriteLineAsync(pipe, new QaRequest(op, owner, args ?? []).ToJson(), limit.Token);
             line = await QaProtocol.ReadLineAsync(pipe, QaProtocol.MaxReplyBytes, limit.Token);
         }
         catch (Exception e) when (e is TimeoutException or IOException or OperationCanceledException or UnauthorizedAccessException)
         {
-            throw new QaUnreachableException($"the harness in the game (process {pid}) didn't answer: {e.GetType().Name}");
+            throw new QaUnreachableException(Exists() ? $"the harness in the game (process {pid}) is there but didn't answer (busy with another command?): {e.GetType().Name}"
+                                                      : $"no harness is loaded in the game (process {pid}): run deploy");
         }
         if (line == null) throw new QaUnreachableException("the harness hung up without an answer");
         var reply = JsonNode.Parse(line)!.AsObject();
         if ((bool?)reply["ok"] == true) return reply["data"]?.DeepClone();
         throw new QaException((string?)reply["error"] ?? QaError.Failed, (string?)reply["message"] ?? "");
+    }
+
+    // It serves one command at a time. While its pipe exists it is only busy, and worth waiting for longer.
+    private async Task ConnectAsync(NamedPipeClientStream pipe)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            try { await pipe.ConnectAsync(Connect, CancellationToken.None); return; }
+            catch (TimeoutException) when (clock.Elapsed < Busy && Exists()) { /* still busy */ }
+        }
+    }
+
+    private bool Exists()
+    {
+        try { return Directory.EnumerateFiles(@"\\.\pipe\").Any(p => p.EndsWith("\\" + QaProtocol.PipeName(pid), StringComparison.OrdinalIgnoreCase)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
     }
 
     public static IReadOnlyList<int> GamePids()

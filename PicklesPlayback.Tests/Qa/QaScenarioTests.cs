@@ -13,6 +13,7 @@ public class QaScenarioTests
         public readonly HashSet<int> SilentOn = new();
         public Func<double> Length = () => 100;
         public bool CameraWorks = true, Preview, StaleSong, StaleStays, Dancing = true, HearNothing, OnScreen = true;
+        public bool Open;
         public string Instance = "one";
         public double Time;
         public Action<FakeGame>? OnNext, OnListen;
@@ -60,6 +61,7 @@ public class QaScenarioTests
                     if (!CameraWorks) throw new QaException(QaError.Refused, "no");
                     OnScreen = (string)args!["to"]! == "toward";
                     break;
+                case "window": Open = (bool)args!["open"]!; break;
                 case "restore": index = -1; return Reply(new JsonObject { ["stopped"] = true });
                 case "log": return Reply(new JsonObject { ["last"] = 5, ["lines"] = new JsonArray("a line") });
                 case "sound":
@@ -72,7 +74,7 @@ public class QaScenarioTests
             }
             return Reply(new JsonObject
             {
-                ["module"] = "m", ["instance"] = Instance, ["build"] = 1, ["transportEnabled"] = true, ["preview"] = Preview ? "Playing" : "Idle",
+                ["module"] = "m", ["instance"] = Instance, ["windowOpen"] = Open, ["build"] = 1, ["transportEnabled"] = true, ["preview"] = Preview ? "Playing" : "Idle",
                 ["engine"] = Playing ? "Playing" : "Idle", ["entry"] = Playing ? "e" + index : null, ["elapsed"] = Playing ? Time - startedAt : 0,
                 ["length"] = double.IsNaN(Length()) ? null : Length(), ["song"] = Playing ? new JsonObject { ["name"] = queue[index], ["id"] = queue[index] } : null,
                 ["queue"] = new JsonArray(queue.Select((_, i) => (JsonNode)new JsonObject { ["entry"] = "e" + i }).ToArray()),
@@ -102,6 +104,7 @@ public class QaScenarioTests
         Assert.Contains("camera alternate", (string)r["summary"]!);
         Assert.Contains("set game-bgm-muted true", g.Ops);
         Assert.Contains("restore", g.Ops);
+        Assert.False(g.Open);   // as it was
         Assert.Equal("a line", (string)r["log"]![0]!);
         Assert.Equal(4, r["ids"]!.AsArray().Count);
 
@@ -213,7 +216,7 @@ public class QaScenarioTests
         g = new FakeGame { OnNext = _ => stop.Cancel() };
         r = await Run(g, Next(), stop: stop.Token);
         Assert.Equal("cancelled", (string)r["aborted"]!);
-        Assert.Equal("restore", g.Ops[^2]);
+        Assert.Contains("restore", g.Ops);
     }
 
     [Fact] // [EDGE-qa-harness-12]
