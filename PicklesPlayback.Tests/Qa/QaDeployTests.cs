@@ -270,6 +270,7 @@ public class QaDeployTests : IDisposable
         public bool Pending, Song, RestoreThrows;
         public int Restores;
         public readonly List<string> Said = new();
+        public required Support.FakeLog Log;
         public required QaWatchdog Watchdog;
         public Task Step() => Watchdog.StepAsync(default);
     }
@@ -277,10 +278,11 @@ public class QaDeployTests : IDisposable
     private Dog Watch(string? folder = null)
     {
         Dog? d = null;
+        var log = new Support.FakeLog();
         var watchdog = new QaWatchdog(leases, new QaInstall(state), folder ?? dev + Path.DirectorySeparatorChar,
             _ => { d!.Restores++; return d.RestoreThrows ? throw new IOException("busy") : Task.FromResult(d.Pending); },
-            () => d!.Pending, () => d!.Song, t => { d!.Said.Add(t); return Task.CompletedTask; }, new Support.FakeLog(), () => now);
-        return d = new Dog { Watchdog = watchdog };
+            () => d!.Pending, () => d!.Song, t => { d!.Said.Add(t); return Task.CompletedTask; }, log, () => now);
+        return d = new Dog { Watchdog = watchdog, Log = log };
     }
 
     private async Task<(Dog Dog, string Original)> Abandoned()
@@ -321,6 +323,8 @@ public class QaDeployTests : IDisposable
         var (d, original) = await Abandoned();
         (d.RestoreThrows, d.Pending) = (throws, !throws);
         await d.Step();
+        await d.Step();
+        if (!throws) Assert.Single(d.Log.Lines, l => l.Text.Contains("can't go back yet"));   // said once, not every five seconds
         Assert.NotEqual(original, DevHash);
         now += QaWatchdog.SettingsWait;
         await d.Step();

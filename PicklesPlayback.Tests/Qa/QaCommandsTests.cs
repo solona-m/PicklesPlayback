@@ -195,6 +195,18 @@ public class QaCommandsTests
         Assert.Equal("bad-request", await q.Refused("camera", new() { ["to"] = "up" }));
     }
 
+    [Fact] // [EDGE-qa-harness-12]
+    public async Task Camera_TowardStepsBackFromACloseUp_AndRestoreReturnsToIt()
+    {
+        using var q = new QaRig();
+        q.Session();
+        q.Values.Values[QaGameState.Camera] = [1, 3];
+        await q.Do("camera", new() { ["to"] = "toward" });
+        Assert.Equal(new float[] { 1, 6 }, q.Values.Values[QaGameState.Camera]);
+        await q.Do("camera", new() { ["to"] = "restore" });
+        Assert.Equal(new float[] { 1, 3 }, q.Values.Values[QaGameState.Camera]);
+    }
+
     [Fact] // [EDGE-qa-harness-5]
     public async Task AbandonedSession_IsStoppedAndRestoredOnce_AfterTheLeaseEnds()
     {

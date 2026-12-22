@@ -199,7 +199,7 @@ public class QaScreenshotTests
         Assert.Equal((new Vector2(550, 100), new Vector2(400, 300)), (main.Pos, main.Size));
     }
 
-    private static QaScreenshot Quick(QaRig q) => new(q.Windows, q.Dir, () => q.Windows.Clock, () => q.Now.DateTime, () => false, q.Tee, TimeSpan.FromMilliseconds(200));
+    private static QaScreenshot Quick(QaRig q, int ms = 200) => new(q.Windows, q.Dir, () => q.Windows.Clock, () => q.Now.DateTime, () => false, q.Tee, TimeSpan.FromMilliseconds(ms));
 
     [Fact] // [EDGE-qa-harness-screenshot-4]
     public async Task DrawingStops_NotReady_ThenOnlyUndoes()
@@ -222,6 +222,29 @@ public class QaScreenshotTests
         await Assert.ThrowsAsync<QaException>(() => task);      // then no frames at all
         q.Windows.Frame(shots);
         Assert.Equal((before, 0), (q.Windows.Look("Settings"), q.Windows.Pictures));
+    }
+
+    [Fact] // [EDGE-qa-harness-screenshot-4]
+    public async Task DrawingStopsMidway_SaysSo()
+    {
+        using var q = new QaRig();
+        var shots = Quick(q, 900);
+        var task = shots.CaptureAsync(new("me", "settings"), default);
+        for (int i = 0; i < 6; i++) q.Windows.Frame(shots);
+        Assert.Contains("isn't drawing", (await Assert.ThrowsAsync<QaException>(() => task)).Message);
+    }
+
+    [Fact] // [EDGE-qa-harness-screenshot-9]
+    public void StopMidJob_TriesTheUndoAgain()
+    {
+        using var q = new QaRig();
+        string before = q.Windows.Look("Settings");
+        _ = q.Shots.CaptureAsync(new("me", "settings", Tall: true), default);
+        for (int i = 0; i < 8; i++) q.Windows.Frame(q.Shots);
+        Assert.NotEqual(before, q.Windows.Look("Settings"));
+        q.Windows.FailNext = 3;
+        q.Shots.Stop(onFrameworkThread: true);
+        Assert.Equal((before, 0), (q.Windows.Look("Settings"), q.Windows.FailNext));
     }
 
     [Fact] // [EDGE-qa-harness-screenshot-9]

@@ -52,6 +52,7 @@ internal sealed class FakeWindows : IQaWindowSurface
     public readonly List<string> Calls = new();
     public readonly Vector2 Screen = new(1000, 800);
     public string? ThrowOn;
+    public int FailNext;
     public bool Drawing = true, SecondBar, NeverSelected, Stuck;
     public TimeSpan Clock;
     public Func<string, CancellationToken, Task> Save = (path, _) => { File.WriteAllText(path, "png"); return Task.CompletedTask; };
@@ -84,6 +85,7 @@ internal sealed class FakeWindows : IQaWindowSurface
     private void Call(string what)
     {
         Calls.Add(what);
+        if (FailNext > 0) { FailNext--; throw new InvalidOperationException("broken for now"); }
         if (what == ThrowOn) throw new InvalidOperationException("broken " + what);
     }
 

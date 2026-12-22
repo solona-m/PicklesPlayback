@@ -13,7 +13,7 @@ namespace PicklesPlayback.Qa;
 
 /// <summary>
 /// The harness's game reads (harness builds only, framework thread only). Sounds are read as plain fields, plus the two
-/// calls Cue-cumber already makes: anything else follows pointers the sound thread may free. The only writes are the two
+/// calls Cue-cumber already makes: anything else follows pointers the sound thread may free. The only writes are the
 /// game sound settings and the camera's first/third person view, both client side.
 /// </summary>
 internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig config, IObjectTable objects, IClientState client, IGameGui gui) : IQaGameValues

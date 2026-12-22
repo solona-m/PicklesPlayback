@@ -232,6 +232,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         if (heard.Sessions == 0) return "the game has no Windows audio session";
         if (heard.MixerMuted || heard.MixerVolume == 0) return "the game is muted in the Windows volume mixer";
         if ((bool?)config?["IsSndMaster"] == true || (uint?)config?["SoundMaster"] == 0) return "the game's master volume is off";
+        if ((bool?)config?["IsSndSe"] == true || (uint?)config?["SoundSe"] == 0) return "the game's sound effects are off, and the song seems to be one";
         if ((uint?)config?["SoundPlayer"] == 0) return "the game's volume for your own character's sounds is 0";
         if ((bool?)manager?["windowInactive"] == true && ((bool?)config?["IsSoundAlways"] == false || (bool?)config?["IsSoundSeAlways"] == false))
             return "the game is in the background and is set not to play sound effects there";

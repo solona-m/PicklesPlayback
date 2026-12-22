@@ -279,15 +279,19 @@ public class QaScenarioTests
     [Fact] // [AC-qa-harness-8]
     public void Blocked_NamesTheSetting()
     {
-        static JsonObject S(uint master = 100, uint self = 100, bool mute = false, bool away = false, bool plays = true) => new()
+        static JsonObject S(uint master = 100, uint self = 100, bool mute = false, bool away = false, bool plays = true, bool always = true, uint effects = 100, bool effectsMuted = false) => new()
         {
-            ["config"] = new JsonObject { ["IsSndMaster"] = mute, ["SoundMaster"] = master, ["SoundPlayer"] = self, ["IsSoundAlways"] = true, ["IsSoundSeAlways"] = plays },
+            ["config"] = new JsonObject { ["IsSndMaster"] = mute, ["SoundMaster"] = master, ["SoundPlayer"] = self, ["IsSoundAlways"] = always, ["IsSoundSeAlways"] = plays, ["SoundSe"] = effects, ["IsSndSe"] = effectsMuted },
             ["manager"] = new JsonObject { ["windowInactive"] = away },
         };
         var ok = new Listening([0], 1, false, 1);
         Assert.Null(SilenceScenario.Blocked(S(), ok));
         Assert.Null(SilenceScenario.Blocked(S(away: true), ok));
         Assert.Contains("background", SilenceScenario.Blocked(S(away: true, plays: false), ok));
+        Assert.Contains("background", SilenceScenario.Blocked(S(away: true, always: false), ok));
+        Assert.Null(SilenceScenario.Blocked(S(always: false), ok));
+        Assert.Contains("effects are off", SilenceScenario.Blocked(S(effects: 0), ok));
+        Assert.Contains("effects are off", SilenceScenario.Blocked(S(effectsMuted: true), ok));
         Assert.Contains("own character", SilenceScenario.Blocked(S(self: 0), ok));
         Assert.Contains("master", SilenceScenario.Blocked(S(master: 0), ok));
         Assert.Contains("master", SilenceScenario.Blocked(S(mute: true), ok));
