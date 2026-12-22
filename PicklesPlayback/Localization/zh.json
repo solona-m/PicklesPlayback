@@ -1920,7 +1920,7 @@
     "description": ""
   },
   "Effects.SeveralCopies": {
-    "message": "DJ Mod 有不止一个副本：请在设置的“DJ Mod 更新”中选择一个。",
+    "message": "DJ Mod 有不止一个副本：请在设置的“模组”标签中的“DJ Mod 更新”里选择一个。",
     "description": ""
   },
   "Effects.OpenSettings": {

@@ -763,7 +763,7 @@ internal sealed class EffectsStrings
     public readonly string Offline = PicklesLoc.Localize("Effects.Offline", "Offline: this is the effect list from last time.");
     public readonly string LoadFailed = PicklesLoc.Localize("Effects.LoadFailed", "Couldn't load the effect list.");
     public readonly string NoMod = PicklesLoc.Localize("Effects.NoMod", "No DJ Pickles mod found in Penumbra. Install it first to add effects.");
-    public readonly string SeveralCopies = PicklesLoc.Localize("Effects.SeveralCopies", "There's more than one copy of the DJ mod: pick one in Settings, DJ mod updates.");
+    public readonly string SeveralCopies = PicklesLoc.Localize("Effects.SeveralCopies", "There's more than one copy of the DJ mod: pick one in Settings, Mods, DJ mod updates.");
     public readonly string OpenSettings = PicklesLoc.Localize("Effects.OpenSettings", "Open settings");
     public readonly string QueuedFmt = PicklesLoc.Localize("Effects.Queued.Fmt", "{0}: waiting its turn…");
     public readonly string PreparingFmt = PicklesLoc.Localize("Effects.Preparing.Fmt", "{0}: downloading…");

@@ -1920,7 +1920,7 @@
     "description": ""
   },
   "Effects.SeveralCopies": {
-    "message": "DJ 모드 사본이 여러 개 있습니다. 설정의 DJ 모드 업데이트에서 하나를 고르세요.",
+    "message": "DJ 모드 사본이 여러 개 있습니다. 설정의 모드 탭, DJ 모드 업데이트에서 하나를 고르세요.",
     "description": ""
   },
   "Effects.OpenSettings": {

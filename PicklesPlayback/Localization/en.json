@@ -1924,8 +1924,8 @@
     "description": "Shown when Penumbra has no DJ Pickles mod."
   },
   "Effects.SeveralCopies": {
-    "message": "There's more than one copy of the DJ mod: pick one in Settings, DJ mod updates.",
-    "description": "Shown when Penumbra has several copies of the DJ mod. 'Settings' and 'DJ mod updates' are the settings window and its section."
+    "message": "There's more than one copy of the DJ mod: pick one in Settings, Mods, DJ mod updates.",
+    "description": "Shown when Penumbra has several copies of the DJ mod. 'Settings', 'Mods' and 'DJ mod updates' are the settings window, its tab and section; use the same words as those."
   },
   "Effects.OpenSettings": {
     "message": "Open settings",

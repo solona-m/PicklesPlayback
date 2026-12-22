@@ -1920,7 +1920,7 @@
     "description": ""
   },
   "Effects.SeveralCopies": {
-    "message": "DJ Modのコピーが複数あります。設定の「DJ Modの更新」で1つ選んでください。",
+    "message": "DJ Modのコピーが複数あります。設定の「Mod」タブ、「DJ Modの更新」で1つ選んでください。",
     "description": ""
   },
   "Effects.OpenSettings": {
