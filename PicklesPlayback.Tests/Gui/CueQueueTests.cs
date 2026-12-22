@@ -63,7 +63,7 @@ public class CueQueueTests
         Assert.Contains("ImGui.TableNextRow();", lines);
         Assert.Contains("ImGui.Indent(12);", lines);
         Assert.Contains("var color = line.Warn ? p.Warn : line.Kind == CueLineKind.Dance ? p.Highlight : p.AccentBright;", lines);   // Dill Flower, Gherkin
-        Assert.Contains("if (ImGuiComponents.IconButton(5, FontAwesomeIcon.Times)) cue.ClearLine(row.EntryId, line.Kind, view.Catalog, row.Cue);", lines);
+        Assert.Contains("if (ImGuiComponents.IconButton(5, FontAwesomeIcon.Times)) cue.ClearLine(row.EntryId, line.Kind, view.Catalog, row.Cue, view.Installed);", lines);
         Assert.DoesNotContain("PushFont", lines);
         Assert.DoesNotContain("AddToQueue", lines);
         // Show changes off: marks after the name, no extra rows.

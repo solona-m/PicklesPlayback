@@ -314,4 +314,25 @@ public class CueDanceListTests
         Assert.Equal(new[] { CueLineKind.Dance, CueLineKind.Vfx }, lines.Select(l => l.Kind));
         Assert.Equal(CueLineKind.Vfx, Assert.Single(CueText.Lines(new Cue(new[] { cue.Changes[0] }), CueModCatalog.Empty, null)).Kind);   // no index: as before
     }
+
+    [Fact] // [AC-cue-all-dances-1] review: one Dance rule for the line, its ✕, the tabs and No change
+    public void DanceFromModNotInCatalog_LineClearsAndTabsAllTreatItAsDance()
+    {
+        var solo = new CueChange("Solo", "Dance", new[] { "Twirl" });
+        var red = new CueChange("Pickles", "Flamethrower", new[] { "Red" });
+        var r = new CueGuiRig(new Cue(new[] { solo, red }));
+        var s = Snap(r);
+        var cue = r.Rows[0].Cue!;
+        Assert.Equal(new[] { CueLineKind.Dance, CueLineKind.Vfx }, CueText.Lines(cue, r.Catalog, null, Index).Select(l => l.Kind));
+        Assert.Equal(string.Format(Strings.Cue.DanceTabFmt, "Twirl"), r.Panel.DanceTabText(s));
+        Assert.Equal(string.Format(Strings.Cue.VfxTabFmt, 1), r.Panel.VfxTabText(s));
+        Assert.False(r.Panel.NoDanceChange(s, out _));
+
+        r.Panel.ClearLine(r.Id(0), CueLineKind.Dance, r.Catalog, cue, Index);   // the Dance line's ✕ takes the dance
+        Assert.Equal(new[] { red }, r.LastEdit.Edit.ApplyTo(cue, r.Catalog).Changes);
+        r.Panel.ClearLine(r.Id(0), CueLineKind.Vfx, r.Catalog, cue, Index);     // the VFX line's ✕ keeps it
+        Assert.Equal(new[] { solo }, r.LastEdit.Edit.ApplyTo(cue, r.Catalog).Changes);
+        r.Panel.ClearDances(s);                                                  // No change takes it too
+        Assert.Equal(new[] { red }, r.LastEdit.Edit.ApplyTo(cue, r.Catalog).Changes);
+    }
 }

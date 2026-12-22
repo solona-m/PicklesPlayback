@@ -174,7 +174,8 @@ internal sealed class DanceIndexStore
         if (result.SaveError is { } e && saveWarnings.Allow(out int suppressed))
             log.Warning("[Pickles] Dances: couldn't save the list of installed dances (" + e.GetType().Name + ")"
                         + (suppressed > 0 ? $" ({suppressed} more)" : "") + ". It will be read again next time.");
-        foreach (var dir in reads.Keys.Where(d => result.Index.Find(d) == null).ToList()) reads.Remove(dir);
+        // A mod gone, or now with no dance groups: its old read would seed a pick with groups it no longer has.
+        foreach (var dir in reads.Keys.Where(d => result.Index.Find(d) is not { Groups.Count: > 0 }).ToList()) reads.Remove(dir);
         foreach (var kv in result.Reads) reads[kv.Key] = kv.Value;
         bool wasReady = Ready;
         Ready = true;

@@ -1012,7 +1012,7 @@ public class CueAllDancesControllerTests
         }
     }
 
-    [Fact] // [AC-cue-all-dances-11][EDGE-cue-all-dances-33] QA: Load over a queue full of panel-added mods
+    [Fact] // [AC-cue-all-dances-11] QA regression: Load over a queue full of panel-added mods
     public void Load_OverQueueFullOfPanelMods_ReplacedQueuesModsDontTakeTheRoom()
     {
         using var r = Rig(start: false);
@@ -1043,7 +1043,7 @@ public class CueAllDancesControllerTests
         Assert.NotEqual(string.Format(Strings.Cue.LoadDanceCapFmt, 8), r.Snap.EditMessage);
     }
 
-    [Fact] // [AC-cue-all-dances-5][EDGE-cue-all-dances-29] QA: a mod edited after a full scan
+    [Fact] // [AC-cue-all-dances-5] QA regression: a mod edited after a full scan
     public void PickDance_ModEditedAfterFullScan_UsesIndexsNewRead()
     {
         using var r = Rig();
@@ -1061,7 +1061,7 @@ public class CueAllDancesControllerTests
         Has(r, 0, floss);
     }
 
-    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-41] QA: a refused pick
+    [Fact] // [AC-cue-all-dances-12] QA regression: a refused pick
     public void PickDance_Refused_ModAddedForItIsDroppedAgain()
     {
         using var r = Rig();

@@ -1246,7 +1246,7 @@ internal sealed class MainWindow : Window
                     ImGui.SetTooltip(line.Tooltip + "\n" + Strings.Cue.LineTip);
                 ImGui.Unindent(12);
                 ImGui.TableSetColumnIndex(5);
-                if (ImGuiComponents.IconButton(5, FontAwesomeIcon.Times)) cue.ClearLine(row.EntryId, line.Kind, view.Catalog, row.Cue);
+                if (ImGuiComponents.IconButton(5, FontAwesomeIcon.Times)) cue.ClearLine(row.EntryId, line.Kind, view.Catalog, row.Cue, view.Installed);
                 if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.ClearLineTip);
                 ImGui.PopID();
             }

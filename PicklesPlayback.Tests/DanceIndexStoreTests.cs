@@ -227,6 +227,18 @@ public class DanceIndexStoreTests : IDisposable
         Assert.True(s.Reads.ContainsKey("New"));
     }
 
+    [Fact] // [EDGE-cue-all-dances-5] review: a mod edited to have no dances drops its read
+    public void ModNowWithoutDances_ReadDropped()
+    {
+        Dances("A", "One");
+        var s = Store();
+        Run(s, Dirs("A"));
+        Assert.True(s.Reads.ContainsKey("A"));
+        mods.V4("A", "A mod", Group("Fog", Off(), VfxOption("Red"), VfxOption("Blue")));
+        Run(s, Dirs("A"), reread: new[] { "A" });
+        Assert.False(s.Reads.ContainsKey("A"));
+    }
+
     [Fact] // [EDGE-cue-all-dances-6]
     public void SaveThrows_KeepsMemory_WarnsOncePerMinute_RetriesNextChangedPass()
     {

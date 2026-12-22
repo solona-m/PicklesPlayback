@@ -57,9 +57,12 @@ internal sealed class Cue
 
     public Cue Without(string mod, string group) => new(Changes.Where(c => c.Mod != mod || c.Group != group));
 
-    /// <summary>Drops every change on a group that has this role now (unticked or unknown groups are kept).</summary>
-    public Cue WithoutRole(CueRole role, CueModCatalog catalog) =>
-        new(Changes.Where(c => catalog.Find(c.Mod, c.Group)?.Role != role));
+    /// <summary>
+    /// Drops every change on a group that has this role now (unknown groups are kept, except that for Dance a group the
+    /// installed dances list counts as a dance: <see cref="PanelDances.IsDance"/>).
+    /// </summary>
+    public Cue WithoutRole(CueRole role, CueModCatalog catalog, IReadOnlyList<IndexedMod>? installed = null) =>
+        new(Changes.Where(c => role == CueRole.Dance ? !PanelDances.IsDance(c, catalog, installed) : catalog.Find(c.Mod, c.Group)?.Role != role));
 
     public bool SameAs(Cue other) =>
         Changes.Count == other.Changes.Count && Changes.All(c => other.Get(c.Mod, c.Group) is { } o && o.SameAs(c));
@@ -75,7 +78,7 @@ internal abstract record CueEdit
 {
     public sealed record Set(CueChange Change) : CueEdit;
     public sealed record Clear(string Mod, string Group) : CueEdit;
-    public sealed record ClearRole(CueRole Role) : CueEdit;
+    public sealed record ClearRole(CueRole Role, IReadOnlyList<IndexedMod>? Installed = null) : CueEdit;
     public sealed record ClearAll : CueEdit;
     public sealed record Replace(Cue Cue) : CueEdit;
     /// <summary>A dance picked from the panel: the changes it displaces go, then it is set (one edit).</summary>
@@ -85,7 +88,7 @@ internal abstract record CueEdit
     {
         Set s => cue.With(s.Change),
         Clear c => cue.Without(c.Mod, c.Group),
-        ClearRole r => cue.WithoutRole(r.Role, catalog),
+        ClearRole r => cue.WithoutRole(r.Role, catalog, r.Installed),
         Replace p => p.Cue,
         SetDance d => new Cue(cue.Changes.Where(c => c.Key == d.Change.Key || !d.Displaces(c)).Append(d.Change)),
         _ => Cue.Empty,

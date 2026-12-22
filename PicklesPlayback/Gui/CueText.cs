@@ -51,10 +51,7 @@ internal static class CueText
         };
         foreach (var c in cue.Changes)
         {
-            bool dance = catalog.Find(c.Mod, c.Group) is { } g
-                ? g.Role == CueRole.Dance
-                : installed?.Any(m => m.Directory == c.Mod && m.Groups.Any(x => x.Name == c.Group)) == true;
-            var kind = dance ? CueLineKind.Dance : CueLineKind.Vfx;
+            var kind = PanelDances.IsDance(c, catalog, installed) ? CueLineKind.Dance : CueLineKind.Vfx;
             var problem = CueFolding.Validate(c, catalog, live);
             string value = Value(c.Options);
             string group = LibraryViewModel.Safe(c.Group);

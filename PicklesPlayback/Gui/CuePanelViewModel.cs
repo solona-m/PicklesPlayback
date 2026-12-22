@@ -200,8 +200,9 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         if (t.Count == 0) return Strings.Cue.BarNoTarget;
         if (t.Count > 1) return string.Format(Strings.Cue.BarSeveralFmt, t.Count);
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
+        var installed = (s.Cue ?? CueView.Empty).Installed;
         var parts = new List<string> { string.Format(Strings.Cue.BarForFmt, t[0].Index + 1, LibraryViewModel.Safe(Name(t[0].Row))) };
-        var dance = t[0].Cue.Changes.Where(c => IsDance(c, catalog)).ToList();
+        var dance = t[0].Cue.Changes.Where(c => IsDance(c, catalog, installed)).ToList();
         int vfx = t[0].Cue.Changes.Count - dance.Count;
         if (dance.Count == 0 && vfx == 0) parts.Add(Strings.Cue.BarNoChanges);
         if (dance.Count > 0) parts.Add(string.Format(Strings.Cue.BarDanceFmt, string.Join(" · ", dance.Select(c => CueText.Value(c.Options)))));
@@ -209,14 +210,15 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         return string.Join(" · ", parts);
     }
 
-    private static bool IsDance(CueChange c, CueModCatalog catalog) => catalog.Find(c.Mod, c.Group)?.Role == CueRole.Dance;
+    private static bool IsDance(CueChange c, CueModCatalog catalog, IReadOnlyList<IndexedMod> installed) => PanelDances.IsDance(c, catalog, installed);
 
     /// <summary>The Dance tab's label: the targets' dance, "No change", or "Mixed".</summary>
     public string DanceTabText(ControllerSnapshot s)
     {
         var t = Targets(s);
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
-        var values = t.Select(x => string.Join(" · ", x.Cue.Changes.Where(c => IsDance(c, catalog)).Select(c => CueText.Value(c.Options)))).Distinct().ToList();
+        var installed = (s.Cue ?? CueView.Empty).Installed;
+        var values = t.Select(x => string.Join(" · ", x.Cue.Changes.Where(c => IsDance(c, catalog, installed)).Select(c => CueText.Value(c.Options)))).Distinct().ToList();
         string v = values.Count > 1 ? Strings.Cue.Mixed : values.Count == 0 || values[0].Length == 0 ? Strings.Cue.NoChange : values[0];
         return string.Format(Strings.Cue.DanceTabFmt, v);
     }
@@ -225,7 +227,8 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public string VfxTabText(ControllerSnapshot s)
     {
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
-        int n = Targets(s).SelectMany(x => x.Cue.Changes).Where(c => !IsDance(c, catalog)).Select(c => c.Key).Distinct().Count();
+        var installed = (s.Cue ?? CueView.Empty).Installed;
+        int n = Targets(s).SelectMany(x => x.Cue.Changes).Where(c => !IsDance(c, catalog, installed)).Select(c => c.Key).Distinct().Count();
         return string.Format(Strings.Cue.VfxTabFmt, n);
     }
 
@@ -235,6 +238,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         var t = Targets(s);
         if (t.Count == 0) return "";
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
+        var installed = (s.Cue ?? CueView.Empty).Installed;
         var before = t[0].Before;
         var on = new List<string>();
         int? setAt = null;
@@ -253,8 +257,9 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public bool NoDanceChange(ControllerSnapshot s, out bool mixed)
     {
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
+        var installed = (s.Cue ?? CueView.Empty).Installed;
         var t = Targets(s);
-        int setting = t.Count(x => x.Cue.Changes.Any(c => IsDance(c, catalog)));
+        int setting = t.Count(x => x.Cue.Changes.Any(c => IsDance(c, catalog, installed)));
         mixed = setting > 0 && setting < t.Count;
         return setting == 0;
     }
@@ -494,14 +499,15 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public void ClearDances(ControllerSnapshot s)
     {
         var t = Targets(s);
-        if (t.Count > 0) postEdit(new EditCommand.EditCue(Ids(t), new CueEdit.ClearRole(CueRole.Dance)));
+        if (t.Count > 0) postEdit(new EditCommand.EditCue(Ids(t), new CueEdit.ClearRole(CueRole.Dance, (s.Cue ?? CueView.Empty).Installed)));
     }
 
     /// <summary>A queue line's ✕: clears that part of one song's cue.</summary>
-    public void ClearLine(Guid entryId, CueLineKind kind, CueModCatalog catalog, Cue cue)
+    public void ClearLine(Guid entryId, CueLineKind kind, CueModCatalog catalog, Cue cue, IReadOnlyList<IndexedMod>? installed = null)
     {
-        if (kind == CueLineKind.Dance) postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.ClearRole(CueRole.Dance)));
-        else postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.Replace(new Cue(cue.Changes.Where(c => IsDance(c, catalog))))));
+        installed ??= Array.Empty<IndexedMod>();
+        if (kind == CueLineKind.Dance) postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.ClearRole(CueRole.Dance, installed)));
+        else postEdit(new EditCommand.EditCue(new[] { entryId }, new CueEdit.Replace(new Cue(cue.Changes.Where(c => IsDance(c, catalog, installed))))));
     }
 
     public static bool CanCopy(IReadOnlyList<CueTarget> t) => t.Count == 1;
