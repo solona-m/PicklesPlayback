@@ -120,14 +120,6 @@ internal sealed class PanelDances
         PendingMods.Contains(mod, StringComparer.Ordinal)
         || queueCues.Any(cue => cue.Changes.Any(c => c.Mod == mod && index.IsDanceGroup(c.Mod, c.Group)));
 
-    // ------------------------------------------------------------------ what a picked dance replaces
-
-    /// <summary>
-    /// Which of a song's other changes a dance picked from a Single group replaces: a Single dance group's change whose
-    /// dance files overlap the new one's (both read); with no files known on either side it stays and the switch's
-    /// conflict check decides. A change on a mod that isn't read (only in the index) goes when the index lists its group
-    /// as a Single dance group. Multi dance groups (idle, poses), VFX and unknown groups always stay.
-    /// </summary>
     /// <summary>
     /// Whether a cue change is a dance, the one rule for the queue's lines, their ✕, the panel's tabs and "No change": its
     /// group's role in the catalog, or, for a mod not in the catalog, whether the installed dances list the group.
@@ -137,6 +129,14 @@ internal sealed class PanelDances
             ? g.Role == CueRole.Dance
             : catalog.Mod(c.Mod) == null && installed?.Any(m => m.Directory == c.Mod && m.Groups.Any(x => x.Name == c.Group)) == true;
 
+    // ------------------------------------------------------------------ what a picked dance replaces
+
+    /// <summary>
+    /// Which of a song's other changes a dance picked from a Single group replaces: a Single dance group's change whose
+    /// dance files overlap the new one's (both read); with no files known on either side it stays and the switch's
+    /// conflict check decides. A change on a mod that isn't read (only in the index) goes when the index lists its group
+    /// as a Single dance group. Multi dance groups (idle, poses), VFX and unknown groups always stay.
+    /// </summary>
     public static Func<CueChange, bool> Displaces(CueChange picked, CueModCatalog catalog, DanceIndex index)
     {
         var newPaths = new HashSet<string>(catalog.Find(picked.Mod, picked.Group)?.DancePathsOf(picked.Options) ?? Array.Empty<string>(),

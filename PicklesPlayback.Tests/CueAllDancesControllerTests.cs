@@ -1012,7 +1012,7 @@ public class CueAllDancesControllerTests
         }
     }
 
-    [Fact] // [AC-cue-all-dances-11] QA regression: Load over a queue full of panel-added mods
+    [Fact] // [AC-cue-all-dances-12][AC-cue-all-dances-3] QA regression: Load over a queue full of panel-added mods
     public void Load_OverQueueFullOfPanelMods_ReplacedQueuesModsDontTakeTheRoom()
     {
         using var r = Rig(start: false);

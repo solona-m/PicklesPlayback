@@ -334,5 +334,16 @@ public class CueDanceListTests
         Assert.Equal(new[] { solo }, r.LastEdit.Edit.ApplyTo(cue, r.Catalog).Changes);
         r.Panel.ClearDances(s);                                                  // No change takes it too
         Assert.Equal(new[] { red }, r.LastEdit.Edit.ApplyTo(cue, r.Catalog).Changes);
+
+        // A ticked mod's own read wins: a group it no longer has isn't a dance, even when the installed list names it.
+        var gone = new CueChange("Pickles", "Gone", new[] { "X" });
+        var stale = Index.Append(Installed("Pickles", "DJ Pickles Base Mod Pack", new IndexedDanceGroup("Gone", GroupType.Single, false, ["X"]))).ToList();
+        Assert.False(PanelDances.IsDance(gone, r.Catalog, stale));
+        var r2 = new CueGuiRig(new Cue(new[] { gone }));
+        var s2 = Snap(r2, stale);
+        Assert.Equal(CueLineKind.Vfx, Assert.Single(CueText.Lines(r2.Rows[0].Cue, r2.Catalog, null, stale)).Kind);
+        Assert.True(r2.Panel.NoDanceChange(s2, out _));
+        r2.Panel.ClearLine(r2.Id(0), CueLineKind.Dance, r2.Catalog, r2.Rows[0].Cue!, stale);
+        Assert.Equal(new[] { gone }, r2.LastEdit.Edit.ApplyTo(r2.Rows[0].Cue!, r2.Catalog).Changes);
     }
 }

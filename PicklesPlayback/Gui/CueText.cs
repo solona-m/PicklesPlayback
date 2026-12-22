@@ -38,9 +38,9 @@ internal static class CueText
     /// The lines under a song: one for its dance changes, one for its VFX changes, in that order; none when it has no cue.
     /// A change whose group isn't a Dance group of a ticked mod (gone, left alone) goes on the VFX line, marked.
     /// <paramref name="live"/>: the values now, so a song mod that's off marks its changes.
-    /// </summary>
     /// <paramref name="installed"/>: the panel's installed dances, so a dance from a mod not in the catalog (an old queue's, or
     /// one waiting for its read) still reads as a dance, not as VFX.
+    /// </summary>
     public static IReadOnlyList<CueLine> Lines(Cue? cue, CueModCatalog catalog, CueValues? live, IReadOnlyList<IndexedMod>? installed = null)
     {
         if (cue == null || cue.IsEmpty) return Array.Empty<CueLine>();
