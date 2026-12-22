@@ -837,13 +837,15 @@ internal sealed class PlaybackController : IDisposable
     // ------------------------------------------------------------------ installed dances (docs/design/installed-dances.md)
 
     /// <summary>
-    /// Queued songs (or a waiting pick) use this mod for a dance: a group the index lists as a dance, or one the catalog
-    /// guesses Dance (read whether or not the index is; a group that is Dance only by the DJ's override wouldn't play).
+    /// A waiting pick or queued songs use this mod for a dance that would still play once it is panel-added. A mod in the
+    /// catalog (read): a group that is Dance both by guess (panel-added mods keep only those) and by the DJ's role, so one
+    /// the DJ took out of Dance never keeps it, whether or not the index is ready. A mod not read: a group the index lists.
     /// </summary>
     private bool UsedForDance(string mod, IReadOnlyList<Cue> queueCues) =>
-        panel.ShouldDemote(mod, queueCues, danceIndex.Current)
-        // The guess, not an override: as a panel-added mod only its guessed Dance groups play.
-        || queueCues.Any(c => c.Changes.Any(ch => ch.Mod == mod && cueCatalog.Find(mod, ch.Group) is { Role: CueRole.Dance, Guess: CueRole.Dance }));
+        panel.PendingMods.Contains(mod, StringComparer.Ordinal)
+        || (cueCatalog.Mod(mod) != null
+            ? queueCues.Any(c => c.Changes.Any(ch => ch.Mod == mod && cueCatalog.Find(mod, ch.Group) is { Role: CueRole.Dance, Guess: CueRole.Dance }))
+            : panel.ShouldDemote(mod, queueCues, danceIndex.Current));
 
     private int AutoCount() => (config.CueMods ?? []).Count(m => m.AutoTicked);
 

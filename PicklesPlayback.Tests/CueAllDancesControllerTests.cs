@@ -142,7 +142,7 @@ public class CueAllDancesControllerTests
     }
 
     [Fact] // [EDGE-cue-all-dances-33]
-    public void WantDanceIndexRescanDancesPruneAndAdopt_KeepEditMessage_DoNotLiftHeldSaves()
+    public void WantDanceIndexRescanDancesAndPrune_KeepEditMessage_DoNotLiftHeldSaves()
     {
         using var r = Rig(start: false);
         r.HoldSaves = true;
@@ -676,6 +676,55 @@ public class CueAllDancesControllerTests
         r.Update();
         Pick(r, Twirl, rows: 0);
         Assert.Equal(string.Format(Strings.Cue.AddingDanceModFmt, "Solo"), r.Snap.EditMessage);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-47]
+    public void ReadMemo_FullRescanBeforeIndexWanted_DropsMemo()
+    {
+        using var r = Rig();
+        Pick(r, Wave, rows: 0);
+        r.Update(3);
+        Pick(r, Hop, rows: 0);
+        r.Update(3);
+        Assert.Null(Mod(r, "Solo"));   // only the memo knows Solo now
+        r.Controller.Post(new Edit.Rescan(true));
+        r.Controller.Post(new Edit.PickDance(new[] { Id(r, 0) }, Twirl, true));
+        r.Update();
+        Assert.Equal(string.Format(Strings.Cue.AddingDanceModFmt, "Solo"), r.Snap.EditMessage);   // not from the memo
+        Has(r, 0, Hop);
+    }
+
+    [Fact] // [EDGE-cue-all-dances-31]
+    public void FailedIndexPass_RefreshButtonRetriesAtOnce()
+    {
+        int runs = 0;
+        using var r = Rig(start: false);
+        r.DanceIndex = new DanceIndexStore(r.Log, null, f => ++runs == 2 ? Task.FromException<DanceIndexPass?>(new IOException("disk")) : Task.FromResult(f()));
+        r.Start();
+        r.Controller.Post(new Edit.WantDanceIndex());
+        r.Update(3);
+        Assert.Equal(DanceIndexState.Looking, r.Snap.Cues.IndexState);
+        r.Controller.Post(new Edit.RescanDances());
+        r.Update(2);
+        Assert.Equal(3, runs);
+        Assert.Equal(DanceIndexState.Ready, r.Snap.Cues.IndexState);
+    }
+
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-46]
+    public void HandUntick_GuessedDanceOverriddenAway_RemovedEvenWithIndexReady()
+    {
+        using var r = Rig(start: false);
+        r.Config.CueMods.Add(new CueModData { ModDirectory = "Solo", Roles = [new CueRoleData { GroupName = "Dance", Role = CueRole.Vfx }] });
+        r.Start();
+        r.Add("a");
+        r.Update(3);
+        Want(r);
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 0) }, new CueEdit.Set(Twirl)));
+        r.Update();
+        Assert.True(r.Snap.Cues.Installed.Any(m => m.Directory == "Solo"));   // the index lists the group by its guess
+        r.Controller.Post(new Edit.SetCueMods(Array.Empty<string>()));
+        r.Update();
+        Assert.Null(Mod(r, "Solo"));   // the DJ took it out of Dance: not kept as a panel mod
     }
 
     [Fact] // [EDGE-cue-all-dances-48]

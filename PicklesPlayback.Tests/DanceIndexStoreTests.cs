@@ -180,6 +180,17 @@ public class DanceIndexStoreTests : IDisposable
         s.Request(mods.Root, Dirs("A", "B"));   // the retry: a plain request
         s.Poll();
         Assert.Equal(new[] { "A", "B" }, reads.Order());   // still forced
+
+        // A failed pass's named re-reads too (stamps unchanged, so only a re-read reads A).
+        reads.Clear();
+        runs = 2;   // the next run fails
+        s.Request(mods.Root, Dirs("A", "B"), reread: new[] { "A" });
+        s.Poll();
+        Assert.True(s.TakeFailed());
+        Assert.Empty(reads);
+        s.Request(mods.Root, Dirs("A", "B"));
+        s.Poll();
+        Assert.Equal(new[] { "A" }, reads);
     }
 
     [Fact] // [EDGE-cue-all-dances-4]
