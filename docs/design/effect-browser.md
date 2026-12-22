@@ -1,0 +1,44 @@
+# Effects: browse and add DJ Pickles effects
+
+## Goal
+
+Players with Pickles' slim DJ mod browse every effect of the full mod as preview tiles and add (or uninstall) one
+with a click. Seasonal event jars (New Year's) and the game's own effects are browsable too. See ADR 0003.
+
+## Sources (Pickles' site, `https://pickledj.download/v6/`)
+
+- `catalogue/catalogue.json` (schema 1, kind `pickles-v6-catalogue`): the release version and one entry per option:
+  ids, menu, `contentHash`, package zip and its sha/size, preview still and clip, description, `kind` (`event` for
+  jars). Entries by a creator other than Pickles are the untested game effects. A bad entry is skipped; the cached copy
+  is used offline (`CatalogueClient`).
+- `packages/<version>/<id>.zip` with its manifest next to it (`.json`), or inside the zip for small packages:
+  the option, its own helpers, shared helpers with the options that share them, and files with sha256. The
+  `contentHash` is recomputed exactly as Pickles' splitter does (`PyJson`).
+- Previews under `previews/files/<option>/<sha16>.{still,clip}.jpg`, cached under a cap and checked against their
+  sha (`PreviewCache`). A clip is a sprite sheet played on hover (`SpriteSheet`).
+
+## Merge (`EffectMerge`)
+
+Add inserts the option at its release position (relative to options present), adds missing helpers and shared
+helpers, prunes their conditions to the options present (as the splitter's `prune_groups`) and re-prunes other
+unedited helpers that name the new option. Helpers the player edited are never replaced (refused). Uninstall removes
+the option (a release effect) or the recorded groups (a jar), and prunes again. Both are checked against Pickles'
+assemble on real 6.586 data (golden fixtures, `tools/effect-fixtures`).
+
+Event jars (`JarRules`): the base must have the framework menu (by id), every added group must be gated off while
+`v6 Event Jars` is Off, and the jar's files stay under its asset root.
+
+## Files (`EffectFilePlanner`)
+
+Install writes missing files and records them; a file with different content is kept and listed. Uninstall deletes a
+file only if its content is still the recorded or released one, nothing else references it, and it isn't Playlist
+Editor's (`ppe-` folders, `eq55`/`eq3` pictures).
+
+## Window
+
+`/pickles effects` (or `vfx`) and the Effects button open it. Tabs: DJ Pickles effects, Event jars (when the catalogue
+has any), Untested game effects (with a warning), and Added before (recorded effects the catalogue no longer lists).
+Search spans every tab and marks each tile with its section; a menu filter narrows it. Tiles show Installed, Part of
+your DJ mod or Files missing. Add is disabled with the reason when it can't work; Uninstall asks first. One change at
+a time: the status line says what it waits for, with Cancel, Retry and Apply anyway (after 10 retries or 24 h of
+another plugin's temporary setting). Rows off screen aren't drawn; textures come from Dalamud's shared cache.

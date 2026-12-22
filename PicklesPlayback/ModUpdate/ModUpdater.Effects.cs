@@ -155,6 +155,14 @@ public sealed partial class ModUpdater
         return new EffectTarget(mod.Folder, mod.Directory, mod.Name, mod.Identifier, version, effects.For(mod.Identifier, mod.Folder));
     }
 
+    /// <summary>The release the copy was last matched to: its meta.json and files. Null before the first check.</summary>
+    public (JsonObject Meta, IReadOnlyDictionary<string, string> Files)? ReleaseFor(EffectTarget target)
+    {
+        var installed = store.Installed(target.Identifier);
+        if (installed == null || !SameFolder(installed.Folder, target.Folder) || store.BaseMeta(target.Identifier) is not { } meta) return null;
+        return (MetaFormat.Parse(meta), installed.Files);
+    }
+
     private Candidate? Pick(List<Candidate> found, out EffectRefusal refusal)
     {
         refusal = EffectRefusal.None;

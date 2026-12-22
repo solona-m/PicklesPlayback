@@ -221,6 +221,13 @@ you edited a picture whose panel changed, the notice tells you to redo it in the
 Settings → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
 **Update now** applies a downloaded update). Pickles' V6 mod is found by itself; a copy from before V6.54 needs the V6.54 pack installed once.
 
+### Effects
+
+**Effects** on the main window (or `/pickles effects`) shows every DJ Pickles effect with a preview. **Add** puts one
+into your DJ mod, off until you choose it in Penumbra; **Uninstall** takes back out what you added here (files you
+changed stay). Event jars, like New Year's, are in their own tab and need a DJ mod with the event menus (V6.586 or
+later). The game's own effects are listed too, marked untested. Changes wait for the same moments as DJ mod updates.
+
 ### Languages
 
 The plugin's text follows Dalamud's UI language (Dalamud settings) and switches as soon as you change it. Besides

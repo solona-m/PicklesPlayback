@@ -1180,11 +1180,11 @@
     "description": ""
   },
   "Command.Help": {
-    "message": "/pickles : ouvrir ou fermer la fenêtre · /pickles play | next | prev | stop : contrôler la file · /pickles config : paramètres",
+    "message": "/pickles : ouvrir ou fermer la fenêtre · /pickles play | next | prev | stop : contrôler la file · /pickles effects: Effets · /pickles config : paramètres",
     "description": ""
   },
   "Command.XlHelp": {
-    "message": "Ouvre Cue-cumber. '/pickles play|next|prev|stop' contrôlent la file, '/pickles config' ouvre les paramètres.",
+    "message": "Ouvre Cue-cumber. '/pickles play|next|prev|stop' contrôlent la file, '/pickles config' ouvre les paramètres. « /pickles effects » ouvre les effets.",
     "description": ""
   },
   "Cue.Head": {
@@ -1793,6 +1793,222 @@
   },
   "ModUpdate.ChatLine.Fmt": {
     "message": "Mod DJ mis à jour vers {0}.",
+    "description": ""
+  },
+  "Effects.Title": {
+    "message": "Effets",
+    "description": ""
+  },
+  "Effects.Open": {
+    "message": "Effets",
+    "description": ""
+  },
+  "Effects.OpenTip": {
+    "message": "Parcourir les effets DJ Pickles et les ajouter à ton mod DJ.",
+    "description": ""
+  },
+  "Effects.Search": {
+    "message": "Rechercher des effets",
+    "description": ""
+  },
+  "Effects.AllMenus": {
+    "message": "Tous les menus",
+    "description": ""
+  },
+  "Effects.SectionPickles": {
+    "message": "Effets DJ Pickles",
+    "description": ""
+  },
+  "Effects.SectionEvents": {
+    "message": "Bocaux d'événement",
+    "description": ""
+  },
+  "Effects.SectionUntested": {
+    "message": "Effets du jeu non testés",
+    "description": ""
+  },
+  "Effects.SectionAdded": {
+    "message": "Ajoutés avant",
+    "description": ""
+  },
+  "Effects.BadgeUntested": {
+    "message": "Non testé",
+    "description": ""
+  },
+  "Effects.BadgeEvent": {
+    "message": "Bocal d'événement",
+    "description": ""
+  },
+  "Effects.UntestedWarning": {
+    "message": "Pickles n'a pas vérifié les effets du jeu : l'un d'eux peut sembler étrange sur scène ou ne pas s'afficher.",
+    "description": ""
+  },
+  "Effects.Add": {
+    "message": "Ajouter",
+    "description": ""
+  },
+  "Effects.Uninstall": {
+    "message": "Désinstaller",
+    "description": ""
+  },
+  "Effects.Cancel": {
+    "message": "Annuler",
+    "description": ""
+  },
+  "Effects.Retry": {
+    "message": "Réessayer",
+    "description": ""
+  },
+  "Effects.ApplyAnyway": {
+    "message": "Appliquer quand même",
+    "description": ""
+  },
+  "Effects.Close": {
+    "message": "Fermer",
+    "description": ""
+  },
+  "Effects.Keep": {
+    "message": "Garder",
+    "description": ""
+  },
+  "Effects.StateInstalled": {
+    "message": "Installé",
+    "description": ""
+  },
+  "Effects.StateFilesMissing": {
+    "message": "Installé (fichiers manquants)",
+    "description": ""
+  },
+  "Effects.StatePartOfMod": {
+    "message": "Fait partie de ton mod DJ",
+    "description": ""
+  },
+  "Effects.StatePartOfModMissing": {
+    "message": "Fait partie de ton mod DJ (fichiers manquants)",
+    "description": ""
+  },
+  "Effects.ConfirmUninstall.Fmt": {
+    "message": "Désinstaller {0} ? Ses fichiers sont retirés du mod DJ ; ceux que tu as modifiés restent.",
+    "description": ""
+  },
+  "Effects.Loading": {
+    "message": "Chargement de la liste des effets…",
+    "description": ""
+  },
+  "Effects.Offline": {
+    "message": "Hors ligne : voici la liste des effets de la dernière fois.",
+    "description": ""
+  },
+  "Effects.LoadFailed": {
+    "message": "Impossible de charger la liste des effets.",
+    "description": ""
+  },
+  "Effects.NoMod": {
+    "message": "Aucun mod DJ Pickles trouvé dans Penumbra. Installe-le d'abord pour ajouter des effets.",
+    "description": ""
+  },
+  "Effects.SeveralCopies": {
+    "message": "Il y a plus d'une copie du mod DJ : choisis-en une dans Réglages, Mises à jour du mod DJ.",
+    "description": ""
+  },
+  "Effects.OpenSettings": {
+    "message": "Ouvrir les réglages",
+    "description": ""
+  },
+  "Effects.Queued.Fmt": {
+    "message": "{0} : en attente…",
+    "description": ""
+  },
+  "Effects.Preparing.Fmt": {
+    "message": "{0} : téléchargement…",
+    "description": ""
+  },
+  "Effects.Ready.Fmt": {
+    "message": "{0} : mise en place…",
+    "description": ""
+  },
+  "Effects.Added.Fmt": {
+    "message": "{0} ajouté. Il reste désactivé jusqu'à ce que tu le choisisses dans Penumbra.",
+    "description": ""
+  },
+  "Effects.Removed.Fmt": {
+    "message": "{0} désinstallé.",
+    "description": ""
+  },
+  "Effects.Cancelled": {
+    "message": "Annulé ; rien n'a changé.",
+    "description": ""
+  },
+  "Effects.Kept.Fmt": {
+    "message": "Tes fichiers modifiés sont gardés : {0}",
+    "description": ""
+  },
+  "Effects.Failed.Fmt": {
+    "message": "{0} n'a pas abouti : {1}",
+    "description": ""
+  },
+  "Effects.WaitSong": {
+    "message": "En attente qu'aucune chanson ne joue.",
+    "description": ""
+  },
+  "Effects.WaitEditor": {
+    "message": "Ferme Pickles Playlist Editor pour terminer.",
+    "description": ""
+  },
+  "Effects.WaitPenumbra": {
+    "message": "En attente de Penumbra.",
+    "description": ""
+  },
+  "Effects.WaitOtherTemp.Fmt": {
+    "message": "Un réglage temporaire de {0} sur le mod DJ bloque le changement.",
+    "description": ""
+  },
+  "Effects.OverrideWarning.Fmt": {
+    "message": "Appliquer maintenant recharge le mod DJ, ce qui met fin au réglage temporaire de {0}.",
+    "description": ""
+  },
+  "Effects.RefusalNeedsMenus": {
+    "message": "Il manque à ton mod DJ un menu dont cet effet a besoin.",
+    "description": ""
+  },
+  "Effects.RefusalNeedsFramework": {
+    "message": "Mets à jour ton mod DJ pour utiliser les bocaux d'événement.",
+    "description": ""
+  },
+  "Effects.RefusalChangesBase": {
+    "message": "Cela modifierait une partie de ton mod DJ, donc ce n'a pas été ajouté.",
+    "description": ""
+  },
+  "Effects.RefusalHelperEdited": {
+    "message": "Un menu caché que cet effet partage a été modifié dans ta copie, donc il n'a pas été ajouté.",
+    "description": ""
+  },
+  "Effects.RefusalEventNotGated": {
+    "message": "Ce bocal d'événement n'est pas prévu pour rester éteint tant qu'il n'est pas choisi, donc il n'a pas été ajouté.",
+    "description": ""
+  },
+  "Effects.RefusalNameClash": {
+    "message": "Ce menu a déjà une option de ce nom.",
+    "description": ""
+  },
+  "Effects.RefusalVersionMismatch": {
+    "message": "La liste des effets est pour une autre version de ton mod DJ. Mets d'abord le mod DJ à jour.",
+    "description": ""
+  },
+  "Effects.RefusalManualEventCopy": {
+    "message": "Ton mod DJ contient un événement ajouté à la main. Réinstalle le mod DJ pour ajouter ou retirer des effets ici.",
+    "description": ""
+  },
+  "Effects.RefusalNotRecorded": {
+    "message": "Seuls les effets ajoutés ici peuvent être désinstallés ici.",
+    "description": ""
+  },
+  "Effects.RefusalPartOfMod": {
+    "message": "Cela fait maintenant partie de ton mod DJ.",
+    "description": ""
+  },
+  "Effects.NoResults": {
+    "message": "Aucun effet ne correspond.",
     "description": ""
   }
 }

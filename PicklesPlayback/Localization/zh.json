@@ -1180,11 +1180,11 @@
     "description": ""
   },
   "Command.Help": {
-    "message": "/pickles：打开或关闭窗口 · /pickles play | next | prev | stop：控制队列 · /pickles config：设置",
+    "message": "/pickles：打开或关闭窗口 · /pickles play | next | prev | stop：控制队列 · /pickles effects: 特效 · /pickles config：设置",
     "description": ""
   },
   "Command.XlHelp": {
-    "message": "打开 Cue-cumber。“/pickles play|next|prev|stop”控制队列，“/pickles config”打开设置。",
+    "message": "打开 Cue-cumber。“/pickles play|next|prev|stop”控制队列，“/pickles config”打开设置。'/pickles effects' 打开特效。",
     "description": ""
   },
   "Cue.Head": {
@@ -1793,6 +1793,222 @@
   },
   "ModUpdate.ChatLine.Fmt": {
     "message": "DJ 模组已更新到 {0}。",
+    "description": ""
+  },
+  "Effects.Title": {
+    "message": "特效",
+    "description": ""
+  },
+  "Effects.Open": {
+    "message": "特效",
+    "description": ""
+  },
+  "Effects.OpenTip": {
+    "message": "浏览 DJ Pickles 特效并添加到你的 DJ Mod。",
+    "description": ""
+  },
+  "Effects.Search": {
+    "message": "搜索特效",
+    "description": ""
+  },
+  "Effects.AllMenus": {
+    "message": "全部菜单",
+    "description": ""
+  },
+  "Effects.SectionPickles": {
+    "message": "DJ Pickles 特效",
+    "description": ""
+  },
+  "Effects.SectionEvents": {
+    "message": "活动罐",
+    "description": ""
+  },
+  "Effects.SectionUntested": {
+    "message": "未测试的游戏特效",
+    "description": ""
+  },
+  "Effects.SectionAdded": {
+    "message": "之前添加的",
+    "description": ""
+  },
+  "Effects.BadgeUntested": {
+    "message": "未测试",
+    "description": ""
+  },
+  "Effects.BadgeEvent": {
+    "message": "活动罐",
+    "description": ""
+  },
+  "Effects.UntestedWarning": {
+    "message": "Pickles 没有检查过游戏特效：某个特效在舞台上可能显示异常或完全不显示。",
+    "description": ""
+  },
+  "Effects.Add": {
+    "message": "添加",
+    "description": ""
+  },
+  "Effects.Uninstall": {
+    "message": "卸载",
+    "description": ""
+  },
+  "Effects.Cancel": {
+    "message": "取消",
+    "description": ""
+  },
+  "Effects.Retry": {
+    "message": "重试",
+    "description": ""
+  },
+  "Effects.ApplyAnyway": {
+    "message": "仍然应用",
+    "description": ""
+  },
+  "Effects.Close": {
+    "message": "关闭",
+    "description": ""
+  },
+  "Effects.Keep": {
+    "message": "保留",
+    "description": ""
+  },
+  "Effects.StateInstalled": {
+    "message": "已安装",
+    "description": ""
+  },
+  "Effects.StateFilesMissing": {
+    "message": "已安装（缺少文件）",
+    "description": ""
+  },
+  "Effects.StatePartOfMod": {
+    "message": "已包含在你的 DJ Mod 中",
+    "description": ""
+  },
+  "Effects.StatePartOfModMissing": {
+    "message": "已包含在你的 DJ Mod 中（缺少文件）",
+    "description": ""
+  },
+  "Effects.ConfirmUninstall.Fmt": {
+    "message": "卸载 {0}？它的文件会从 DJ Mod 中移除；你改过的文件会保留。",
+    "description": ""
+  },
+  "Effects.Loading": {
+    "message": "正在加载特效列表…",
+    "description": ""
+  },
+  "Effects.Offline": {
+    "message": "离线：这是上次的特效列表。",
+    "description": ""
+  },
+  "Effects.LoadFailed": {
+    "message": "无法加载特效列表。",
+    "description": ""
+  },
+  "Effects.NoMod": {
+    "message": "在 Penumbra 中找不到 DJ Pickles Mod。请先安装它再添加特效。",
+    "description": ""
+  },
+  "Effects.SeveralCopies": {
+    "message": "DJ Mod 有不止一个副本：请在设置的“DJ Mod 更新”中选择一个。",
+    "description": ""
+  },
+  "Effects.OpenSettings": {
+    "message": "打开设置",
+    "description": ""
+  },
+  "Effects.Queued.Fmt": {
+    "message": "{0}：排队中…",
+    "description": ""
+  },
+  "Effects.Preparing.Fmt": {
+    "message": "{0}：下载中…",
+    "description": ""
+  },
+  "Effects.Ready.Fmt": {
+    "message": "{0}：正在放入…",
+    "description": ""
+  },
+  "Effects.Added.Fmt": {
+    "message": "已添加 {0}。在 Penumbra 中选择之前它保持关闭。",
+    "description": ""
+  },
+  "Effects.Removed.Fmt": {
+    "message": "已卸载 {0}。",
+    "description": ""
+  },
+  "Effects.Cancelled": {
+    "message": "已取消；没有任何更改。",
+    "description": ""
+  },
+  "Effects.Kept.Fmt": {
+    "message": "保留了你改过的文件：{0}",
+    "description": ""
+  },
+  "Effects.Failed.Fmt": {
+    "message": "{0} 未完成：{1}",
+    "description": ""
+  },
+  "Effects.WaitSong": {
+    "message": "等待没有歌曲播放时。",
+    "description": ""
+  },
+  "Effects.WaitEditor": {
+    "message": "关闭 Pickles Playlist Editor 以完成。",
+    "description": ""
+  },
+  "Effects.WaitPenumbra": {
+    "message": "等待 Penumbra。",
+    "description": ""
+  },
+  "Effects.WaitOtherTemp.Fmt": {
+    "message": "{0} 在 DJ Mod 上的临时设置正在阻止此更改。",
+    "description": ""
+  },
+  "Effects.OverrideWarning.Fmt": {
+    "message": "现在应用会重新加载 DJ Mod，{0} 的临时设置随之结束。",
+    "description": ""
+  },
+  "Effects.RefusalNeedsMenus": {
+    "message": "你的 DJ Mod 缺少此特效需要的菜单。",
+    "description": ""
+  },
+  "Effects.RefusalNeedsFramework": {
+    "message": "请更新 DJ Mod 以使用活动罐。",
+    "description": ""
+  },
+  "Effects.RefusalChangesBase": {
+    "message": "这会更改你 DJ Mod 的一部分，因此没有添加。",
+    "description": ""
+  },
+  "Effects.RefusalHelperEdited": {
+    "message": "此特效共用的隐藏菜单在你的副本中被改过，因此没有添加。",
+    "description": ""
+  },
+  "Effects.RefusalEventNotGated": {
+    "message": "此活动罐没有设计成在选择前保持关闭，因此没有添加。",
+    "description": ""
+  },
+  "Effects.RefusalNameClash": {
+    "message": "该菜单中已有同名选项。",
+    "description": ""
+  },
+  "Effects.RefusalVersionMismatch": {
+    "message": "特效列表对应的是你 DJ Mod 的另一个版本。请先更新 DJ Mod。",
+    "description": ""
+  },
+  "Effects.RefusalManualEventCopy": {
+    "message": "你的 DJ Mod 里有手动加入的活动。请重新安装 DJ Mod 后再在这里添加或移除特效。",
+    "description": ""
+  },
+  "Effects.RefusalNotRecorded": {
+    "message": "只有在这里添加的特效才能在这里卸载。",
+    "description": ""
+  },
+  "Effects.RefusalPartOfMod": {
+    "message": "这现在已是你 DJ Mod 的一部分。",
+    "description": ""
+  },
+  "Effects.NoResults": {
+    "message": "没有匹配的特效。",
     "description": ""
   }
 }

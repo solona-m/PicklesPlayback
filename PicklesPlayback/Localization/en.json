@@ -1180,11 +1180,11 @@
     "description": "Status or warning line. {0} = mod name."
   },
   "Command.Help": {
-    "message": "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles config: settings",
+    "message": "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles effects: Effects · /pickles config: settings",
     "description": "Printed in chat. Keep '/pickles', 'play', 'next', 'prev', 'stop' and 'config' verbatim: they are the commands."
   },
   "Command.XlHelp": {
-    "message": "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.",
+    "message": "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings. '/pickles effects' opens Effects.",
     "description": "Dalamud's /xlhelp entry. Keep the commands verbatim."
   },
   "Cue.Head": {
@@ -1794,5 +1794,221 @@
   "ModUpdate.ChatLine.Fmt": {
     "message": "DJ mod updated to {0}.",
     "description": "Chat line after an update. {0} = version."
+  },
+  "Effects.Title": {
+    "message": "Effects",
+    "description": "Title of the Effects window, where players browse DJ Pickles' VFX and add them to their DJ mod."
+  },
+  "Effects.Open": {
+    "message": "Effects",
+    "description": "Button on the main window that opens the Effects window. Keep it short."
+  },
+  "Effects.OpenTip": {
+    "message": "Browse DJ Pickles effects and add them to your DJ mod.",
+    "description": "Tooltip on the Effects button."
+  },
+  "Effects.Search": {
+    "message": "Search effects",
+    "description": "Placeholder in the search box of the Effects window."
+  },
+  "Effects.AllMenus": {
+    "message": "All menus",
+    "description": "First entry of the menu filter: show effects from every menu of the DJ mod."
+  },
+  "Effects.SectionPickles": {
+    "message": "DJ Pickles effects",
+    "description": "Tab title: effects made by DJ Pickles."
+  },
+  "Effects.SectionEvents": {
+    "message": "Event jars",
+    "description": "Tab title: seasonal event shows (for example New Year's). A 'jar' is Pickles' name for an event package; keep the pickle-jar pun if you can."
+  },
+  "Effects.SectionUntested": {
+    "message": "Untested game effects",
+    "description": "Tab title: the game's own effects, not checked by Pickles."
+  },
+  "Effects.SectionAdded": {
+    "message": "Added before",
+    "description": "Tab title: effects the player added earlier that the current list no longer has."
+  },
+  "Effects.BadgeUntested": {
+    "message": "Untested",
+    "description": "Small mark next to a game effect in search results."
+  },
+  "Effects.BadgeEvent": {
+    "message": "Event jar",
+    "description": "Small mark next to an event jar in search results. 'Jar' as in Event jars."
+  },
+  "Effects.UntestedWarning": {
+    "message": "Pickles hasn't checked game effects: one may look odd on the stage or not show at all.",
+    "description": "Warning above the game effects tab and in their tooltips."
+  },
+  "Effects.Add": {
+    "message": "Add",
+    "description": "Button on an effect tile: add this effect to the DJ mod."
+  },
+  "Effects.Uninstall": {
+    "message": "Uninstall",
+    "description": "Button on an effect tile, and the confirm button: take an effect added here back out of the DJ mod."
+  },
+  "Effects.Cancel": {
+    "message": "Cancel",
+    "description": "Button: stop the effect change that is waiting or downloading."
+  },
+  "Effects.Retry": {
+    "message": "Retry",
+    "description": "Button: try again now."
+  },
+  "Effects.ApplyAnyway": {
+    "message": "Apply anyway",
+    "description": "Button: apply the change now even though another plugin has a temporary setting on the DJ mod."
+  },
+  "Effects.Close": {
+    "message": "Close",
+    "description": "Button that hides the finished change's status line."
+  },
+  "Effects.Keep": {
+    "message": "Keep",
+    "description": "Button in the uninstall confirmation: don't uninstall."
+  },
+  "Effects.StateInstalled": {
+    "message": "Installed",
+    "description": "Label on a tile: this effect was added to the DJ mod here."
+  },
+  "Effects.StateFilesMissing": {
+    "message": "Installed (files missing)",
+    "description": "Label on a tile: added, but some of its files are gone from the DJ mod folder."
+  },
+  "Effects.StatePartOfMod": {
+    "message": "Part of your DJ mod",
+    "description": "Label on a tile: the player's DJ mod already includes this effect (it came with the mod)."
+  },
+  "Effects.StatePartOfModMissing": {
+    "message": "Part of your DJ mod (files missing)",
+    "description": "Label on a tile: included in the DJ mod, but some files are gone."
+  },
+  "Effects.ConfirmUninstall.Fmt": {
+    "message": "Uninstall {0}? Its files come out of the DJ mod; files you changed stay.",
+    "description": "Uninstall confirmation. {0} is the effect's name."
+  },
+  "Effects.Loading": {
+    "message": "Loading the effect list…",
+    "description": "Shown while the effect list downloads."
+  },
+  "Effects.Offline": {
+    "message": "Offline: this is the effect list from last time.",
+    "description": "Shown when the site can't be reached and the saved list is used."
+  },
+  "Effects.LoadFailed": {
+    "message": "Couldn't load the effect list.",
+    "description": "Shown when the effect list can't be downloaded and none is saved."
+  },
+  "Effects.NoMod": {
+    "message": "No DJ Pickles mod found in Penumbra. Install it first to add effects.",
+    "description": "Shown when Penumbra has no DJ Pickles mod."
+  },
+  "Effects.SeveralCopies": {
+    "message": "There's more than one copy of the DJ mod: pick one in Settings, DJ mod updates.",
+    "description": "Shown when Penumbra has several copies of the DJ mod. 'Settings' and 'DJ mod updates' are the settings window and its section."
+  },
+  "Effects.OpenSettings": {
+    "message": "Open settings",
+    "description": "Button that opens the settings window."
+  },
+  "Effects.Queued.Fmt": {
+    "message": "{0}: waiting its turn…",
+    "description": "Status line. {0} is the effect's name."
+  },
+  "Effects.Preparing.Fmt": {
+    "message": "{0}: downloading…",
+    "description": "Status line while the effect downloads. {0} is the effect's name."
+  },
+  "Effects.Ready.Fmt": {
+    "message": "{0}: putting it in…",
+    "description": "Status line while the effect is put into the DJ mod. {0} is the effect's name."
+  },
+  "Effects.Added.Fmt": {
+    "message": "Added {0}. It's off until you choose it in Penumbra.",
+    "description": "Status line after adding. {0} is the effect's name. Penumbra is the mod manager."
+  },
+  "Effects.Removed.Fmt": {
+    "message": "Uninstalled {0}.",
+    "description": "Status line after uninstalling. {0} is the effect's name."
+  },
+  "Effects.Cancelled": {
+    "message": "Cancelled; nothing changed.",
+    "description": "Status line after Cancel."
+  },
+  "Effects.Kept.Fmt": {
+    "message": "Kept your changed files: {0}",
+    "description": "After uninstalling: files the player edited were left in place. {0} is a list of file paths."
+  },
+  "Effects.Failed.Fmt": {
+    "message": "{0} didn't go through: {1}",
+    "description": "Status line when a change didn't go in. {0} is the effect's name, {1} the reason (a full sentence)."
+  },
+  "Effects.WaitSong": {
+    "message": "Waiting until no song is playing.",
+    "description": "Status line: the change waits until the music stops."
+  },
+  "Effects.WaitEditor": {
+    "message": "Close Pickles Playlist Editor to finish.",
+    "description": "Status line: the change waits until Pickles Playlist Editor (another app, keep its name) is closed."
+  },
+  "Effects.WaitPenumbra": {
+    "message": "Waiting for Penumbra.",
+    "description": "Status line: the change waits for the Penumbra plugin."
+  },
+  "Effects.WaitOtherTemp.Fmt": {
+    "message": "A temporary setting from {0} on the DJ mod is holding the change.",
+    "description": "Status line. {0} is another plugin's name (for example Glamourer)."
+  },
+  "Effects.OverrideWarning.Fmt": {
+    "message": "Applying now reloads the DJ mod, which ends {0}'s temporary setting on it.",
+    "description": "Tooltip on Apply anyway. {0} is another plugin's name."
+  },
+  "Effects.RefusalNeedsMenus": {
+    "message": "Your DJ mod is missing a menu this effect needs.",
+    "description": "Why an effect can't be added: a menu (Penumbra option group) it needs is missing."
+  },
+  "Effects.RefusalNeedsFramework": {
+    "message": "Update your DJ mod to use event jars.",
+    "description": "Why an event jar can't be added: the DJ mod is too old to have the event menus."
+  },
+  "Effects.RefusalChangesBase": {
+    "message": "This would change part of your DJ mod, so it wasn't added.",
+    "description": "Why an effect wasn't added."
+  },
+  "Effects.RefusalHelperEdited": {
+    "message": "A hidden menu this effect shares was changed in your copy, so it wasn't added.",
+    "description": "Why an effect wasn't added: a hidden option group it shares was edited by the player."
+  },
+  "Effects.RefusalEventNotGated": {
+    "message": "This event jar isn't built to stay off until chosen, so it wasn't added.",
+    "description": "Why an event jar wasn't added."
+  },
+  "Effects.RefusalNameClash": {
+    "message": "That menu already has an option with this name.",
+    "description": "Why an effect wasn't added: an option with the same name exists in that menu."
+  },
+  "Effects.RefusalVersionMismatch": {
+    "message": "The effect list is for another version of your DJ mod. Update the DJ mod first.",
+    "description": "Why effects can't be added: the list is for a different DJ mod version."
+  },
+  "Effects.RefusalManualEventCopy": {
+    "message": "Your DJ mod has an event added by hand. Reinstall the DJ mod to add or remove effects here.",
+    "description": "Why nothing can be added or removed: an event was installed by hand from a ZIP."
+  },
+  "Effects.RefusalNotRecorded": {
+    "message": "Only effects added here can be uninstalled here.",
+    "description": "Why Uninstall isn't offered."
+  },
+  "Effects.RefusalPartOfMod": {
+    "message": "This is part of your DJ mod now.",
+    "description": "Why an effect can't be uninstalled: it came with the DJ mod."
+  },
+  "Effects.NoResults": {
+    "message": "No effects match.",
+    "description": "Shown when the search finds nothing."
   }
 }

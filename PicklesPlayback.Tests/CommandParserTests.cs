@@ -18,6 +18,12 @@ public class CommandParserTests
     [InlineData("banana", CommandKind.Help)]
     public void Variants(string? args, CommandKind kind) => Assert.Equal(kind, CommandParser.Parse(args).Kind);
 
+    [Theory] // [AC-effect-browser-1]
+    [InlineData("effects")]
+    [InlineData("VFX")]
+    [InlineData(" vfx ")]
+    public void Effects_And_Vfx_OpenEffects(string args) => Assert.Equal(CommandKind.OpenEffects, CommandParser.Parse(args).Kind);
+
     [Fact] // [AC-playback-plugin-5]
     public void Transport_MapsToSameCommandsAsButtons()
     {

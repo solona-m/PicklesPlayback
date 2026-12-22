@@ -45,6 +45,8 @@ public sealed record Catalogue(string Version, string Identifier, IReadOnlyList<
 public static partial class CatalogueFormat
 {
     public const string Kind = "pickles-v6-catalogue";
+    /// <summary>Pickles' V6 site: the catalogue, packages and previews are all under it.</summary>
+    public const string Site = "https://pickledj.download/v6/";
     public const int MaxBytes = 32 * 1024 * 1024;
     public const long MaxPackageBytes = 256L * 1024 * 1024;
     public const long MaxJarPackageBytes = 1024L * 1024 * 1024;

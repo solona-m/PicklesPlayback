@@ -4,7 +4,7 @@ using PicklesPlayback.Localization;
 
 namespace PicklesPlayback;
 
-public enum CommandKind { ToggleWindow, Transport, OpenSettings, Help }
+public enum CommandKind { ToggleWindow, Transport, OpenSettings, OpenEffects, Help }
 
 public sealed record CommandAction(CommandKind Kind, PlaybackCommand? Command = null);
 
@@ -23,6 +23,7 @@ public static class CommandParser
         "prev" or "previous" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Previous { Source = CommandSource.Chat }),
         "stop" => new CommandAction(CommandKind.Transport, new PlaybackCommand.Stop { Source = CommandSource.Chat }),
         "config" or "settings" => new CommandAction(CommandKind.OpenSettings),
+        "effects" or "vfx" => new CommandAction(CommandKind.OpenEffects),
         _ => new CommandAction(CommandKind.Help),
     };
 }

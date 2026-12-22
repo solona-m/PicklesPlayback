@@ -1,3 +1,4 @@
+using System.IO;
 using System;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -85,7 +86,7 @@ public class EffectChangeEndToEndTests
         Assert.False(Has(e.Meta(), Nebula));
     }
 
-    [Fact] // [EDGE-effect-browser-16]
+    [Fact] // [AC-effect-browser-7] [EDGE-effect-browser-16]
     public void Uninstall_EditedOrStillUsedFilesKept()
     {
         using var e = new EffectEnv();
@@ -105,7 +106,30 @@ public class EffectChangeEndToEndTests
         Assert.False(e.Env.Exists("helpers/h_a.avfx"));
     }
 
-    [Fact] // [AC-effect-browser-7] [EDGE-effect-browser-24]
+    [Fact] // [AC-effect-browser-7]
+    public void PlaylistEditorCustomisationsSurviveAddAndUninstall()
+    {
+        using var e = new EffectEnv();
+        // Playlist Editor's dances and pictures, and a menu of its own in meta.json
+        var dance = UpdateFixtures.B("editor dance");
+        var picture = UpdateFixtures.B("editor picture");
+        e.Env.WriteFile("ppe-dances/song1.pap", dance);
+        e.Env.WriteFile("ui/eq55.atex", picture);
+        var meta = e.Meta();
+        var editorGroup = UpdateFixtures.Group("Editor Dances", "Single", 0, UpdateFixtures.Option("Song 1", ("chara/x.pap", "ppe-dances/song1.pap")));
+        ((System.Text.Json.Nodes.JsonArray)meta["Groups"]!).Add(editorGroup);
+        e.Env.WriteFile("meta.json", UpdateFixtures.Compact(meta));
+        e.Add(Aurora);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        e.Updater.DismissEffect();
+        e.Remove(Aurora);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        Assert.Equal(dance, File.ReadAllBytes(Path.Combine(e.Env.ModFolder, "ppe-dances", "song1.pap")));
+        Assert.Equal(picture, File.ReadAllBytes(Path.Combine(e.Env.ModFolder, "ui", "eq55.atex")));
+        Assert.Contains(MetaIndex.Groups(e.Meta()), g => MetaIndex.Text(g["Name"]) == "Editor Dances");
+    }
+
+    [Fact] // [AC-effect-browser-6] [EDGE-effect-browser-24]
     public void PenumbraRewritesMeta_RolledBack_RecordReverted()
     {
         using var e = new EffectEnv();
@@ -120,7 +144,7 @@ public class EffectChangeEndToEndTests
         Assert.Empty(e.Records);
     }
 
-    [Fact] // [AC-effect-browser-7] [EDGE-effect-browser-24]
+    [Fact] // [AC-effect-browser-6] [EDGE-effect-browser-24]
     public void PenumbraDropsMod_RolledBack()
     {
         using var e = new EffectEnv();
@@ -133,7 +157,7 @@ public class EffectChangeEndToEndTests
         Assert.Empty(e.Records);
     }
 
-    [Fact] // [AC-effect-browser-6]
+    [Fact] // [AC-effect-browser-5]
     public void Gate_SongAndEditor_Wait_ThenApply()
     {
         using var e = new EffectEnv();
@@ -150,7 +174,7 @@ public class EffectChangeEndToEndTests
         Assert.Equal(EffectPhase.Applied, e.Run().Phase);
     }
 
-    [Fact] // [EDGE-effect-browser-38] [EDGE-effect-browser-61]
+    [Fact] // [AC-effect-browser-5] [EDGE-effect-browser-38] [EDGE-effect-browser-61]
     public void OtherPluginTemp_ApplyAnywayAfterTenRetries_TheirSettingLeftAlone()
     {
         using var e = new EffectEnv();
@@ -169,7 +193,7 @@ public class EffectChangeEndToEndTests
         Assert.DoesNotContain("remove-own-temp", e.Env.Penumbra.Calls);
     }
 
-    [Fact] // [AC-effect-browser-6] [EDGE-effect-browser-20]
+    [Fact] // [AC-effect-browser-5] [EDGE-effect-browser-20]
     public void OneChangeAtATime_CancelBeforeSwap()
     {
         using var e = new EffectEnv();

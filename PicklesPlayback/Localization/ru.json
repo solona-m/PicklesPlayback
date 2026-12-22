@@ -1180,11 +1180,11 @@
     "description": ""
   },
   "Command.Help": {
-    "message": "/pickles: открыть или закрыть окно · /pickles play | next | prev | stop: управление очередью · /pickles config: настройки",
+    "message": "/pickles: открыть или закрыть окно · /pickles play | next | prev | stop: управление очередью · /pickles effects: Эффекты · /pickles config: настройки",
     "description": ""
   },
   "Command.XlHelp": {
-    "message": "Открыть Cue-cumber. '/pickles play|next|prev|stop' управляют очередью, '/pickles config' открывает настройки.",
+    "message": "Открыть Cue-cumber. '/pickles play|next|prev|stop' управляют очередью, '/pickles config' открывает настройки. '/pickles effects' открывает эффекты.",
     "description": ""
   },
   "Cue.Head": {
@@ -1793,6 +1793,222 @@
   },
   "ModUpdate.ChatLine.Fmt": {
     "message": "DJ-мод обновлён до {0}.",
+    "description": ""
+  },
+  "Effects.Title": {
+    "message": "Эффекты",
+    "description": ""
+  },
+  "Effects.Open": {
+    "message": "Эффекты",
+    "description": ""
+  },
+  "Effects.OpenTip": {
+    "message": "Просмотр эффектов DJ Pickles и добавление их в DJ-мод.",
+    "description": ""
+  },
+  "Effects.Search": {
+    "message": "Поиск эффектов",
+    "description": ""
+  },
+  "Effects.AllMenus": {
+    "message": "Все меню",
+    "description": ""
+  },
+  "Effects.SectionPickles": {
+    "message": "Эффекты DJ Pickles",
+    "description": ""
+  },
+  "Effects.SectionEvents": {
+    "message": "Банки событий",
+    "description": ""
+  },
+  "Effects.SectionUntested": {
+    "message": "Непроверенные эффекты игры",
+    "description": ""
+  },
+  "Effects.SectionAdded": {
+    "message": "Добавлены ранее",
+    "description": ""
+  },
+  "Effects.BadgeUntested": {
+    "message": "Не проверено",
+    "description": ""
+  },
+  "Effects.BadgeEvent": {
+    "message": "Банка события",
+    "description": ""
+  },
+  "Effects.UntestedWarning": {
+    "message": "Pickles не проверяла эффекты игры: какой-то может странно выглядеть на сцене или не появиться вовсе.",
+    "description": ""
+  },
+  "Effects.Add": {
+    "message": "Добавить",
+    "description": ""
+  },
+  "Effects.Uninstall": {
+    "message": "Удалить",
+    "description": ""
+  },
+  "Effects.Cancel": {
+    "message": "Отмена",
+    "description": ""
+  },
+  "Effects.Retry": {
+    "message": "Повторить",
+    "description": ""
+  },
+  "Effects.ApplyAnyway": {
+    "message": "Всё равно применить",
+    "description": ""
+  },
+  "Effects.Close": {
+    "message": "Закрыть",
+    "description": ""
+  },
+  "Effects.Keep": {
+    "message": "Оставить",
+    "description": ""
+  },
+  "Effects.StateInstalled": {
+    "message": "Установлено",
+    "description": ""
+  },
+  "Effects.StateFilesMissing": {
+    "message": "Установлено (нет файлов)",
+    "description": ""
+  },
+  "Effects.StatePartOfMod": {
+    "message": "Часть твоего DJ-мода",
+    "description": ""
+  },
+  "Effects.StatePartOfModMissing": {
+    "message": "Часть твоего DJ-мода (нет файлов)",
+    "description": ""
+  },
+  "Effects.ConfirmUninstall.Fmt": {
+    "message": "Удалить {0}? Его файлы уйдут из DJ-мода; изменённые тобой файлы останутся.",
+    "description": ""
+  },
+  "Effects.Loading": {
+    "message": "Загрузка списка эффектов…",
+    "description": ""
+  },
+  "Effects.Offline": {
+    "message": "Нет сети: это список эффектов с прошлого раза.",
+    "description": ""
+  },
+  "Effects.LoadFailed": {
+    "message": "Не удалось загрузить список эффектов.",
+    "description": ""
+  },
+  "Effects.NoMod": {
+    "message": "Мод DJ Pickles не найден в Penumbra. Сначала установи его, чтобы добавлять эффекты.",
+    "description": ""
+  },
+  "Effects.SeveralCopies": {
+    "message": "Есть несколько копий DJ-мода: выбери одну в Настройках, Обновления DJ-мода.",
+    "description": ""
+  },
+  "Effects.OpenSettings": {
+    "message": "Открыть настройки",
+    "description": ""
+  },
+  "Effects.Queued.Fmt": {
+    "message": "{0}: ждёт очереди…",
+    "description": ""
+  },
+  "Effects.Preparing.Fmt": {
+    "message": "{0}: загрузка…",
+    "description": ""
+  },
+  "Effects.Ready.Fmt": {
+    "message": "{0}: применяется…",
+    "description": ""
+  },
+  "Effects.Added.Fmt": {
+    "message": "{0} добавлен. Он выключен, пока ты не выберешь его в Penumbra.",
+    "description": ""
+  },
+  "Effects.Removed.Fmt": {
+    "message": "{0} удалён.",
+    "description": ""
+  },
+  "Effects.Cancelled": {
+    "message": "Отменено; ничего не изменилось.",
+    "description": ""
+  },
+  "Effects.Kept.Fmt": {
+    "message": "Изменённые тобой файлы оставлены: {0}",
+    "description": ""
+  },
+  "Effects.Failed.Fmt": {
+    "message": "{0} не выполнено: {1}",
+    "description": ""
+  },
+  "Effects.WaitSong": {
+    "message": "Ждём, пока не играет ни одна песня.",
+    "description": ""
+  },
+  "Effects.WaitEditor": {
+    "message": "Закрой Pickles Playlist Editor, чтобы завершить.",
+    "description": ""
+  },
+  "Effects.WaitPenumbra": {
+    "message": "Ждём Penumbra.",
+    "description": ""
+  },
+  "Effects.WaitOtherTemp.Fmt": {
+    "message": "Временная настройка {0} на DJ-моде задерживает изменение.",
+    "description": ""
+  },
+  "Effects.OverrideWarning.Fmt": {
+    "message": "Применение сейчас перезагрузит DJ-мод, и временная настройка {0} закончится.",
+    "description": ""
+  },
+  "Effects.RefusalNeedsMenus": {
+    "message": "В твоём DJ-моде нет меню, нужного этому эффекту.",
+    "description": ""
+  },
+  "Effects.RefusalNeedsFramework": {
+    "message": "Обнови DJ-мод, чтобы пользоваться банками событий.",
+    "description": ""
+  },
+  "Effects.RefusalChangesBase": {
+    "message": "Это изменило бы часть твоего DJ-мода, поэтому не добавлено.",
+    "description": ""
+  },
+  "Effects.RefusalHelperEdited": {
+    "message": "Скрытое меню, общее для этого эффекта, изменено в твоей копии, поэтому эффект не добавлен.",
+    "description": ""
+  },
+  "Effects.RefusalEventNotGated": {
+    "message": "Эта банка события не остаётся выключенной до выбора, поэтому не добавлена.",
+    "description": ""
+  },
+  "Effects.RefusalNameClash": {
+    "message": "В этом меню уже есть вариант с таким названием.",
+    "description": ""
+  },
+  "Effects.RefusalVersionMismatch": {
+    "message": "Список эффектов для другой версии твоего DJ-мода. Сначала обнови DJ-мод.",
+    "description": ""
+  },
+  "Effects.RefusalManualEventCopy": {
+    "message": "В твоём DJ-моде есть событие, добавленное вручную. Переустанови DJ-мод, чтобы добавлять и удалять эффекты здесь.",
+    "description": ""
+  },
+  "Effects.RefusalNotRecorded": {
+    "message": "Здесь можно удалить только эффекты, добавленные здесь.",
+    "description": ""
+  },
+  "Effects.RefusalPartOfMod": {
+    "message": "Теперь это часть твоего DJ-мода.",
+    "description": ""
+  },
+  "Effects.NoResults": {
+    "message": "Подходящих эффектов нет.",
     "description": ""
   }
 }

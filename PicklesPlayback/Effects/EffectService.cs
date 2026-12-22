@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using PicklesPlayback.Logging;
+using PicklesPlayback.ModUpdate;
+
+namespace PicklesPlayback.Effects;
+
+/// <summary>What the effect browser shows. Immutable; replaced as loading goes on.</summary>
+public sealed record EffectBrowserState(bool Loading, Catalogue? Catalogue, bool Offline, UpdateProblem Problem, EffectTarget? Target,
+                                        EffectRefusal TargetProblem, IReadOnlyDictionary<string, EffectInfo> Info)
+{
+    public static readonly EffectBrowserState Empty = new(true, null, false, UpdateProblem.None, null, EffectRefusal.None,
+                                                          new Dictionary<string, EffectInfo>());
+}
+
+/// <summary>The effect browser's view of the plugin (a fake in tests).</summary>
+public interface IEffectControl
+{
+    EffectBrowserState State { get; }
+    EffectStatus Change { get; }
+    void Load();
+    bool Add(CatalogueEffect e);
+    bool Uninstall(string optionId, string name);
+    void Cancel();
+    void Retry();
+    void ApplyAnyway();
+    void Dismiss();
+    /// <summary>The cached preview file, asking for it when it isn't there yet (null until it is).</summary>
+    string? Preview(string published, string? sha256, long maxBytes);
+}
+
+/// <summary>
+/// Loads the catalogue and the player's copy in the background, keeps the installed state current after each change, and
+/// fetches previews a few at a time. Changes themselves go to <see cref="ModUpdater"/>.
+/// </summary>
+public sealed class EffectService : IEffectControl, IDisposable
+{
+    private const int PreviewWorkers = 4;
+    private readonly ModUpdater updater;
+    private readonly Func<IUpdateSource> site;
+    private readonly ILogSink log;
+    private readonly CatalogueClient catalogue;
+    private readonly PreviewCache previews;
+    private readonly CancellationTokenSource cts = new();
+    private readonly ConcurrentDictionary<string, string?> previewPaths = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim previewSlots = new(PreviewWorkers);
+    private readonly object sync = new();
+    private EffectBrowserState state = EffectBrowserState.Empty;
+    private Task? loading;
+    private EffectPhase lastPhase = EffectPhase.Idle;
+
+    public EffectService(ModUpdater updater, Func<IUpdateSource> site, string stateDirectory, ILogSink log)
+    {
+        this.updater = updater;
+        this.site = site;
+        this.log = log;
+        catalogue = new CatalogueClient(Path.Combine(stateDirectory, "effects"));
+        previews = new PreviewCache(Path.Combine(stateDirectory, "effects", "previews"));
+    }
+
+    public EffectBrowserState State
+    {
+        get
+        {
+            // a change that just went in (or was undone) shows on the tiles
+            var phase = updater.Effect.Phase;
+            if (phase != lastPhase)
+            {
+                lastPhase = phase;
+                if (phase is EffectPhase.Applied or EffectPhase.Failed or EffectPhase.Refused) Refresh(fetch: false);
+            }
+            lock (sync) return state;
+        }
+    }
+
+    public EffectStatus Change => updater.Effect;
+
+    public void Load() => Refresh(fetch: true);
+
+    private void Refresh(bool fetch)
+    {
+        lock (sync)
+        {
+            if (loading is { IsCompleted: false }) return;
+            if (fetch) state = state with { Loading = true };
+            var ct = cts.Token;
+            loading = Task.Run(() => RefreshAsync(fetch, ct), ct);
+        }
+    }
+
+    private async Task RefreshAsync(bool fetch, CancellationToken ct)
+    {
+        try
+        {
+            CatalogueResult result;
+            lock (sync) result = new CatalogueResult(state.Catalogue, state.Offline, state.Problem);
+            if (fetch || result.Catalogue == null) result = await catalogue.Load(site(), ct).ConfigureAwait(false);
+            if (result.Catalogue != null) previews.UseVersion(result.Catalogue.Version);
+            var target = updater.Target(out var targetProblem);
+            var info = new Dictionary<string, EffectInfo>();
+            if (result.Catalogue != null && target != null)
+                info = await Classify(result.Catalogue, target, ct).ConfigureAwait(false);
+            lock (sync) state = new EffectBrowserState(false, result.Catalogue, result.Offline, result.Problem, target, targetProblem, info);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception e)
+        {
+            log.Info("[Pickles] Effects: couldn't read the catalogue or the DJ mod (" + UpdateProblems.From(e) + ").");
+            lock (sync) state = state with { Loading = false, Problem = UpdateProblems.From(e) };
+        }
+    }
+
+    private async Task<Dictionary<string, EffectInfo>> Classify(Catalogue c, EffectTarget target, CancellationToken ct)
+    {
+        var meta = MetaFormat.Parse(await File.ReadAllBytesAsync(Path.Combine(target.Folder, UpdateApplier.MetaFile), ct).ConfigureAwait(false));
+        var events = EventCopyState.Clean;
+        var menu = MetaIndex.Find(meta, JarRules.JarMenuGroupId);
+        if (menu != null && updater.ReleaseFor(target) is { } release)
+        {
+            var releaseOptions = MetaIndex.AllOptionIds(release.Meta);
+            var jars = new Dictionary<string, EffectManifest>(StringComparer.OrdinalIgnoreCase);
+            foreach (var id in MetaIndex.OptionIds(menu).Where(id => !releaseOptions.Contains(id) && !target.Records.ContainsKey(id)))
+                if (c.Find(id) is { IsJar: true } jar)
+                {
+                    try { jars[id] = await EffectPackages.Manifest(site(), jar, ct).ConfigureAwait(false); }
+                    catch (UpdateException) { }
+                }
+            events = EventCopy.Classify(meta, release.Meta, release.Files, target.Records.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase), jars,
+                                        p => File.Exists(ModPaths.ResolveInside(target.Folder, p)));
+        }
+        return InstalledEffects.Classify(c, meta, p => File.Exists(ModPaths.ResolveInside(target.Folder, p)), target.Records, target.InstalledVersion, events);
+    }
+
+    public bool Add(CatalogueEffect e)
+    {
+        Catalogue? c;
+        lock (sync) c = state.Catalogue;
+        return c != null && updater.RequestEffect(new EffectRequest(EffectAction.Add, e.OptionId, e.OptionName, e, c));
+    }
+
+    public bool Uninstall(string optionId, string name)
+    {
+        Catalogue? c;
+        lock (sync) c = state.Catalogue;
+        return updater.RequestEffect(new EffectRequest(EffectAction.Remove, optionId, name, c?.Find(optionId), c));
+    }
+
+    public void Cancel() => updater.CancelEffect();
+    public void Retry() => updater.RetryEffect();
+    public void ApplyAnyway() => updater.ApplyEffectAnyway();
+    public void Dismiss() => updater.DismissEffect();
+
+    public string? Preview(string published, string? sha256, long maxBytes)
+    {
+        if (previewPaths.TryGetValue(published, out var path)) return path;
+        if (!previewPaths.TryAdd(published, null)) return null;
+        var ct = cts.Token;
+        _ = Task.Run(async () =>
+        {
+            await previewSlots.WaitAsync(ct).ConfigureAwait(false);
+            try { previewPaths[published] = await previews.Get(site(), published, sha256, maxBytes, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            finally { previewSlots.Release(); }
+        }, ct);
+        return null;
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        try { loading?.Wait(TimeSpan.FromSeconds(2)); }
+        catch (AggregateException) { }
+    }
+}

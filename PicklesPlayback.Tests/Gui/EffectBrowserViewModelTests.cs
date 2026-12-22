@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using PicklesPlayback.Effects;
+using PicklesPlayback.Gui;
+using PicklesPlayback.Localization;
+using PicklesPlayback.ModUpdate;
+using Xunit;
+
+namespace PicklesPlayback.Tests.Gui;
+
+internal sealed class FakeEffectControl : IEffectControl
+{
+    public EffectBrowserState State { get; set; } = EffectBrowserState.Empty;
+    public EffectStatus Change { get; set; } = new(EffectPhase.Idle);
+    public List<string> Calls { get; } = new();
+    public void Load() => Calls.Add("load");
+    public bool Add(CatalogueEffect e) { Calls.Add("add " + e.OptionId); return true; }
+    public bool Uninstall(string optionId, string name) { Calls.Add("uninstall " + optionId); return true; }
+    public void Cancel() => Calls.Add("cancel");
+    public void Retry() => Calls.Add("retry");
+    public void ApplyAnyway() => Calls.Add("anyway");
+    public void Dismiss() => Calls.Add("dismiss");
+    public string? Preview(string published, string? sha256, long maxBytes) { Calls.Add("preview " + published); return null; }
+}
+
+public class EffectBrowserViewModelTests
+{
+    private static int n;
+
+    private static CatalogueEffect Fx(string name, string menu, EffectSection section = EffectSection.Pickles, string desc = "",
+                                     PreviewImage? still = null, PreviewClip? clip = null) =>
+        new($"e6183464-954e-5233-a444-{++n:000000000000}", name, "11111111-1111-1111-1111-111111111111", menu, 1, new string('a', 64), 10,
+            section == EffectSection.Untested ? "Square Enix" : "Pickles", "packages/6.586/x.zip", new string('a', 64), 10, still, clip, desc,
+            (name + " " + menu + " " + desc).ToLowerInvariant(), null, section);
+
+    private static EffectTarget Target(params (string Id, string Kind)[] records) =>
+        new("C:/mods/DJ", "DJ", "DJ", "ident", "6.586",
+            records.ToDictionary(r => r.Id, r => new EffectRecord(EffectRecord.Done, EffectRecord.Add, r.Kind, false, "g", "6.586", [], new Dictionary<string, string>())));
+
+    private static EffectBrowserState State(IEnumerable<CatalogueEffect> fx, EffectTarget? target, Dictionary<string, EffectInfo>? info = null,
+                                            EffectRefusal targetProblem = EffectRefusal.None) =>
+        new(false, new Catalogue("6.586", "ident", fx.ToList(), 0), false, UpdateProblem.None, target, targetProblem,
+            info ?? fx.ToDictionary(e => e.OptionId, _ => new EffectInfo(EffectState.NotInstalled, true, false, EffectRefusal.None)));
+
+    [Fact] // [AC-effect-browser-1]
+    public void Sections_EventJarsHiddenWhenNone()
+    {
+        var fx = new[] { Fx("Back Red", "v6 Back"), Fx("Ifrit flame", "V5 VFX", EffectSection.Untested) };
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State(fx, Target()) });
+        Assert.Equal([Strings.Effects.SectionPickles, Strings.Effects.SectionUntested], vm.Sections().Select(s => s.Title));
+        var withJar = fx.Append(Fx("Jar 1 - New Year's", "v6 Event Jars", EffectSection.Event)).ToList();
+        vm = new EffectBrowserViewModel(new FakeEffectControl { State = State(withJar, Target()) });
+        Assert.Equal([Strings.Effects.SectionPickles, Strings.Effects.SectionEvents, Strings.Effects.SectionUntested], vm.Sections().Select(s => s.Title));
+    }
+
+    [Fact] // [AC-effect-browser-1]
+    public void Search_SpansAllSections_WithBadges_MenuFilterCombines()
+    {
+        var fx = new[] { Fx("Red Laser", "v6 Lasers"), Fx("Red Fireworks", "v6 Event Jars", EffectSection.Event), Fx("red glow", "V5 VFX", EffectSection.Untested), Fx("Blue", "v6 Lasers") };
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State(fx, Target()) }) { Search = "RED" };
+        var results = Assert.Single(vm.Sections());
+        Assert.Equal(3, results.Tiles.Count);
+        Assert.Equal([EffectSection.Pickles, EffectSection.Event, EffectSection.Untested], results.Tiles.Select(t => t.Section).Order());
+        Assert.Equal(Strings.Effects.BadgeUntested, EffectBrowserViewModel.SectionBadge(EffectSection.Untested));
+        Assert.Equal(Strings.Effects.BadgeEvent, EffectBrowserViewModel.SectionBadge(EffectSection.Event));
+        vm.Menu = "v6 Lasers";
+        Assert.Equal(["Red Laser"], vm.Sections().Single().Tiles.Select(t => t.Name));
+        vm.Search = "";
+        Assert.Equal(2, vm.Sections().Single(s => s.Title == Strings.Effects.SectionPickles).Tiles.Count);
+        Assert.Contains("v6 Lasers", vm.Menus);
+    }
+
+    [Fact] // [AC-effect-browser-2]
+    public void TileStates_InstalledRecorded_PartOfMod_FilesMissing()
+    {
+        var a = Fx("A", "m"); var b = Fx("B", "m"); var c = Fx("C", "m");
+        var info = new Dictionary<string, EffectInfo>
+        {
+            [a.OptionId] = new(EffectState.Installed, false, true, EffectRefusal.PartOfMod),
+            [b.OptionId] = new(EffectState.PartOfMod, false, false, EffectRefusal.PartOfMod),
+            [c.OptionId] = new(EffectState.FilesMissing, false, true, EffectRefusal.PartOfMod),
+        };
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([a, b, c], Target((a.OptionId, "effect")), info) });
+        var tiles = vm.Sections()[0].Tiles.ToDictionary(t => t.Name);
+        Assert.Equal(Strings.Effects.StateInstalled, tiles["A"].StateText);
+        Assert.True(tiles["A"].CanUninstall);
+        Assert.Equal(Strings.Effects.StatePartOfMod, tiles["B"].StateText);
+        Assert.False(tiles["B"].CanUninstall || tiles["B"].CanAdd);
+        Assert.Equal(Strings.Effects.StateFilesMissing, tiles["C"].StateText);
+    }
+
+    [Fact] // [AC-effect-browser-4]
+    public void Uninstall_RequiresConfirm_OnlyForRecorded()
+    {
+        var a = Fx("A", "m"); var b = Fx("B", "m");
+        var info = new Dictionary<string, EffectInfo>
+        {
+            [a.OptionId] = new(EffectState.Installed, false, true, EffectRefusal.PartOfMod),
+            [b.OptionId] = new(EffectState.PartOfMod, false, false, EffectRefusal.PartOfMod),
+        };
+        var control = new FakeEffectControl { State = State([a, b], Target((a.OptionId, "effect")), info) };
+        var vm = new EffectBrowserViewModel(control);
+        var tiles = vm.Sections()[0].Tiles.ToDictionary(t => t.Name);
+        vm.AskUninstall(tiles["B"]);
+        Assert.Null(vm.ConfirmUninstall);
+        vm.AskUninstall(tiles["A"]);
+        Assert.Equal(a.OptionId, vm.ConfirmUninstall);
+        Assert.Contains("A", vm.ConfirmText);
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("uninstall"));
+        vm.KeepIt();
+        Assert.Null(vm.ConfirmUninstall);
+        vm.AskUninstall(tiles["A"]);
+        vm.Confirm();
+        Assert.Equal(["uninstall " + a.OptionId], control.Calls.Where(c => c.StartsWith("uninstall")));
+    }
+
+    [Fact] // [AC-effect-browser-5]
+    public void OneChangeAtATime_OtherButtonsDisabled_WaitText()
+    {
+        var a = Fx("A", "m"); var b = Fx("B", "m");
+        var control = new FakeEffectControl
+        {
+            State = State([a, b], Target()),
+            Change = new EffectStatus(EffectPhase.Waiting, EffectAction.Add, a.OptionId, "A", WaitReason.OtherTemp, "Glamourer"),
+        };
+        var vm = new EffectBrowserViewModel(control);
+        Assert.True(vm.Busy);
+        Assert.True(vm.IsChanging(a.OptionId));
+        Assert.False(vm.IsChanging(b.OptionId));
+        vm.Add(vm.Sections()[0].Tiles.Single(t => t.Name == "B"));
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("add"));
+        Assert.Contains("Glamourer", vm.ChangeLine);
+        Assert.True(vm.ShowCancel && vm.ShowRetry);
+        Assert.False(vm.ShowApplyAnyway);
+        control.Change = control.Change with { OverrideAvailable = true };
+        Assert.True(vm.ShowApplyAnyway);
+        Assert.Contains("Glamourer", vm.OverrideWarning);
+        control.Change = new EffectStatus(EffectPhase.Waiting, EffectAction.Add, a.OptionId, "A", WaitReason.Song);
+        Assert.Equal(Strings.Effects.WaitSong, vm.ChangeLine);
+        control.Change = new EffectStatus(EffectPhase.Applied, EffectAction.Add, a.OptionId, "A", Kept: ["vfx/a.avfx"]);
+        Assert.False(vm.Busy);
+        Assert.True(vm.ShowDismiss);
+        Assert.Contains("vfx/a.avfx", vm.KeptLine);
+    }
+
+    [Fact] // [AC-effect-browser-10]
+    public void Unavailable_DisablesAdd_WithReason()
+    {
+        var jar = Fx("Jar 1", "v6 Event Jars", EffectSection.Event);
+        var info = new Dictionary<string, EffectInfo> { [jar.OptionId] = new(EffectState.NotInstalled, false, false, EffectRefusal.NeedsMenus) };
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([jar], Target(), info) });
+        var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
+        Assert.False(tile.CanAdd);
+        Assert.Equal(Strings.Effects.RefusalNeedsFramework, tile.Blocked);
+        Assert.Equal(Strings.Effects.RefusalNeedsMenus, EffectBrowserViewModel.RefusalText(EffectRefusal.NeedsMenus, jar: false));
+    }
+
+    [Fact] // [EDGE-effect-browser-27]
+    public void Unavailable_PointsToSettings()
+    {
+        var a = Fx("A", "m");
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([a], null, null, EffectRefusal.SeveralCopies) });
+        Assert.Equal(Strings.Effects.SeveralCopies, vm.TopLine);
+        Assert.True(vm.ShowOpenSettings);
+        Assert.False(vm.Sections()[0].Tiles[0].CanAdd);
+        vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([a], null, null, EffectRefusal.NoMod) });
+        Assert.Equal(Strings.Effects.NoMod, vm.TopLine);
+        Assert.False(vm.ShowOpenSettings);
+    }
+
+    [Fact] // [AC-effect-browser-11]
+    public void UntestedSection_BadgeWarning_InSearchMarked()
+    {
+        var g = Fx("Ifrit flame", "V5 VFX", EffectSection.Untested);
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([g], Target()) });
+        var section = vm.Sections().Single(s => s.Title == Strings.Effects.SectionUntested);
+        Assert.Equal(EffectSection.Untested, section.Tiles[0].Section);
+        vm.Search = "ifrit";
+        Assert.Equal(EffectSection.Untested, vm.Sections().Single().Tiles[0].Section);
+        Assert.NotEmpty(Strings.Effects.UntestedWarning);
+    }
+
+    [Fact] // [EDGE-effect-browser-25]
+    public void VersionMismatch_AddDisabled_UninstallEnabled()
+    {
+        var a = Fx("A", "m"); var b = Fx("B", "m");
+        var info = new Dictionary<string, EffectInfo>
+        {
+            [a.OptionId] = new(EffectState.NotInstalled, false, false, EffectRefusal.VersionMismatch),
+            [b.OptionId] = new(EffectState.Installed, false, true, EffectRefusal.PartOfMod),
+        };
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([a, b], Target((b.OptionId, "effect")), info) });
+        var tiles = vm.Sections()[0].Tiles.ToDictionary(t => t.Name);
+        Assert.False(tiles["A"].CanAdd);
+        Assert.Equal(Strings.Effects.RefusalVersionMismatch, tiles["A"].Blocked);
+        Assert.True(tiles["B"].CanUninstall);
+    }
+
+    [Fact] // [EDGE-effect-browser-25]
+    public void AddedBefore_NotInCatalogue_StillListed_CanUninstall()
+    {
+        var a = Fx("A", "m");
+        const string gone = "e6183464-954e-5233-a444-999999999999";
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([a], Target((gone, "effect"))) });
+        var added = vm.Sections().Single(s => s.Title == Strings.Effects.SectionAdded);
+        Assert.True(added.Tiles.Single().CanUninstall);
+        Assert.Null(added.Tiles.Single().Entry);
+    }
+
+    [Fact] // [EDGE-effect-browser-3]
+    public void NoStillPlaceholder_NoClipNoHoverPlay()
+    {
+        var a = Fx("A", "m");
+        var control = new FakeEffectControl { State = State([a], Target()) };
+        var vm = new EffectBrowserViewModel(control);
+        var tile = vm.Sections()[0].Tiles[0];
+        Assert.Null(vm.Preview(tile, clip: false));
+        Assert.Null(vm.Preview(tile, clip: true));
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("preview"));
+        var b = Fx("B", "m", still: new PreviewImage("previews/files/x/0123456789abcdef.still.jpg", null, null));
+        control.State = State([b], Target());
+        vm.Preview(vm.Sections()[0].Tiles[0], clip: false);
+        Assert.Contains("preview previews/files/x/0123456789abcdef.still.jpg", control.Calls);
+    }
+
+    [Fact] // [AC-effect-browser-12]
+    public void EffectsStrings_PresentInAllLocales_JarWording()
+    {
+        var dir = Path.Combine(PlayEmoteTests.SourceRoot(), "Localization");
+        foreach (var lang in new[] { "en", "ja", "de", "fr", "zh", "ko", "es", "ru" })
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, lang + ".json")));
+            foreach (var key in new[] { "Effects.Title", "Effects.Add", "Effects.Uninstall", "Effects.SectionEvents", "Effects.RefusalNeedsFramework", "Effects.UntestedWarning" })
+                Assert.True(doc.RootElement.TryGetProperty(key, out var v) && v.GetProperty("message").GetString()!.Length > 0, $"{lang}: {key}");
+        }
+        Assert.Equal("Update your DJ mod to use event jars.", Strings.Effects.RefusalNeedsFramework);
+        Assert.Equal("Event jars", Strings.Effects.SectionEvents);
+    }
+
+    [Fact] // [AC-effect-browser-12]
+    public void CatalogueText_CannotTakeOverWidgetIds()
+    {
+        Assert.False(EffectText.Safe("Laser###evil").Contains("##", StringComparison.Ordinal));
+        Assert.Equal("abc…", EffectText.Clip("abcdef", 4));
+    }
+}
+
+public class SpriteSheetTests
+{
+    [Fact] // [AC-effect-browser-1]
+    public void FrameUv_WrapsAndLaysOutColumns()
+    {
+        var clip = new PreviewClip("p", new string('a', 64), 1, FrameWidth: 160, FrameHeight: 90, Frames: 6, Columns: 4, Fps: 10);
+        Assert.Equal(0, SpriteSheet.Frame(clip, 0));
+        Assert.Equal(5, SpriteSheet.Frame(clip, 0.55));
+        Assert.Equal(0, SpriteSheet.Frame(clip, 0.6));   // wraps
+        var (u0, v0, u1, v1) = SpriteSheet.Uv(clip, 5, 640, 180);
+        Assert.Equal(0.25f, u0, 3);
+        Assert.Equal(0.5f, v0, 3);
+        Assert.Equal(0.5f, u1, 3);
+        Assert.Equal(1f, v1, 3);
+        Assert.Equal((0f, 0f, 1f, 1f), SpriteSheet.Uv(clip, 0, 0, 0));
+        Assert.Equal(0, SpriteSheet.Frame(clip with { Frames = 1 }, 5));
+    }
+}
