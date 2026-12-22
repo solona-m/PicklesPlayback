@@ -301,6 +301,19 @@ public class EffectBrowserSourceTests
         Assert.Contains("textures.GetFromFile(", src);   // Dalamud's shared cache frees textures that go unused
     }
 
+    [Fact] // [EDGE-effect-browser-32]
+    public void TileText_NeverWraps_FitCutsToWidth()
+    {
+        var src = Source;
+        Assert.DoesNotContain("PushTextWrapPos(ImGui.GetCursorPosX() + w)", src);   // a wrapped name pushed the button into the next row
+        Func<string, float> m = s => s.Length * 10f;
+        Assert.Equal("short", PicklesPlayback.Gui.EffectText.Fit("short", 100, m));
+        var cut = PicklesPlayback.Gui.EffectText.Fit("Tendo Kaeshi Setsugekka (mgc_2kt013c4x)", 100, m);
+        Assert.True(m(cut) <= 100);
+        Assert.EndsWith("…", cut);
+        Assert.StartsWith("Tendo", cut);
+    }
+
     [Fact] // [EDGE-effect-browser-35]
     public void AllLabelsFromStringsEffects()
     {

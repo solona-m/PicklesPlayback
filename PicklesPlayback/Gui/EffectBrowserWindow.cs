@@ -160,11 +160,13 @@ internal sealed class EffectBrowserWindow : Window
         if (hover && hovered != tile.OptionId) { hovered = tile.OptionId; hoverStart = ImGui.GetTime(); }
         else if (!hover && hovered == tile.OptionId) hovered = null;
         DrawImage(tile, w, imgH, hover);
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + w);
-        ImGui.TextUnformatted(EffectText.Clip(tile.Name, 40));
-        ImGui.PopTextWrapPos();
+        // one line each, cut to the tile: the row height is fixed for the clipper, so nothing may wrap
+        string name = EffectText.Clip(tile.Name, 80);
+        string shown = EffectText.Fit(name, w, s => ImGui.CalcTextSize(s).X);
+        ImGui.TextUnformatted(shown);
+        bool cut = shown.Length != name.Length;
         string badge = EffectBrowserViewModel.SectionBadge(tile.Section);
-        string sub = EffectText.Clip(tile.Menu, 30) + (badge.Length > 0 ? "  ·  " + badge : "");
+        string sub = EffectText.Fit(EffectText.Clip(tile.Menu, 30) + (badge.Length > 0 ? "  ·  " + badge : ""), w, s => ImGui.CalcTextSize(s).X);
         ImGui.TextColored(tile.Section == EffectSection.Untested ? p.Warn : p.TextDim, sub);
         if (tile.StateText.Length > 0) ImGui.TextColored(p.Accent, tile.StateText); else ImGui.TextUnformatted("");
         bool busy = vm.Busy;
@@ -182,8 +184,14 @@ internal sealed class EffectBrowserWindow : Window
         }
         else ImGui.Dummy(new Vector2(1, ImGui.GetFrameHeight()));
         ImGui.EndGroup();
-        if (ImGui.IsItemHovered() && (tile.Description.Length > 0 || tile.Section == EffectSection.Untested))
-            ImGui.SetTooltip(EffectText.Safe(EffectText.Clip(tile.Description, 300) + (tile.Section == EffectSection.Untested ? "\n" + t.UntestedWarning : "")));
+        if (ImGui.IsItemHovered() && (cut || tile.Description.Length > 0 || tile.Section == EffectSection.Untested))
+        {
+            var lines = new List<string>(3);
+            if (cut) lines.Add(name);
+            if (tile.Description.Length > 0) lines.Add(EffectText.Clip(tile.Description, 300));
+            if (tile.Section == EffectSection.Untested) lines.Add(t.UntestedWarning);
+            ImGui.SetTooltip(EffectText.Safe(string.Join("\n", lines)));
+        }
         ImGui.PopID();
     }
 
@@ -235,4 +243,17 @@ internal static class EffectText
     public static string Safe(string s) => s.Replace("#", "#\u200B", StringComparison.Ordinal);
 
     public static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    /// <summary>The longest start of <paramref name="s"/> that fits <paramref name="width"/> (measured), ending in "…" when cut.</summary>
+    public static string Fit(string s, float width, Func<string, float> measure)
+    {
+        if (measure(s) <= width) return s;
+        int lo = 0, hi = s.Length - 1;
+        while (lo < hi)
+        {
+            int mid = (lo + hi + 1) / 2;
+            if (measure(s[..mid] + "…") <= width) lo = mid; else hi = mid - 1;
+        }
+        return s[..lo].TrimEnd() + "…";
+    }
 }
