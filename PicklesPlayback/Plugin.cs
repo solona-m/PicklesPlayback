@@ -179,7 +179,7 @@ public sealed class Plugin : IDalamudPlugin
 #if QA_HARNESS
         try
         {
-            qa = new Qa.QaHarness(PluginInterface, Framework, GameConfig, ObjectTable, ClientState, Chat, qaLog, controller, mainWindow, preview,
+            qa = new Qa.QaHarness(PluginInterface, Framework, GameConfig, ObjectTable, ClientState, Chat, qaLog, controller, windows, mainWindow, preview,
                                   songEmitter, clock, BuildNumber);
         }
         catch (Exception e) { log.Warning("[Pickles] QA harness didn't start: " + LogText.Describe(e)); }

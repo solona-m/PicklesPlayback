@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Dalamud.Interface;
+using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -16,6 +18,8 @@ namespace PicklesPlayback.Qa;
 internal sealed class QaServices
 {
     [PluginService] public IGameGui Gui { get; private set; } = null!;
+    [PluginService] public ITextureProvider Textures { get; private set; } = null!;
+    [PluginService] public ITextureReadbackProvider Readback { get; private set; } = null!;
 }
 
 /// <summary>
@@ -32,20 +36,25 @@ internal sealed class QaHarness : IDisposable
     private readonly QaGameState game;
     private readonly QaCommands commands;
     private readonly QaServer server;
+    private readonly QaScreenshot screenshots;
+    private readonly IUiBuilder ui;
     private readonly CancellationTokenSource stop = new();
     private volatile bool disposed;
 
     public static string Directory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "cue-qa");
 
     public QaHarness(IDalamudPluginInterface plugin, IFramework framework, IGameConfig config, IObjectTable objects, IClientState client, IChatGui chat,
-                     QaLogTee log, PlaybackController controller, MainWindow window, SongPreview preview, GameSongEmitter emitters, IClock clock, int build)
+                     QaLogTee log, PlaybackController controller, WindowSystem windows, MainWindow window, SongPreview preview, GameSongEmitter emitters, IClock clock, int build)
     {
         this.framework = framework;
         this.log = log;
+        ui = plugin.UiBuilder;
         var services = plugin.Create<QaServices>() ?? throw new InvalidOperationException("no game services");
         var probe = new QaGameProbe(emitters, config, objects, client, services.Gui);
         var leases = new LeaseStore(Directory, () => DateTimeOffset.Now);
         game = new QaGameState(Directory, probe);
+        screenshots = new QaScreenshot(new QaWindowSurface(windows, services.Textures, services.Readback), Directory, () => clock.Now, () => DateTime.Now,
+                                       () => commands!.UserPlaying, log);
         var assembly = typeof(QaHarness).Assembly;
         var host = new QaHost
         {
@@ -53,7 +62,7 @@ internal sealed class QaHarness : IDisposable
             Version = assembly.GetName().Version?.ToString() ?? "?", Leases = leases, Game = game, Values = probe, Log = log,
             Snapshot = () => controller.Snapshot, PostEdit = controller.Post, PostPlayback = controller.Post,
             WindowOpen = () => window.IsOpen, SetWindow = open => window.IsOpen = open, Preview = () => preview.View.State,
-            Sound = probe.Sound, OnFramework = OnFramework, Clock = () => clock.Now,
+            Sound = probe.Sound, OnFramework = OnFramework, Clock = () => clock.Now, Screenshot = screenshots.CaptureAsync,
         };
         commands = new QaCommands(host);
         framework.Update += Tick;
@@ -68,6 +77,12 @@ internal sealed class QaHarness : IDisposable
         _ = Task.Run(() => WatchAsync(watchdog));
         chat.Print("[Cue-cumber] QA build loaded: changes you make in Cue-cumber are not saved until the normal build is back.");
         log.Info("[Pickles] QA harness ready.");
+        // Around Cue-cumber's own drawing, so a screenshot can tell its tab bars from other plugins'. Last: if anything
+        // above fails, nobody would unsubscribe these.
+        ui.Draw -= windows.Draw;
+        ui.Draw += screenshots.BeforeDraw;
+        ui.Draw += windows.Draw;
+        ui.Draw += screenshots.AfterDraw;
     }
 
     private void Tick(IFramework _) => commands.Tick();
@@ -114,6 +129,9 @@ internal sealed class QaHarness : IDisposable
         stop.Cancel();
         server.Dispose();
         framework.Update -= Tick;
+        ui.Draw -= screenshots.BeforeDraw;
+        ui.Draw -= screenshots.AfterDraw;
+        screenshots.Stop(framework.IsInFrameworkUpdateThread);
         // Dalamud unloads on the framework thread. Anywhere else the file stays, and the next load puts the settings back.
         if (framework.IsInFrameworkUpdateThread) game.Restore();
     }

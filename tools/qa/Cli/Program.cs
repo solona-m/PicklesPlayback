@@ -18,13 +18,14 @@ internal static class Program
           hello | state | sound | log [--since id] | songs [--text t] [--random] [--min-length s] [--limit n]
           queue-add --ids a,b,c | queue-clear | play [--entry id] | next | prev | stop | seek --seconds s
           window --open true|false | set --name n --value true|false | camera --to away|toward|restore | restore
+          screenshot [--window name] [--tab label|number] [--tall]
           wait --for ready|playing|idle|switched [--timeout seconds]
           hear [--seconds n]
           silence [--switches n] [--mode next|autoplay] [--natural] [--camera toward|away|alternate] [--ids a,b,c]
         """;
 
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-    private static readonly HashSet<string> Flags = ["random", "natural", "user-said-ok"];
+    private static readonly HashSet<string> Flags = ["random", "natural", "tall", "user-said-ok"];
 
     private static async Task<int> Main(string[] args)
     {
@@ -115,6 +116,7 @@ internal static class Program
             case "seek": return await Send(command, new() { ["seconds"] = Number("seconds", double.NaN) is var s && double.IsFinite(s) ? s : throw new FormatException("seek needs --seconds") });
             case "window": return await Send(command, new() { ["open"] = Bool(o, "open") });
             case "set": return await Send(command, new() { ["name"] = o.GetValueOrDefault("name"), ["value"] = Bool(o, "value") });
+            case "screenshot": return await Send(command, new() { ["window"] = o.GetValueOrDefault("window"), ["tab"] = o.GetValueOrDefault("tab"), ["tall"] = o.ContainsKey("tall") });
             case "camera": return await Send(command, new() { ["to"] = o.GetValueOrDefault("to") });
             default: Console.Error.WriteLine($"no command '{command}'\n{Help}"); return Usage;
         }

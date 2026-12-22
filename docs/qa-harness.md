@@ -42,7 +42,8 @@ Your worktree needs `test` merged in first, so that it has the harness.
    dev plugin folder (usually the `test` checkout), so a build there reloads the plugin under them. Merging without building
    is fine.
 7. **Nearby and synced players see** song switches and Cue-cumber's emotes. Don't loop play and stop.
-8. **Never commit or post reports.** They are in `%LOCALAPPDATA%\cue-qa\reports` and name the user's songs.
+8. **Never commit or post reports or screenshots.** They are in `%LOCALAPPDATA%\cue-qa` and show the user's songs, mods and
+   folders. Screenshots older than a week are deleted.
 
 If an agent goes away, its lease runs out and the harness stops its song, puts the game's settings back, and loads the
 original build by itself (once no song is playing). If `status` still says a harness build is installed with the lease expired, anyone may `release`.
@@ -58,14 +59,35 @@ original build by itself (once no song is playing). If `status` still says a har
 | `window` | yes | `--open true`: autoplay runs only while the window is open |
 | `set` | yes | `song-swap`, `title-scroller`, `play-emote`; and the game's `game-bgm-muted`, `game-background-sound` (put back at release) |
 | `camera` | yes | `--to away`: first person, the one view that takes your character off screen. `--to toward`: third person. `refused`: ask the user |
+| `screenshot` | yes | A PNG of one Cue-cumber window; see below |
 | `restore` | yes | Stops your song and puts the game's settings back, keeping the lease |
 | `silence` | yes | The scenario below |
 
 A change needs both the lease and the plugin load your `deploy` confirmed. `no-session` means the plugin was reloaded since:
 deploy again. Exit codes: 0 ok, 1 error, 2 usage, 3 timeout, 4 lease held by someone else.
 
-There is no chat, emote, movement or redraw command, on purpose. DJ mod updates and settings being saved can't be tested in
+There is no click, typing, chat, emote, movement or redraw command, on purpose. DJ mod updates and settings being saved can't be tested in
 a harness build: both are off.
+
+## Looking at a window
+
+```
+screenshot --window settings --tab 2 --tall
+```
+
+Saves a PNG and prints its path: open it to see your UI as the game draws it. It works for every window in the plugin's
+`WindowSystem`, yours too. A closed or collapsed window is shown for the moment, then everything goes back as it was.
+
+- `--window`: part of the title or of the id after `###` (ids work in every language). Default: the main window. A name that
+  doesn't match answers with the list.
+- `--tab`: part of the label, or its number from 1.
+- `--tall`: as tall as the game's screen. `moreBelow: true` in the reply means there is still more to scroll to.
+- It is only ever Cue-cumber's window: no game, chat or other plugins, also when something covers the game. See-through parts
+  are plain grey, without the blur, so judge layout and text by it, not transparency.
+- **Not in the picture:** open dropdowns, popups and tooltips. It can't click either: for a panel or the mini player, ask the
+  user to open it first.
+- `refused` says what is wrong with the window; `not-ready` means the game isn't drawing plugin windows (minimized, UI hidden,
+  group pose, cutscene).
 
 ## What each signal proves
 

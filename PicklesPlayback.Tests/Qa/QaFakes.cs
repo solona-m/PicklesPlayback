@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json.Nodes;
 using PicklesPlayback.Emotes;
 using PicklesPlayback.Playback;
@@ -33,6 +34,100 @@ internal static class Wire
     public static JsonNode Trip(JsonNode n) => JsonNode.Parse(n.ToJsonString())!;
 }
 
+/// <summary>Windows that draw frame by frame, as ImGui's do: a change shows from the next frame on.</summary>
+internal sealed class FakeWindows : IQaWindowSurface
+{
+    public sealed class Win(string name)
+    {
+        public string Name = name;
+        public bool Open, Collapsed, Hidden, Content = true, Below;
+        public Vector2 Pos = new(100, 100), Size = new(400, 300);
+        public int Frames;   // drawn since it was opened
+        public List<string> Tabs = [];
+        public int Tab;
+        public uint Id => (uint)(Name.Length * 1000);
+    }
+
+    public readonly List<Win> All = [new("Cue-cumber###PicklesPlaybackMain") { Open = true }, new("Einstellungen###PicklesPlaybackSettings") { Tabs = ["General", "Playback", "Player Sync"] }, new("Effects##vfx")];
+    public readonly List<string> Calls = new();
+    public readonly Vector2 Screen = new(1000, 800);
+    public string? ThrowOn;
+    public bool Drawing = true, SecondBar;
+    public TimeSpan Clock;
+    public Func<string, CancellationToken, Task> Save = (path, _) => { File.WriteAllText(path, "png"); return Task.CompletedTask; };
+    public int Pictures, Released;
+    public string? Pictured;
+
+    public Win Get(string part) => All.Single(w => w.Name.Contains(part));
+
+    public string Look(string part) { var w = Get(part); return $"{w.Open} {w.Collapsed} {w.Pos} {w.Size} {w.Tab}"; }
+
+    public void Frame(QaScreenshot shots)
+    {
+        Clock += TimeSpan.FromSeconds(1 / 60.0);
+        if (!Drawing) return;
+        shots.BeforeDraw();
+        foreach (var w in All) w.Frames = w.Open ? w.Frames + 1 : 0;
+        shots.AfterDraw();
+    }
+
+    public async Task<T> Pump<T>(QaScreenshot shots, Task<T> task)
+    {
+        for (int i = 0; i < 100_000 && !task.IsCompleted; i++)
+        {
+            Frame(shots);
+            if (i > 100) await Task.Delay(1);
+        }
+        return await task;
+    }
+
+    private void Call(string what)
+    {
+        Calls.Add(what);
+        if (what == ThrowOn) throw new InvalidOperationException("broken " + what);
+    }
+
+    public IReadOnlyList<(string Name, bool IsOpen)> Windows() { Call("Windows"); return All.Select(w => (w.Name, w.Open)).ToList(); }
+    public void SetOpen(string name, bool open) { Call("SetOpen"); Get(name).Open = open; }
+    public QaWindowState? Read(string name)
+    {
+        Call("Read");
+        var w = Get(name);
+        if (w.Frames == 0) return null;
+        bool inside = w.Pos.X >= 0 && w.Pos.Y >= 0 && w.Pos.X + w.Size.X <= Screen.X && w.Pos.Y + w.Size.Y <= Screen.Y;
+        // Its first frame is hidden, and its place isn't settled yet.
+        return new QaWindowState(w.Frames < 2 ? default : w.Pos, w.Frames < 2 ? default : w.Size, w.Collapsed, w.Frames >= 2 && !w.Hidden, inside, w.Content, w.Below);
+    }
+    public void SetPlace(string name, Vector2 pos, Vector2 size) { Call("SetPlace"); (Get(name).Pos, Get(name).Size) = (pos, size); }
+    public void SetCollapsed(string name, bool collapsed) { Call("SetCollapsed"); Get(name).Collapsed = collapsed; }
+    public (Vector2 Pos, Vector2 Size) WorkArea() { Call("WorkArea"); return (new(0, 20), new(1000, 780)); }
+    public void BeforeWindows() => Call("BeforeWindows");
+    public IReadOnlyList<QaTabBar> TabBars(string name)
+    {
+        Call("TabBars");
+        var w = Get(name);
+        if (w.Tabs.Count == 0 || w.Collapsed) return [];
+        var bar = new QaTabBar(w.Id, w.Frames < 9 ? 0 : (uint)w.Tab + 1, w.Tabs.Select((t, i) => new QaTab((uint)i + 1, t)).ToList());
+        return SecondBar ? [bar, new QaTabBar(9, 1, [new QaTab(1, "Queue"), new QaTab(2, "Library")])] : [bar];
+    }
+    public void SelectTab(uint bar, uint tab) { Call("SelectTab"); if (tab != 0 && All.FirstOrDefault(w => w.Id == bar) is { } w) w.Tab = (int)tab - 1; }
+    public IQaPicture Draw(string name)
+    {
+        Call("Draw");
+        Pictures++;
+        Pictured = Look(name);
+        return new Picture(this, Get(name).Size);
+    }
+
+    private sealed class Picture(FakeWindows owner, Vector2 size) : IQaPicture
+    {
+        public int Width => (int)size.X;
+        public int Height => (int)size.Y;
+        public Task SaveAsync(string path, CancellationToken token) { owner.Released++; return owner.Save(path, token); }
+        public void Dispose() => owner.Released++;
+    }
+}
+
 /// <summary>The harness's commands over the real controller: framework work runs the rig's frames.</summary>
 internal sealed class QaRig : IDisposable
 {
@@ -44,7 +139,9 @@ internal sealed class QaRig : IDisposable
     public readonly QaLogTee Tee;
     public DateTimeOffset Now = new(2026, 12, 22, 15, 0, 0, TimeSpan.Zero);
     public PreviewState Preview = PreviewState.Idle;
-    public bool Window;
+    public bool Window, UserSong;
+    public readonly FakeWindows Windows = new();
+    public readonly QaScreenshot Shots;
 
     public QaRig()
     {
@@ -58,11 +155,12 @@ internal sealed class QaRig : IDisposable
         Rig.Controller = controller;
         Rig.Update(3);
         Leases = new LeaseStore(Dir, () => Now);
+        Shots = new QaScreenshot(Windows, Dir, () => Windows.Clock, () => Now.DateTime, () => UserSong || Commands!.UserPlaying, Tee, TimeSpan.FromSeconds(3));
         Commands = new QaCommands(new QaHost
         {
             Module = "module", Instance = "instance", Build = 1, Version = "1.0", Leases = Leases, Game = new QaGameState(Dir, Values), Values = Values, Log = Tee,
             Snapshot = () => controller.Snapshot, PostEdit = controller.Post, PostPlayback = controller.Post, WindowOpen = () => Window, SetWindow = o => Window = o,
-            Preview = () => Preview, Sound = Sound, Clock = () => Rig.Clock.Now,
+            Preview = () => Preview, Sound = Sound, Clock = () => Rig.Clock.Now, Screenshot = (r, token) => Windows.Pump(Shots, Shots.CaptureAsync(r, token)),
             OnFramework = (action, ticks) =>
             {
                 for (int i = 0; i < ticks; i++) { Rig.Clock.Advance(1 / 60.0); Rig.Update(); Commands!.Tick(); }

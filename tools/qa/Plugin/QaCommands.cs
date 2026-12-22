@@ -36,6 +36,7 @@ internal sealed class QaHost
     /// <summary>Runs an action on the framework thread after so many ticks.</summary>
     public required Func<Action, int, Task> OnFramework { get; init; }
     public required Func<TimeSpan> Clock { get; init; }
+    public required Func<QaShotRequest, CancellationToken, Task<JsonNode?>> Screenshot { get; init; }
 }
 
 /// <summary>
@@ -103,6 +104,10 @@ internal sealed class QaCommands
                     await host.OnFramework(() => host.SetWindow(open), 0);
                     return await StateAsync(2);
                 case "set": Check(r); return await SetAsync(r);
+                case "screenshot":
+                    Check(r);
+                    Note(r);
+                    return await host.Screenshot(new QaShotRequest(r.Owner!, r.Get<string>("window"), r.Get<string>("tab"), r.Get<bool>("tall")), token);
                 case "camera": Check(r); return await CameraAsync(r);
                 default: throw new QaException(QaError.UnknownOp, $"no operation '{r.Op}'");
             }
