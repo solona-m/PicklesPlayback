@@ -124,8 +124,56 @@ public sealed class CueModData
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<CueRoleData> Roles { get; set; } = [];
 
+    /// <summary>
+    /// Added because a queued song uses one of its dances from the Dances &amp; VFX panel, not ticked in Settings: only its
+    /// dance groups are used, and it is dropped when nothing uses it (docs/design/installed-dances.md). Only a JSON true
+    /// counts, so a hand edit can never make a ticked mod go away.
+    /// </summary>
+    [JsonIgnore]
+    public bool AutoTicked { get; set; }
+
+    [JsonProperty(nameof(AutoTicked))]
+    private JToken? AutoTickedJson { get => AutoTicked ? new JValue(true) : null; set => AutoTicked = value is { Type: JTokenType.Boolean } && value.Value<bool>(); }
+
+    public bool ShouldSerializeAutoTickedJson() => AutoTicked;
+
     [JsonIgnore]
     internal bool Broken => broken;
+
+    [OnError]
+    internal void OnError(StreamingContext _, ErrorContext error)
+    {
+        error.Handled = true;
+        broken = true;
+    }
+}
+
+/// <summary>A dance the DJ set on a song from the Dances &amp; VFX panel (most recently used first).</summary>
+[Serializable]
+public sealed class RecentDanceData
+{
+    [JsonIgnore]
+    public string ModDirectory { get; set; } = "";
+
+    [JsonIgnore]
+    public string GroupName { get; set; } = "";
+
+    [JsonIgnore]
+    public string OptionName { get; set; } = "";
+
+    [JsonProperty(nameof(ModDirectory))]
+    private JToken? ModDirectoryJson { get => ModDirectory; set => ModDirectory = CueJson.Text(value, ref broken); }
+
+    [JsonProperty(nameof(GroupName))]
+    private JToken? GroupNameJson { get => GroupName; set => GroupName = CueJson.Text(value, ref broken); }
+
+    [JsonProperty(nameof(OptionName))]
+    private JToken? OptionNameJson { get => OptionName; set => OptionName = CueJson.Text(value, ref broken); }
+
+    private bool broken;
+
+    [JsonIgnore]
+    internal bool IsValid => !broken && !string.IsNullOrEmpty(ModDirectory) && !string.IsNullOrEmpty(GroupName) && !string.IsNullOrEmpty(OptionName);
 
     [OnError]
     internal void OnError(StreamingContext _, ErrorContext error)
@@ -213,7 +261,9 @@ public sealed class Configuration : IPluginConfiguration
     public const int MaxSavedQueues = 200;
     public const int MaxSavedEntries = 20000;
     public const int MaxEnergyOverrides = 20000;
-    public const int MaxCueMods = 16;
+    public const int MaxCueMods = 16;             // ticked in Settings (panel-added mods have their own cap)
+    public const int MaxAutoCueMods = 32;         // added from the Dances & VFX panel; each costs a settings read per switch
+    public const int MaxRecentDances = 50;
     public const int MaxCueChanges = 64;
     public const int MaxCueOptions = 64;          // Penumbra's option mask is 64 bits; checked on edits only
     public const int MaxCueRoleOverrides = 4000;
@@ -362,6 +412,10 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<CueModData> CueMods { get; set; } = [];
 
+    /// <summary>Dances the DJ set on songs from the panel, most recent first (the panel lists these first).</summary>
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<RecentDanceData> RecentDances { get; set; } = [];
+
     /// <summary>A song that changes the dance runs the On Play emote again after its redraw.</summary>
     public bool CueRerunEmote { get; set; } = true;
 
@@ -380,6 +434,12 @@ public sealed class Configuration : IPluginConfiguration
     [OnError]
     internal void OnError(StreamingContext _, ErrorContext error)
     {
+        if (error.Path?.StartsWith(nameof(RecentDances), StringComparison.Ordinal) == true)
+        {
+            error.Handled = true;   // harmless to lose: dropped silently, no copy and no warning
+            RecentDances = [];
+            return;
+        }
         if (error.Path?.StartsWith(nameof(EnergyOverrides), StringComparison.Ordinal) == true)
         {
             error.Handled = true;
@@ -498,6 +558,8 @@ public sealed class Configuration : IPluginConfiguration
         foreach (var m in CueMods)
             m.Roles = (m.Roles ?? []).Where(r => r != null && !r.Broken && !string.IsNullOrEmpty(r.GroupName) && Enum.IsDefined(r.Role))
                 .GroupBy(r => r.GroupName, StringComparer.Ordinal).Select(g => g.Last()).ToList();
+        RecentDances = (RecentDances ?? []).Where(r => r != null && r.IsValid)
+            .GroupBy(r => (r.ModDirectory, r.GroupName, r.OptionName)).Select(g => g.First()).ToList();
         // Last entry wins for a repeated song.
         EnergyOverrides = (EnergyOverrides ?? []).Where(o => o != null && o.IsValid)
             .GroupBy(o => (o.ModDirectory, o.GroupName, o.BaseName)).Select(g => g.Last()).ToList();

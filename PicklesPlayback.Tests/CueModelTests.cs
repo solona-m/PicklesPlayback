@@ -315,4 +315,18 @@ public class CueModelTests
         Assert.Equal(new[] { "Hips" }, multi[("Mixed", "Dance Animations")]);
         Assert.Empty(multi[("Mixed", "VFX Options")]);
     }
+
+    [Fact] // [AC-cue-all-dances-11] [EDGE-cue-all-dances-51]
+    public void SetDance_AppliesDisplacesPredicate_KeepsOthers()
+    {
+        var cat = Catalog(Pickles(), Mixed());
+        var cue = C(Set("Pickles", "Dances", "PA: Run It Down"), Set("Pickles", "Snow", "Light"),
+                                Set("Mixed", "Dance Animations", "Hips"));
+        var picked = Set("Solo", "Dances", "Wave");
+        var next = new CueEdit.SetDance(picked, c => c.Group == "Dances").ApplyTo(cue, cat);
+        Assert.Equal(new[] { ("Pickles", "Snow"), ("Mixed", "Dance Animations"), ("Solo", "Dances") }, next.Changes.Select(c => c.Key));
+        // Its own group is replaced, never dropped by the predicate.
+        var again = new CueEdit.SetDance(Set("Solo", "Dances", "Bow"), _ => true).ApplyTo(next, cat);
+        Assert.Equal("Bow", again.Get("Solo", "Dances")!.Options.Single());
+    }
 }

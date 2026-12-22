@@ -78,6 +78,8 @@ internal abstract record CueEdit
     public sealed record ClearRole(CueRole Role) : CueEdit;
     public sealed record ClearAll : CueEdit;
     public sealed record Replace(Cue Cue) : CueEdit;
+    /// <summary>A dance picked from the panel: the changes it displaces go, then it is set (one edit).</summary>
+    public sealed record SetDance(CueChange Change, Func<CueChange, bool> Displaces) : CueEdit;
 
     public Cue ApplyTo(Cue cue, CueModCatalog catalog) => this switch
     {
@@ -85,6 +87,7 @@ internal abstract record CueEdit
         Clear c => cue.Without(c.Mod, c.Group),
         ClearRole r => cue.WithoutRole(r.Role, catalog),
         Replace p => p.Cue,
+        SetDance d => new Cue(cue.Changes.Where(c => c.Key == d.Change.Key || !d.Displaces(c)).Append(d.Change)),
         _ => Cue.Empty,
     };
 }
