@@ -180,20 +180,22 @@ public class CuePanelTests
         Assert.Contains("if (ImGuiComponents.IconButton(FontAwesomeIcon.ChevronDown)) vm.Collapse();", src);
     }
 
+    private static IEnumerable<DanceRow> Of(IEnumerable<DanceRow> rows, string mod) => rows.Where(x => x.Kind != DanceRowKind.Heading && x.Key.Mod == mod);
+
     [Fact] // [AC-dances-vfx-5]
-    public void DanceRows_SearchCreator_NoChangeTextFromFold_NoOffHeading_MultiCheckboxes()
+    public void DanceRows_SearchCreator_NoChangeTextFromFold_NoOffSource_MultiCheckboxes()
     {
         var r = new CueGuiRig(C(Set("Pickles", "Dances", RunItDown)), null, null);
         r.Queue.SelectOnly(r.Id(2));
         var s = r.Snap();
         var rows = r.Panel.DanceRows(s);
-        var pickles = rows.Single(x => x.Group.Mod == "Pickles");
-        Assert.Contains("no Off option", pickles.Heading);
-        Assert.StartsWith("DJ Pickles Base Mod Pack / Dances · 3", pickles.Heading);
-        Assert.Contains(pickles.Options, o => o.Creator == "PA" && o.Short == "Run It Down");
-        var mixed = rows.Single(x => x.Group.Mod == "Mixed");
-        Assert.Equal(GroupType.Multi, mixed.Group.Type);
-        Assert.Contains("pick any number", mixed.Heading);
+        var pickles = Of(rows, "Pickles").ToList();
+        Assert.All(pickles, x => Assert.Contains("no Off option", x.Source));
+        Assert.All(pickles, x => Assert.StartsWith("DJ Pickles Base Mod Pack › Dances", x.Source));
+        Assert.Contains(pickles, o => o.Creator == "PA" && o.Short == "Run It Down");
+        var mixed = Of(rows, "Mixed").ToList();
+        Assert.All(mixed, x => Assert.Equal(GroupType.Multi, x.Type));
+        Assert.All(mixed, x => Assert.Contains("pick any number", x.Tip));
         // No change: what #1 left on.
         Assert.True(r.Panel.NoDanceChange(s, out bool m) && !m);
         Assert.Equal("keeps PA: Run It Down, set at #1", r.Panel.NoChangeText(s));
@@ -202,17 +204,20 @@ public class CuePanelTests
         // Search: the creator matches too.
         r.Panel.Search = "Nyameru";
         var found = r.Panel.DanceRows(r.Snap());
-        Assert.Equal(new[] { "[Nyameru] Shuffle Slow" }, found.Single().Options.Select(o => o.Name));
+        Assert.Equal(new[] { "[Nyameru] Shuffle Slow" }, found.Select(o => o.Key.Option));
         r.Panel.Search = "nothing like it";
         Assert.Empty(r.Panel.DanceRows(r.Snap()));
-        // A Multi group's checkbox posts the group's whole new value.
+        // A Multi group's checkbox posts the group's whole new value, as one ToggleDance.
         r.Panel.Search = "";
-        r.Panel.ToggleMulti(r.Snap(), mixed.Group, "Spin", true);
-        var set = Assert.IsType<CueEdit.Set>(r.LastEdit.Edit);
-        Assert.Equal(new[] { "Spin" }, set.Change.Options);
+        var spin = Of(r.Panel.DanceRows(r.Snap()), "Mixed").Single(x => x.Key.Option == "Spin");
+        r.Panel.PickRow(r.Snap(), spin);
+        var toggle = Assert.IsType<EditCommand.ToggleDance>(r.Edits[^1]);
+        Assert.Equal(new[] { "Spin" }, Assert.Single(toggle.Edits).Change.Options);
+        Assert.Equal(new DanceKey("Mixed", "Dance Animations", "Spin"), toggle.Used);
         var src = Src("CuePanel.cs");
-        Assert.Contains("if (ImGui.Checkbox(label + \"##o\", ref on)) vm.ToggleMulti(s, row.Group, o.Name, on);", src);
-        Assert.Contains("else if (ImGui.RadioButton(label + \"##o\", o.Selected)) vm.Pick(s, row.Group, new[] { o.Name });", src);
+        Assert.Contains("clicked = ImGui.Checkbox(label + \"##o\", ref on);", src);
+        Assert.Contains("else clicked = ImGui.RadioButton(label + \"##o\", row.Selected);", src);
+        Assert.Contains("if (clicked) vm.PickRow(s, row);", src);
         Assert.Contains("if (ImGui.RadioButton(Strings.Cue.NoChangeRadio, none && !mixedNone)) vm.ClearDances(s);", src);
     }
 
@@ -228,10 +233,11 @@ public class CuePanelTests
         var live = Initial(catalog);
         var s = r.Snap() with { Cue = r.View() with { Catalog = catalog, Live = live, Initial = live } };
         r.Queue.SelectOnly(r.Id(1));
-        var row = r.Panel.DanceRows(s).Single(x => x.Group.Mod == "Idle");
-        Assert.Equal(new[] { "Off", "Lean", "Sway" }, row.Options.Select(o => o.Name));
-        Assert.DoesNotContain("no Off option", row.Heading);
-        r.Panel.Pick(s, row.Group, new[] { "Off" });   // #2 turns off what #1 set
+        var rows = Of(r.Panel.DanceRows(s), "Idle").ToList();
+        Assert.Equal(new[] { "Lean", "Sway", "Off" }, rows.Select(o => o.Key.Option));   // Off in the Turn off section, last
+        Assert.All(rows, x => Assert.DoesNotContain("no Off option", x.Source));
+        var off = rows.Single(x => x.Kind == DanceRowKind.Off);
+        r.Panel.PickRow(s, off);   // #2 turns off what #1 set
         Assert.Equal(new[] { "Off" }, Assert.IsType<CueEdit.Set>(r.LastEdit.Edit).Change.Options);
         Assert.Equal(new[] { r.Id(1) }, r.LastEdit.EntryIds);
     }
@@ -243,20 +249,22 @@ public class CuePanelTests
         r.Live = Initial(r.Catalog, ("Pickles", On(("Dances", new[] { "NoiraXIV: Maitake" }))), ("Mixed", On(("Dance Animations", new[] { "Hips" }))));
         r.Panel.Expand();
         r.Queue.Click(r.Rows, r.Id(0), false, false);
-        var row = r.Panel.DanceRows(r.Snap()).Single(x => x.Group.Mod == "Mixed");
-        Assert.Equal(new[] { "Hips" }, row.Options.Where(o => o.Selected).Select(o => o.Name));   // on at the song, though #1 sets nothing
-        Assert.False(row.Set);
-        r.Panel.ToggleMulti(r.Snap(), row.Group, "Spin", true);
-        Assert.Equal(new[] { "Hips", "Spin" }, Assert.IsType<CueEdit.Set>(r.LastEdit.Edit).Change.Options);   // what the boxes showed, plus Spin
+        var rows = Of(r.Panel.DanceRows(r.Snap()), "Mixed").ToList();
+        Assert.Equal(new[] { "Hips" }, rows.Where(o => o.Selected).Select(o => o.Key.Option));   // on at the song, though #1 sets nothing
+        r.Panel.PickRow(r.Snap(), rows.Single(x => x.Key.Option == "Spin"));
+        var one = Assert.IsType<EditCommand.ToggleDance>(r.Edits[^1]);
+        Assert.Equal(new[] { "Hips", "Spin" }, Assert.Single(one.Edits).Change.Options);   // what the boxes showed, plus Spin
         // Two songs with different values: each keeps its own other boxes.
         r.Edits.Clear();
         r.Queue.Click(r.Rows, r.Id(1), true, false);
-        Assert.True(r.Panel.DanceRows(r.Snap()).Single(x => x.Group.Mod == "Mixed").Mixed);
-        r.Panel.ToggleMulti(r.Snap(), row.Group, "Hips", false);
-        Assert.Equal(2, r.Edits.Count);
-        var byEntry = r.Edits.Cast<EditCommand.EditCue>().ToDictionary(e => Assert.Single(e.EntryIds), e => ((CueEdit.Set)e.Edit).Change.Options);
+        var hips = Of(r.Panel.DanceRows(r.Snap()), "Mixed").Single(x => x.Key.Option == "Hips");
+        Assert.True(hips.Mixed);
+        r.Panel.ToggleMulti(r.Snap(), Of(r.Panel.DanceRows(r.Snap()), "Mixed").First().Group!, "Hips", false);
+        var both = Assert.IsType<EditCommand.ToggleDance>(Assert.Single(r.Edits));
+        var byEntry = both.Edits.ToDictionary(e => e.EntryId, e => e.Change.Options);
         Assert.Empty(byEntry[r.Id(0)]);
         Assert.Equal(new[] { "Spin" }, byEntry[r.Id(1)]);
+        Assert.Null(both.Used);   // ticked off: not a use
     }
 
     [Fact] // [AC-dances-vfx-5][EDGE-dances-vfx-21]
@@ -267,12 +275,14 @@ public class CuePanelTests
         r.Queue.Click(r.Rows, r.Id(0), false, false);
         r.Queue.Click(r.Rows, r.Id(1), true, false);
         var s = r.Snap();
-        var row = r.Panel.DanceRows(s).Single(x => x.Group.Mod == "Pickles");
-        Assert.True(row.Mixed);
-        Assert.DoesNotContain(row.Options, o => o.Selected);
+        var rows = Of(r.Panel.DanceRows(s), "Pickles").ToList();
+        Assert.Contains(rows, x => x.Mixed);
+        Assert.DoesNotContain(rows, o => o.Selected);
         Assert.Equal("Dance · Mixed", r.Panel.DanceTabText(s));
-        r.Panel.Pick(s, row.Group, new[] { "[Nyameru] Shuffle Slow" });
-        Assert.Equal(new[] { r.Id(0), r.Id(1) }, r.LastEdit.EntryIds);
+        r.Panel.PickRow(s, rows.Single(x => x.Key.Option == "[Nyameru] Shuffle Slow"));
+        var pick = Assert.IsType<EditCommand.PickDance>(r.Edits[^1]);
+        Assert.Equal(new[] { r.Id(0), r.Id(1) }, pick.EntryIds);
+        Assert.True(pick.Replace);
         r.Queue.Click(r.Rows, r.Id(2), true, false);   // one without a dance: No change is mixed too
         Assert.False(r.Panel.NoDanceChange(r.Snap(), out bool mixedNone));
         Assert.True(mixedNone);

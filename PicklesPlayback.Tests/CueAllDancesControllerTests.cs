@@ -466,6 +466,26 @@ public class CueAllDancesControllerTests
         Assert.Null(Mod(r, "Solo"));
     }
 
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-44][EDGE-cue-all-dances-45]
+    public void LiveMod_PlayedSongRemovedMidSet_StaysInCatalog_PrunedWhenBaselineDrops()
+    {
+        using var r = Rig();
+        Want(r);
+        Pick(r, Twirl, rows: 0);
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        Assert.Contains(r.Pen.OptionWrites, w => w.Mod == "Solo");
+        r.Controller.Post(new Cmd.Next());
+        r.Wait(3);
+        r.Controller.Post(new Edit.RemoveEntry(Id(r, 0)));   // the played song that used Solo
+        r.Update(2);
+        Assert.NotNull(Mod(r, "Solo"));   // its dance is still on: Cue-cumber wrote it
+        Assert.NotNull(r.Snap.Cues.Catalog.Mod("Solo"));
+        r.Controller.Post(new Cmd.Stop());
+        r.Wait(3);
+        Assert.Null(Mod(r, "Solo"));   // put back on Stop: nothing holds it
+    }
+
     [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-40]
     public void HandTickInSettings_PromotesPanelMod_NeverPruned()
     {

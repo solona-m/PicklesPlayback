@@ -185,7 +185,7 @@ public class CueQueueTests
         Assert.Contains("public static uint DropHighlight(ThemePalette p) => U32(p.Highlight with { W = 0.28f });", Src("Shiny.cs"));   // Dill Flower
         Assert.Contains("ImGui.TextColored(cue.Dragging != null ? p.Highlight : p.TextDim, cue.Dragging != null ? Strings.Cue.QueueDragHint : Strings.Cue.QueueHint);", src);
         var panel = Src("CuePanel.cs");
-        Assert.Contains("if (gripDrag || rowDrag) vm.BeginDrag(row.Group, new[] { o.Name });", panel);
+        Assert.Contains("if (gripDrag || rowDrag) vm.BeginDrag(row);", panel);
         Assert.Contains("if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) vm.BeginDrag(row.Group, row.Value);", panel);
     }
 

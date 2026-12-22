@@ -1192,7 +1192,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "Coche les mods qui contiennent tes danses et VFX. Chaque morceau de la file peut les changer à son début, avec les mêmes réglages temporaires et le même réaffichage que le morceau. Le rôle de chaque groupe est deviné d'après ses fichiers ; change-le s'il est faux.",
+    "message": "Le panneau Danses & VFX sous la bibliothèque liste toutes les danses installées. Cochez un mod ici pour utiliser aussi ses VFX ou pour changer le rôle d'un groupe. Chaque morceau de la file peut les changer à son début, avec les mêmes réglages temporaires et le même redessin que le morceau. Le rôle de chaque groupe est deviné d'après ses fichiers ; changez-le si la supposition est fausse.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1396,7 +1396,7 @@
     "description": ""
   },
   "Cue.SearchHint": {
-    "message": "Chercher danses ou créateurs",
+    "message": "Rechercher des danses, créateurs ou mods",
     "description": ""
   },
   "Cue.NoChange": {
@@ -1443,8 +1443,56 @@
     "message": "Aucune danse ne correspond à ta recherche.",
     "description": ""
   },
-  "Cue.NoDanceGroups": {
-    "message": "Tes mods cochés n'ont aucun groupe de danses.",
+  "Cue.DanceRowTip.Fmt": {
+    "message": "{0} / {1} · {2}",
+    "description": ""
+  },
+  "Cue.DanceSource.Fmt": {
+    "message": "{0} › {1}",
+    "description": ""
+  },
+  "Cue.DanceGone.Fmt": {
+    "message": "{0} n'a plus cette danse, elle n'a donc pas été appliquée.",
+    "description": ""
+  },
+  "Cue.AddingDanceMod.Fmt": {
+    "message": "Ajout des danses de {0}…",
+    "description": ""
+  },
+  "Cue.LoadDanceCap.Fmt": {
+    "message": "Les danses de {0} mods supplémentaires n'ont pas pu être ajoutées ; ces morceaux gardent leurs autres changements.",
+    "description": ""
+  },
+  "Cue.DanceModCap.Fmt": {
+    "message": "Les morceaux de votre file utilisent déjà des danses de {0} mods ajoutés. Retirez d'abord les danses de certains de ces morceaux.",
+    "description": ""
+  },
+  "Cue.WholeModHint": {
+    "message": "Les danses toujours actives d'un mod (sans option à choisir) ne sont pas listées.",
+    "description": ""
+  },
+  "Cue.RescanDancesTip": {
+    "message": "Rechercher à nouveau les danses installées",
+    "description": ""
+  },
+  "Cue.NoDancesFound": {
+    "message": "Aucune danse trouvée dans vos mods Penumbra.",
+    "description": ""
+  },
+  "Cue.LookingForDances": {
+    "message": "Recherche des danses installées…",
+    "description": ""
+  },
+  "Cue.TurnOffHeading": {
+    "message": "Désactiver",
+    "description": ""
+  },
+  "Cue.AllDancesHeading": {
+    "message": "Toutes les danses",
+    "description": ""
+  },
+  "Cue.RecentHeading": {
+    "message": "Utilisées récemment",
     "description": ""
   },
   "Cue.NoVfxGroups": {
@@ -1532,7 +1580,7 @@
     "description": ""
   },
   "Cue.EmptyNoMods": {
-    "message": "Choisis dans les Paramètres les mods qui contiennent tes danses et VFX.",
+    "message": "Aucune danse ni VFX trouvé dans vos mods Penumbra.",
     "description": ""
   },
   "Cue.OpenSettingsButton": {
@@ -1540,7 +1588,7 @@
     "description": ""
   },
   "Cue.Notice": {
-    "message": "Nouveau : les danses et VFX peuvent changer à chaque morceau. Choisis tes mods dans les Paramètres.",
+    "message": "Nouveau : le panneau Danses & VFX sous la bibliothèque liste toutes les danses installées. Choisissez-en une pour chaque morceau.",
     "description": ""
   },
   "Cue.NoticeCloseTip": {

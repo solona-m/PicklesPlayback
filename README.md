@@ -179,9 +179,13 @@ full window, ends it (a tour paused by the mini player waits for the full window
   energy. Your values outlive the editor renaming the song and are saved with the other settings. A thin line above
   the queue shows the set's energy in play order, with the playing song marked; songs with no energy leave gaps.
 
-- **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings, open the dropdown under
-  Dances & VFX, type in its search box to find a mod by name or folder, and tick the mods that hold them: a dance & VFX
-  pack, or a song mod with dance or VFX groups of its own. The number before each mod is how many dances and VFX it
+- **Dances & VFX**: each queued song can change your dance and VFX when it starts. The Dance tab of the panel under
+  the library lists every dance installed in Penumbra: search it by dance, creator or mod, and the dances you used last
+  come first. Pick one and Cue-cumber uses its mod for as long as a queued song needs it, with no trip to Settings; the
+  list is kept between sessions and only changed mods are read again (the refresh button next to the search reads them
+  all). For VFX, or to change a group's role, tick mods in Settings: open the dropdown under Dances & VFX, type in its
+  search box to find a mod by name or folder, and tick the mods that hold them: a dance & VFX pack, or a song mod with
+  dance or VFX groups of its own. The number before each mod is how many dances and VFX it
   has, and the list shows the mods with the most dances and VFX first. Cue-cumber suggests mods with such groups but
   never ticks one for you. Each ticked mod is listed under the dropdown with each group's role (Dance, VFX or Leave
   alone), guessed from its files, and you can change it. Until the mods have been looked through, the dropdown offers

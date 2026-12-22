@@ -1192,7 +1192,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "Отметь моды с твоими танцами и VFX. Каждая песня в очереди может менять их при старте, с теми же временными настройками и перерисовкой, что и сама песня. Роль каждой группы угадывается по её файлам; измени её, если догадка неверна.",
+    "message": "Панель «Танцы и VFX» под библиотекой показывает все установленные танцы. Отметьте мод здесь, чтобы использовать и его VFX или изменить роль группы. Каждая песня в очереди может менять их при старте — с теми же временными настройками и перерисовкой, что и песня. Роль каждой группы угадывается по её файлам; измените её, если догадка неверна.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1396,7 +1396,7 @@
     "description": ""
   },
   "Cue.SearchHint": {
-    "message": "Поиск танцев или авторов",
+    "message": "Искать танцы, авторов или моды",
     "description": ""
   },
   "Cue.NoChange": {
@@ -1443,8 +1443,56 @@
     "message": "Ни один танец не подходит под поиск.",
     "description": ""
   },
-  "Cue.NoDanceGroups": {
-    "message": "В отмеченных модах нет групп танцев.",
+  "Cue.DanceRowTip.Fmt": {
+    "message": "{0} / {1} · {2}",
+    "description": ""
+  },
+  "Cue.DanceSource.Fmt": {
+    "message": "{0} › {1}",
+    "description": ""
+  },
+  "Cue.DanceGone.Fmt": {
+    "message": "В {0} больше нет этого танца, поэтому он не выбран.",
+    "description": ""
+  },
+  "Cue.AddingDanceMod.Fmt": {
+    "message": "Добавляем танцы из {0}…",
+    "description": ""
+  },
+  "Cue.LoadDanceCap.Fmt": {
+    "message": "Не удалось добавить танцы ещё из {0} модов; у этих песен остаются другие изменения.",
+    "description": ""
+  },
+  "Cue.DanceModCap.Fmt": {
+    "message": "Песни в очереди уже используют танцы из {0} добавленных модов. Сначала уберите танцы у некоторых из этих песен.",
+    "description": ""
+  },
+  "Cue.WholeModHint": {
+    "message": "Танцы, которые в моде включены всегда (без вариантов для выбора), не показываются.",
+    "description": ""
+  },
+  "Cue.RescanDancesTip": {
+    "message": "Снова найти установленные танцы",
+    "description": ""
+  },
+  "Cue.NoDancesFound": {
+    "message": "В ваших модах Penumbra танцы не найдены.",
+    "description": ""
+  },
+  "Cue.LookingForDances": {
+    "message": "Ищем установленные танцы…",
+    "description": ""
+  },
+  "Cue.TurnOffHeading": {
+    "message": "Выключить",
+    "description": ""
+  },
+  "Cue.AllDancesHeading": {
+    "message": "Все танцы",
+    "description": ""
+  },
+  "Cue.RecentHeading": {
+    "message": "Недавние",
     "description": ""
   },
   "Cue.NoVfxGroups": {
@@ -1532,7 +1580,7 @@
     "description": ""
   },
   "Cue.EmptyNoMods": {
-    "message": "Выбери в настройках моды с твоими танцами и VFX.",
+    "message": "В ваших модах Penumbra не найдено ни танцев, ни VFX.",
     "description": ""
   },
   "Cue.OpenSettingsButton": {
@@ -1540,7 +1588,7 @@
     "description": ""
   },
   "Cue.Notice": {
-    "message": "Новое: танцы и VFX могут меняться с каждой песней. Выбери свои моды в разделе «Настройки».",
+    "message": "Новое: панель «Танцы и VFX» под библиотекой показывает все установленные танцы. Выберите танец для каждой песни.",
     "description": ""
   },
   "Cue.NoticeCloseTip": {

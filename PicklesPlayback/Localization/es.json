@@ -1192,7 +1192,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "Marca los mods que contienen tus bailes y VFX. Cada canción de la cola puede cambiarlos al empezar, con los mismos ajustes temporales y el mismo redibujado que la canción. El papel de cada grupo se deduce de sus archivos; cámbialo si no acierta.",
+    "message": "El panel de Bailes y VFX bajo la biblioteca muestra todos los bailes que tienes instalados. Marca aquí un mod para usar también sus VFX o para cambiar el rol de un grupo. Cada canción de la cola puede cambiarlos al empezar, con los mismos ajustes temporales y el mismo redibujado que la canción. El rol de cada grupo se deduce de sus archivos; cámbialo si la suposición es incorrecta.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1396,7 +1396,7 @@
     "description": ""
   },
   "Cue.SearchHint": {
-    "message": "Buscar bailes o creadores",
+    "message": "Buscar bailes, creadores o mods",
     "description": ""
   },
   "Cue.NoChange": {
@@ -1443,8 +1443,56 @@
     "message": "Ningún baile coincide con tu búsqueda.",
     "description": ""
   },
-  "Cue.NoDanceGroups": {
-    "message": "Tus mods marcados no tienen grupos de bailes.",
+  "Cue.DanceRowTip.Fmt": {
+    "message": "{0} / {1} · {2}",
+    "description": ""
+  },
+  "Cue.DanceSource.Fmt": {
+    "message": "{0} › {1}",
+    "description": ""
+  },
+  "Cue.DanceGone.Fmt": {
+    "message": "{0} ya no tiene ese baile, así que no se aplicó.",
+    "description": ""
+  },
+  "Cue.AddingDanceMod.Fmt": {
+    "message": "Añadiendo los bailes de {0}…",
+    "description": ""
+  },
+  "Cue.LoadDanceCap.Fmt": {
+    "message": "No se pudieron añadir bailes de {0} mods más; esas canciones conservan sus otros cambios.",
+    "description": ""
+  },
+  "Cue.DanceModCap.Fmt": {
+    "message": "Las canciones de tu cola ya usan bailes de {0} mods añadidos. Quita primero los bailes de algunas de esas canciones.",
+    "description": ""
+  },
+  "Cue.WholeModHint": {
+    "message": "No se muestran los bailes que un mod tiene siempre activos (sin opciones para elegir).",
+    "description": ""
+  },
+  "Cue.RescanDancesTip": {
+    "message": "Buscar de nuevo los bailes instalados",
+    "description": ""
+  },
+  "Cue.NoDancesFound": {
+    "message": "No se encontraron bailes en tus mods de Penumbra.",
+    "description": ""
+  },
+  "Cue.LookingForDances": {
+    "message": "Buscando bailes instalados…",
+    "description": ""
+  },
+  "Cue.TurnOffHeading": {
+    "message": "Desactivar",
+    "description": ""
+  },
+  "Cue.AllDancesHeading": {
+    "message": "Todos los bailes",
+    "description": ""
+  },
+  "Cue.RecentHeading": {
+    "message": "Usados recientemente",
     "description": ""
   },
   "Cue.NoVfxGroups": {
@@ -1532,7 +1580,7 @@
     "description": ""
   },
   "Cue.EmptyNoMods": {
-    "message": "Elige en Ajustes los mods que contienen tus bailes y VFX.",
+    "message": "No se encontraron bailes ni VFX en tus mods de Penumbra.",
     "description": ""
   },
   "Cue.OpenSettingsButton": {
@@ -1540,7 +1588,7 @@
     "description": ""
   },
   "Cue.Notice": {
-    "message": "Nuevo: los bailes y VFX pueden cambiar con cada canción. Elige tus mods en Ajustes.",
+    "message": "Novedad: el panel de Bailes y VFX bajo la biblioteca muestra todos los bailes que tienes instalados. Elige uno para cada canción.",
     "description": ""
   },
   "Cue.NoticeCloseTip": {

@@ -95,8 +95,14 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.CollapseTip);
         ImGui.SetCursorPosY(BarHeight() + style.ItemSpacing.Y);
 
-        if (view.Catalog.IsEmpty)
+        // Nothing to show only when no ticked mod has groups and the installed dances, read, hold none.
+        if (view.Catalog.IsEmpty && vm.DanceState(s) != DanceListState.Rows)
         {
+            if (vm.DanceState(s) == DanceListState.Looking)
+            {
+                ImGui.TextColored(p.TextDim, Strings.Cue.LookingForDances);
+                return;
+            }
             ImGui.PushTextWrapPos(0);
             ImGui.TextColored(p.TextDim, Strings.Cue.EmptyNoMods);
             ImGui.PopTextWrapPos();
@@ -139,8 +145,14 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
     private void DrawDanceTab(ControllerSnapshot s)
     {
         string search = vm.Search;
-        ImGui.SetNextItemWidth(-1);
+        float refreshW = ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X * 2;
+        ImGui.SetNextItemWidth(MathF.Max(60, ImGui.GetContentRegionAvail().X - refreshW - ImGui.GetStyle().ItemSpacing.X));
         if (ImGui.InputTextWithHint("##cuesearch", Strings.Cue.SearchHint, ref search, 64)) vm.Search = search;
+        ImGui.SameLine();
+        ImGui.PushID("cue-rescan-dances");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.Sync)) vm.RescanDances();
+        ImGui.PopID();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.RescanDancesTip);
 
         bool none = vm.NoDanceChange(s, out bool mixedNone);
         if (ImGui.RadioButton(Strings.Cue.NoChangeRadio, none && !mixedNone)) vm.ClearDances(s);
@@ -148,49 +160,75 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
         ImGui.TextColored(p.TextDim, mixedNone ? Strings.Cue.Mixed : vm.NoChangeText(s));
 
         var rows = vm.DanceRows(s);
+        var state = vm.DanceState(s);
         if (rows.Count == 0)
         {
-            ImGui.TextColored(p.TextDim, vm.Search.Trim().Length > 0 ? Strings.Cue.NoMatches : Strings.Cue.NoDancesFound);
+            ImGui.TextColored(p.TextDim, state == DanceListState.Looking ? Strings.Cue.LookingForDances
+                : vm.Search.Trim().Length > 0 ? Strings.Cue.NoMatches : Strings.Cue.NoDancesFound);
             return;
         }
-        for (int gi = 0; gi < rows.Count; gi++)
+        bool looking = CuePanelViewModel.LookingForDances(s);
+        // The list, through the clipper: every row the same height (a radio or checkbox line), only the visible ones drawn.
+        float listH = MathF.Max(ImGui.GetFrameHeight() * 3, ImGui.GetContentRegionAvail().Y - ImGui.GetTextLineHeightWithSpacing() * (looking ? 2 : 1));
+        if (ImGui.BeginChild("##cuedancelist", new Vector2(0, listH)))
         {
-            var row = rows[gi];
-            ImGui.PushID(gi);
-            ImGui.Spacing();
-            ImGui.TextColored(row.Warn != null ? p.Warn : p.AccentBright, row.Heading);
-            if (row.Warn != null && ImGui.IsItemHovered()) ImGui.SetTooltip(row.Warn);
-            if (row.Mixed) { ImGui.SameLine(); ImGui.TextColored(p.Warn, Strings.Cue.Mixed); }
-            for (int oi = 0; oi < row.Options.Count; oi++)
-            {
-                var o = row.Options[oi];
-                ImGui.PushID(oi);
-                Shiny.Grip(p, "##grip");
-                bool gripDrag = ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4);
-                if (ImGui.IsItemHovered() && vm.Dragging == null) ImGui.SetTooltip(Strings.Cue.GripTip);
-                ImGui.SameLine();
-                ImGui.PushStyleColor(ImGuiCol.Text, o.Selected ? p.Highlight : p.Text);
-                string label = LibraryViewModel.Label(LibraryViewModel.Safe(o.Short));
-                if (row.Group.Type == GroupType.Multi)
-                {
-                    bool on = o.Selected;
-                    if (ImGui.Checkbox(label + "##o", ref on)) vm.ToggleMulti(s, row.Group, o.Name, on);
-                }
-                else if (ImGui.RadioButton(label + "##o", o.Selected)) vm.Pick(s, row.Group, new[] { o.Name });
-                ImGui.PopStyleColor();
-                bool rowDrag = ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4);
-                if (gripDrag || rowDrag) vm.BeginDrag(row.Group, new[] { o.Name });
-                if (o.Creator != null)
-                {
-                    string creator = LibraryViewModel.Safe(o.Creator);
-                    float w = ImGui.CalcTextSize(creator).X;
-                    ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetWindowContentRegionMax().X - w));
-                    ImGui.TextColored(p.TextDim, creator);
-                }
-                ImGui.PopID();
-            }
-            ImGui.PopID();
+            float rowHeight = ImGui.GetFrameHeightWithSpacing();
+            var clipper = ImGui.ImGuiListClipper();
+            clipper.Begin(rows.Count, rowHeight);
+            while (clipper.Step())
+                for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++) DrawDanceRow(s, rows[i], rowHeight);
+            clipper.End();
+            clipper.Destroy();
         }
+        ImGui.EndChild();
+        if (looking) ImGui.TextColored(p.TextDim, Strings.Cue.LookingForDances);
+        ImGui.TextColored(p.TextDim, Strings.Cue.WholeModHint);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.WholeModHint);
+    }
+
+    private void DrawDanceRow(ControllerSnapshot s, DanceRow row, float rowHeight)
+    {
+        ImGui.PushID(row.Id);   // by the dance, not the place: a row that moves keeps its state
+        float top = ImGui.GetCursorPosY();
+        if (row.Kind == DanceRowKind.Heading)
+        {
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(p.AccentBright, row.Short);
+        }
+        else
+        {
+            Shiny.Grip(p, "##grip");
+            bool gripDrag = ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4);
+            if (ImGui.IsItemHovered() && vm.Dragging == null) ImGui.SetTooltip(Strings.Cue.GripTip);
+            ImGui.SameLine();
+            ImGui.PushStyleColor(ImGuiCol.Text, row.Warn != null ? p.Warn : row.Selected ? p.Highlight : p.Text);
+            string label = LibraryViewModel.Label(LibraryViewModel.Safe(row.Short));
+            bool clicked;
+            if (row.Group is { Type: GroupType.Multi })
+            {
+                bool on = row.Selected;
+                clicked = ImGui.Checkbox(label + "##o", ref on);
+            }
+            else clicked = ImGui.RadioButton(label + "##o", row.Selected);
+            ImGui.PopStyleColor();
+            if (clicked) vm.PickRow(s, row);
+            bool rowDrag = ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4);
+            if (gripDrag || rowDrag) vm.BeginDrag(row);
+            if (ImGui.IsItemHovered() && vm.Dragging == null) ImGui.SetTooltip(row.Warn != null ? row.Tip + "\n" + row.Warn : row.Tip);
+            if (row.Mixed) { ImGui.SameLine(); ImGui.TextColored(p.Warn, Strings.Cue.Mixed); }
+            // The creator and the source, dim, on the right (cut to the room left).
+            string right = row.Creator != null ? LibraryViewModel.Safe(row.Creator) + " · " + row.Source : row.Source;
+            ImGui.SameLine();
+            float room = ImGui.GetWindowContentRegionMax().X - ImGui.GetCursorPosX();
+            var (shown, cut) = MiniMode.Ellipsize(right, MathF.Max(0, room), t => ImGui.CalcTextSize(t).X);
+            float w = ImGui.CalcTextSize(shown).X;
+            ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetWindowContentRegionMax().X - w));
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(p.TextDim, shown);
+            if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(right);
+        }
+        ImGui.SetCursorPosY(top + rowHeight);
+        ImGui.PopID();
     }
 
     // ------------------------------------------------------------------ VFX tab

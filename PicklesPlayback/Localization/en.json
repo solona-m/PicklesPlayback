@@ -1192,7 +1192,7 @@
     "description": "Settings section heading and panel title. 'Dances & VFX' is the feature's name; keep it short."
   },
   "Cue.SettingsHelp": {
-    "message": "Tick the mods that hold your dances and VFX. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.",
+    "message": "The Dances & VFX panel under the library lists every dance you have installed. Tick a mod here to use its VFX too, or to change a group's role. Each song in the queue can change them when it starts, with the same temporary settings and redraw as the song. Each group's role is guessed from its files; change it if the guess is wrong.",
     "description": "Help text under the Dances & VFX settings heading."
   },
   "Cue.NoneTicked": {
@@ -1396,7 +1396,7 @@
     "description": "Dances & VFX panel (under the song library): VFX tab label. {0} = how many VFX groups the song changes."
   },
   "Cue.SearchHint": {
-    "message": "Search dances or creators",
+    "message": "Search dances, creators or mods",
     "description": "Dances & VFX panel (under the song library): placeholder in the dance search box."
   },
   "Cue.NoChange": {
@@ -1443,9 +1443,57 @@
     "message": "No dance matches your search.",
     "description": "Dances & VFX panel (under the song library): no dance matches the search."
   },
-  "Cue.NoDanceGroups": {
-    "message": "Your ticked mods have no dance groups.",
-    "description": "Dances & VFX panel (under the song library): the ticked mods have no dance groups."
+  "Cue.DanceRowTip.Fmt": {
+    "message": "{0} / {1} · {2}",
+    "description": "Dances & VFX panel, Dance tab: tooltip of a dance row. {0} = mod name, {1} = group name, {2} = notes (option count, 'pick any number', 'drag one onto a song')."
+  },
+  "Cue.DanceSource.Fmt": {
+    "message": "{0} › {1}",
+    "description": "Dances & VFX panel, Dance tab: dim text on a dance row saying where it comes from. {0} = mod name, {1} = option group name."
+  },
+  "Cue.DanceGone.Fmt": {
+    "message": "{0} doesn't have that dance any more, so it wasn't set.",
+    "description": "Status message: the picked dance is no longer in its mod. {0} = mod name."
+  },
+  "Cue.AddingDanceMod.Fmt": {
+    "message": "Adding {0}'s dances…",
+    "description": "Status message while a picked dance's mod is read. {0} = mod name."
+  },
+  "Cue.LoadDanceCap.Fmt": {
+    "message": "Dances from {0} more mods couldn't be added; those songs keep their other changes.",
+    "description": "Status message after loading a saved queue: {0} = how many mods' dances couldn't be added (limit reached)."
+  },
+  "Cue.DanceModCap.Fmt": {
+    "message": "Your queued songs already use dances from {0} added mods. Remove dances from some of those songs first.",
+    "description": "Status message when a dance can't be picked: too many mods were added from the panel. {0} = the limit."
+  },
+  "Cue.WholeModHint": {
+    "message": "Dances that are a mod's always-on content (with no options to pick) aren't listed.",
+    "description": "Dances & VFX panel, Dance tab: dim line under the list. Mods whose dance is always on (no option to choose) are not listed."
+  },
+  "Cue.RescanDancesTip": {
+    "message": "Look for installed dances again",
+    "description": "Dances & VFX panel, Dance tab: tooltip of the refresh button next to the search box."
+  },
+  "Cue.NoDancesFound": {
+    "message": "No dances found in your Penumbra mods.",
+    "description": "Dances & VFX panel, Dance tab: no dance found in any installed Penumbra mod."
+  },
+  "Cue.LookingForDances": {
+    "message": "Looking for installed dances…",
+    "description": "Dances & VFX panel, Dance tab: shown while the installed Penumbra mods are read for dances."
+  },
+  "Cue.TurnOffHeading": {
+    "message": "Turn off",
+    "description": "Dances & VFX panel, Dance tab: heading over the rows that turn a dance group off."
+  },
+  "Cue.AllDancesHeading": {
+    "message": "All dances",
+    "description": "Dances & VFX panel, Dance tab: heading over every other installed dance (A–Z), shown under Recently used."
+  },
+  "Cue.RecentHeading": {
+    "message": "Recently used",
+    "description": "Dances & VFX panel, Dance tab: heading over the dances used most recently."
   },
   "Cue.NoVfxGroups": {
     "message": "Your ticked mods have no VFX groups.",
@@ -1532,7 +1580,7 @@
     "description": "Dances & VFX panel (under the song library): empty state when the queue has no song to edit."
   },
   "Cue.EmptyNoMods": {
-    "message": "Pick the mods that hold your dances and VFX in Settings.",
+    "message": "No dances or VFX found in your Penumbra mods.",
     "description": "Dances & VFX panel (under the song library): empty state when no dance & VFX mod is ticked in Settings."
   },
   "Cue.OpenSettingsButton": {
@@ -1540,7 +1588,7 @@
     "description": "Dances & VFX panel (under the song library): button that opens Settings."
   },
   "Cue.Notice": {
-    "message": "New: dances & VFX can change with each song. Pick your mods in Settings.",
+    "message": "New: the Dances & VFX panel under the library lists every dance you have installed. Pick one for each song.",
     "description": "Main window: a one-time strip at the top, shown while no dance & VFX mod is ticked, until the DJ closes it or opens Settings. 'Settings' is the name of the Settings button (Main.Settings)."
   },
   "Cue.NoticeCloseTip": {
