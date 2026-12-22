@@ -831,3 +831,75 @@ public class EffectServiceFollowUpTests
         Assert.Equal("6.587", s.Catalogue!.Version);
     }
 }
+
+/// <summary>From adversarial QA.</summary>
+public class EffectQaRegressionTests
+{
+    private sealed class BlockingSite(IUpdateSource inner) : IUpdateSource
+    {
+        public CancellationToken Seen;
+        public readonly TaskCompletionSource Entered = new();
+        public async Task<byte[]> Get(string relative, long maxBytes, CancellationToken ct)
+        {
+            if (relative.EndsWith(".zip", StringComparison.Ordinal)) { Seen = ct; Entered.TrySetResult(); await Task.Delay(Timeout.Infinite, ct); }
+            return await inner.Get(relative, maxBytes, ct);
+        }
+        public async Task Download(string relative, string file, long maxBytes, CancellationToken ct) =>
+            await File.WriteAllBytesAsync(file, await Get(relative, maxBytes, ct), ct);
+    }
+
+    [Fact] // [EDGE-effect-browser-34]
+    public void Unload_CancelsAChangeStillDownloading()
+    {
+        using var e = new EffectEnv();
+        var site = new BlockingSite(e.Env.Source);
+        e.Env.EffectSite = site;
+        e.Env.BackgroundHook = w => Task.Run(w);
+        e.Add(Aurora);
+        e.Env.Run(1);
+        Assert.True(site.Entered.Task.Wait(5000));
+        var t0 = DateTime.UtcNow;
+        e.Updater.Dispose();
+        Assert.True(site.Seen.IsCancellationRequested);
+        Assert.True(DateTime.UtcNow - t0 < TimeSpan.FromSeconds(4));
+    }
+
+    [Fact] // [AC-effect-browser-5]
+    public void SameChangeAgain_RightAfterItWentIn_Ignored()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        Assert.False(e.Add(Aurora));   // a second click before the tiles caught up
+        Assert.Equal(EffectPhase.Applied, e.Updater.Effect.Phase);
+        Assert.True(e.Remove(Aurora));   // another change is fine
+    }
+
+    [Fact] // [EDGE-effect-browser-32]
+    public void Preview_FailedOffline_TriedAgainLater()
+    {
+        using var e = new EffectEnv();
+        var data = Encoding.UTF8.GetBytes("jpeg bytes");
+        var sha = UpdateFixtures.Sha(data);
+        var published = $"previews/files/{Aurora}/{sha[..16]}.still.jpg";
+        e.Env.Publisher.Files[published] = data;
+        bool down = true;
+        e.Env.Source.FailWith = p => down && p.StartsWith("previews", StringComparison.Ordinal) ? new System.Net.Http.HttpRequestException("offline") : null;
+        using var svc = new EffectService(e.Updater, () => e.Env.Source, e.Env.State, e.Env.Log) { PreviewRetry = TimeSpan.FromMilliseconds(100) };
+        Assert.Null(svc.Preview(published, sha, 1 << 20));
+        Thread.Sleep(300);
+        down = false;
+        string? got = null;
+        for (int i = 0; i < 50 && got == null; i++) { got = svc.Preview(published, sha, 1 << 20); Thread.Sleep(50); }
+        Assert.NotNull(got);
+        Assert.True(File.Exists(got));
+    }
+
+    [Fact] // [EDGE-effect-browser-48]
+    public void TabIds_BySection_NotPosition()
+    {
+        var src = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "EffectBrowserWindow.cs"));
+        Assert.Contains("###fx-tab-{sections[i].Title}", src);
+        Assert.DoesNotContain("###fx-tab-{i}", src);
+    }
+}

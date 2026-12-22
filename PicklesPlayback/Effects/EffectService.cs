@@ -60,6 +60,8 @@ public sealed class EffectService : IEffectControl, IDisposable
     private DateTime lastForced = DateTime.MinValue;
     private string? refetchedFor;   // the installed version a cached catalogue of another release was fetched again for
     private EffectPhase lastPhase = EffectPhase.Idle;
+    private string? previewVersion;
+    internal TimeSpan PreviewRetry { get; set; } = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(10);
 
     public EffectService(ModUpdater updater, Func<IUpdateSource> site, string stateDirectory, ILogSink log)
@@ -148,7 +150,13 @@ public sealed class EffectService : IEffectControl, IDisposable
             if (result.FromCache && result.Catalogue is { } c0 && target?.InstalledVersion is { } installed && c0.Version != installed
                 && Interlocked.Exchange(ref refetchedFor, installed) != installed)
                 result = await catalogue.Load(site(), ct, force: true).ConfigureAwait(false);
-            if (result.Catalogue != null) previews.UseVersion(result.Catalogue.Version);
+            if (result.Catalogue != null)
+            {
+                previews.UseVersion(result.Catalogue.Version);
+                // another release's catalogue may have cleared the cache: look every preview up again
+                if (Interlocked.Exchange(ref previewVersion, result.Catalogue.Version) is { } was && was != result.Catalogue.Version)
+                    previewPaths.Clear();
+            }
             var info = new Dictionary<string, EffectInfo>();
             if (result.Catalogue != null && target != null)
                 info = await Classify(result.Catalogue, target, ct).ConfigureAwait(false);
@@ -210,9 +218,15 @@ public sealed class EffectService : IEffectControl, IDisposable
         _ = Task.Run(async () =>
         {
             await previewSlots.WaitAsync(ct).ConfigureAwait(false);
-            try { previewPaths[published] = await previews.Get(site(), published, sha256, maxBytes, ct).ConfigureAwait(false); }
+            string? got = null;
+            try { previewPaths[published] = got = await previews.Get(site(), published, sha256, maxBytes, ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             finally { previewSlots.Release(); }
+            if (got == null)
+            {   // not had this time (offline, or a file that failed its check, which the cache won't fetch again): try later
+                await Task.Delay(PreviewRetry, ct).ConfigureAwait(false);
+                previewPaths.TryRemove(published, out _);
+            }
         }, ct);
         return null;
     }

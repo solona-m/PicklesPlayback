@@ -66,8 +66,7 @@ public sealed class PreviewCache(string directory)
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception)
         {
-            lock (sync) failed.Add(published);
-            return null;
+            return null;   // offline or a timeout: asked again later (only a file that fails its check is given up on)
         }
     }
 

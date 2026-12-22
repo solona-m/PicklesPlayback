@@ -206,8 +206,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
     see the new dance only through their sync tool's redraw, and may see the old dance or be out of step until your
     next full emote. You can turn that off in Settings. Saved queues keep their songs' changes.
 
-Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`. They work with the
-window closed too; autoplay runs only while it's open.
+Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`, `/pickles effects`.
+They work with the window closed too; autoplay runs only while it's open.
 
 The plugin follows changes to your song mods: songs or playlists added in the editor show up a couple of seconds after
 the files are saved. Songs Penumbra hasn't loaded yet are marked until you reload the mod in Penumbra.
@@ -235,7 +235,7 @@ The plugin's text follows Dalamud's UI language (Dalamud settings) and switches 
 English it ships Japanese, German, French, Chinese (Simplified), Korean, Spanish and Russian. Those seven are
 machine-translated and have not been reviewed by native speakers yet, so some wording may be off. Any other language
 shows English. Song, mod and emote names come from your files and the game, and the chat commands stay
-`/pickles play|next|prev|stop|config` in every language. Chinese and Korean text needs Dalamud itself set to that
+`/pickles play|next|prev|stop|config|effects` in every language. Chinese and Korean text needs Dalamud itself set to that
 language, which is when Dalamud loads those glyphs.
 
 ## Limits

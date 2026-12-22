@@ -48,7 +48,7 @@ public sealed partial class ModUpdater
     private sealed class EffectOp(EffectRequest request)
     {
         public EffectRequest Request { get; } = request;
-        public CancellationTokenSource Cts { get; } = new();
+        public CancellationTokenSource Cts { get; init; } = new();
         public EffectPhase Phase;
         public bool DroppedUpdate;
         public bool OverrideAccepted;
@@ -79,7 +79,11 @@ public sealed partial class ModUpdater
         lock (sync)
         {
             if (effect != null && effectStatus.Busy) return false;
-            effect = new EffectOp(request) { Phase = EffectPhase.Queued };
+            // the same change again, clicked before the tiles caught up with the one that just went in
+            if (effect is { Phase: EffectPhase.Applied } done && done.Request.Action == request.Action
+                && string.Equals(done.Request.OptionId, request.OptionId, StringComparison.OrdinalIgnoreCase)) return false;
+            // linked to the updater's own token: unloading the plugin stops a download or stage in progress
+            effect = new EffectOp(request) { Phase = EffectPhase.Queued, Cts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token) };
             effectStatus = Base(effect, EffectPhase.Queued);
             nextGate = DateTimeOffset.MinValue;
         }

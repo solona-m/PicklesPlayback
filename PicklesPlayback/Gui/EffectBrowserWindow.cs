@@ -70,7 +70,7 @@ internal sealed class EffectBrowserWindow : Window
             if (bar)
                 for (int i = 0; i < sections.Count; i++)
                 {
-                    using var tab = Dalamud.Interface.Utility.Raii.ImRaii.TabItem($"{sections[i].Title} ({sections[i].Tiles.Count})###fx-tab-{i}");
+                    using var tab = Dalamud.Interface.Utility.Raii.ImRaii.TabItem($"{sections[i].Title} ({sections[i].Tiles.Count})###fx-tab-{sections[i].Title}");   // by section, not position: a filter can hide one
                     if (tab) DrawSection(sections[i], "##fx-grid-" + i);
                 }
         }

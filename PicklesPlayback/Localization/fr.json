@@ -1192,7 +1192,7 @@
     "description": ""
   },
   "Command.Help": {
-    "message": "/pickles : ouvrir ou fermer la fenêtre · /pickles play | next | prev | stop : contrôler la file · /pickles effects: Effets · /pickles config : paramètres",
+    "message": "/pickles : ouvrir ou fermer la fenêtre · /pickles play | next | prev | stop : contrôler la file · /pickles effects : effets · /pickles config : paramètres",
     "description": ""
   },
   "Command.XlHelp": {
