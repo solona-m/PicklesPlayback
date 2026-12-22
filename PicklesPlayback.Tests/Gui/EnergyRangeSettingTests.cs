@@ -262,28 +262,29 @@ public class EnergyRangeSettingTests
 
     // ---------------------------------------------------------------- settings
 
-    [Fact] // [AC-energy-range-setting-1][EDGE-energy-range-setting-15]
+    [Fact] // [AC-energy-range-setting-1][EDGE-energy-range-setting-15][AC-settings-tabs-7]
     public void SettingsWindow_EnergyRangeSlider_Placement()
     {
         var src = Src("SettingsWindow.cs");
         int heading = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadFilterCompatible);");
-        int help = Needle.At(src, "Wrapped(p.TextDim, Messages.AutoFilterCompatibleHelp);");
+        int help = Needle.At(src, "Shiny.HelpMarker(p, Messages.AutoFilterCompatibleHelp);");
         int start = Needle.At(src, "int range = vm.EnergyRange;");
         int slider = Needle.At(src, "ImGui.SliderInt(Strings.Settings.EnergyRangeSlider, ref range, 0, Configuration.MaxCompatibleEnergyRange, \"%d\", ImGuiSliderFlags.AlwaysClamp)) vm.EnergyRangeChanged(range);");
         int commit = Needle.At(src, "if (ImGui.IsItemDeactivatedAfterEdit()) vm.EnergyRangeDeactivated(s);");
-        const string rangeHelp = "Wrapped(p.TextDim, Messages.CompatibleEnergyRangeHelp);";
+        const string rangeHelp = "Shiny.HelpMarker(p, Messages.CompatibleEnergyRangeHelp);";
         int end = Needle.At(src, rangeHelp);
-        int mods = Needle.At(src, "Shiny.SectionHeading(p, Strings.Settings.HeadSongMods);");
-        Assert.True(heading >= 0 && heading < help && help < start && start < slider && slider < commit && commit < end && end < mods, "heading, help, slider, commit, help, Song mods");
+        int tabEnd = Needle.At(src, "private void DrawCharacterTab(");   // [AC-settings-tabs-2] the Playback tab ends here
+        Assert.True(Needle.At(src, "private void DrawPlaybackTab(") < heading);
+        Assert.True(heading >= 0 && heading < help && help < start && start < slider && slider < commit && commit < end && end < tabEnd, "heading, help, slider, commit, help, end of the Playback tab");
 
-        Assert.DoesNotContain("Disabled", src[heading..mods]);   // never greyed out, auto on or off
+        Assert.DoesNotContain("Disabled", src[heading..tabEnd]);   // never greyed out, auto on or off
         var block = src[start..(end + rangeHelp.Length)];
         Assert.DoesNotContain("s.AutoFilterCompatible", block);
         Assert.DoesNotMatch(@"\bauto\b", block);
         Assert.Equal("Energy either side", Messages.CompatibleEnergyRangeLabel);
     }
 
-    [Fact] // [AC-energy-range-setting-6][EDGE-energy-range-setting-7]
+    [Fact] // [AC-energy-range-setting-6][EDGE-energy-range-setting-7][EDGE-settings-tabs-7]
     public void SettingsVm_RangeDrag_NoPostUntilRelease_OnePost()
     {
         var edits = new List<EditCommand>();
@@ -356,9 +357,9 @@ public class EnergyRangeSettingTests
     [Fact] // [AC-energy-range-setting-7]
     public void HelpAndReadme_DescribeConfigurableRange()
     {
-        Assert.Equal("Right-click a queued song, or add songs to the end of the queue, and the library shows songs that mix well with it (the last one added, when you add several): within 10 BPM and the energy set below, in a compatible key. Name and artist stay. Songs missing any of these are hidden. Right-click still opens the menu.",
-            Messages.AutoFilterCompatibleHelp);
-        Assert.Equal("How far energy can be from the song you filter by, on either side: 3 shows 2-8 for a song at 5. 0 shows only the same energy. If fewer than 20 songs show, the range goes one wider. Used by every Filter compatible, the queue menu item included, even with the box above off. A change applies the next time Filter compatible runs.",
+        Assert.Equal("Right-clicking a queued song, or adding songs to the end of the queue, shows songs that mix well with it: within 10 BPM, the energy range below and a compatible key. Songs missing any of these are hidden.",
+            Messages.AutoFilterCompatibleHelp);   // [AC-settings-tabs-5]
+        Assert.Equal("How far energy can be from the song, either side: 3 shows 2-8 for a song at 5. If fewer than 20 songs show, the range goes one wider. Also used by the queue menu's Filter compatible.",
             Messages.CompatibleEnergyRangeHelp);
         Assert.DoesNotContain("1 energy (2", Messages.AutoFilterCompatibleHelp);
         var readme = Regex.Replace(File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "..", "README.md")), @"\s+", " ");

@@ -131,8 +131,22 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
     public void PickRole(CueGroup g, CueRole role) =>
         post(new EditCommand.SetCueRole(g.Mod, g.Name, role == g.Guess ? null : role));
 
-    /// <summary>Settings just opened (by any route): the Dances &amp; VFX notice is retired.</summary>
-    public void WindowOpened() => post(new EditCommand.MarkCueNoticeSeen());
+    /// <summary>Settings just opened (by any route): the Dances &amp; VFX notice is retired, and the Mods tab comes to the front.</summary>
+    public void WindowOpened()
+    {
+        post(new EditCommand.MarkCueNoticeSeen());
+        modsTabRequest = true;
+    }
+
+    private bool modsTabRequest;
+
+    /// <summary>True once after each <see cref="WindowOpened"/>: the frame the Mods tab is brought to the front.</summary>
+    public bool TakeModsTabRequest()
+    {
+        bool r = modsTabRequest;
+        modsTabRequest = false;
+        return r;
+    }
 
     public void ToggleCueRerun(ControllerSnapshot s) => post(new EditCommand.SetCueRerunEmote(!s.Cues.RerunEmote));
 

@@ -49,7 +49,7 @@ Keep the private repository only if you use another plugin from it.
 Type `/pickles` to open the window.
 
 The first time you open it with songs loaded, a short tour points out the main parts. Skip tour, or closing the
-full window, ends it (a tour paused by the mini player waits for the full window), and it doesn't come back on its own; Settings > Show the tour again replays it.
+full window, ends it (a tour paused by the mini player waits for the full window), and it doesn't come back on its own; Settings → Help → Show the tour again replays it.
 
 - **Library** (left): every song in your song mods, in a folder per playlist (click a folder to open it). Filter by
   name, artist, BPM range or Camelot key (click keys on the wheel; "Include compatible keys" adds the neighbours).
@@ -93,7 +93,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   move it. Its maximize button brings back the full window at its old size; its close button closes it (Esc can close
   it too), and `/pickles` brings it back. While it's closed, autoplay stops: the song that's on plays out and stays
   selected, with no next song, no automatic stop and no On Stop emote. The mini player and the full window each come back where you left them, for the session.
-- **Settings**: the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches
+- **Settings** (tabs: Mods, Playback, Character, Advanced and Help; hover a (?) for what a setting does): the Autoplay delay between songs (0 to 10 seconds; only autoplay waits; the end of the queue switches
   at once, like Stop), the On Play and On Stop
   emotes, the Expression after each song starts, the Honorific title, Filter compatible on right-click and when adding songs (on by default: right-clicking a queued song, or adding songs to the
   end of the queue, runs Filter compatible for that song, or the last one added; the menu still opens), its Energy
@@ -129,7 +129,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   dance loops call but the DJ mod leaves empty: for each song Cue-cumber adds its own temporary Penumbra mod that fills it, with a new copy of the
   effect and the title's picture. Your DJ mod isn't changed. Stop, the end of the queue, unticking it, or logging out
   removes it.
-- **Switch songs without redrawing me** (Settings → Experimental, off by default): when only the song changes, Cue-cumber
+- **Switch songs without redrawing me** (Settings → Advanced → Experimental, off by default): when only the song changes, Cue-cumber
   stops the dance's song sound and lets it play again, so the game picks up the new song without redrawing you. Your
   dance keeps going and the song can't miss its start. Dance or VFX changes (unless Change dances and VFX without
   redrawing me is on), Play from Stop, Stop and Apply now still redraw, and so does every switch while the song title
@@ -145,7 +145,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   dance or VFX doesn't change, try the other way. People synced to you see the change when their sync plugin re-sends
   your files: PlayerSync does that when the new dance or VFX loads a file it hasn't seen from you yet, then redraws you
   on their side. See `docs/design/dance-vfx-swap.md`.
-- **Save the last hour of logs** (Settings, under Show the tour again): pick a folder and Cue-cumber writes its
+- **Save the last hour of logs** (Settings → Help, below Show the tour again): pick a folder and Cue-cumber writes its
   lines from dalamud.log for the last hour there as `Cue-cumber <date>.log`, to attach to a bug report. Folder
   paths in it are cut to their last part, and nothing is uploaded. Detailed lines are only included when Dalamud's
   log level, in /xldev, is Debug or lower. Every change Cue-cumber makes to Penumbra (the mod, playlist and song set,
@@ -179,7 +179,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   energy. Your values outlive the editor renaming the song and are saved with the other settings. A thin line above
   the queue shows the set's energy in play order, with the playing song marked; songs with no energy leave gaps.
 
-- **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings, open the dropdown under
+- **Dances & VFX**: each queued song can change your dance and VFX when it starts. In Settings → Mods, open the dropdown under
   Dances & VFX, type in its search box to find a mod by name or folder, and tick the mods that hold them: a dance & VFX
   pack, or a song mod with dance or VFX groups of its own. The number before each mod is how many dances and VFX it
   has, and the list shows the mods with the most dances and VFX first. Cue-cumber suggests mods with such groups but
@@ -218,7 +218,7 @@ applies them when no song is playing and the Playlist Editor is closed. Songs, d
 Playlist Editor stay, and so do your menu choices. A notice shows what changed and anything of yours that was kept. If
 you edited a picture whose panel changed, the notice tells you to redo it in the Playlist Editor.
 
-Settings → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
+Settings → Mods → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
 **Update now** applies a downloaded update). Pickles' V6 mod is found by itself; a copy from before V6.54 needs the V6.54 pack installed once.
 
 ### Languages

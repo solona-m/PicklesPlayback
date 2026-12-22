@@ -72,7 +72,6 @@ internal static class Messages
     public static string TourNext => Strings.Tour.Next;
     public static string TourDone => Strings.Tour.Done;
     public static string TourSkip => Strings.Tour.Skip;
-    public static string TourHelpHeading => Strings.Tour.HelpHeading;
     public static string TourReplay => Strings.Tour.Replay;
     public static string TourNeedsSongs => Strings.Tour.NeedsSongs;
 

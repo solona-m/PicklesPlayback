@@ -223,10 +223,10 @@ public class LogSaveButtonTests
     public void Settings_HelpSection_DrawsSaveLogsButton_HelpAndStatus()
     {
         var src = Src("Gui", "SettingsWindow.cs");
-        InOrder(src, "Shiny.SectionHeading(p, Messages.TourHelpHeading);", "ImGui.Button(Strings.Tour.ReplayButton)",
+        InOrder(src, "private void DrawHelpTab(ControllerSnapshot s)", "ImGui.Button(Strings.Tour.ReplayButton)",
                 "ImGui.SetTooltip(Messages.TourNeedsSongs);", "ImGui.BeginDisabled(logVm.Busy);",
                 "if (ImGui.Button(Strings.Settings.SaveLogsButton)) logVm.Click();", "ImGui.EndDisabled();",
-                "Wrapped(p.TextDim, Strings.Settings.SaveLogsHelp);", "if (logVm.Status is { } status) Wrapped(status.Warn ? p.Warn : p.TextDim, status.Text);");
+                "Shiny.HelpMarker(p, Strings.Settings.SaveLogsHelp);", "if (logVm.Status is { } status) Wrapped(status.Warn ? p.Warn : p.TextDim, status.Text);");
         var onClose = Body(src, "public override void OnClose()");
         Assert.Contains("vm.WindowClosed();", onClose);
         Assert.Contains("logVm.WindowClosed();", onClose);
