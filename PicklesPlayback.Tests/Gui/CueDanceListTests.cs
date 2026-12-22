@@ -273,15 +273,16 @@ public class CueDanceListTests
         Assert.True(CuePanelViewModel.LookingForDances(Snap(r, Index, DanceIndexState.Looking)));
         var src = Src("Gui/CuePanel.cs");
         Assert.Contains("if (view.Catalog.IsEmpty && vm.DanceState(s) != DanceListState.Rows)", src);
-        Assert.Contains("ImGui.TextColored(p.TextDim, Strings.Cue.LookingForDances);", src);
+        Assert.Contains("if (looking) DimWrapped(Strings.Cue.LookingForDances);", src);
     }
 
     [Fact] // [EDGE-cue-all-dances-11]
     public void Source_WholeModHintLineDrawnUnderList()
     {
         var src = Src("Gui/CuePanel.cs");
-        Assert.Contains("ImGui.TextColored(p.TextDim, Strings.Cue.WholeModHint);", src);
-        Assert.True(src.IndexOf("Strings.Cue.WholeModHint", StringComparison.Ordinal) > src.IndexOf("clipper.Destroy();", src.IndexOf("##cuedancelist", StringComparison.Ordinal), StringComparison.Ordinal));
+        Assert.Contains("DimWrapped(Strings.Cue.WholeModHint);", src);   // wraps at the panel edge (it was clipped in game)
+        Assert.Contains("ImGui.CalcTextSize(Strings.Cue.WholeModHint, false, wrap)", src);   // and the list leaves room for it
+        Assert.True(src.IndexOf("DimWrapped(Strings.Cue.WholeModHint)", StringComparison.Ordinal) > src.IndexOf("clipper.Destroy();", src.IndexOf("##cuedancelist", StringComparison.Ordinal), StringComparison.Ordinal));
     }
 
     [Fact] // [EDGE-cue-all-dances-22]
@@ -302,5 +303,15 @@ public class CueDanceListTests
         Assert.Same(a, r.Panel.DanceRows(s));
         r.Version++;
         Assert.NotSame(a, r.Panel.DanceRows(Snap(r)));
+    }
+
+    [Fact] // [AC-cue-all-dances-1] found in game: an old queue's dance from a mod that isn't ticked read as VFX
+    public void QueueLine_DanceFromModNotInCatalog_ReadsAsDanceWhenIndexListsIt()
+    {
+        var cue = new Cue(new[] { new CueChange("Old pack", "Dances", new[] { "Hips" }), new CueChange("Old pack", "Glow", new[] { "On" }) });
+        var installed = new[] { DanceIndexFileTests.Mod("Old pack", ("Dances", new[] { "Hips", "Sway" })) };
+        var lines = CueText.Lines(cue, CueModCatalog.Empty, null, installed);
+        Assert.Equal(new[] { CueLineKind.Dance, CueLineKind.Vfx }, lines.Select(l => l.Kind));
+        Assert.Equal(CueLineKind.Vfx, Assert.Single(CueText.Lines(new Cue(new[] { cue.Changes[0] }), CueModCatalog.Empty, null)).Kind);   // no index: as before
     }
 }

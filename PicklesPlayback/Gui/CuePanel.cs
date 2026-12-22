@@ -169,7 +169,11 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
         }
         bool looking = CuePanelViewModel.LookingForDances(s);
         // The list, through the clipper: every row the same height (a radio or checkbox line), only the visible ones drawn.
-        float listH = MathF.Max(ImGui.GetFrameHeight() * 3, ImGui.GetContentRegionAvail().Y - ImGui.GetTextLineHeightWithSpacing() * (looking ? 2 : 1));
+        // The lines under it wrap at the panel's edge; the list leaves room for them.
+        float wrap = ImGui.GetContentRegionAvail().X, gap = ImGui.GetStyle().ItemSpacing.Y;
+        float below = ImGui.CalcTextSize(Strings.Cue.WholeModHint, false, wrap).Y + gap
+                    + (looking ? ImGui.CalcTextSize(Strings.Cue.LookingForDances, false, wrap).Y + gap : 0);
+        float listH = MathF.Max(ImGui.GetFrameHeight() * 3, ImGui.GetContentRegionAvail().Y - below);
         if (ImGui.BeginChild("##cuedancelist", new Vector2(0, listH)))
         {
             float rowHeight = ImGui.GetFrameHeightWithSpacing();
@@ -181,9 +185,15 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
             clipper.Destroy();
         }
         ImGui.EndChild();
-        if (looking) ImGui.TextColored(p.TextDim, Strings.Cue.LookingForDances);
-        ImGui.TextColored(p.TextDim, Strings.Cue.WholeModHint);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.WholeModHint);
+        if (looking) DimWrapped(Strings.Cue.LookingForDances);
+        DimWrapped(Strings.Cue.WholeModHint);
+    }
+
+    private void DimWrapped(string text)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, p.TextDim);
+        ImGui.TextWrapped(text);
+        ImGui.PopStyleColor();
     }
 
     private void DrawDanceRow(ControllerSnapshot s, DanceRow row, float rowHeight)
