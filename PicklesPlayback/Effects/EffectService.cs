@@ -140,9 +140,12 @@ public sealed class EffectService : IEffectControl, IDisposable
         {
             CatalogueResult result;
             lock (sync) result = new CatalogueResult(state.Catalogue, state.Offline, state.Problem);
-            if (fetch || result.Catalogue == null) result = await catalogue.Load(site(), ct, force).ConfigureAwait(false);
-            if (result.Catalogue != null) previews.UseVersion(result.Catalogue.Version);
             var target = updater.Target(root, mods, out var targetProblem);
+            if (fetch || result.Catalogue == null) result = await catalogue.Load(site(), ct, force).ConfigureAwait(false);
+            // a cached catalogue of another release (the DJ mod was just updated): ask the site, however fresh the copy
+            if (!force && result.Catalogue is { } c0 && target?.InstalledVersion is { } installed && c0.Version != installed && !result.Offline)
+                result = await catalogue.Load(site(), ct, force: true).ConfigureAwait(false);
+            if (result.Catalogue != null) previews.UseVersion(result.Catalogue.Version);
             var info = new Dictionary<string, EffectInfo>();
             if (result.Catalogue != null && target != null)
                 info = await Classify(result.Catalogue, target, ct).ConfigureAwait(false);

@@ -69,3 +69,11 @@ files share, which must then hold nothing of the release or of the player's menu
 - Uninstall hashes only the recorded files. Install treats as known the installed release's sha for a path or a recorded
   effect's, not every cached release's: older releases' files are kept and listed rather than replaced.
 - The never-match post-merge assertion in `EffectMerge` stays as a defensive check; no test can force it without a seam.
+- A sibling manifest whose content hash isn't the catalogue's is refused (BadManifest) without fetching the zip, even
+  for a small zip: only a missing sibling falls back to the zip's own manifest.
+- The manual `EffectMergeManualCheck.JarFromPaths` check was dropped: the golden tests on Pickles' real Jar 1
+  (`RealJar1_*`) cover what it was for.
+- A cached catalogue of another release than the installed one is downloaded again, however fresh, so an update
+  doesn't leave every Add on "another version" for an hour.
+- A collection whose settings can't be read in the post-flush check counts as a refused write (once more, then the
+  warning).

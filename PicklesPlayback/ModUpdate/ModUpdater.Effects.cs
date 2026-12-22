@@ -98,14 +98,18 @@ public sealed partial class ModUpdater
         if (staged) Monitor.Enter(applying);   // never in the middle of a swap
         try
         {
+            bool clean;
             lock (sync)
             {
                 if (!ReferenceEquals(effect, op) || !effectStatus.Busy) return;
+                // the prepare may have finished staging since Phase was read: its files go too (no swap can start, the
+                // op is cancelled here under the same lock the Ready path takes)
+                clean = staged || op.Plan != null;
                 op.Phase = EffectPhase.Cancelled;
                 effectStatus = Base(op, EffectPhase.Cancelled);
             }
             op.Cts.Cancel();
-            if (staged && op.Mod != null && op.Plan != null)
+            if (clean && op.Mod != null && op.Plan != null)
             {
                 try { applier.CleanStrays(op.Mod.Folder); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -598,7 +602,8 @@ public sealed partial class ModUpdater
         foreach (var (collection, before) in check.Before)
         {
             var now = host.Penumbra.OwnSettings(collection, check.Directory, check.Name, out bool read);
-            if (!read || now == null) continue;
+            if (!read) { failed = true; continue; }   // as a refused write: once more, then the warning
+            if (now == null) continue;
             foreach (var w in SettingsCarry.UnselectInserted(collection, before, now, check.OldMeta, check.NewMeta, check.Inserted))
             {
                 host.Log.Info("[Pickles] Effects: an added effect was selected by a shifted choice; putting the choice back.");

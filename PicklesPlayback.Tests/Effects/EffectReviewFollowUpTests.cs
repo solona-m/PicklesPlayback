@@ -200,7 +200,18 @@ public class EffectChangeFollowUpTests
         e.Add(Aurora);
         e.Env.Run(3);
         Assert.Equal(EffectPhase.Queued, e.Updater.Effect.Phase);
-        e.Updater.CancelEffect();   // queued: no lock, nothing staged
+        // the previous change's tidy may hold the apply lock: cancelling a queued change never waits for it
+        var applying = typeof(ModUpdater).GetField("applying", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(e.Updater)!;
+        using var held2 = new ManualResetEventSlim();
+        using var done = new ManualResetEventSlim();
+        var holder = new Thread(() => { lock (applying) { held2.Set(); done.Wait(TimeSpan.FromSeconds(10)); } });
+        holder.Start();
+        held2.Wait();
+        var cancel = Task.Run(e.Updater.CancelEffect);
+        bool prompt = cancel.Wait(TimeSpan.FromSeconds(2));
+        done.Set();
+        holder.Join();
+        Assert.True(prompt);
         Assert.Equal(EffectPhase.Cancelled, e.Updater.Effect.Phase);
         e.Updater.DismissEffect();
         e.Add(Aurora);
@@ -225,27 +236,53 @@ public class EffectChangeFollowUpTests
     }
 
     [Fact] // [EDGE-effect-browser-22]
-    public void DiskFull_IncludesBackupBytes()
+    public void DiskFull_CountsReplacedBackupAndUninstallBytes()
     {
+        const long margin = 64 << 20;
         using var e = new EffectEnv();
-        e.Env.Free["state"] = 1;
-        e.Add(Aurora);
+        // a second game effect at a leftover file's path: it replaces the known copy, which is backed up
+        var first = FollowUp.Game(e, "Glow", "game/shared.avfx");
+        e.Publish(first, section: EffectSection.Untested);
+        e.Add(first.OptionId);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        e.Updater.DismissEffect();
+        // the player deletes Glow's option in Penumbra: its file stays on disk, and Cue-cumber still knows its content
+        var meta = e.Meta();
+        var opts = (JsonArray)MetaIndexView.Group(meta, Venue)!["Options"]!;
+        opts.Remove(opts.First(o => (string?)o!["Id"] == first.OptionId));
+        e.Env.WriteFile("meta.json", Encoding.UTF8.GetBytes(meta.ToJsonString()));
+        var glow = UpdateFixtures.B("a different glow, longer than the first one's bytes");
+        var m = e.World.Added("Glow 2", file: "game/shared.avfx");
+        List<PackageFile> files = [new("game/shared.avfx", UpdateFixtures.Sha(glow), glow.Length)];
+        ManifestHelper[] none = [];
+        m = m with { Helpers = none, Files = files, ContentHash = EffectManifestFormat.ContentHash(m.Option, none, [], files) };
+        e.Publish(m, section: EffectSection.Untested, files: new Dictionary<string, byte[]> { ["game/shared.avfx"] = glow });
+        long replaced = new FileInfo(Path.Combine(e.Env.ModFolder, "game", "shared.avfx")).Length;
+        Assert.True(replaced > 0);
+        long withoutBackup = glow.Length + e.Catalogue.Find(m.OptionId)!.PackageSize + margin;
+        e.Env.Free["state"] = withoutBackup + replaced / 2;   // enough without the backup, not with it
+        e.Add(m.OptionId);
         var s = e.Run();
-        Assert.Equal((EffectPhase.Failed, UpdateProblem.DiskFull), (s.Phase, s.Problem));
-        Assert.True(s.NeedBytes > 64 << 20);
+        Assert.True((s.Phase, s.Problem) == (EffectPhase.Failed, UpdateProblem.DiskFull), $"{s.Phase} {s.Problem} {s.Refusal} need={s.NeedBytes}");
+        Assert.Equal(withoutBackup + replaced, s.NeedBytes);
         Assert.False(e.Env.Exists("meta.json.cu-new"));
+
+        // uninstall: the removed files' bytes, on the state volume
         e.Env.Free.Remove("state");
         e.Updater.DismissEffect();
         e.Add(Aurora);
         Assert.Equal(EffectPhase.Applied, e.Run().Phase);
-        // uninstall moves the removed files to the backup folder, in the state folder
+        long deleted = e.Records[Aurora].Files.Keys.Sum(k => new FileInfo(Path.Combine(e.Env.ModFolder, k)).Length);
+        Assert.True(deleted > 0);
         e.Env.Free["state"] = 1;
         e.Updater.DismissEffect();
         e.Remove(Aurora);
-        Assert.Equal(UpdateProblem.DiskFull, e.Run().Problem);
+        s = e.Run();
+        Assert.Equal((UpdateProblem.DiskFull, deleted + margin), (s.Problem, s.NeedBytes));
         Assert.True(e.Env.Exists("venue/aurora.avfx"));
+        // the mod volume: the bytes written
         e.Env.Free["state"] = null;
-        e.Env.Free["mod"] = 1;   // the mod volume: the files written
+        e.Env.Free["mod"] = 1;
         e.Updater.DismissEffect();
         e.Add(Nebula);
         Assert.Equal(UpdateProblem.DiskFull, e.Run().Problem);
@@ -428,7 +465,33 @@ public class EffectChangeFollowUpTests
         e.Env.Run(5);
         Assert.Equal(["Aurora"], FollowUp.Own(e, c2)["Venue"]);
         Assert.Single(e.Env.Chat, Strings.Effects.ChatStillOn);
+        Assert.Equal(2, e.Env.Log.Lines.Count(l => l.Text.Contains("putting the choice back")));   // tried, then once more
         Assert.Single(e.Env.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("couldn't switch an added effect back off"));
+    }
+}
+
+public class PostFlushCheckTests
+{
+    [Fact] // [EDGE-effect-browser-60]
+    public void CarryWriteRefused_CheckPutsChoiceBack_NoWarning()
+    {
+        using var e = new EffectEnv();
+        var c = Guid.NewGuid();
+        e.Add(Nebula);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        e.Env.Run(2);
+        e.Env.Penumbra.Own[c] = null;
+        e.Env.Penumbra.Choose(c, "Venue", "Nebula");
+        int refused = 0;
+        e.Env.Penumbra.SaveFails = g => g == "Venue" && refused++ == 0;   // only the carry's write
+        e.Updater.DismissEffect();
+        e.Add(Aurora);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        e.Env.Run(5);
+        Assert.True(refused > 0);   // the carry's write was refused
+        Assert.Equal(["Nebula"], FollowUp.Own(e, c)["Venue"]);
+        Assert.DoesNotContain(e.Env.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("couldn't switch"));
+        Assert.DoesNotContain(Strings.Effects.ChatStillOn, e.Env.Chat);
     }
 }
 
@@ -647,6 +710,40 @@ public class EffectServiceFollowUpTests
         Wait(service, x => !x.Loading && x.Target != null);
         Assert.NotEmpty(e.Env.Penumbra.ReadThreads);
         Assert.All(e.Env.Penumbra.ReadThreads, t => Assert.Equal(Environment.CurrentManagedThreadId, t));
+    }
+
+    [Fact] // [AC-effect-browser-2]
+    public void Refresh_AtMostEveryTenSeconds()
+    {
+        using var e = new EffectEnv();
+        Publish(e);
+        using var service = new EffectService(e.Updater, () => e.Env.Source, e.Env.State, e.Env.Log);
+        service.Load();
+        Wait(service, x => !x.Loading && x.Catalogue != null);
+        e.Env.Source.Requests.Clear();
+        service.Refresh();
+        Wait(service, x => !x.Loading);
+        Assert.Single(e.Env.Source.Requests, r => r == CatalogueClient.Path);
+        service.Refresh();   // again, at once: nothing asked
+        Thread.Sleep(100);
+        Wait(service, x => !x.Loading);
+        Assert.Single(e.Env.Source.Requests, r => r == CatalogueClient.Path);
+    }
+
+    [Fact] // [AC-effect-browser-10]
+    public void CachedCatalogueOfAnotherRelease_DownloadedAgain()
+    {
+        using var e = new EffectEnv();
+        Publish(e, "6.585");
+        using (var first = new EffectService(e.Updater, () => e.Env.Source, e.Env.State, e.Env.Log))
+        {
+            first.Load();
+            Assert.Equal("6.585", Wait(first, x => !x.Loading && x.Catalogue != null).Catalogue!.Version);
+        }
+        Publish(e);   // the site now has the installed release's catalogue; the cached 6.585 copy is still fresh
+        using var service = new EffectService(e.Updater, () => e.Env.Source, e.Env.State, e.Env.Log);
+        service.Load();
+        Assert.Equal("6.586", Wait(service, x => !x.Loading && x.Catalogue != null).Catalogue!.Version);
     }
 
     [Fact] // [AC-effect-browser-2]
