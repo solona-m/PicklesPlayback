@@ -40,9 +40,20 @@ internal sealed record CueModChoice(string Directory, string Name, bool Ticked, 
 /// written; <see cref="Initial"/>: the fold's starting values (touched groups at their baseline, the rest from Live);
 /// <see cref="Touched"/>: groups written this set. <see cref="Version"/> goes up on any change.
 /// </summary>
+/// <summary>Where the list of installed dances is: not asked for yet this session, being read, or read.</summary>
+internal enum DanceIndexState { NotWanted, Looking, Ready }
+
 internal sealed record CueView(CueModCatalog Catalog, IReadOnlyList<CueModChoice> Choices, bool FullScanDone,
-                               bool RerunEmote, int Version, CueValues Live, CueValues Initial, IReadOnlySet<(string Mod, string Group)> Touched)
+                               bool RerunEmote, int Version, CueValues Live, CueValues Initial, IReadOnlySet<(string Mod, string Group)> Touched,
+                               IReadOnlyList<IndexedMod>? InstalledDances = null, DanceIndexState IndexState = DanceIndexState.NotWanted,
+                               IReadOnlyList<DanceKey>? Recent = null)
 {
+    /// <summary>Every installed mod with a dance group (docs/design/installed-dances.md).</summary>
+    public IReadOnlyList<IndexedMod> Installed => InstalledDances ?? Array.Empty<IndexedMod>();
+
+    /// <summary>Dances the DJ set from the panel, most recent first.</summary>
+    public IReadOnlyList<DanceKey> RecentDances => Recent ?? Array.Empty<DanceKey>();
+
     public static readonly CueView Empty = new(CueModCatalog.Empty, Array.Empty<CueModChoice>(), false, true, 0, CueValues.Empty,
                                                CueValues.Empty, new HashSet<(string, string)>());
 }
@@ -155,7 +166,19 @@ internal sealed class PlaybackController : IDisposable
     private CueModCatalog cueCatalog = CueModCatalog.Empty;
     private int cueVersion;
     private CueView? cueView;
-    private (int, int, SongLibrary, bool, bool)? cueViewStamp;
+    private (int, int, SongLibrary, bool, bool, DanceIndex, DanceIndexState)? cueViewStamp;
+    // The list of installed dances (docs/design/installed-dances.md): read once wanted, after mod changes, or when forced.
+    private readonly DanceIndexStore danceIndex;
+    private readonly PanelDances panel = new();
+    private bool danceIndexWanted;
+    private bool danceIndexStale = true;
+    private bool danceIndexForce;
+    private readonly HashSet<string> danceIndexDirs = new(StringComparer.Ordinal);
+    private TimeSpan? danceIndexDueAt;
+    private TimeSpan? danceIndexRetryAt;
+    private IReadOnlyCollection<string>? scanOnly;   // the running scan's scope (null: every mod), for pending picks
+    private int lastBaselineCount;
+    private bool pruneDue;   // a waiting pick was dropped: its panel-added mod may be held by nothing now
     private volatile ControllerSnapshot snapshot = ControllerSnapshot.Initial;
 
     public QueueModel Queue { get; } = new();
@@ -170,9 +193,10 @@ internal sealed class PlaybackController : IDisposable
                               IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null,
                               ISeekFiles? seeks = null, IHonorificService? honorific = null,
                               ITitleVfxFiles? titleFiles = null, ITitleTextureFactory? titleTextures = null, Func<string>? titleIds = null,
-                              ISongEmitter? songEmitter = null, SongTagStore? songTags = null)
+                              ISongEmitter? songEmitter = null, SongTagStore? songTags = null, DanceIndexStore? danceIndex = null)
     {
         this.songTags = songTags ?? new SongTagStore(log);
+        this.danceIndex = danceIndex ?? new DanceIndexStore(log);
         this.songEmitter = songEmitter ?? NullSongEmitter.Instance;
         if (titleFiles != null && titleTextures != null) scroller = new TitleScroller(penumbra, titleFiles, titleTextures, log, titleIds);
         this.seeks = seeks;
@@ -210,6 +234,7 @@ internal sealed class PlaybackController : IDisposable
                                     playEmote,
                                     () => config.ExperimentalCueSwap
                                         ? new DanceRerun(config.CueSwapMode, (ushort)Configuration.ClampEmoteId(config.CueSwapEmoteId)) : null);
+        PruneAutoTicked();   // a panel-added mod the restored queue doesn't use goes
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
@@ -220,9 +245,8 @@ internal sealed class PlaybackController : IDisposable
     public Task? CancelScan()
     {
         scanCts?.Cancel();
-        var tags = songTags.Cancel();
-        if (tags == null) return scan;
-        return scan == null ? tags : Task.WhenAll(scan, tags);
+        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel() }.OfType<Task>().ToArray();
+        return tasks.Length switch { 0 => null, 1 => tasks[0], _ => Task.WhenAll(tasks) };
     }
 
     public void OnFrameworkUpdate()
@@ -232,6 +256,9 @@ internal sealed class PlaybackController : IDisposable
         songEmitter.Update(config.ExperimentalSongSwap);
         ApplyFinishedScan();
         if (songTags.Poll()) library = library.WithTags(songTags.Current);   // keys don't change: nothing to revalidate
+        if (danceIndex.Poll()) cueVersion++;
+        if (panel.HasAdoption && danceIndex.Ready && AdoptQueuedDances() is { } left) editMessage = left;
+        StartDanceIndexIfDue();
         StartScanIfPending();
         DrainEdits();
         DrainCommands();
@@ -260,6 +287,13 @@ internal sealed class PlaybackController : IDisposable
                                            game.PlayerPresent, game.LoggedIn, penumbra.Status, frameEvents));
         if (scroller?.TakePenumbraChanged() == true) Engine.MarkRedrawOwed();   // its mod change needs a redraw, not a swap
         frameEvents = PenumbraEvents.None;
+        // Panel-added mods nothing holds any more go, the frame their last use went (a queue change, or the baseline drop).
+        if (Queue.Version != queueVersion || cues.Baseline.Count != lastBaselineCount || pruneDue)
+        {
+            lastBaselineCount = cues.Baseline.Count;
+            pruneDue = false;
+            PruneAutoTicked();
+        }
         if (Queue.Version != queueVersion)
         {
             config.CurrentQueue = Queue.ToData();
@@ -342,11 +376,19 @@ internal sealed class PlaybackController : IDisposable
     /// </summary>
     private void NoteModChanges(PenumbraEvents events)
     {
-        if (events.HasFlag(PenumbraEvents.ModsChanged)) MarkChange(full: true);
+        if (events.HasFlag(PenumbraEvents.ModsChanged))
+        {
+            MarkChange(full: true);
+            MarkDanceIndexStale(Array.Empty<string>());
+            panel.ForgetAll();
+        }
         // Only the main DJ mod is followed. With none yet, an added or renamed mod may be the first song mod.
         foreach (var e in penumbra.TakeModEvents())
         {
             string? arrived = e.Kind == ModEventKind.Added ? e.Directory : e.NewDirectory;
+            MarkDanceIndexStale(arrived != null ? new[] { arrived } : Array.Empty<string>());   // the mod it names is read again
+            panel.Forget(e.Directory);
+            if (e.NewDirectory != null) panel.Forget(e.NewDirectory);
             bool counts = followed == null
                 ? e.Kind != ModEventKind.Deleted
                 : e.Directory == followed.Directory || e.NewDirectory == followed.Directory
@@ -357,6 +399,11 @@ internal sealed class PlaybackController : IDisposable
             if (counts) MarkChange(full: true);
         }
         var edited = penumbra.TakeEditedMods();
+        if (edited.Count > 0)
+        {
+            MarkDanceIndexStale(edited);
+            foreach (var d in edited) panel.Forget(d);
+        }
         if (followed != null && edited.Contains(followed.Directory, StringComparer.Ordinal)) MarkChange(full: false);
         else if (edited.Any(d => CueModDirs().Contains(d, StringComparer.Ordinal))) MarkChange(full: false);   // re-read its groups
         if (watcher.TakeChanged()) MarkChange(full: false);
@@ -418,6 +465,7 @@ internal sealed class PlaybackController : IDisposable
         scanCts = new CancellationTokenSource();
         IReadOnlyCollection<string>? only = full ? null
             : config.SongModDirectories.Concat(CueModDirs()).Distinct(StringComparer.Ordinal).ToList();
+        scanOnly = only;
         scan = scanFunc(root, new Dictionary<string, string>(list), only, scanCts.Token);
     }
 
@@ -436,7 +484,11 @@ internal sealed class PlaybackController : IDisposable
                 scanFullPending |= scanWasFull;
                 scanRetryAt = clock.Now + RefreshInterval;
             }
-            else log.Debug("[Pickles] Library scan stopped.");
+            else
+            {
+                log.Debug("[Pickles] Library scan stopped.");
+                if (panel.Pending.Count > 0) scanPending = true;   // a waiting pick still needs its mod read
+            }
             return;
         }
         var result = done.Result;
@@ -480,6 +532,7 @@ internal sealed class PlaybackController : IDisposable
         libraryLoaded = true;
         Queue.Revalidate(library);
         TakeCueReads(result);
+        ResolvePendingPicks(result, scanOnly);
         Follow(result.FullScan);
         string summary = $"[Pickles] Library: {library.Songs.Count} songs in {library.Groups.Count} playlists from {mods.Count} mod(s).";
         if (first || library.Songs.Count != before) log.Info(summary);
@@ -517,6 +570,8 @@ internal sealed class PlaybackController : IDisposable
             // Not a DJ edit: keeps the status line and never lifts held saves.
             if (edit is EditCommand.MarkTourSeen) { if (!config.TourSeen) { config.TourSeen = true; dirty = true; } continue; }
             if (edit is EditCommand.MarkCueNoticeSeen) { if (!config.CueNoticeSeen) { config.CueNoticeSeen = true; dirty = true; } continue; }
+            if (edit is EditCommand.WantDanceIndex) { danceIndexWanted = true; continue; }
+            if (edit is EditCommand.RescanDances) { danceIndexWanted = true; ForceDanceIndex(); continue; }
             int version = Queue.Version;
             bool wasDirty = dirty;
             dirty = false;
@@ -571,12 +626,16 @@ internal sealed class PlaybackController : IDisposable
                 if (loadErr != null) return loadErr;
                 Engine.ForgetCurrent();
                 Revalidate();
-                return string.Format(Strings.Queue.LoadedFmt, toLoad.Name);
+                panel.ClearPending();
+                pruneDue = true;
+                return AdoptAfterLoad(Queue.Entries.Select(e => e.EntryId)) ?? string.Format(Strings.Queue.LoadedFmt, toLoad.Name);
             case EditCommand.AppendQueue ap:
                 if (store.Find(ap.Name) is not { } toAppend) return string.Format(Strings.Queue.NoSavedFmt, ap.Name);
+                var had = Queue.Entries.Select(e => e.EntryId).ToHashSet();
                 var appendErr = Queue.Append(toAppend.Items, SavedCueChanges());
-                if (appendErr == null) Revalidate();
-                return appendErr;
+                if (appendErr != null) return appendErr;
+                Revalidate();
+                return AdoptAfterLoad(Queue.Entries.Select(e => e.EntryId).Where(id => !had.Contains(id)));
             case EditCommand.DeleteSavedQueue d:
                 if (!store.Delete(d.Name)) return null;
                 dirty = true;
@@ -591,7 +650,11 @@ internal sealed class PlaybackController : IDisposable
                 if (penumbra.Status != PenumbraStatus.Available || collection != CollectionState.Ok) return null;
                 return Engine.ApplyCueNow(an.EntryId) is ApplyNowResult.Applied or ApplyNowResult.Failed ? null : Messages.NothingToApply;   // a refusal shows as a warning
             case EditCommand.EditCue ec:
-                return Queue.EditCue(ec.EntryIds, ec.Edit, cueCatalog, SavedCueChanges());
+                return EditCue(ec.EntryIds, ec.Edit);
+            case EditCommand.PickDance pd:
+                return PickDance(pd.EntryIds, pd.Change, pd.Replace);
+            case EditCommand.ToggleDance td:
+                return ToggleDance(td.Edits, td.Used);
             case EditCommand.SetCueMods cm:
                 return SetCueMods(cm.ModDirectories);
             case EditCommand.SetCueRole cr:
@@ -716,6 +779,7 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.Rescan rs:
                 scanPending = true;
                 scanFullPending |= rs.Full;
+                if (rs.Full) ForceDanceIndex();
                 return null;
             case EditCommand.SetEnergyOverride eo:
                 return SetEnergyOverride(eo.Keys, eo.Energy);
@@ -765,6 +829,199 @@ internal sealed class PlaybackController : IDisposable
 
     private IEnumerable<string> CueModDirs() => (config.CueMods ?? []).Select(m => m.ModDirectory);
 
+    // ------------------------------------------------------------------ installed dances (docs/design/installed-dances.md)
+
+    private int AutoCount() => (config.CueMods ?? []).Count(m => m.AutoTicked);
+
+    private void MarkDanceIndexStale(IEnumerable<string> reread)
+    {
+        danceIndexStale = true;
+        danceIndexDirs.UnionWith(reread);
+        danceIndexDueAt = clock.Now + ChangeQuiet;
+    }
+
+    /// <summary>The panel's refresh button or Settings' full rescan: every mod is read again, at once.</summary>
+    private void ForceDanceIndex()
+    {
+        danceIndexForce = danceIndexStale = true;
+        danceIndexDueAt = null;
+        panel.ForgetAll();
+    }
+
+    private void StartDanceIndexIfDue()
+    {
+        if (!danceIndexWanted || !(danceIndexStale || danceIndexForce) || penumbra.Status != PenumbraStatus.Available) return;
+        if (danceIndexDueAt is { } due && clock.Now < due) return;
+        if (danceIndexRetryAt is { } retry && clock.Now < retry) return;
+        string? root = penumbra.ModDirectory();
+        var list = root == null ? null : penumbra.ModList();
+        if (string.IsNullOrEmpty(root) || list == null)
+        {
+            danceIndexRetryAt = clock.Now + RefreshInterval;   // no per-frame IPC
+            return;
+        }
+        danceIndexRetryAt = null;
+        danceIndex.Request(root, list.Keys, danceIndexForce, danceIndexDirs.ToList());
+        danceIndexStale = danceIndexForce = false;
+        danceIndexDirs.Clear();
+        danceIndexDueAt = null;
+        if (danceIndex.Poll()) cueVersion++;
+    }
+
+    private DanceIndexState IndexState =>
+        !danceIndexWanted ? DanceIndexState.NotWanted
+        : danceIndex.Busy || !danceIndex.Ready ? DanceIndexState.Looking
+        : DanceIndexState.Ready;
+
+    /// <summary>Seeds a mod's read from what is already known (the last full scan, the index's reads, the reads of dropped mods).</summary>
+    private bool SeedRead(string dir)
+    {
+        if (cueReads.ContainsKey(dir)) return true;
+        var known = lastFull?.Cues.Concat(lastFull.SongMods).FirstOrDefault(m => m.ModDirectory == dir)
+                    ?? danceIndex.Reads.GetValueOrDefault(dir) ?? panel.Recall(dir);
+        if (known == null) return false;
+        cueReads[dir] = known;
+        return true;
+    }
+
+    private string ModName(string dir) => cueCatalog.Mod(dir)?.Name ?? danceIndex.Current.Find(dir)?.Name ?? dir;
+
+    /// <summary>The dance changes of a cue: on a Dance group of a read mod, or on a mod that isn't read.</summary>
+    private Cue DanceChanges(Cue cue) => new(cue.Changes.Where(c => cueCatalog.Mod(c.Mod) == null || cueCatalog.Find(c.Mod, c.Group)?.Role == CueRole.Dance));
+
+    /// <summary>A cue edit; a later change to a song's dances drops that song from any pick still waiting for its mod.</summary>
+    private string? EditCue(IReadOnlyList<Guid> ids, CueEdit edit)
+    {
+        var before = panel.Pending.Count == 0 ? null : Queue.EntriesOf(ids).ToDictionary(e => e.EntryId, e => DanceChanges(e.Cue));
+        var msg = Queue.EditCue(ids, edit, cueCatalog, SavedCueChanges());
+        if (msg != null || before == null) return msg;
+        if (edit is CueEdit.ClearAll || edit is CueEdit.ClearRole { Role: CueRole.Dance })
+            Supersede(ids);
+        else
+            Supersede(Queue.EntriesOf(ids).Where(e => before.TryGetValue(e.EntryId, out var b) && !b.SameAs(DanceChanges(e.Cue))).Select(e => e.EntryId));
+        return null;
+    }
+
+    /// <summary>
+    /// A dance picked or dropped in the panel. A mod not in the catalog is added from the panel (its own cap); with its
+    /// read known the dance is set now, otherwise it waits for the scan that reads the mod.
+    /// </summary>
+    private string? PickDance(IReadOnlyList<Guid> ids, CueChange change, bool replace)
+    {
+        Supersede(ids);
+        if (Queue.EntriesOf(ids).Count == 0) return null;
+        if (cueCatalog.Mod(change.Mod) == null)
+        {
+            if (!(config.CueMods ?? []).Any(m => m.ModDirectory == change.Mod))
+            {
+                if (AutoCount() >= Configuration.MaxAutoCueMods) return string.Format(Strings.Cue.DanceModCapFmt, Configuration.MaxAutoCueMods);
+                (config.CueMods ??= []).Add(new CueModData { ModDirectory = change.Mod, AutoTicked = true });
+                dirty = true;
+            }
+            SeedRead(change.Mod);
+            RebuildCueCatalog();
+            if (cueCatalog.Mod(change.Mod) == null)
+            {
+                if (panel.Add(new PendingPick(ids.ToList(), change, replace)) != null) pruneDue = true;
+                scanPending = true;
+                return string.Format(Strings.Cue.AddingDanceModFmt, Gui.LibraryViewModel.Safe(ModName(change.Mod)));
+            }
+        }
+        return ApplyDanceEdit(ids, change, replace);
+    }
+
+    private string? ApplyDanceEdit(IReadOnlyList<Guid> ids, CueChange change, bool replace)
+    {
+        var g = cueCatalog.Find(change.Mod, change.Group);
+        if (g == null || g.Role != CueRole.Dance || change.Options.Count == 0 || change.Options.Any(o => g.Option(o) == null))
+            return string.Format(Strings.Cue.DanceGoneFmt, Gui.LibraryViewModel.Safe(ModName(change.Mod)));
+        CueEdit edit = replace && g.Type == GroupType.Single
+            ? new CueEdit.SetDance(change, PanelDances.Displaces(change, cueCatalog, danceIndex.Current))
+            : new CueEdit.Set(change);
+        var msg = Queue.EditCue(ids, edit, cueCatalog, SavedCueChanges());
+        if (msg == null && Queue.EntriesOf(ids).Count > 0)
+            foreach (var o in change.Options) PushRecent(new DanceKey(change.Mod, change.Group, o));
+        return msg;
+    }
+
+    /// <summary>A Multi dance group's checkbox, per song; the dance ticked on counts as used once a song took it.</summary>
+    private string? ToggleDance(IReadOnlyList<(Guid EntryId, CueChange Change)> edits, DanceKey? used)
+    {
+        Supersede(edits.Select(e => e.EntryId));
+        string? first = null;
+        bool ok = false;
+        foreach (var (id, change) in edits)
+        {
+            var msg = Queue.EditCue(new[] { id }, new CueEdit.Set(change), cueCatalog, SavedCueChanges());
+            if (msg == null) ok |= Queue.Find(id) != null;
+            else first ??= msg;
+        }
+        if (ok && used is { } key) PushRecent(key);
+        return first;
+    }
+
+    private void Supersede(IEnumerable<Guid> ids) => pruneDue |= panel.Supersede(ids);
+
+    private void PushRecent(DanceKey key)
+    {
+        if (!PanelDances.PushRecent(config.RecentDances ??= [], key)) return;
+        dirty = true;
+        cueVersion++;
+    }
+
+    /// <summary>Picks waiting for a mod the finished scan read (or found gone): set now, or dropped with a message.</summary>
+    private void ResolvePendingPicks(ScanResult result, IReadOnlyCollection<string>? only)
+    {
+        if (panel.Pending.Count == 0) return;
+        bool Covered(string mod) => result.FullScan || only == null || only.Contains(mod, StringComparer.Ordinal) || result.NotFound.Contains(mod);
+        foreach (var pick in panel.TakeCovered(Covered))
+        {
+            var ids = Queue.EntriesOf(pick.EntryIds).Select(e => e.EntryId).ToList();
+            if (ids.Count == 0) continue;
+            if (ApplyDanceEdit(ids, pick.Change, pick.Replace) is { } msg) editMessage = msg;
+        }
+        PruneAutoTicked();
+    }
+
+    /// <summary>After a Load or Append: the added songs' dances bring their mods back. A message when some didn't fit.</summary>
+    private string? AdoptAfterLoad(IEnumerable<Guid> added)
+    {
+        panel.MarkForAdoption(added);
+        danceIndexWanted = true;
+        return AdoptQueuedDances();
+    }
+
+    /// <summary>Adds the mods the marked entries use for dances (once the index is ready); a message when some didn't fit.</summary>
+    private string? AdoptQueuedDances()
+    {
+        var r = panel.TakeAdoption(Queue.Entries.Select(e => (e.EntryId, e.Cue)), danceIndex.Current, danceIndex.Ready,
+                                   d => (config.CueMods ?? []).Any(m => m.ModDirectory == d), AutoCount());
+        if (r is not { } take) return null;
+        foreach (var dir in take.Adopt)
+        {
+            (config.CueMods ??= []).Add(new CueModData { ModDirectory = dir, AutoTicked = true });
+            if (!SeedRead(dir)) scanPending = true;
+        }
+        if (take.Adopt.Count > 0)
+        {
+            dirty = true;
+            RebuildCueCatalog();
+        }
+        return take.LeftOut > 0 ? string.Format(Strings.Cue.LoadDanceCapFmt, take.LeftOut) : null;
+    }
+
+    /// <summary>Drops panel-added mods nothing holds (the queue, a waiting pick, or Cue-cumber's writes since the last restore).</summary>
+    private void PruneAutoTicked()
+    {
+        var removals = panel.Removals(config.CueMods ?? [], Queue.Cues, cues.Baseline.Keys);
+        if (removals.Count == 0) return;
+        (config.CueMods ??= []).RemoveAll(m => m.AutoTicked && removals.Contains(m.ModDirectory, StringComparer.Ordinal));
+        foreach (var d in removals)
+            if (cueReads.Remove(d, out var read)) panel.Remember(read);
+        RebuildCueCatalog();
+        dirty = true;
+    }
+
     /// <summary>Cue changes in the saved queues (the current queue's are counted by the queue itself).</summary>
     private int SavedCueChanges() => config.SavedQueues.Sum(q => q.Items.Sum(i => i.Cue?.Count ?? 0));
 
@@ -790,19 +1047,41 @@ internal sealed class PlaybackController : IDisposable
         cueVersion++;
     }
 
+    /// <summary>
+    /// Settings' ticked list (the hand-ticked set): listed mods become ticked (a panel-added one is promoted), panel-added
+    /// mods not listed stay, and an un-ticked mod that queued songs or a pending pick still use for a dance stays as
+    /// panel-added (dances only), room permitting.
+    /// </summary>
     private string? SetCueMods(IReadOnlyList<string> directories)
     {
         var dirs = directories.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).ToList();
         if (dirs.Count > Configuration.MaxCueMods) return Messages.TooManyCueMods(Configuration.MaxCueMods);
-        var old = (config.CueMods ?? []).ToDictionary(m => m.ModDirectory, StringComparer.Ordinal);
-        var next = dirs.Select(d => old.TryGetValue(d, out var m) ? m : new CueModData { ModDirectory = d }).ToList();
-        if (next.Select(m => m.ModDirectory).SequenceEqual(old.Keys)) return null;
+        var current = config.CueMods ?? [];
+        var old = current.ToDictionary(m => m.ModDirectory, StringComparer.Ordinal);
+        var before = current.Select(m => (m.ModDirectory, m.AutoTicked)).ToList();
+        var next = new List<CueModData>();
+        foreach (var d in dirs)
+        {
+            var m = old.TryGetValue(d, out var had) ? had : new CueModData { ModDirectory = d };
+            m.AutoTicked = false;
+            next.Add(m);
+        }
+        var queueCues = Queue.Cues;
+        foreach (var m in current.Where(m => !dirs.Contains(m.ModDirectory, StringComparer.Ordinal)))
+        {
+            if (m.AutoTicked) next.Add(m);
+            else if (next.Count(x => x.AutoTicked) < Configuration.MaxAutoCueMods && panel.ShouldDemote(m.ModDirectory, queueCues, danceIndex.Current))
+            {
+                m.AutoTicked = true;
+                next.Add(m);
+            }
+        }
+        if (next.Select(m => (m.ModDirectory, m.AutoTicked)).SequenceEqual(before)) return null;
         config.CueMods = next;
         dirty = true;
         // A mod read by the last full scan is known at once; the re-read fills in the rest.
-        foreach (var d in dirs.Where(d => !cueReads.ContainsKey(d)))
-            if (lastFull?.Cues.Concat(lastFull.SongMods).FirstOrDefault(m => m.ModDirectory == d) is { } known) cueReads[d] = known;
-        foreach (var d in cueReads.Keys.Where(d => !dirs.Contains(d)).ToList()) cueReads.Remove(d);
+        foreach (var d in next.Select(m => m.ModDirectory).Where(d => !cueReads.ContainsKey(d))) SeedRead(d);
+        foreach (var d in cueReads.Keys.Where(d => !next.Any(m => m.ModDirectory == d)).ToList()) cueReads.Remove(d);
         RebuildCueCatalog();
         scanPending = true;
         return null;
@@ -841,7 +1120,7 @@ internal sealed class PlaybackController : IDisposable
         var songCounts = library.Songs.GroupBy(x => x.Key.ModDirectory, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         var list = new List<CueModChoice>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var dir in CueModDirs())
+        foreach (var dir in (config.CueMods ?? []).Where(m => !m.AutoTicked).Select(m => m.ModDirectory))
         {
             if (!seen.Add(dir)) continue;
             var mod = cueCatalog.Mod(dir);
@@ -861,11 +1140,14 @@ internal sealed class PlaybackController : IDisposable
 
     private CueView BuildCueView()
     {
-        var stamp = (cueVersion, cues.Version, library, lastFull != null, libraryLoaded && scan == null && !scanPending);
+        var state = IndexState;
+        var stamp = (cueVersion, cues.Version, library, lastFull != null, libraryLoaded && scan == null && !scanPending, danceIndex.Current, state);
         if (cueView != null && cueViewStamp == stamp) return cueView;
         cueViewStamp = stamp;
         return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRerunEmote,
-                                     cueVersion * 100003 + cues.Version, cues.Live, cues.PanelInitial(), cues.Touched);
+                                     cueVersion * 100003 + cues.Version, cues.Live, cues.PanelInitial(), cues.Touched,
+                                     danceIndex.Current.DanceMods, state,
+                                     (config.RecentDances ?? []).Select(r => new DanceKey(r.ModDirectory, r.GroupName, r.OptionName)).ToList());
     }
 
     private void Revalidate()
@@ -912,7 +1194,7 @@ internal sealed class PlaybackController : IDisposable
             known, unknown, scanProblems, config.SongModsChosen, libraryLoaded, followed, editorNote, playEmote.View(config), overrides, config.TourSeen,
             config.AutoFilterCompatible, config.CompatibleEnergyRange, stopEmote.View(config), expressionEmote.View(config), BuildCueView(),
             // held while the first-run tour is still to come, so a new DJ never gets the two at once
-            config.TourSeen && !config.CueNoticeSeen && (config.CueMods?.Count ?? 0) == 0, libraryRoot,
+            config.TourSeen && !config.CueNoticeSeen && !(config.CueMods ?? []).Any(m => !m.AutoTicked), libraryRoot,
             config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available, config.TitleVfxEnabled,
             scroller?.Problem ?? TitleVfxProblem.None, config.ExperimentalSongSwap, songEmitter.Status, config.PreviewVolume,
             config.ExperimentalCueSwap, config.CueSwapMode, cueSwapEmote.View(config), cueSwapEmote.Loops(config),
@@ -985,6 +1267,7 @@ internal sealed class PlaybackController : IDisposable
     public void Dispose()
     {
         songTags.Cancel();
+        danceIndex.Cancel();
         playEmote.Cancel();
         stopEmote.Cancel();
         expressionEmote.Cancel();

@@ -150,7 +150,7 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
         var rows = vm.DanceRows(s);
         if (rows.Count == 0)
         {
-            ImGui.TextColored(p.TextDim, vm.Search.Trim().Length > 0 ? Strings.Cue.NoMatches : Strings.Cue.NoDanceGroups);
+            ImGui.TextColored(p.TextDim, vm.Search.Trim().Length > 0 ? Strings.Cue.NoMatches : Strings.Cue.NoDancesFound);
             return;
         }
         for (int gi = 0; gi < rows.Count; gi++)

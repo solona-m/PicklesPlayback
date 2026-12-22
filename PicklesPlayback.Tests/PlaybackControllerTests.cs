@@ -44,6 +44,8 @@ internal sealed class ControllerRig : IDisposable
     public Func<Func<SongTagIndex?>, Task<SongTagIndex?>> TagRun = f => Task.FromResult(f());
     public Func<string, SongTagFileResult>? TagRead;
     public Func<string, (long, DateTime)?>? TagStat;
+    // The installed-dances index (CueAllDancesControllerTests): synchronous, so a pass publishes in the frame that starts it.
+    public DanceIndexStore? DanceIndex;
 
     public ControllerRig(Configuration? config = null)
     {
@@ -73,7 +75,8 @@ internal sealed class ControllerRig : IDisposable
         }, watcher: Watcher, mainMod: Registry, holdSavesUntilEdit: HoldSaves, emotePlayer: Emote, emotes: Emotes,
             windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific,
             titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds, songEmitter: SongEmitter,
-            songTags: new SongTagStore(Log, TagRun, TagStat, TagRead));
+            songTags: new SongTagStore(Log, TagRun, TagStat, TagRead),
+            danceIndex: DanceIndex ??= new DanceIndexStore(Log, null, f => Task.FromResult(f())));
         return Controller;
     }
 
