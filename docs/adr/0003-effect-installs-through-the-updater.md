@@ -30,6 +30,18 @@ Effect changes are prepared and applied by `ModUpdater`, not by a second writer:
 Effect changes write saved (non-temporary) settings: the settings carry re-sets the player's own choices after the
 reload, as for updates. Playback still uses temporary settings only.
 
+Trust: as for updates (ADR 0002), Cue-cumber trusts whoever serves `pickledj.download` over TLS. The catalogue's sha256
+values pin every manifest, zip, file and preview; paths are pinned to the shapes Pickles publishes. There is no signature.
+
+Backups: the files a change replaces or removes, and the old meta.json, go to the backup folder (`<state>/backup/<id>/<seq>`,
+under the installed release's seq) in the background after the change is in. An effect change overwrites the backup of
+the same seq (the last update's or the last change's); a copy never matched to a release uses seq 0. The move stops between
+files when the plugin unloads, and the journal finishes it at the next start.
+
+Jars: the event framework is found by the jar menu's fixed Id, never by name. A jar must keep its files in its own
+folder: the manifest's `assetRoot`, or, when Pickles' manifest has none (Jar 1 as published with 6.586), the folder all its
+files share, which must then hold nothing of the release or of the player's menus.
+
 ## Consequences
 
 - The update and effect paths share their tests (Penumbra simulator, golden real-data merges against Pickles' splitter).
@@ -38,3 +50,22 @@ reload, as for updates. Playback still uses temporary settings only.
   catalogue is out. Uninstall keeps working across versions.
 - A copy where an event jar was added by hand (from Pickles' ZIP) is refused for effect changes, since its groups
   can't be told apart from the player's own.
+- After an Add, a post-flush check reads each collection's own settings once the carried choices are written: a group
+  that existed before and now selects the added option (Penumbra's positional clamp) goes back to the choice from before.
+  If Penumbra refuses that write twice, a warning is logged and one chat line asks the player to check the menu.
+
+## Deviations from the plan (approved in review)
+
+- `assetRoot` may be derived, as above (Pickles' published jar has none).
+- A package's zip name need not be its option Id (Jar 1's isn't); the path is still pinned.
+- `EffectMerge.Refresh` re-prunes other unedited helpers that name the added option (336 "Clear solo" helpers in 6.586
+  name rock venue options that ship without them).
+- A copy not matched to a release yet is refused with its own reason (`NotMatched`), and a check is requested.
+- The window uses Dalamud's shared texture cache instead of its own LRU; the grid is clipped to the rows on screen.
+  An "Added before" tab lists recorded effects the catalogue no longer has, so they can still be uninstalled.
+- API shapes differ from the plan's sketch: one request slot (`RequestEffect`/`CancelEffect`/`Effect`), `Target(root,
+  mods, out refusal)` from a framework-thread snapshot, `Gate(Candidate, …)`, `EffectMerge.Expected(…)` returning null
+  when the package isn't fully there, `JarRules.Check` taking the release's file keys.
+- Uninstall hashes only the recorded files. Install treats as known the installed release's sha for a path or a recorded
+  effect's, not every cached release's: older releases' files are kept and listed rather than replaced.
+- The never-match post-merge assertion in `EffectMerge` stays as a defensive check; no test can force it without a seam.

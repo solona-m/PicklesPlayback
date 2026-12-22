@@ -24,7 +24,8 @@ public static class EffectPackages
         try { return EffectManifestFormat.Parse(await source.Get(e.ManifestPath, EffectManifestFormat.MaxBytes, ct).ConfigureAwait(false), e); }
         catch (UpdateException x) { sibling = x; }
         catch (System.Net.Http.HttpRequestException x) when (UpdateProblems.From(x) == UpdateProblem.NotFound) { sibling = new UpdateException(UpdateProblem.NotFound); }
-        if (e.PackageSize > TinyZip) throw sibling;
+        // only a missing sibling falls back to the zip (a game effect's); a bad one is refused before any zip is fetched
+        if (e.PackageSize > TinyZip || sibling.Problem != UpdateProblem.NotFound) throw sibling;
         // a game effect's zip is a few hundred bytes and carries its manifest
         var zip = await source.Get(e.Package, e.PackageSize, ct).ConfigureAwait(false);
         if (zip.LongLength != e.PackageSize || UpdateFormats.Sha256(zip) != e.PackageSha256) throw new UpdateException(UpdateProblem.ShaMismatch);

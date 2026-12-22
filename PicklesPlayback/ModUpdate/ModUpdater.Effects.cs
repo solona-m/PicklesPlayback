@@ -90,22 +90,31 @@ public sealed partial class ModUpdater
     public void CancelEffect()
     {
         EffectOp? op;
-        lock (applying)   // never in the middle of a swap
+        lock (sync) op = effect;
+        if (op == null) return;
+        // Queued or Preparing: nothing is staged, and the previous change's background tidy may hold the apply lock
+        // for a while (a jar is ~300 MB): don't make the game thread wait for it.
+        bool staged = op.Phase is EffectPhase.Ready or EffectPhase.Waiting;
+        if (staged) Monitor.Enter(applying);   // never in the middle of a swap
+        try
         {
             lock (sync)
             {
-                op = effect;
-                if (op == null || !effectStatus.Busy) return;
+                if (!ReferenceEquals(effect, op) || !effectStatus.Busy) return;
                 op.Phase = EffectPhase.Cancelled;
                 effectStatus = Base(op, EffectPhase.Cancelled);
             }
             op.Cts.Cancel();
-            if (op.Mod != null && op.Plan != null)
+            if (staged && op.Mod != null && op.Plan != null)
             {
                 try { applier.CleanStrays(op.Mod.Folder); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
             if (op.DroppedUpdate) lock (sync) checkRequested = true;
+        }
+        finally
+        {
+            if (staged) Monitor.Exit(applying);
         }
     }
 
@@ -141,12 +150,17 @@ public sealed partial class ModUpdater
         }
     }
 
-    /// <summary>The copy effects go into, found the way the updater finds it. Off the framework thread (reads meta.json heads).</summary>
-    public EffectTarget? Target(out EffectRefusal refusal)
+    /// <summary>Framework thread only (Penumbra's IPC): its mod folder and mods, for <see cref="Target"/>.</summary>
+    public (string? Root, IReadOnlyDictionary<string, string>? Mods) PenumbraMods() =>
+        host.Penumbra.Status == PenumbraStatus.Available ? (host.Penumbra.ModDirectory(), host.Penumbra.ModList()) : (null, null);
+
+    /// <summary>
+    /// The copy effects go into, found the way the updater finds it, from a <see cref="PenumbraMods"/> snapshot. Any thread:
+    /// it reads meta.json heads and the state folder, never Penumbra.
+    /// </summary>
+    public EffectTarget? Target(string? root, IReadOnlyDictionary<string, string>? mods, out EffectRefusal refusal)
     {
         refusal = EffectRefusal.None;
-        var root = host.Penumbra.ModDirectory();
-        var mods = host.Penumbra.ModList();
         if (string.IsNullOrEmpty(root) || mods == null) { refusal = EffectRefusal.NoMod; return null; }
         var mod = Pick(Candidates(root, mods, CancellationToken.None), out refusal);
         if (mod == null) return null;
@@ -175,6 +189,18 @@ public sealed partial class ModUpdater
 
     private static bool SameFolder(string a, string b) =>
         string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Framework thread, while Penumbra is unavailable: a staged change says so instead of an older line.</summary>
+    private void WaitForPenumbra()
+    {
+        EffectOp? op;
+        lock (sync) op = effect;
+        if (op is { Phase: EffectPhase.Ready or EffectPhase.Waiting })
+        {
+            op.Phase = EffectPhase.Waiting;
+            SetEffect(Base(op, EffectPhase.Waiting) with { Wait = WaitReason.Penumbra });
+        }
+    }
 
     /// <summary>Framework thread. True while an effect change holds the updater.</summary>
     private bool TickEffect(DateTimeOffset now)
@@ -262,7 +288,7 @@ public sealed partial class ModUpdater
             if (installed == null || baseMetaBytes == null || !SameFolder(installed.Folder, mod.Folder))
             {   // the updater hasn't matched this copy to a release yet
                 lock (sync) checkRequested = true;
-                Refuse(op, EffectRefusal.VersionMismatch, "copy not matched to a release yet");
+                Refuse(op, EffectRefusal.NotMatched);
                 return;
             }
             byte[] localMeta = File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile));
@@ -303,10 +329,9 @@ public sealed partial class ModUpdater
                                           e.IsJar ? EffectRecord.KindEvent : e.Section == EffectSection.Untested ? EffectRecord.KindGame : EffectRecord.KindEffect,
                                           release, m.GroupId, catalogue.Version, release ? result.InsertedHelpers : m.AllHelpers.Select(h => h.Id).ToList(), recorded);
 
-                long download = plan.Writes.Sum(w => w.Size) + e.PackageSize;
-                if (host.FreeBytes(host.StateDirectory) is long freeState && freeState < download + (64 << 20)
-                    || host.FreeBytes(mod.Folder) is long freeMod && freeMod < plan.Writes.Sum(w => w.Size) + (64 << 20))
-                { Finish(op, Base(op, EffectPhase.Failed) with { Problem = UpdateProblem.DiskFull, NeedBytes = download + (64 << 20) }); return; }
+                long written = plan.Writes.Sum(w => w.Size);
+                long replaced = plan.Writes.Where(w => w.DiskSha != null).Sum(w => SizeOf(mod.Folder, w.Path));
+                if (!SpaceFor(op, mod.Folder, written + e.PackageSize + replaced, written)) return;
                 var needed = m.Files.Where(f => plan.Writes.Any(w => ModPaths.Norm(w.Path) == f.Key)).ToList();
                 await EffectPackages.Fetch(source, e, m, needed, objects, ct).ConfigureAwait(false);
             }
@@ -327,10 +352,12 @@ public sealed partial class ModUpdater
                 if (!result.Ok) { Refuse(op, result.Refusal, result.Detail); return; }
                 merged = result.Meta!;
                 var referenced = MetaMerge.FilesValues(merged).Where(v => ModPaths.SafeRelative(v)).Select(ModPaths.Norm).ToHashSet(StringComparer.Ordinal);
-                var disk = fingerprints.Scan(mod.Folder, ct);
-                plan = EffectFilePlanner.Uninstall(rec.Files, key => disk.TryGetValue(key, out var d) ? (d.Path, d.Sha) : (key, null), referenced, releaseFiles);
+                // only the recorded files are hashed, never the whole mod
+                plan = EffectFilePlanner.Uninstall(rec.Files, key => ModPaths.SafeRelative(key) && diskSha(key) is { } sha ? (key, sha) : (key, null),
+                                                   referenced, releaseFiles);
                 record = rec with { State = EffectRecord.Pending, Action = EffectRecord.Remove };
                 op.Previous = rec;
+                if (!SpaceFor(op, mod.Folder, plan.Deletes.Sum(d => SizeOf(mod.Folder, d.Path)), 0)) return;
             }
 
             byte[] mergedBytes = MetaFormat.Write(merged, localMeta);
@@ -357,6 +384,28 @@ public sealed partial class ModUpdater
         {
             Fail(op, UpdateProblems.From(e), e is UpdateException { Detail: { } d } ? d : null);
         }
+    }
+
+    private static long SizeOf(string folder, string path)
+    {
+        try { var f = new FileInfo(ModPaths.ResolveInside(folder, path)); return f.Exists ? f.Length : 0; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { return 0; }
+    }
+
+    /// <summary>
+    /// Room for the change: the state volume takes the download and the backup of what is replaced or removed, the mod
+    /// volume what is written. False (and Failed with the size needed) when either is short.
+    /// </summary>
+    private bool SpaceFor(EffectOp op, string modFolder, long stateBytes, long modBytes)
+    {
+        const long margin = 64 << 20;
+        long? freeState = host.FreeBytes(host.StateDirectory), freeMod = host.FreeBytes(modFolder);
+        long need = freeState is long fs && fs < stateBytes + margin ? stateBytes + margin
+                  : freeMod is long fm && fm < modBytes + margin ? modBytes + margin : 0;
+        if (need == 0) return true;
+        Finish(op, Base(op, EffectPhase.Failed) with { Problem = UpdateProblem.DiskFull, NeedBytes = need });
+        host.Log.Info("[Pickles] Effects: not enough disk space for the change.");
+        return false;
     }
 
     /// <summary>
@@ -480,15 +529,23 @@ public sealed partial class ModUpdater
             Fail(op, undo);
             return;
         }
-        // confirmed: the record is final before the old files are tidied away
-        if (r.Action == EffectAction.Add) effects.Put(mod.Identifier, mod.Folder, r.OptionId, op.Record! with { State = EffectRecord.Done });
-        else effects.Remove(mod.Identifier, mod.Folder, r.OptionId);
+        // confirmed: the record is final before the old files are tidied away. If it can't be written, the change is in all
+        // the same: the record stays pending and is settled against meta.json at the next start.
+        try
+        {
+            if (r.Action == EffectAction.Add) effects.Put(mod.Identifier, mod.Folder, r.OptionId, op.Record! with { State = EffectRecord.Done });
+            else effects.Remove(mod.Identifier, mod.Folder, r.OptionId);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            host.Log.Info("[Pickles] Effects: couldn't confirm the change's record yet (" + UpdateProblems.From(e) + "); it is settled at the next start.");
+        }
         // the old files go to the backup folder in the background: a jar's are ~300 MB, maybe on another drive
         var tidy = host.Background(() =>
         {
             lock (applying)
             {
-                try { applier.FinishCommit(BackupRoot); }
+                try { applier.FinishCommit(BackupRoot, cts.Token); }   // stops between files when the plugin unloads
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {   // the journal finishes it at the next start
                     host.Log.Info("[Pickles] Effects: couldn't move the old files to the backup folder yet (" + UpdateProblems.From(e) + ").");
@@ -510,10 +567,49 @@ public sealed partial class ModUpdater
         }
         writesDir = mod.Directory;
         writesName = mod.Name;
+        if (r.Action == EffectAction.Add)
+            postFlush = new PostFlushCheck(mod.Directory, mod.Name, before, oldMeta, newMeta,
+                                           new HashSet<string>([r.OptionId], StringComparer.OrdinalIgnoreCase));
         objects.Clear();
         host.Rescan();
         Finish(op, Base(op, EffectPhase.Applied) with { Kept = op.Plan!.Kept.Select(k => k.Path).ToList() });
+        host.Chat(string.Format(r.Action == EffectAction.Add ? Localization.Strings.Effects.AddedFmt : Localization.Strings.Effects.RemovedFmt, r.Name));
         host.Log.Info($"[Pickles] Effects: {r.Action} applied ({op.Plan.Writes.Count} written, {op.Plan.Deletes.Count} removed, {op.Plan.Kept.Count} kept).");
+    }
+
+    /// <summary>The never-on check after an Add, once the carried choices are written (<see cref="SettingsCarry.UnselectInserted"/>).</summary>
+    private sealed record PostFlushCheck(string Directory, string Name, Dictionary<Guid, Dictionary<string, List<string>>> Before,
+                                         JsonObject OldMeta, JsonObject NewMeta, IReadOnlySet<string> Inserted)
+    {
+        public int Attempts;
+    }
+
+    private PostFlushCheck? postFlush;
+
+    /// <summary>
+    /// Framework thread, after the queued writes are flushed: a group that existed before the change and now selects the
+    /// added option (Penumbra's positional clamp) goes back to its choice from before. A failed write is tried once more;
+    /// then a warning and one chat line. Another plugin's temporary settings are never touched.
+    /// </summary>
+    private void CheckPostFlush()
+    {
+        if (postFlush is not { } check || settingWrites.Count > 0) return;
+        bool failed = false;
+        foreach (var (collection, before) in check.Before)
+        {
+            var now = host.Penumbra.OwnSettings(collection, check.Directory, check.Name, out bool read);
+            if (!read || now == null) continue;
+            foreach (var w in SettingsCarry.UnselectInserted(collection, before, now, check.OldMeta, check.NewMeta, check.Inserted))
+            {
+                host.Log.Info("[Pickles] Effects: an added effect was selected by a shifted choice; putting the choice back.");
+                if (!host.Penumbra.SaveChoice(w.Collection, check.Directory, check.Name, w.Group, w.Options)) failed = true;
+            }
+        }
+        if (failed && ++check.Attempts < 2) return;   // once more on the next tick
+        postFlush = null;
+        if (!failed) return;
+        host.Log.Warning("[Pickles] Effects: couldn't switch an added effect back off in one collection.");
+        host.Chat(Localization.Strings.Effects.ChatStillOn);
     }
 
     private void RevertRecord(EffectOp op)

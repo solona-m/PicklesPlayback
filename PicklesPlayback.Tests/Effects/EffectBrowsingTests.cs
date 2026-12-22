@@ -54,13 +54,13 @@ public class CatalogueClientTests : IDisposable
 
         // a bad copy never replaces the good one
         pub.Files[CatalogueClient.Path] = Encoding.UTF8.GetBytes("{\"schema\":9}");
-        var bad = await client.Load(site, CancellationToken.None);
+        var bad = await client.Load(site, CancellationToken.None, force: true);
         Assert.True(bad.Offline);
         Assert.Equal(UpdateProblem.BadManifest, bad.Problem);
         Assert.Single(bad.Catalogue!.Effects);
 
         site.FailWith = _ => new HttpRequestException("offline");
-        var offline = await client.Load(site, CancellationToken.None);
+        var offline = await client.Load(site, CancellationToken.None, force: true);
         Assert.True(offline.Offline);
         Assert.Equal(UpdateProblem.Network, offline.Problem);
         Assert.NotNull(offline.Catalogue);

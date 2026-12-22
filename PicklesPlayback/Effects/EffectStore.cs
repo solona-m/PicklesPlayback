@@ -15,7 +15,7 @@ namespace PicklesPlayback.Effects;
 /// written as pending before the swap and confirmed after the reload check (or dropped on rollback); one still pending at
 /// start is settled against meta.json.
 /// </summary>
-public sealed class EffectStore(string stateDirectory)
+public sealed class EffectStore(string stateDirectory, Action<string>? warn = null)
 {
     public const int MaxBytes = 16 * 1024 * 1024;
 
@@ -49,11 +49,16 @@ public sealed class EffectStore(string stateDirectory)
     {
         var result = new Dictionary<string, Dictionary<string, EffectRecord>>(StringComparer.OrdinalIgnoreCase);
         var path = PathFor(identifier);
-        if (!File.Exists(path) || new FileInfo(path).Length > MaxBytes) return result;
-        JsonObject? root;
-        try { root = JsonNode.Parse(File.ReadAllBytes(path)) as JsonObject; }
-        catch (JsonException) { return result; }
-        if (root == null || MetaNormalizer.Long(root["schema"]) != 1 || root["copies"] is not JsonObject copies) return result;
+        if (!File.Exists(path)) return result;
+        JsonObject? root = null;
+        if (new FileInfo(path).Length <= MaxBytes)
+            try { root = JsonNode.Parse(File.ReadAllBytes(path)) as JsonObject; }
+            catch (JsonException) { }
+        if (root == null || MetaNormalizer.Long(root["schema"]) != 1 || root["copies"] is not JsonObject copies)
+        {   // unreadable: keep a copy before the next write replaces it, so what was added can still be found by hand
+            KeepBad(path);
+            return result;
+        }
         foreach (var (folder, recs) in copies)
         {
             if (recs is not JsonObject ro) continue;
@@ -63,6 +68,17 @@ public sealed class EffectStore(string stateDirectory)
             if (map.Count > 0) result[folder] = map;
         }
         return result;
+    }
+
+    private void KeepBad(string path)
+    {
+        try
+        {
+            if (File.Exists(path + ".bad")) return;
+            File.Copy(path, path + ".bad");
+            warn?.Invoke("[Pickles] Effects: the list of added effects couldn't be read; a copy was kept as effects.json.bad.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private static EffectRecord? Parse(JsonObject o)

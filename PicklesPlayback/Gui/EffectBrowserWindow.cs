@@ -103,6 +103,8 @@ internal sealed class EffectBrowserWindow : Window
                     if (ImGui.Selectable(EffectText.Safe(m) + "###fx-m-" + m, vm.Menu == m)) vm.Menu = m;
             }
         }
+        ImGui.SameLine();
+        if (ImGui.Button(Strings.Effects.RefreshButton)) vm.Refresh();
     }
 
     private void DrawChange()

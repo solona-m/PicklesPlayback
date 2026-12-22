@@ -2022,5 +2022,17 @@
   "Effects.NoResults": {
     "message": "Aucun effet ne correspond.",
     "description": ""
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumber n'a pas pu désactiver un effet ajouté dans l'une de tes collections. Vérifie les menus du mod DJ dans Penumbra.",
+    "description": ""
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumber n'a pas encore reconnu la version de ton mod DJ. Utilise « Vérifier maintenant » dans Réglages, Mods, Mises à jour du mod DJ.",
+    "description": ""
+  },
+  "Effects.Refresh": {
+    "message": "Actualiser",
+    "description": ""
   }
 }

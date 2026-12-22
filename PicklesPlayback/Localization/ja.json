@@ -2022,5 +2022,17 @@
   "Effects.NoResults": {
     "message": "一致するエフェクトはありません。",
     "description": ""
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumberは、追加したエフェクトをコレクションの1つでオフに戻せませんでした。PenumbraでDJ Modのメニューを確認してください。",
+    "description": ""
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumberはまだDJ Modのバージョンを認識していません。設定の「Mod」タブ、「DJ Modの更新」で「今すぐ確認」を使ってください。",
+    "description": ""
+  },
+  "Effects.Refresh": {
+    "message": "更新",
+    "description": ""
   }
 }

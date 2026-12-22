@@ -108,7 +108,7 @@ public sealed partial class ModUpdater : IDisposable
     {
         this.host = host;
         store = new UpdateStateStore(host.StateDirectory);
-        effects = new Effects.EffectStore(host.StateDirectory);
+        effects = new Effects.EffectStore(host.StateDirectory, m => host.Log.Warning(m));
         objects = new ObjectStore(Path.Combine(host.StateDirectory, "objects"));
         applier = new UpdateApplier(host.StateDirectory);
     }
@@ -208,7 +208,12 @@ public sealed partial class ModUpdater : IDisposable
         if (cts.IsCancellationRequested) return;   // disposed: no more checks or applies
         var now = host.Now();
         FlushSettingWrites();
-        if (host.Penumbra.Status != PenumbraStatus.Available) return;
+        if (host.Penumbra.Status != PenumbraStatus.Available)
+        {
+            WaitForPenumbra();
+            return;
+        }
+        CheckPostFlush();
         if (Interlocked.Exchange(ref reloadAfterRecovery, null) is { } dir)   // also set by a check's recovery, off this thread
         {
             var name = host.Penumbra.ModList()?.GetValueOrDefault(dir);

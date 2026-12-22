@@ -28,6 +28,9 @@ public sealed record EffectManifest(string OptionId, string GroupId, string Sour
                                     IReadOnlyList<PackageFile> Files, string? AssetRoot, string ContentHash)
 {
     public IEnumerable<ManifestHelper> AllHelpers => Helpers.Concat(SharedHelpers);
+
+    /// <summary>The manifest named no assetRoot: <see cref="AssetRoot"/> is the files' shared top folder.</summary>
+    public bool AssetRootDerived { get; init; }
 }
 
 public static class EffectManifestFormat
@@ -88,12 +91,13 @@ public static class EffectManifestFormat
             if (assetRoot != null && assetRoot.Length > 0 && !ModPaths.SafeRelative(assetRoot, upstream: true)) throw new UpdateException(UpdateProblem.UnsafePath);
         }
 
-        assetRoot = string.IsNullOrEmpty(assetRoot) ? SharedTopFolder(files, value, helpers.Concat(shared)) : assetRoot;
+        bool derived = string.IsNullOrEmpty(assetRoot);
+        if (derived) assetRoot = SharedTopFolder(files, value, helpers.Concat(shared));
 
         string contentHash = ContentHash(value, helpers, shared, files);
         if (contentHash != expected.ContentHash) throw new UpdateException(bad, "contentHash differs from the catalogue's");
         return new EffectManifest(optionId.ToLowerInvariant(), groupId.ToLowerInvariant(), sourceIdentifier, index, value, helpers, shared, files,
-                                  assetRoot, contentHash);
+                                  assetRoot, contentHash) { AssetRootDerived = derived };
     }
 
     /// <summary>The splitter's contentHash: sha256 of the option, the helpers and shared helpers sorted by Id, and [path, sha] per file.</summary>

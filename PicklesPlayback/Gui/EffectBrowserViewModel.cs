@@ -130,6 +130,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         EffectRefusal.SeveralCopies => Strings.Effects.SeveralCopies,
         EffectRefusal.NotRecorded => Strings.Effects.RefusalNotRecorded,
         EffectRefusal.PartOfMod => Strings.Effects.RefusalPartOfMod,
+        EffectRefusal.NotMatched => Strings.Effects.RefusalNotMatched,
         _ => "",
     };
 
@@ -182,6 +183,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
     public void ApplyAnyway() => control.ApplyAnyway();
     public void Dismiss() => control.Dismiss();
     public void RetryLoad() => control.Load();
+    public void Refresh() => control.Refresh();
 
     /// <summary>The status line for the change in progress or just finished; null when there is none.</summary>
     public string? ChangeLine

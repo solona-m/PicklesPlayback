@@ -2022,5 +2022,17 @@
   "Effects.NoResults": {
     "message": "일치하는 이펙트가 없습니다.",
     "description": ""
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumber가 컬렉션 하나에서 새로 추가한 이펙트를 다시 끄지 못했습니다. Penumbra에서 DJ 모드의 메뉴를 확인하세요.",
+    "description": ""
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumber가 아직 DJ 모드 버전을 알아보지 못했습니다. 설정의 모드 탭, DJ 모드 업데이트에서 '지금 확인'을(를) 누르세요.",
+    "description": ""
+  },
+  "Effects.Refresh": {
+    "message": "새로 고침",
+    "description": ""
   }
 }

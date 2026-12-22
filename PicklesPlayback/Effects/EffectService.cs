@@ -23,7 +23,10 @@ public interface IEffectControl
 {
     EffectBrowserState State { get; }
     EffectStatus Change { get; }
+    /// <summary>The window opened: the catalogue from the cache when it is fresh (under an hour), else downloaded.</summary>
     void Load();
+    /// <summary>Downloads the catalogue again; at most once every 10 s.</summary>
+    void Refresh();
     bool Add(CatalogueEffect e);
     bool Uninstall(string optionId, string name);
     void Cancel();
@@ -52,7 +55,11 @@ public sealed class EffectService : IEffectControl, IDisposable
     private readonly object sync = new();
     private EffectBrowserState state = EffectBrowserState.Empty;
     private Task? loading;
+    private bool again;               // a refresh was asked for while one ran: run once more after it
+    private bool againFetch, againForce;
+    private DateTime lastForced = DateTime.MinValue;
     private EffectPhase lastPhase = EffectPhase.Idle;
+    public static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(10);
 
     public EffectService(ModUpdater updater, Func<IUpdateSource> site, string stateDirectory, ILogSink log)
     {
@@ -74,34 +81,68 @@ public sealed class EffectService : IEffectControl, IDisposable
                 lastPhase = phase;
                 if (phase is EffectPhase.Applied or EffectPhase.Failed or EffectPhase.Refused) Refresh(fetch: false);
             }
+            RunAgain();
             lock (sync) return state;
         }
     }
 
     public EffectStatus Change => updater.Effect;
 
-    public void Load() => Refresh(fetch: true);
+    public void Load() => Refresh(fetch: true, force: false);
 
-    private void Refresh(bool fetch)
+    public void Refresh()
     {
+        var now = DateTime.UtcNow;
         lock (sync)
         {
-            if (loading is { IsCompleted: false }) return;
+            if (now - lastForced < RefreshEvery) return;
+            lastForced = now;
+        }
+        Refresh(fetch: true, force: true);
+    }
+
+    /// <summary>Framework thread (it reads Penumbra's mod list there); the rest runs in the background.</summary>
+    private void Refresh(bool fetch, bool force = false)
+    {
+        var (root, mods) = updater.PenumbraMods();
+        lock (sync)
+        {
+            if (loading is { IsCompleted: false })
+            {   // never dropped: the tiles must catch up with a change that just went in
+                again = true;
+                againFetch |= fetch;
+                againForce |= force;
+                return;
+            }
             if (fetch) state = state with { Loading = true };
             var ct = cts.Token;
-            loading = Task.Run(() => RefreshAsync(fetch, ct), ct);
+            loading = Task.Run(() => RefreshAsync(fetch, force, root, mods, ct), ct);
         }
     }
 
-    private async Task RefreshAsync(bool fetch, CancellationToken ct)
+    /// <summary>Framework thread, from <see cref="State"/>: runs a refresh that was asked for while another ran.</summary>
+    private void RunAgain()
+    {
+        bool fetch, force;
+        lock (sync)
+        {
+            if (!again || loading is { IsCompleted: false }) return;
+            again = false;
+            (fetch, force) = (againFetch, againForce);
+            (againFetch, againForce) = (false, false);
+        }
+        Refresh(fetch, force);
+    }
+
+    private async Task RefreshAsync(bool fetch, bool force, string? root, IReadOnlyDictionary<string, string>? mods, CancellationToken ct)
     {
         try
         {
             CatalogueResult result;
             lock (sync) result = new CatalogueResult(state.Catalogue, state.Offline, state.Problem);
-            if (fetch || result.Catalogue == null) result = await catalogue.Load(site(), ct).ConfigureAwait(false);
+            if (fetch || result.Catalogue == null) result = await catalogue.Load(site(), ct, force).ConfigureAwait(false);
             if (result.Catalogue != null) previews.UseVersion(result.Catalogue.Version);
-            var target = updater.Target(out var targetProblem);
+            var target = updater.Target(root, mods, out var targetProblem);
             var info = new Dictionary<string, EffectInfo>();
             if (result.Catalogue != null && target != null)
                 info = await Classify(result.Catalogue, target, ct).ConfigureAwait(false);

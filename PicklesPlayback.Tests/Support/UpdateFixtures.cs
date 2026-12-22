@@ -171,6 +171,10 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     /// <summary>Applied to meta.json on each reload (Penumbra writing it from memory).</summary>
     public Func<byte[], byte[]?> RewriteOnReload { get; set; } = _ => null;
     public Action OnReload { get; set; } = () => { };
+    /// <summary>SaveChoice answers false while this says so (Penumbra refusing a write).</summary>
+    public Func<string, bool> SaveFails { get; set; } = _ => false;
+    /// <summary>The managed threads Penumbra's mod folder and mod list were read on.</summary>
+    public System.Collections.Concurrent.ConcurrentBag<int> ReadThreads { get; } = new();
     private JsonArray groups = new();
 
     public PenumbraSettingsSim(string root, string dir, string name)
@@ -197,8 +201,8 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
 
     private int IndexOf(string group) => groups.Select((g, i) => (g!["Name"]!.GetValue<string>(), i)).First(x => x.Item1 == group).i;
 
-    public string? ModDirectory() => Root;
-    public IReadOnlyDictionary<string, string>? ModList() => Mods;
+    public string? ModDirectory() { ReadThreads.Add(Environment.CurrentManagedThreadId); return Root; }
+    public IReadOnlyDictionary<string, string>? ModList() { ReadThreads.Add(Environment.CurrentManagedThreadId); return Mods; }
     public IReadOnlyDictionary<Guid, string>? Collections() => Own.Keys.ToDictionary(k => k, k => k.ToString());
 
     public Dictionary<string, List<string>>? OwnSettings(Guid collection, string modDirectory, string modName, out bool ok)
@@ -222,6 +226,7 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     {
         SaveCalls++;
         Calls.Add($"save {group}={string.Join("+", options)}");
+        if (SaveFails(group)) return false;
         var list = Own[collection]!;
         int gi = IndexOf(group);
         while (list.Count <= gi) list.Add(0);

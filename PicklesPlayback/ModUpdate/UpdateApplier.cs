@@ -96,7 +96,9 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
     }
 
     /// <summary>After the post-reload check: moves the .cu-old files to the backup folder and drops the journal.</summary>
-    public void FinishCommit(string backupRoot)
+    /// <param name="ct">Cancelled (the plugin unloads): stops between files and keeps the journal, which finishes the move at
+    /// the next start.</param>
+    public void FinishCommit(string backupRoot, CancellationToken ct = default)
     {
         var journal = ReadJournal();
         if (journal == null) return;
@@ -107,6 +109,7 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
                     TryDelete(() => Directory.Delete(old, true));
         foreach (var e in journal.Files.Append(journal.Meta))
         {
+            if (ct.IsCancellationRequested) return;
             string target = ModPaths.ResolveInside(journal.Folder, e.Path);
             string old = target + ModPaths.OldSuffix;
             if (!File.Exists(old)) continue;

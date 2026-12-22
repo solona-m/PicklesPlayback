@@ -2022,5 +2022,17 @@
   "Effects.NoResults": {
     "message": "Подходящих эффектов нет.",
     "description": ""
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumber не смогла снова выключить добавленный эффект в одной из твоих коллекций. Проверь меню DJ-мода в Penumbra.",
+    "description": ""
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumber ещё не распознала версию твоего DJ-мода. Нажми «Проверить сейчас» в Настройках, Моды, Обновления DJ-мода.",
+    "description": ""
+  },
+  "Effects.Refresh": {
+    "message": "Обновить",
+    "description": ""
   }
 }

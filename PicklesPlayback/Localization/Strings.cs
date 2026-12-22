@@ -789,6 +789,9 @@ internal sealed class EffectsStrings
     public readonly string RefusalNotRecorded = PicklesLoc.Localize("Effects.RefusalNotRecorded", "Only effects added here can be uninstalled here.");
     public readonly string RefusalPartOfMod = PicklesLoc.Localize("Effects.RefusalPartOfMod", "This is part of your DJ mod now.");
     public readonly string NoResults = PicklesLoc.Localize("Effects.NoResults", "No effects match.");
+    public readonly string ChatStillOn = PicklesLoc.Localize("Effects.ChatStillOn", "Cue-cumber couldn't switch a newly added effect back off in one of your collections. Check the DJ mod's menus in Penumbra.");
+    public readonly string RefusalNotMatched = PicklesLoc.Localize("Effects.RefusalNotMatched", "Cue-cumber hasn't recognised your DJ mod's version yet. Use Check now in Settings, Mods, DJ mod updates.");
+    public readonly string Refresh = PicklesLoc.Localize("Effects.Refresh", "Refresh");
 
     // Widget labels with stable ids.
     public readonly string AddButton;
@@ -799,6 +802,7 @@ internal sealed class EffectsStrings
     public readonly string CloseButton;
     public readonly string KeepButton;
     public readonly string OpenSettingsButton;
+    public readonly string RefreshButton;
     public readonly string TitleText;
 
     public EffectsStrings()
@@ -811,6 +815,7 @@ internal sealed class EffectsStrings
         CloseButton = Close + "###fx-close";
         KeepButton = Keep + "###fx-keep";
         OpenSettingsButton = OpenSettings + "###fx-settings";
+        RefreshButton = Refresh + "###fx-refresh";
         TitleText = Title + "###PicklesEffects";
         _ = string.Format(ConfirmUninstallFmt, "x", "y") + string.Format(QueuedFmt, "x", "y") + string.Format(PreparingFmt, "x", "y") + string.Format(ReadyFmt, "x", "y") + string.Format(AddedFmt, "x", "y") + string.Format(RemovedFmt, "x", "y") + string.Format(KeptFmt, "x", "y") + string.Format(FailedFmt, "x", "y") + string.Format(WaitOtherTempFmt, "x", "y") + string.Format(OverrideWarningFmt, "x", "y");
     }

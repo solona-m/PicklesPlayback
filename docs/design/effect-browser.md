@@ -10,12 +10,13 @@ with a click. Seasonal event jars (New Year's) and the game's own effects are br
 - `catalogue/catalogue.json` (schema 1, kind `pickles-v6-catalogue`): the release version and one entry per option:
   ids, menu, `contentHash`, package zip and its sha/size, preview still and clip, description, `kind` (`event` for
   jars). Entries by a creator other than Pickles are the untested game effects. A bad entry is skipped; the cached copy
-  is used offline (`CatalogueClient`).
+  is used offline (`CatalogueClient`). A copy under an hour old is used without asking the site; Refresh (at most every
+  10 s) downloads it again.
 - `packages/<version>/<id>.zip` with its manifest next to it (`.json`), or inside the zip for small packages:
   the option, its own helpers, shared helpers with the options that share them, and files with sha256. The
   `contentHash` is recomputed exactly as Pickles' splitter does (`PyJson`).
 - Previews under `previews/files/<option>/<sha16>.{still,clip}.jpg`, cached under a cap and checked against their
-  sha (`PreviewCache`). A clip is a sprite sheet played on hover (`SpriteSheet`).
+  sha (`PreviewCache`, 256 MB, oldest first). A clip is a sprite sheet played on hover (`SpriteSheet`).
 
 ## Merge (`EffectMerge`)
 
@@ -26,7 +27,12 @@ the option (a release effect) or the recorded groups (a jar), and prunes again. 
 assemble on real 6.586 data (golden fixtures, `tools/effect-fixtures`).
 
 Event jars (`JarRules`): the base must have the framework menu (by id), every added group must be gated off while
-`v6 Event Jars` is Off, and the jar's files stay under its asset root.
+`v6 Event Jars` is Off, and the jar's files stay under its asset root: the manifest's `assetRoot`, or the folder all its
+files share when there is none (then nothing of the release or of the player's menus may sit in it). A jar tile on a base
+without the framework says "Update your DJ mod to use event jars" before anything is downloaded.
+
+After an Add, once the carried choices are written, a post-flush check puts back any pre-existing group whose choice
+Penumbra's clamp shifted onto the added option (one retry, then a warning and one chat line).
 
 ## Files (`EffectFilePlanner`)
 

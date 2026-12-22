@@ -17,6 +17,7 @@ internal sealed class FakeEffectControl : IEffectControl
     public EffectStatus Change { get; set; } = new(EffectPhase.Idle);
     public List<string> Calls { get; } = new();
     public void Load() => Calls.Add("load");
+    public void Refresh() => Calls.Add("refresh");
     public bool Add(CatalogueEffect e) { Calls.Add("add " + e.OptionId); return true; }
     public bool Uninstall(string optionId, string name) { Calls.Add("uninstall " + optionId); return true; }
     public void Cancel() => Calls.Add("cancel");
@@ -171,7 +172,7 @@ public class EffectBrowserViewModelTests
         Assert.False(vm.ShowOpenSettings);
     }
 
-    [Fact] // [AC-effect-browser-11]
+    [Fact] // [AC-effect-browser-11] [EDGE-effect-browser-47]
     public void UntestedSection_BadgeWarning_InSearchMarked()
     {
         var g = Fx("Ifrit flame", "V5 VFX", EffectSection.Untested);
@@ -181,6 +182,22 @@ public class EffectBrowserViewModelTests
         vm.Search = "ifrit";
         Assert.Equal(EffectSection.Untested, vm.Sections().Single().Tiles[0].Section);
         Assert.NotEmpty(Strings.Effects.UntestedWarning);
+    }
+
+    [Fact] // [EDGE-effect-browser-48]
+    public void JarOptionOnlyInEventJarsSection()
+    {
+        var jar = Fx("Jar 1 - New Year's", "v6 Event Jars", EffectSection.Event);
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([Fx("A", "m"), jar], Target()) });
+        var where = vm.Sections().Where(s => s.Tiles.Any(t => t.OptionId == jar.OptionId)).Select(s => s.Title).ToList();
+        Assert.Equal([Strings.Effects.SectionEvents], where);
+    }
+
+    [Fact] // [AC-effect-browser-10]
+    public void NotMatched_HasItsOwnReason()
+    {
+        Assert.Equal(Strings.Effects.RefusalNotMatched, EffectBrowserViewModel.RefusalText(EffectRefusal.NotMatched, jar: false));
+        Assert.NotEqual(Strings.Effects.RefusalVersionMismatch, Strings.Effects.RefusalNotMatched);
     }
 
     [Fact] // [EDGE-effect-browser-25]
@@ -264,5 +281,31 @@ public class SpriteSheetTests
         Assert.Equal(1f, v1, 3);
         Assert.Equal((0f, 0f, 1f, 1f), SpriteSheet.Uv(clip, 0, 0, 0));
         Assert.Equal(0, SpriteSheet.Frame(clip with { Frames = 1 }, 5));
+    }
+}
+
+public class EffectBrowserSourceTests
+{
+    private static string Source => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "EffectBrowserWindow.cs"));
+
+    [Fact] // [EDGE-effect-browser-32]
+    public void ClipperAndVisibleOnlyRequests()
+    {
+        var src = Source;
+        Assert.Contains("ImGui.ImGuiListClipper()", src);
+        Assert.Contains("clipper.Destroy();", src);
+        // previews are asked for only while a tile is drawn, i.e. only for rows the clipper shows
+        int grid = src.IndexOf("private void DrawGrid(", StringComparison.Ordinal);
+        Assert.True(grid > 0);
+        Assert.DoesNotContain("vm.Preview(", src[..grid]);
+        Assert.Contains("textures.GetFromFile(", src);   // Dalamud's shared cache frees textures that go unused
+    }
+
+    [Fact] // [EDGE-effect-browser-35]
+    public void AllLabelsFromStringsEffects()
+    {
+        var src = Source;
+        Assert.Contains("WindowName = Strings.Effects.TitleText", src);   // follows a language change on the next frame
+        Assert.DoesNotMatch(@"ImGui\.(Button|SmallButton|Text|TextUnformatted|TextColored)\([^)]*""[A-Za-z]", src);
     }
 }

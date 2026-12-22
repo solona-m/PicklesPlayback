@@ -53,6 +53,10 @@ public static class JarRules
         var release = releaseFiles.ToHashSet(StringComparer.Ordinal);
         foreach (var f in m.Files)
             if (release.Contains(f.Key) || localFiles.Contains(f.Key)) return (EffectRefusal.ChangesBase, UpdateProblem.None, "J4");
+        // a folder worked out from the files (no assetRoot published) must be the jar's own: nothing of the release or
+        // of the player's menus may already sit in it, or a jar under, say, chara/ would pass J5
+        if (m.AssetRootDerived && (release.Any(k => UnderAssetRoot(k, m.AssetRoot!)) || localFiles.Any(k => UnderAssetRoot(k, m.AssetRoot!))))
+            return (EffectRefusal.ChangesBase, UpdateProblem.None, "J4");
 
         // J3: after the jar menu, so adding a jar never shifts a menu players already use
         foreach (var h in package)

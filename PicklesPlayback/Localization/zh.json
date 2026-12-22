@@ -2022,5 +2022,17 @@
   "Effects.NoResults": {
     "message": "没有匹配的特效。",
     "description": ""
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumber 无法在你的某个合集中把新添加的特效关掉。请在 Penumbra 中检查 DJ Mod 的菜单。",
+    "description": ""
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumber 还没有识别出你的 DJ Mod 版本。请在设置的“模组”标签中的“DJ Mod 更新”里使用“立即检查”。",
+    "description": ""
+  },
+  "Effects.Refresh": {
+    "message": "刷新",
+    "description": ""
   }
 }

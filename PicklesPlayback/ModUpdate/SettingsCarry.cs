@@ -50,6 +50,37 @@ public static class SettingsCarry
         return writes;
     }
 
+    /// <summary>
+    /// The post-flush check after an effect is added (never on): in groups that existed before the change, a choice that now
+    /// selects an inserted option goes back to the choice made before (or the group's default). New groups are left alone.
+    /// </summary>
+    public static List<SettingWrite> UnselectInserted(Guid collection, IReadOnlyDictionary<string, List<string>> before,
+                                                      IReadOnlyDictionary<string, List<string>> now, JsonObject oldMeta, JsonObject newMeta,
+                                                      IReadOnlySet<string> insertedOptionIds)
+    {
+        var inserted = insertedOptionIds.Select(i => i.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+        var oldGroups = Groups(oldMeta);
+        var newGroups = Groups(newMeta);
+        var writes = new List<SettingWrite>();
+        foreach (var og in oldGroups)
+        {
+            var ng = newGroups.FirstOrDefault(g => g.Key == og.Key);
+            if (ng == null || !now.TryGetValue(ng.Name, out var chosen)) continue;
+            var chosenKeys = chosen.Select(n => ng.Options.FirstOrDefault(o => o.Name == n)?.Key).OfType<string>().ToList();
+            if (!chosenKeys.Any(inserted.Contains)) continue;
+            var keys = before.TryGetValue(og.Name, out var was)
+                ? was.Select(o => og.Options.FirstOrDefault(x => x.Name == o)?.Key).OfType<string>().ToList() : [];
+            var wanted = ng.Options.Where(o => keys.Contains(o.Key) && !inserted.Contains(o.Key)).Select(o => o.Name).ToList();
+            if (wanted.Count == 0) wanted = ng.Defaults.Where(d => !inserted.Contains(ng.Options.First(o => o.Name == d).Key)).ToList();
+            if (wanted.Count == 0 && ng.Options.FirstOrDefault(o => !inserted.Contains(o.Key)) is { } first && !IsMulti(newMeta, ng.Key)) wanted = [first.Name];
+            writes.Add(new SettingWrite(collection, ng.Name, wanted));
+        }
+        return writes;
+    }
+
+    private static bool IsMulti(JsonObject meta, string key) =>
+        (meta["Groups"] as JsonArray ?? []).OfType<JsonObject>().Any(g => Key(g) == key && Str(g["Type"]) == "Multi");
+
     private static void Add(Guid collection, GroupInfo g, List<string> wanted, IReadOnlyDictionary<string, List<string>> after, List<SettingWrite> writes)
     {
         after.TryGetValue(g.Name, out var now);

@@ -30,6 +30,8 @@ public enum EffectRefusal
     NotRecorded,
     /// <summary>It's part of the player's DJ mod release: no Add, no Uninstall.</summary>
     PartOfMod,
+    /// <summary>The updater hasn't matched the copy to a release yet (no check has run, or none matched).</summary>
+    NotMatched,
 }
 
 /// <summary>The option and groups a package leaves in meta.json, as <see cref="EffectMerge.Install"/> writes them.</summary>

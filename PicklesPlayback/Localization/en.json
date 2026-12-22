@@ -2026,5 +2026,17 @@
   "Effects.NoResults": {
     "message": "No effects match.",
     "description": "Shown when the search finds nothing."
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumber couldn't switch a newly added effect back off in one of your collections. Check the DJ mod's menus in Penumbra.",
+    "description": "Chat line when the never-on check couldn't undo a shifted choice. Penumbra is the mod manager."
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumber hasn't recognised your DJ mod's version yet. Use Check now in Settings, Mods, DJ mod updates.",
+    "description": "Why effects can't be added yet: the DJ mod copy hasn't been matched to one of Pickles' releases. 'Check now', 'Settings', 'Mods' and 'DJ mod updates' are the button, window, tab and section; use the same words as those."
+  },
+  "Effects.Refresh": {
+    "message": "Refresh",
+    "description": "Button: download the effect list again."
   }
 }
