@@ -850,11 +850,11 @@ public class CueAllDancesControllerTests
         r.Wait(3);
         Assert.Null(Mod(r, "Solo"));   // the index isn't ready: nothing adopted yet
         Assert.DoesNotContain(r.Pen.OptionWrites, w => w.Mod == "Solo");   // the switch skipped it (mod missing)
-        foreach (var g in gate.ToList()) g.TrySetResult(null);
-        for (int i = 0; i < 20 && Mod(r, "Solo") == null; i++)
+        // Release each pass (the saved list, then the stamp pass) and wait for it, not for a fixed time: the full suite is slow.
+        for (int i = 0; i < 10 && Mod(r, "Solo") == null; i++)
         {
             foreach (var g in gate.ToList()) g.TrySetResult(null);
-            Thread.Sleep(5);
+            r.DanceIndex!.Running?.Wait(TimeSpan.FromSeconds(10));
             r.Update();
         }
         Assert.True(Mod(r, "Solo")!.AutoTicked);   // adopted once the index published
