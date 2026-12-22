@@ -21,7 +21,9 @@ internal sealed record QaWindowState(Vector2 Pos, Vector2 FullSize, bool Collaps
 
 internal sealed record QaTab(uint Id, string Label);
 
-internal sealed record QaTabBar(uint Id, uint Selected, IReadOnlyList<QaTab> Tabs);
+/// <param name="At">Its top left corner.</param>
+/// <param name="Shared">It also lies inside another of our windows, so it may be that one's: ImGui doesn't say whose a tab bar is.</param>
+internal sealed record QaTabBar(uint Id, uint Selected, IReadOnlyList<QaTab> Tabs, Vector2 At = default, bool Shared = false);
 
 /// <summary>A drawn copy of a window.</summary>
 internal interface IQaPicture : IDisposable
@@ -59,8 +61,9 @@ internal interface IQaWindowSurface
 internal sealed class QaScreenshot(IQaWindowSurface surface, string directory, Func<TimeSpan> clock, Func<DateTime> now, Func<bool> userPlaying, ILogSink log, TimeSpan? limit = null) : IDisposable
 {
     private const int MaxFramesToAppear = 60, MaxFramesForTabs = 20, SettleFrames = 3, UndoTries = 10;
+    private static readonly Vector2 Nudge = new(4, 0);
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(0.5), KeepFor = TimeSpan.FromDays(7);
-    private static readonly Regex OwnFile = new(@"^[A-Za-z0-9_-]+-\d{8}-\d{6}-\d{3}\.png(\.tmp)?$", RegexOptions.CultureInvariant);
+    private static readonly Regex OwnFile = new(@"^[A-Za-z0-9_-]+-\d{8}-\d{6}-\d{3}\.png(\.tmp.*)?$", RegexOptions.CultureInvariant);
 
     private readonly TimeSpan limit = limit ?? TimeSpan.FromSeconds(10);
     private readonly CancellationTokenSource stop = new();
@@ -68,7 +71,7 @@ internal sealed class QaScreenshot(IQaWindowSurface surface, string directory, F
     private Job? current;
     private IEnumerator<bool>? steps;
     private Undo? undo;
-    private volatile bool drawing;
+    private long lastDraw;   // when a frame last came by for this job (0: none yet)
 
     public string Folder { get; } = Path.Combine(directory, "screenshots");
 
@@ -97,11 +100,11 @@ internal sealed class QaScreenshot(IQaWindowSurface surface, string directory, F
         using var end = CancellationTokenSource.CreateLinkedTokenSource(token, stop.Token);
         end.CancelAfter(limit);
         var job = new Job(request);
-        drawing = false;
+        Interlocked.Exchange(ref lastDraw, 0);
         waiting = job;
         using (end.Token.Register(() => job.Done.TrySetException(stop.IsCancellationRequested || token.IsCancellationRequested
                    ? new QaException(QaError.Failed, "the plugin is unloading")
-                   : new QaException(QaError.NotReady, drawing ? "the window didn't settle in time"
+                   : new QaException(QaError.NotReady, Environment.TickCount64 - Interlocked.Read(ref lastDraw) < 500 ? "the window didn't settle in time"
                        : "the game isn't drawing plugin windows (minimized, UI hidden, group pose or a cutscene?)"))))
         {
             var shot = await job.Done.Task.ConfigureAwait(false);
@@ -154,7 +157,7 @@ internal sealed class QaScreenshot(IQaWindowSurface surface, string directory, F
     public void AfterDraw()
     {
         if (current == null && waiting == null && undo == null) return;
-        drawing = true;
+        Interlocked.Exchange(ref lastDraw, Environment.TickCount64);
         try
         {
             if (current == null)
@@ -208,13 +211,32 @@ internal sealed class QaScreenshot(IQaWindowSurface surface, string directory, F
             changed = true;
             surface.SetPlace(name, new Vector2(x, area.Pos.Y), size);
         }
+        // Our windows can lie over each other, tab bars and all. The tab bars that move along with this window are its own.
+        for (int i = 0; i < SettleFrames; i++) yield return true;
+        var own = new HashSet<uint>();
+        var shared = surface.TabBars(name).Where(b => b.Shared).ToList();
+        if (shared.Count > 0 && surface.Read(name) is { } still)
+        {
+            undo.Place ??= (still.Pos, still.FullSize);
+            changed = true;
+            surface.SetPlace(name, still.Pos + Nudge, still.FullSize);
+            for (int i = 0; i < SettleFrames; i++) yield return true;
+            var moved = surface.Read(name)?.Pos - still.Pos;
+            if (moved is { } by && by.Length() > 1)
+                own = surface.TabBars(name).Where(b => shared.Any(s => s.Id == b.Id && Vector2.Distance(s.At + by, b.At) < 1)).Select(b => b.Id).ToHashSet();
+            surface.SetPlace(name, still.Pos, still.FullSize);
+            yield return true;
+        }
+        List<QaTabBar> Bars() => surface.TabBars(name).Where(b => !b.Shared || own.Contains(b.Id)).ToList();
+
         (uint Bar, uint Tab)? wanted = null;
         if (request.Tab != null)
         {
             // An opened or expanded window has to draw its tabs first, and a new row of tabs knows its selected one only a
             // frame later: read too soon, there would be nothing to go back to.
-            for (int i = 0; i < SettleFrames || (i < MaxFramesForTabs && surface.TabBars(name) is var b && (b.Count == 0 || b.Any(x => x.Selected == 0))); i++) yield return true;
-            var (bar, tab) = FindTab(surface.TabBars(name), request.Tab);
+            for (int i = 0; i < SettleFrames || (i < MaxFramesForTabs && Bars() is var b && (b.Count == 0 || b.Any(x => x.Selected == 0))); i++) yield return true;
+            var (bar, tab) = FindTab(Bars(), request.Tab);
+            if (bar.Selected == 0) throw new QaException(QaError.Refused, "the window doesn't say which tab is selected, so it couldn't be put back");
             wanted = (bar.Id, tab.Id);
             if (bar.Selected != tab.Id)
             {
@@ -227,7 +249,7 @@ internal sealed class QaScreenshot(IQaWindowSurface surface, string directory, F
         for (int i = 0; i < SettleFrames || (changed && clock() - since < SettleTime); i++) yield return true;
 
         if (Refusal(surface.Windows().Any(w => IdOf(w.Name) == IdOf(name) && w.IsOpen), surface.Read(name)) is { } why) throw new QaException(QaError.Refused, why);
-        var bars = surface.TabBars(name);
+        var bars = Bars();
         if (wanted is { } want && !bars.Any(b => b.Id == want.Bar && b.Selected == want.Tab)) throw new QaException(QaError.Refused, "the tab didn't stay selected");
         var shown = bars.FirstOrDefault(b => wanted == null || b.Id == wanted.Value.Bar);
         bool below = surface.Read(name)!.MoreBelow;
@@ -266,7 +288,7 @@ internal sealed class QaScreenshot(IQaWindowSurface surface, string directory, F
         stop.Cancel();
         if (!onFrameworkThread) return;
         (current, steps) = (null, null);
-        TryUndo();
+        while (!TryUndo()) { }   // no later frame to try again in; gives up by itself
     }
 
     public void Dispose() => Stop(false);

@@ -106,6 +106,42 @@ public class QaScreenshotTests
         Assert.Equal("Playback", (string)(await q.Do("screenshot", Args("settings", "playback")))["tab"]!);
     }
 
+    [Fact] // [AC-qa-harness-screenshot-4][EDGE-qa-harness-screenshot-14]
+    public async Task AnotherWindowsTabs_UnderThisOne_AreNeverItsOwn()
+    {
+        using var q = new QaRig();
+        q.Session();
+        var (main, settings) = (q.Windows.Get("Main"), q.Windows.Get("Settings"));
+        main.Tabs = ["Dances", "Effects"];
+        (main.Pos, main.Size) = (new Vector2(110, 110), new Vector2(200, 200));   // wholly inside the settings window's rectangle
+        string before = q.Windows.Look("Settings"), mainBefore = q.Windows.Look("Main");
+        var r = await q.Do("screenshot", Args("settings", "2"));
+        Assert.Equal(("Playback", 3), ((string)r["tab"]!, r["tabs"]!.AsArray().Count));
+        settings.Tabs = [];
+        r = await q.Do("screenshot", Args("settings"));
+        Assert.Null(r["tab"]);
+        Assert.Contains("no tabs", (await Fails(q, Args("settings", "2"))).Message);
+        Assert.Equal((before, mainBefore), (q.Windows.Look("Settings"), q.Windows.Look("Main")));
+
+        // Its own tabs over a bigger window: still found, unless the window can't be moved to tell.
+        settings.Tabs = ["General", "Playback"];
+        (main.Pos, main.Size, main.Tabs) = (new Vector2(0, 0), new Vector2(900, 700), []);
+        Assert.Equal("Playback", (string)(await q.Do("screenshot", Args("settings", "2")))["tab"]!);
+        q.Windows.Stuck = true;
+        Assert.Equal("bad-request", (await Fails(q, Args("settings", "2"))).Error);
+        Assert.Equal(0, settings.Tab);
+    }
+
+    [Fact] // [AC-qa-harness-screenshot-5]
+    public async Task ATabThatCouldNotGoBack_IsNotSelected()
+    {
+        using var q = new QaRig();
+        q.Session();
+        q.Windows.NeverSelected = true;
+        Assert.Contains("couldn't be put back", (await Fails(q, Args("settings", "2"))).Message);
+        Assert.DoesNotContain("SelectTab", q.Windows.Calls);
+    }
+
     [Fact] // [AC-qa-harness-screenshot-4]
     public async Task Tall_FitsWorkArea_AndReportsMoreBelow()
     {
@@ -160,7 +196,7 @@ public class QaScreenshotTests
         (main.Open, q.UserSong) = (false, true);
         await q.Do("screenshot", Args(tall: true));
         Assert.True(main.Open);
-        Assert.Equal((new Vector2(100, 100), new Vector2(400, 300)), (main.Pos, main.Size));
+        Assert.Equal((new Vector2(550, 100), new Vector2(400, 300)), (main.Pos, main.Size));
     }
 
     private static QaScreenshot Quick(QaRig q) => new(q.Windows, q.Dir, () => q.Windows.Clock, () => q.Now.DateTime, () => false, q.Tee, TimeSpan.FromMilliseconds(200));
@@ -271,6 +307,7 @@ public class QaScreenshotTests
         }
         Put(name, 8);
         Put("me-Main-20260102-030405-007.png", 6);
+        Put(name + ".tmpA1b2", 8);   // left by a crash in the middle of a save
         Put("holiday.png", 100);
         await q.Do("screenshot");
         Assert.Equal(new[] { "holiday.png", "me-Main-20260102-030405-007.png" }, Files(q).Select(Path.GetFileName).Where(f => !f!.Contains("20261222")).Order());

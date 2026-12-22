@@ -40,7 +40,7 @@ public class QaGateTests
             Assert.DoesNotContain("SavePluginConfig(", File.ReadAllText(f));
     }
 
-    [Fact] // [AC-qa-harness-9]
+    [Fact] // [AC-qa-harness-9][AC-qa-harness-screenshot-6]
     public void Doc_HasTheCommandsAndTheSharingRules()
     {
         string doc = Repo.Read("docs/qa-harness.md");

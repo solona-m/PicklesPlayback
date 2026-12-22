@@ -91,18 +91,26 @@ internal sealed unsafe class QaWindowSurface(WindowSystem windows, ITextureProvi
         {
             var bar = context->TabBars.Buf.Data + i;
             if (bar->ID == 0 || bar->CurrFrameVisible != context->FrameCount || othersBars.Contains(bar->ID)) continue;
-            var (min, max) = (bar->BarRect.Min, bar->BarRect.Max);
-            if (min.X < w->Pos.X - 1 || min.Y < w->Pos.Y - 1 || max.X > w->Pos.X + w->Size.X + 1 || max.Y > w->Pos.Y + w->Size.Y + 1) continue;
+            if (!Inside(bar->BarRect, w)) continue;
+            bool shared = false;
+            foreach (var other in windows.Windows)
+            {
+                var o = Window(other.WindowName);
+                shared |= o != null && o != w && o->Active != 0 && Inside(bar->BarRect, o);
+            }
             var tabs = new List<QaTab>();
             for (int t = 0; t < bar->Tabs.Size; t++)
             {
                 var tab = bar->Tabs.Data + t;
                 if (tab->LastFrameVisible == context->FrameCount) tabs.Add(new QaTab(tab->ID, QaScreenshot.TitleOf(ImGuiP.GetTabName(new ImGuiTabBarPtr(bar), new ImGuiTabItemPtr(tab)))));
             }
-            if (tabs.Count > 0) list.Add(new QaTabBar(bar->ID, bar->SelectedTabId, tabs));
+            if (tabs.Count > 0) list.Add(new QaTabBar(bar->ID, bar->SelectedTabId, tabs, bar->BarRect.Min, shared));
         }
         return list;
     }
+
+    private static bool Inside(ImRect r, ImGuiWindow* w) =>
+        r.Min.X >= w->Pos.X - 1 && r.Min.Y >= w->Pos.Y - 1 && r.Max.X <= w->Pos.X + w->Size.X + 1 && r.Max.Y <= w->Pos.Y + w->Size.Y + 1;
 
     public void SelectTab(uint id, uint tab)
     {

@@ -48,11 +48,11 @@ internal sealed class FakeWindows : IQaWindowSurface
         public uint Id => (uint)(Name.Length * 1000);
     }
 
-    public readonly List<Win> All = [new("Cue-cumber###PicklesPlaybackMain") { Open = true }, new("Einstellungen###PicklesPlaybackSettings") { Tabs = ["General", "Playback", "Player Sync"] }, new("Effects##vfx")];
+    public readonly List<Win> All = [new("Cue-cumber###PicklesPlaybackMain") { Open = true, Pos = new(550, 100) }, new("Einstellungen###PicklesPlaybackSettings") { Tabs = ["General", "Playback", "Player Sync"] }, new("Effects##vfx")];
     public readonly List<string> Calls = new();
     public readonly Vector2 Screen = new(1000, 800);
     public string? ThrowOn;
-    public bool Drawing = true, SecondBar;
+    public bool Drawing = true, SecondBar, NeverSelected, Stuck;
     public TimeSpan Clock;
     public Func<string, CancellationToken, Task> Save = (path, _) => { File.WriteAllText(path, "png"); return Task.CompletedTask; };
     public int Pictures, Released;
@@ -98,7 +98,7 @@ internal sealed class FakeWindows : IQaWindowSurface
         // Its first frame is hidden, and its place isn't settled yet.
         return new QaWindowState(w.Frames < 2 ? default : w.Pos, w.Frames < 2 ? default : w.Size, w.Collapsed, w.Frames >= 2 && !w.Hidden, inside, w.Content, w.Below);
     }
-    public void SetPlace(string name, Vector2 pos, Vector2 size) { Call("SetPlace"); (Get(name).Pos, Get(name).Size) = (pos, size); }
+    public void SetPlace(string name, Vector2 pos, Vector2 size) { Call("SetPlace"); if (!Stuck) (Get(name).Pos, Get(name).Size) = (pos, size); }
     public void SetCollapsed(string name, bool collapsed) { Call("SetCollapsed"); Get(name).Collapsed = collapsed; }
     public (Vector2 Pos, Vector2 Size) WorkArea() { Call("WorkArea"); return (new(0, 20), new(1000, 780)); }
     public void BeforeWindows() => Call("BeforeWindows");
@@ -106,10 +106,15 @@ internal sealed class FakeWindows : IQaWindowSurface
     {
         Call("TabBars");
         var w = Get(name);
-        if (w.Tabs.Count == 0 || w.Collapsed) return [];
-        var bar = new QaTabBar(w.Id, w.Frames < 9 ? 0 : (uint)w.Tab + 1, w.Tabs.Select((t, i) => new QaTab((uint)i + 1, t)).ToList());
-        return SecondBar ? [bar, new QaTabBar(9, 1, [new QaTab(1, "Queue"), new QaTab(2, "Library")])] : [bar];
+        // By place alone, as in ImGui: any drawn window's tab bar that lies inside this one.
+        var list = All.Where(x => x.Frames >= 2 && x.Tabs.Count > 0 && !x.Collapsed && BarIn(x, w))
+            .Select(x => new QaTabBar(x.Id, x.Frames < 9 || NeverSelected ? 0 : (uint)x.Tab + 1, x.Tabs.Select((t, i) => new QaTab((uint)i + 1, t)).ToList(), x.Pos + new Vector2(10, 30),
+                                      All.Any(o => o != w && o.Frames >= 2 && BarIn(x, o)))).ToList();
+        if (SecondBar) list.Add(new QaTabBar(9, 1, [new QaTab(1, "Queue"), new QaTab(2, "Library")], w.Pos + new Vector2(10, 60)));
+        return list;
     }
+    private static bool BarIn(Win owner, Win w) => owner.Pos.X + 10 >= w.Pos.X && owner.Pos.Y + 30 >= w.Pos.Y
+        && owner.Pos.X + owner.Size.X - 10 <= w.Pos.X + w.Size.X && owner.Pos.Y + 50 <= w.Pos.Y + w.Size.Y;
     public void SelectTab(uint bar, uint tab) { Call("SelectTab"); if (tab != 0 && All.FirstOrDefault(w => w.Id == bar) is { } w) w.Tab = (int)tab - 1; }
     public IQaPicture Draw(string name)
     {

@@ -18,6 +18,7 @@ internal sealed class QaWatchdog(LeaseStore leases, QaInstall install, string pl
     public static readonly TimeSpan WarnEvery = TimeSpan.FromMinutes(10), SettingsWait = TimeSpan.FromMinutes(5);
 
     private DateTimeOffset? endedAt, warnedAt;
+    private bool saidPending;
 
     public async Task StepAsync(CancellationToken token)
     {
@@ -27,8 +28,10 @@ internal sealed class QaWatchdog(LeaseStore leases, QaInstall install, string pl
         bool failed = false;
         try
         {
-            if (await restoreAbandoned(token).ConfigureAwait(false))
-                log.Info("[Pickles] QA harness: the lease ended; " + (settingsPending() ? "some game settings can't go back yet." : "the game's settings are back."));
+            bool restored = await restoreAbandoned(token).ConfigureAwait(false), pending = settingsPending();
+            if (restored && !(pending && saidPending))
+                log.Info("[Pickles] QA harness: the lease ended; " + (pending ? "some game settings can't go back yet." : "the game's settings are back."));
+            saidPending = pending;
         }
         catch (Exception e) when (!token.IsCancellationRequested)
         {
