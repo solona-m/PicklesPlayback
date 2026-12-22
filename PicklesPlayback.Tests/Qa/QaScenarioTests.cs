@@ -105,6 +105,10 @@ public class QaScenarioTests
         Assert.Contains("set game-bgm-muted true", g.Ops);
         Assert.Contains("restore", g.Ops);
         Assert.False(g.Open);   // as it was
+        Assert.Equal(new[] { "restore", "window", "log" }, g.Ops.TakeLast(3));   // the song stops while the window is still open
+        var opened = new FakeGame { Open = true };
+        await Run(opened, Next(1));
+        Assert.True(opened.Open);
         Assert.Equal("a line", (string)r["log"]![0]!);
         Assert.Equal(4, r["ids"]!.AsArray().Count);
 

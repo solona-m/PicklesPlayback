@@ -247,9 +247,11 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
 
     private static bool? OnScreen(JsonNode sound) => (bool?)sound["character"]?["onScreen"];
 
-    private static void NoPreview(JsonNode state)
+    private void NoPreview(JsonNode state)
     {
-        if ((string?)state["preview"] is "Playing" or "Loading") throw new Abort("preview-playing: Headphone mode is on, and it would be heard as the song");
+        if ((string?)state["preview"] is not ("Playing" or "Loading")) return;
+        closeWindow = false;   // closing it would stop the user's preview
+        throw new Abort("preview-playing: Headphone mode is on, and it would be heard as the song");
     }
 
     private async Task Look(string? view)

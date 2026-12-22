@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using PicklesPlayback.Library;
+using PicklesPlayback.Localization;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
@@ -53,9 +54,9 @@ internal sealed class QaCommands
     private readonly QaHost host;
     private readonly SemaphoreSlim changes = new(1, 1);   // one change at a time: a command, or the watchdog's restore
     private readonly object gate = new();
-    private bool stopPosted;
+    private bool wasPlaying;
     private bool ours;              // the song that's on was started by the harness (or by autoplay after it)
-    private bool leftOn;            // our song ended with the window closed: Cue-cumber stops the queue then, and leaves the song on
+    private bool leftOn;            // our song ended with the window closed: Cue-cumber stops the queue then, and leaves the song on, until one plays again
     private TimeSpan? postedAt;     // the harness's last transport command
 
     public QaCommands(QaHost host)
@@ -124,19 +125,23 @@ internal sealed class QaCommands
 
     private bool JustPosted => postedAt is { } at && host.Clock() - at <= OwnTrigger;
 
-    private bool LeftOn { get { lock (gate) return leftOn; } }
+    /// <summary>A song of the harness's that Cue-cumber left on.</summary>
+    public bool LeftOn { get { lock (gate) return leftOn; } }
 
     private bool Ours { get { lock (gate) return ours; } }
 
-    /// <summary>Each framework tick: a set that has ended is nobody's.</summary>
+    /// <summary>Each framework tick: a set that has ended is nobody's, and a song the engine says it left on is noted.</summary>
     public void Tick()
     {
+        var now = host.Snapshot().Playback;
         lock (gate)
-            if (ours && !JustPosted && !SongActive)
-            {
-                ours = false;
-                leftOn = !stopPosted && !host.WindowOpen();
-            }
+        {
+            bool playing = now.State == PlaybackState.Playing;
+            if (playing) leftOn = false;
+            else if (wasPlaying && ours && now.State == PlaybackState.Idle && now.Message == Strings.Msg.StoppedWhileClosed) leftOn = true;
+            wasPlaying = playing;
+            if (ours && !JustPosted && !SongActive) ours = false;
+        }
     }
 
     /// <summary>The watchdog, once the agent is gone: its song stops and the game's settings go back. Leaves the user's own song alone.</summary>
@@ -206,13 +211,12 @@ internal sealed class QaCommands
         lock (gate)
         {
             postedAt = host.Clock();
-            stopPosted = command is PlaybackCommand.Stop;
-            if (!stopPosted) (ours, leftOn) = (true, false);
+            if (command is not PlaybackCommand.Stop) ours = true;
         }
         host.PostPlayback(command with { Source = CommandSource.None });
         var state = await StateAsync(2);
-        if (command is PlaybackCommand.Play or PlaybackCommand.Next or PlaybackCommand.Previous && (string?)state!["engine"] == "Idle" && (string?)state["message"] is { } why)
-            throw new QaException(QaError.Refused, "no song started: " + why);
+        if (command is (PlaybackCommand.Play or PlaybackCommand.Next or PlaybackCommand.Previous) && (string?)state!["engine"] == "Idle")
+            throw new QaException(QaError.Refused, "no song started: " + ((string?)state["message"] ?? "there is none to go to"));
         return state;
     }
 
@@ -301,7 +305,7 @@ internal sealed class QaCommands
         bool stopped = false;
         if (SongActive && Ours)
         {
-            lock (gate) (postedAt, stopPosted) = (host.Clock(), true);
+            lock (gate) postedAt = host.Clock();
             host.PostPlayback(new PlaybackCommand.Stop { Source = CommandSource.None });
             for (int i = 0; i < 150 && host.Snapshot().Playback.State != PlaybackState.Idle; i++)
             {

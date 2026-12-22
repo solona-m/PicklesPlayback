@@ -73,7 +73,7 @@ internal sealed class QaHarness : IDisposable
             return await commands.HandleAsync(r, token).ConfigureAwait(false);
         }, log);
         var watchdog = new QaWatchdog(leases, new QaInstall(Directory), plugin.AssemblyLocation.Directory!.FullName, commands.RestoreAbandonedAsync,
-                                      () => game.Pending, () => commands.SongActive, text => OnFramework(() => chat.Print(text), 0), log, () => DateTimeOffset.Now);
+                                      () => game.Pending, () => commands.SongActive, () => commands.LeftOn, text => OnFramework(() => chat.Print(text), 0), log, () => DateTimeOffset.Now);
         _ = Task.Run(() => WatchAsync(watchdog));
         chat.Print("[Cue-cumber] QA build loaded: changes you make in Cue-cumber are not saved until the normal build is back.");
         log.Info("[Pickles] QA harness ready.");

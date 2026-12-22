@@ -157,7 +157,7 @@ internal sealed class QaRig : IDisposable
         Rig.Emote.CanRun = false;
         var controller = new PlaybackController(Rig.Pen, Rig.Clock, Rig.Game, Rig.Config, () => Rig.Saves++, Tee,
             (root, list, only, ct) => Task.FromResult(PicklesPlayback.Library.SongModScanner.Scan(root, list, only, ct)),
-            watcher: Rig.Watcher, mainMod: Rig.Registry, emotePlayer: Rig.Emote, emotes: Rig.Emotes, windowOpen: () => true, seeks: new Support.FakeSeekFiles(),
+            watcher: Rig.Watcher, mainMod: Rig.Registry, emotePlayer: Rig.Emote, emotes: Rig.Emotes, windowOpen: () => Window, seeks: new Support.FakeSeekFiles(),
             songTags: new PicklesPlayback.Library.SongTagStore(Tee, Rig.TagRun, Rig.TagStat, Rig.TagRead));
         Rig.Controller = controller;
         Rig.Update(3);

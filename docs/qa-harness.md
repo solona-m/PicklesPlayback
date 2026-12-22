@@ -60,7 +60,7 @@ original build by itself (once no song is playing). If `status` still says a har
 | `set` | yes | `song-swap`, `title-scroller`, `play-emote`; and the game's `game-bgm-muted`, `game-background-sound` (sound and sound effects while the game isn't the active window: the song seems to count as one; put back at release) |
 | `camera` | yes | `--to away`: first person, the one view that takes your character off screen. `--to toward`: third person, stepped back if it was close up. `refused`: ask the user |
 | `screenshot` | yes | A PNG of one Cue-cumber window; see below |
-| `restore` | yes | Stops your song and puts the game's settings back, keeping the lease. `songLeftOn: true` (also in `state`): your song ended with the window closed, and Cue-cumber then leaves it on. `play` and `stop` clear it |
+| `restore` | yes | Stops your song and puts the game's settings back, keeping the lease. `songLeftOn: true` (also in `state`): your song ended with the window closed, and Cue-cumber then leaves it on. `play`, then `stop`, clears it (`stop` alone doesn't); do that before `release` |
 | `silence` | yes | The scenario below |
 
 A change needs both the lease and the plugin load your `deploy` confirmed. `no-session` means the plugin was reloaded since:

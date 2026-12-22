@@ -82,9 +82,10 @@ internal static class Program
                 {
                     if ((string?)(await client.SendAsync("state"))?["preview"] is "Playing" or "Loading") throw new QaException(QaError.PreviewPlaying, "Headphone mode is playing: it would be heard as the game");
                 }
+                double seconds = o.Number("seconds", 3, 0.5, 60);
                 await NoPreview();
                 Keep(leases, owner)();
-                var l = await new AudioMeter(Pid()).ListenAsync(TimeSpan.FromSeconds(o.Number("seconds", 3, 0.5, 60)));
+                var l = await new AudioMeter(Pid()).ListenAsync(TimeSpan.FromSeconds(seconds));
                 await NoPreview();
                 return Print(new JsonObject
                 {

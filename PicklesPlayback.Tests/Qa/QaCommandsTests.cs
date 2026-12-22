@@ -91,26 +91,63 @@ public class QaCommandsTests
     {
         using var q = new QaRig();
         q.Session();
+        Assert.Equal("refused", await q.Refused("prev"));   // nothing has played yet, and no message says so
         Assert.Equal("refused", await q.Refused("play"));   // an empty queue
         Assert.Equal("bad-request", await q.Refused("play", new() { ["entry"] = Guid.Empty.ToString() }));
     }
 
-    [Theory] // [AC-qa-harness-6]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ASongCueLeftOn_IsSaid(bool windowOpen)
+    private static async Task PlayToTheEnd(QaRig q, int songs = 1)
+    {
+        q.Session();
+        await q.Do("queue-add", new() { ["ids"] = new JsonArray((await q.SongIds()).Take(songs).Select(i => (JsonNode)i).ToArray()) });
+        await q.Do("play");
+        for (int i = 0; i < 2000 && q.Rig.Snap.Playback.State != PlaybackState.Idle; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
+        Assert.Equal(PlaybackState.Idle, q.Rig.Snap.Playback.State);
+    }
+
+    private static async Task<bool> SaysLeftOn(QaRig q) => (bool)(await q.Do("state"))["songLeftOn"]!;
+
+    [Fact] // [AC-qa-harness-6]
+    public async Task ASongCueLeftOn_IsSaid_UntilOnePlaysAgain()
     {
         using var q = new QaRig();
-        q.Session();
-        q.Window = windowOpen;
+        await PlayToTheEnd(q);
+        Assert.True((bool)(await q.Do("restore"))["songLeftOn"]!);
+        await q.Do("stop");
+        Assert.True(await SaysLeftOn(q));   // stop does nothing when idle
+        await q.Do("queue-clear");
+        Assert.Equal("refused", await q.Refused("play"));
+        q.Window = true;
+        q.Rig.Wait(3);
+        q.Commands.Tick();
+        Assert.True(await SaysLeftOn(q));
         await q.Do("queue-add", new() { ["ids"] = new JsonArray((await q.SongIds())[0]) });
         await q.Do("play");
-        for (int i = 0; i < 400 && q.Rig.Snap.Playback.State != PlaybackState.Idle; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
-        Assert.Equal(!windowOpen, (bool)(await q.Do("restore"))["songLeftOn"]!);
-        await q.Do("play");
+        for (int i = 0; i < 5; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
+        Assert.Equal(PlaybackState.Playing, q.Rig.Snap.Playback.State);
         await q.Do("stop");
         for (int i = 0; i < 5; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
-        Assert.False((bool)(await q.Do("state"))["songLeftOn"]!);
+        Assert.False(await SaysLeftOn(q));
+    }
+
+    [Fact] // [AC-qa-harness-6]
+    public async Task NoSongLeftOn_IsNotSaid()
+    {
+        using var open = new QaRig { Window = true };
+        await PlayToTheEnd(open);           // the queue ran out: silenced
+        Assert.False(await SaysLeftOn(open));
+
+        using var q = new QaRig();
+        q.Session();
+        Assert.Equal("refused", await q.Refused("play"));   // an empty queue, window closed
+        for (int i = 0; i < 5; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
+        Assert.False(await SaysLeftOn(q));
+        await q.Do("queue-add", new() { ["ids"] = new JsonArray((await q.SongIds())[0]) });
+        await q.Do("play");
+        for (int i = 0; i < 5; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
+        try { await q.Do("next"); } catch (QaException) { /* past the last song */ }
+        for (int i = 0; i < 5; i++) { q.Rig.Wait(1); q.Commands.Tick(); }
+        Assert.Equal((PlaybackState.Idle, false), (q.Rig.Snap.Playback.State, await SaysLeftOn(q)));
     }
 
     [Fact] // [EDGE-qa-harness-7]
@@ -131,7 +168,7 @@ public class QaCommandsTests
     [Fact] // [EDGE-qa-harness-7]
     public async Task AUsersNextDuringASession_MakesTheSongTheirs_ButOurOwnAndAutoplayDont()
     {
-        using var q = new QaRig();
+        using var q = new QaRig { Window = true };
         q.Session();
         var ids = await q.SongIds();
         await q.Do("queue-add", new() { ["ids"] = new JsonArray(ids[0], ids[1], ids[2]) });

@@ -12,13 +12,13 @@ namespace PicklesPlayback.Qa;
 /// that saves nothing is worse. Whatever holds it up is said in chat, at most every ten minutes.
 /// </summary>
 internal sealed class QaWatchdog(LeaseStore leases, QaInstall install, string pluginFolder, Func<CancellationToken, Task<bool>> restoreAbandoned,
-                                 Func<bool> settingsPending, Func<bool> songActive, Func<string, Task> say, ILogSink log, Func<DateTimeOffset> now)
+                                 Func<bool> settingsPending, Func<bool> songActive, Func<bool> songLeftOn, Func<string, Task> say, ILogSink log, Func<DateTimeOffset> now)
 {
     public const string Owner = "(harness cleanup)";
     public static readonly TimeSpan WarnEvery = TimeSpan.FromMinutes(10), SettingsWait = TimeSpan.FromMinutes(5);
 
     private DateTimeOffset? endedAt, warnedAt;
-    private bool saidPending;
+    private bool saidPending, saidLeftOn;
 
     public async Task StepAsync(CancellationToken token)
     {
@@ -50,6 +50,12 @@ internal sealed class QaWatchdog(LeaseStore leases, QaInstall install, string pl
         try
         {
             if (unsettled) await SayAsync("[Cue-cumber] QA: a game setting couldn't be put back. Check the zone music (BGM) mute, background sound and your camera.").ConfigureAwait(false);
+            // Clearing it takes a song start and a redraw: the user's to do, not something to spring on them.
+            if (songLeftOn() && !saidLeftOn)
+            {
+                saidLeftOn = true;
+                await SayAsync("[Cue-cumber] QA: a test song may still be on your character. To clear it, press Play and then Stop in Cue-cumber.").ConfigureAwait(false);
+            }
             var outcome = install.Restore();   // its last write makes Dalamud load the original build
             log.Info("[Pickles] QA harness: the lease ended; original build: " + outcome + ".");
             if (outcome == RestoreOutcome.NoBackup) problem = "there is no copy of your normal build; rebuild it";

@@ -267,7 +267,7 @@ public class QaDeployTests : IDisposable
 
     private sealed class Dog
     {
-        public bool Pending, Song, RestoreThrows;
+        public bool Pending, Song, LeftOn, RestoreThrows;
         public int Restores;
         public readonly List<string> Said = new();
         public required Support.FakeLog Log;
@@ -281,7 +281,7 @@ public class QaDeployTests : IDisposable
         var log = new Support.FakeLog();
         var watchdog = new QaWatchdog(leases, new QaInstall(state), folder ?? dev + Path.DirectorySeparatorChar,
             _ => { d!.Restores++; return d.RestoreThrows ? throw new IOException("busy") : Task.FromResult(d.Pending); },
-            () => d!.Pending, () => d!.Song, t => { d!.Said.Add(t); return Task.CompletedTask; }, log, () => now);
+            () => d!.Pending, () => d!.Song, () => d!.LeftOn, t => { d!.Said.Add(t); return Task.CompletedTask; }, log, () => now);
         return d = new Dog { Watchdog = watchdog, Log = log };
     }
 
@@ -295,6 +295,16 @@ public class QaDeployTests : IDisposable
         Assert.Equal(0, d.Restores);   // the lease is live: nothing to do
         now = now.AddHours(1);
         return (d, original);
+    }
+
+    [Fact] // [EDGE-qa-harness-5]
+    public async Task Watchdog_SaysASongWasLeftOn_BeforeTheSwap()
+    {
+        var (d, original) = await Abandoned();
+        d.LeftOn = true;
+        await d.Step();
+        Assert.Contains("press Play and then Stop", Assert.Single(d.Said));
+        Assert.Equal(original, DevHash);
     }
 
     [Fact] // [EDGE-qa-harness-5]
