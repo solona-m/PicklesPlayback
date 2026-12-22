@@ -46,7 +46,9 @@ a mod's VFX and role overrides are used.
   A song that switches before its adopted mod is read skips that change as "mod missing" (logged).
 - **Promotion:** ticking a panel-added mod in Settings makes it a hand-ticked mod (full roles, never pruned).
 - **Demotion:** un-ticking a mod that queued songs (or a waiting pick) still use for a dance keeps it as panel-added,
-  room permitting; otherwise it goes as before.
+  room permitting; otherwise it goes as before. For a read mod, "a dance" means a group that is Dance both by its guess
+  (a panel-added mod keeps only those) and by the DJ's role: a group the DJ took out of Dance, or made Dance only by an
+  override, doesn't keep it. For a mod not read yet, a group the index lists.
 - **Read memo:** the reads of pruned mods are kept (LRU, 32), so picking A, then B, then A again sets A at once. A mod
   event for a folder drops its memo entry; `ModsChanged` drops them all.
 

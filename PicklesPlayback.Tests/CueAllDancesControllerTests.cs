@@ -711,6 +711,29 @@ public class CueAllDancesControllerTests
     }
 
     [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-46]
+    public void HandUntick_ModNotRead_IndexListsItsDance_Demoted()
+    {
+        using var r = Rig(start: false);
+        r.Pen.List!.Remove("Solo");   // no scan reads it, so it isn't in the catalog
+        r.Config.CueMods.Add(new CueModData { ModDirectory = "Solo" });
+        // The saved list still has Solo; the stamp pass after it is held, so the index keeps listing it.
+        var saved = new DanceIndexStoreTests.MemoryFile { Saved = new DanceIndex(r.Mods.Root, new[] { DanceIndexFileTests.Mod("Solo", ("Dance", new[] { "Wave", "Twirl" })) }) };
+        int runs = 0;
+        r.DanceIndex = new DanceIndexStore(r.Log, saved, f => ++runs == 1 ? Task.FromResult(f()) : new TaskCompletionSource<DanceIndexPass?>().Task);
+        r.Start();
+        r.Add("a");
+        r.Update(3);
+        Want(r);
+        Assert.Contains("Solo", r.Snap.Cues.Installed.Select(m => m.Directory));
+        Assert.Null(r.Snap.Cues.Catalog.Mod("Solo"));
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 0) }, new CueEdit.Set(Twirl)));
+        r.Update();
+        r.Controller.Post(new Edit.SetCueMods(Array.Empty<string>()));
+        r.Update();
+        Assert.True(Mod(r, "Solo")!.AutoTicked);   // no read: the index's dance group keeps it
+    }
+
+    [Fact] // [AC-cue-all-dances-12][EDGE-cue-all-dances-46]
     public void HandUntick_GuessedDanceOverriddenAway_RemovedEvenWithIndexReady()
     {
         using var r = Rig(start: false);
