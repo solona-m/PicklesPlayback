@@ -161,10 +161,10 @@ internal sealed class EffectBrowserWindow : Window
         else if (!hover && hovered == tile.OptionId) hovered = null;
         DrawImage(tile, w, imgH, hover);
         // one line each, cut to the tile: the row height is fixed for the clipper, so nothing may wrap
-        string name = EffectText.Clip(tile.Name, 80);
+        string name = EffectText.Clip(tile.Name, 300);
         string shown = EffectText.Fit(name, w, s => ImGui.CalcTextSize(s).X);
         ImGui.TextUnformatted(shown);
-        bool cut = shown.Length != name.Length;
+        bool cut = shown.Length != tile.Name.Length;
         string badge = EffectBrowserViewModel.SectionBadge(tile.Section);
         string sub = EffectText.Fit(EffectText.Clip(tile.Menu, 30) + (badge.Length > 0 ? "  ·  " + badge : ""), w, s => ImGui.CalcTextSize(s).X);
         ImGui.TextColored(tile.Section == EffectSection.Untested ? p.Warn : p.TextDim, sub);
@@ -254,6 +254,7 @@ internal static class EffectText
             int mid = (lo + hi + 1) / 2;
             if (measure(s[..mid] + "…") <= width) lo = mid; else hi = mid - 1;
         }
+        if (lo > 0 && char.IsHighSurrogate(s[lo - 1])) lo--;   // never half a character
         return s[..lo].TrimEnd() + "…";
     }
 }

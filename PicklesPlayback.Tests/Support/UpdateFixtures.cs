@@ -205,9 +205,13 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     public IReadOnlyDictionary<string, string>? ModList() { ReadThreads.Add(Environment.CurrentManagedThreadId); return Mods; }
     public IReadOnlyDictionary<Guid, string>? Collections() => Own.Keys.ToDictionary(k => k, k => k.ToString());
 
+    /// <summary>True for a collection whose settings can't be read right now.</summary>
+    public Func<Guid, bool>? ReadFails { get; set; }
+
     public Dictionary<string, List<string>>? OwnSettings(Guid collection, string modDirectory, string modName, out bool ok)
     {
-        ok = true;
+        ok = ReadFails?.Invoke(collection) != true;
+        if (!ok) return null;
         if (!Own.TryGetValue(collection, out var list) || list == null) return null;
         var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         for (int i = 0; i < groups.Count; i++)

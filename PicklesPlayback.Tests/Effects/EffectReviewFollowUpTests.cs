@@ -495,6 +495,51 @@ public class PostFlushCheckTests
     }
 }
 
+public class PostFlushReadTests
+{
+    private static (EffectEnv Env, Guid Collection) Setup()
+    {
+        var e = new EffectEnv();
+        var c = Guid.NewGuid();
+        e.Add(Nebula);
+        e.Run();
+        e.Env.Run(2);
+        e.Env.Penumbra.Own[c] = null;
+        e.Env.Penumbra.Choose(c, "Venue", "Nebula");
+        e.Updater.DismissEffect();
+        return (e, c);
+    }
+
+    [Fact] // [EDGE-effect-browser-60]
+    public void SettingsUnreadable_RetriedOnce_ThenOneWarningAndChat()
+    {
+        var (e, c) = Setup();
+        using var owner = e;
+        e.Add(Aurora);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        e.Env.Penumbra.ReadFails = id => id == c;   // from the check on: the carry has written by now
+        e.Env.Run(5);
+        Assert.Single(e.Env.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("couldn't switch an added effect back off"));
+        Assert.Single(e.Env.Chat, Strings.Effects.ChatStillOn);
+    }
+
+    [Fact] // [EDGE-effect-browser-60]
+    public void SettingsUnreadableOnce_ThenRead_NoWarning()
+    {
+        var (e, c) = Setup();
+        using var owner = e;
+        int reads = 0;
+        e.Add(Aurora);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        e.Env.Penumbra.ReadFails = id => id == c && reads++ == 0;
+        e.Env.Run(5);
+        Assert.True(reads > 1);
+        Assert.DoesNotContain(e.Env.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("couldn't switch"));
+        Assert.DoesNotContain(Strings.Effects.ChatStillOn, e.Env.Chat);
+        Assert.Equal(["Nebula"], FollowUp.Own(e, c)["Venue"]);
+    }
+}
+
 public class EventFollowUpTests
 {
     private static (EffectEnv Env, EffectManifest Jar) Setup()
@@ -744,6 +789,30 @@ public class EffectServiceFollowUpTests
         using var service = new EffectService(e.Updater, () => e.Env.Source, e.Env.State, e.Env.Log);
         service.Load();
         Assert.Equal("6.586", Wait(service, x => !x.Loading && x.Catalogue != null).Catalogue!.Version);
+    }
+
+    [Fact] // [AC-effect-browser-10]
+    public void SiteBehindInstalledRelease_CacheStillUsed_OneRefetchOnly()
+    {
+        using var e = new EffectEnv();
+        Publish(e, "6.585");   // the site has no catalogue for the installed 6.586 yet
+        using (var first = new EffectService(e.Updater, () => e.Env.Source, e.Env.State, e.Env.Log))
+        {
+            first.Load();
+            Wait(first, x => !x.Loading && x.Catalogue != null);
+        }
+        e.Env.Source.Requests.Clear();
+        using var service = new EffectService(e.Updater, () => e.Env.Source, e.Env.State, e.Env.Log);
+        service.Load();
+        Wait(service, x => !x.Loading && x.Catalogue != null);
+        service.Load();
+        Thread.Sleep(50);
+        Wait(service, x => !x.Loading);
+        service.Load();
+        Thread.Sleep(50);
+        Wait(service, x => !x.Loading);
+        Assert.True(e.Env.Source.Requests.Count(r => r == CatalogueClient.Path) <= 1);
+        Assert.Equal("6.585", service.State.Catalogue!.Version);
     }
 
     [Fact] // [AC-effect-browser-2]

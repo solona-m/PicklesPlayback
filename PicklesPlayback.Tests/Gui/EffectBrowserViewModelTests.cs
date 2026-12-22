@@ -312,6 +312,8 @@ public class EffectBrowserSourceTests
         Assert.True(m(cut) <= 100);
         Assert.EndsWith("…", cut);
         Assert.StartsWith("Tendo", cut);
+        var emoji = PicklesPlayback.Gui.EffectText.Fit("ab\U0001F389cdef", 40, m);   // never half of a surrogate pair
+        Assert.False(char.IsHighSurrogate(emoji[^2]));
     }
 
     [Fact] // [EDGE-effect-browser-35]

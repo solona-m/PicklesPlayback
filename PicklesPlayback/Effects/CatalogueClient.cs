@@ -10,7 +10,8 @@ using PicklesPlayback.ModUpdate;
 namespace PicklesPlayback.Effects;
 
 /// <summary>The catalogue as last fetched: fresh, the cached copy when offline, or nothing with the reason.</summary>
-public sealed record CatalogueResult(Catalogue? Catalogue, bool Offline, UpdateProblem Problem);
+/// <param name="FromCache">The fresh cached copy was used, without asking the site.</param>
+public sealed record CatalogueResult(Catalogue? Catalogue, bool Offline, UpdateProblem Problem, bool FromCache = false);
 
 /// <summary>
 /// Fetches <c>catalogue/catalogue.json</c> from Pickles' site and keeps the last good copy, so the browser opens offline.
@@ -29,7 +30,7 @@ public sealed class CatalogueClient(string cacheDirectory)
     public async Task<CatalogueResult> Load(IUpdateSource source, CancellationToken ct, bool force = false, DateTime? nowUtc = null)
     {
         if (!force && File.Exists(CacheFile) && (nowUtc ?? DateTime.UtcNow) - File.GetLastWriteTimeUtc(CacheFile) < MaxAge && Cached() is { } fresh)
-            return new CatalogueResult(fresh, false, UpdateProblem.None);
+            return new CatalogueResult(fresh, false, UpdateProblem.None, FromCache: true);
         UpdateProblem problem;
         try
         {

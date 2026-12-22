@@ -60,7 +60,8 @@ public class EffectChangeEndToEndTests
         Assert.False(Has(e.Meta(), Aurora));
         Assert.Null(MetaIndexView.Group(e.Meta(), HAN));
         Assert.False(e.Env.Exists("venue/aurora.avfx"));
-        Assert.DoesNotContain(e.Env.Source.Requests, r => r.Contains(UpdateFixtures.Sha(UpdateFixtures.B("aurora v2"))));        // the release changed the helper the uninstall removed: the notice says it stayed removed, and nothing else
+        Assert.DoesNotContain(e.Env.Source.Requests, r => r.Contains(UpdateFixtures.Sha(UpdateFixtures.B("aurora v2"))));
+        // the release changed the helper the uninstall removed: the notice says it stayed removed, and nothing else
         Assert.Equal([new MergeNote(MergeNoteKind.StayedDeleted, "H_AN")], e.Updater.Notice!.MergeNotes);
     }
 

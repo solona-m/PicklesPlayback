@@ -58,6 +58,7 @@ public sealed class EffectService : IEffectControl, IDisposable
     private bool again;               // a refresh was asked for while one ran: run once more after it
     private bool againFetch, againForce;
     private DateTime lastForced = DateTime.MinValue;
+    private string? refetchedFor;   // the installed version a cached catalogue of another release was fetched again for
     private EffectPhase lastPhase = EffectPhase.Idle;
     public static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(10);
 
@@ -143,7 +144,9 @@ public sealed class EffectService : IEffectControl, IDisposable
             var target = updater.Target(root, mods, out var targetProblem);
             if (fetch || result.Catalogue == null) result = await catalogue.Load(site(), ct, force).ConfigureAwait(false);
             // a cached catalogue of another release (the DJ mod was just updated): ask the site, however fresh the copy
-            if (!force && result.Catalogue is { } c0 && target?.InstalledVersion is { } installed && c0.Version != installed && !result.Offline)
+            // once per installed version: the site may not have the new release's catalogue yet, or the player is behind
+            if (result.FromCache && result.Catalogue is { } c0 && target?.InstalledVersion is { } installed && c0.Version != installed
+                && Interlocked.Exchange(ref refetchedFor, installed) != installed)
                 result = await catalogue.Load(site(), ct, force: true).ConfigureAwait(false);
             if (result.Catalogue != null) previews.UseVersion(result.Catalogue.Version);
             var info = new Dictionary<string, EffectInfo>();
