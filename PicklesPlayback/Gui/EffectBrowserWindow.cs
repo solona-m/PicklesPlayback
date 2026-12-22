@@ -164,7 +164,7 @@ internal sealed class EffectBrowserWindow : Window
         string name = EffectText.Clip(tile.Name, 300);
         string shown = EffectText.Fit(name, w, s => ImGui.CalcTextSize(s).X);
         ImGui.TextUnformatted(shown);
-        bool cut = shown.Length != tile.Name.Length;
+        bool cut = !string.Equals(shown, tile.Name, StringComparison.Ordinal);
         string badge = EffectBrowserViewModel.SectionBadge(tile.Section);
         string sub = EffectText.Fit(EffectText.Clip(tile.Menu, 30) + (badge.Length > 0 ? "  ·  " + badge : ""), w, s => ImGui.CalcTextSize(s).X);
         ImGui.TextColored(tile.Section == EffectSection.Untested ? p.Warn : p.TextDim, sub);
