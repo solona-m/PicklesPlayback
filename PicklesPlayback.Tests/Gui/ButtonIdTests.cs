@@ -23,6 +23,6 @@ public class ButtonIdTests
                 Assert.True(i + 1 < lines.Length && lines[i + 1].Contains("ImGui.PopID();"), $"{file}:{i + 1} PushID isn't popped");
             }
         }
-        Assert.Equal(3, seen);   // settings cog, queue Auto mix and queue Clear
+        Assert.Equal(4, seen);   // settings cog, Effects, queue Auto mix and queue Clear
     }
 }

@@ -63,3 +63,13 @@ file, only where the file is still exactly as the swap left it (anything changed
 
 Phase 1 keeps every picture the player edited and warns when its panel's files changed. Before Pickles moves a picture
 panel, phase 2 must record each picture as "this image on that panel" and reapply it to the panel's new files.
+
+## Effects
+
+Effect adds and uninstalls (docs/design/effect-browser.md, ADR 0003) run through this updater: same background slot,
+gate, swap, reload check, rollback and settings carry. Recorded effects count as part of their release in checks, so
+updates keep them and bring Pickles' fixes to them; a recorded file's sha counts as known, so an update may replace it.
+
+The backup folder after an effect change: `backup/<id>/<seq>` with the installed release's seq (0 when no release was
+matched), so an effect change overwrites the files backed up by the last update or change of that seq. The move runs in
+the background, stops between files when the plugin unloads, and is finished by the journal at the next start.

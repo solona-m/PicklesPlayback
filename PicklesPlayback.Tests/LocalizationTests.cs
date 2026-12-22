@@ -694,8 +694,8 @@ public class LocalizationTests
         // Titles and command help, as before.
         Assert.Equal($"Cue-cumber (build {Plugin.BuildNumber})", m.TitleText);
         Assert.Equal("Cue-cumber settings", s.Title);
-        Assert.Equal("/pickles: open or close the window \u00B7 /pickles play | next | prev | stop: control the queue \u00B7 /pickles config: settings", CommandParser.HelpText);
-        Assert.Equal("Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.", Strings.Command.XlHelp);
+        Assert.Equal("/pickles: open or close the window \u00B7 /pickles play | next | prev | stop: control the queue \u00B7 /pickles effects: Effects \u00B7 /pickles config: settings", CommandParser.HelpText);
+        Assert.Equal("Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings. '/pickles effects' opens Effects.", Strings.Command.XlHelp);
         Assert.Equal("Step 1 of 6", Strings.Tour.Counters[0]);
         // Format and the now-playing state texts.
         var t = TimeSpan.FromSeconds(65);

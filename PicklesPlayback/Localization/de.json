@@ -1192,11 +1192,11 @@
     "description": ""
   },
   "Command.Help": {
-    "message": "/pickles: Fenster öffnen oder schließen · /pickles play | next | prev | stop: Warteschlange steuern · /pickles config: Einstellungen",
+    "message": "/pickles: Fenster öffnen oder schließen · /pickles play | next | prev | stop: Warteschlange steuern · /pickles effects: Effekte · /pickles config: Einstellungen",
     "description": ""
   },
   "Command.XlHelp": {
-    "message": "Öffnet Cue-cumber. '/pickles play|next|prev|stop' steuern die Warteschlange, '/pickles config' öffnet die Einstellungen.",
+    "message": "Öffnet Cue-cumber. '/pickles play|next|prev|stop' steuern die Warteschlange, '/pickles config' öffnet die Einstellungen. '/pickles effects' öffnet die Effekte.",
     "description": ""
   },
   "Cue.Head": {
@@ -1853,6 +1853,234 @@
   },
   "ModUpdate.ChatLine.Fmt": {
     "message": "DJ-Mod auf {0} aktualisiert.",
+    "description": ""
+  },
+  "Effects.Title": {
+    "message": "Effekte",
+    "description": ""
+  },
+  "Effects.Open": {
+    "message": "Effekte",
+    "description": ""
+  },
+  "Effects.OpenTip": {
+    "message": "DJ-Pickles-Effekte ansehen und zu deiner DJ-Mod hinzufügen.",
+    "description": ""
+  },
+  "Effects.Search": {
+    "message": "Effekte suchen",
+    "description": ""
+  },
+  "Effects.AllMenus": {
+    "message": "Alle Menüs",
+    "description": ""
+  },
+  "Effects.SectionPickles": {
+    "message": "DJ-Pickles-Effekte",
+    "description": ""
+  },
+  "Effects.SectionEvents": {
+    "message": "Event-Gläser",
+    "description": ""
+  },
+  "Effects.SectionUntested": {
+    "message": "Ungetestete Spieleffekte",
+    "description": ""
+  },
+  "Effects.SectionAdded": {
+    "message": "Früher hinzugefügt",
+    "description": ""
+  },
+  "Effects.BadgeUntested": {
+    "message": "Ungetestet",
+    "description": ""
+  },
+  "Effects.BadgeEvent": {
+    "message": "Event-Glas",
+    "description": ""
+  },
+  "Effects.UntestedWarning": {
+    "message": "Spieleffekte hat Pickles nicht geprüft: einer kann auf der Bühne seltsam aussehen oder gar nicht erscheinen.",
+    "description": ""
+  },
+  "Effects.Add": {
+    "message": "Hinzufügen",
+    "description": ""
+  },
+  "Effects.Uninstall": {
+    "message": "Deinstallieren",
+    "description": ""
+  },
+  "Effects.Cancel": {
+    "message": "Abbrechen",
+    "description": ""
+  },
+  "Effects.Retry": {
+    "message": "Erneut versuchen",
+    "description": ""
+  },
+  "Effects.ApplyAnyway": {
+    "message": "Trotzdem anwenden",
+    "description": ""
+  },
+  "Effects.Close": {
+    "message": "Schließen",
+    "description": ""
+  },
+  "Effects.Keep": {
+    "message": "Behalten",
+    "description": ""
+  },
+  "Effects.StateInstalled": {
+    "message": "Installiert",
+    "description": ""
+  },
+  "Effects.StateFilesMissing": {
+    "message": "Installiert (Dateien fehlen)",
+    "description": ""
+  },
+  "Effects.StatePartOfMod": {
+    "message": "Teil deiner DJ-Mod",
+    "description": ""
+  },
+  "Effects.StatePartOfModMissing": {
+    "message": "Teil deiner DJ-Mod (Dateien fehlen)",
+    "description": ""
+  },
+  "Effects.ConfirmUninstall.Fmt": {
+    "message": "{0} deinstallieren? Seine Dateien werden aus der DJ-Mod entfernt; von dir geänderte Dateien bleiben.",
+    "description": ""
+  },
+  "Effects.Loading": {
+    "message": "Effektliste wird geladen…",
+    "description": ""
+  },
+  "Effects.Offline": {
+    "message": "Offline: Das ist die Effektliste vom letzten Mal.",
+    "description": ""
+  },
+  "Effects.LoadFailed": {
+    "message": "Die Effektliste konnte nicht geladen werden.",
+    "description": ""
+  },
+  "Effects.NoMod": {
+    "message": "Keine DJ-Pickles-Mod in Penumbra gefunden. Installiere sie zuerst, um Effekte hinzuzufügen.",
+    "description": ""
+  },
+  "Effects.SeveralCopies": {
+    "message": "Es gibt mehr als eine Kopie der DJ-Mod: Wähle eine unter Einstellungen, Mods, DJ-Mod-Updates.",
+    "description": ""
+  },
+  "Effects.OpenSettings": {
+    "message": "Einstellungen öffnen",
+    "description": ""
+  },
+  "Effects.Queued.Fmt": {
+    "message": "{0}: wartet…",
+    "description": ""
+  },
+  "Effects.Preparing.Fmt": {
+    "message": "{0}: wird heruntergeladen…",
+    "description": ""
+  },
+  "Effects.Ready.Fmt": {
+    "message": "{0}: wird eingefügt…",
+    "description": ""
+  },
+  "Effects.Added.Fmt": {
+    "message": "{0} hinzugefügt. Es bleibt aus, bis du es in Penumbra wählst.",
+    "description": ""
+  },
+  "Effects.Removed.Fmt": {
+    "message": "{0} deinstalliert.",
+    "description": ""
+  },
+  "Effects.Cancelled": {
+    "message": "Abgebrochen; nichts geändert.",
+    "description": ""
+  },
+  "Effects.Kept.Fmt": {
+    "message": "Deine geänderten Dateien bleiben: {0}",
+    "description": ""
+  },
+  "Effects.Failed.Fmt": {
+    "message": "{0} hat nicht geklappt: {1}",
+    "description": ""
+  },
+  "Effects.WaitSong": {
+    "message": "Wartet, bis kein Song läuft.",
+    "description": ""
+  },
+  "Effects.WaitEditor": {
+    "message": "Schließe Pickles Playlist Editor, um abzuschließen.",
+    "description": ""
+  },
+  "Effects.WaitPenumbra": {
+    "message": "Wartet auf Penumbra.",
+    "description": ""
+  },
+  "Effects.WaitOtherTemp.Fmt": {
+    "message": "Eine temporäre Einstellung von {0} an der DJ-Mod hält die Änderung auf.",
+    "description": ""
+  },
+  "Effects.OverrideWarning.Fmt": {
+    "message": "Jetzt anwenden lädt die DJ-Mod neu und beendet damit die temporäre Einstellung von {0}.",
+    "description": ""
+  },
+  "Effects.RefusalNeedsMenus": {
+    "message": "Deiner DJ-Mod fehlt ein Menü, das dieser Effekt braucht.",
+    "description": ""
+  },
+  "Effects.RefusalNeedsFramework": {
+    "message": "Aktualisiere deine DJ-Mod, um Event-Gläser zu nutzen.",
+    "description": ""
+  },
+  "Effects.RefusalChangesBase": {
+    "message": "Das würde einen Teil deiner DJ-Mod ändern, daher wurde es nicht hinzugefügt.",
+    "description": ""
+  },
+  "Effects.RefusalHelperEdited": {
+    "message": "Ein verstecktes Menü, das dieser Effekt teilt, wurde in deiner Kopie geändert, daher wurde er nicht hinzugefügt.",
+    "description": ""
+  },
+  "Effects.RefusalEventNotGated": {
+    "message": "Dieses Event-Glas bleibt nicht aus, bis es gewählt wird, daher wurde es nicht hinzugefügt.",
+    "description": ""
+  },
+  "Effects.RefusalNameClash": {
+    "message": "Dieses Menü hat schon eine Option mit diesem Namen.",
+    "description": ""
+  },
+  "Effects.RefusalVersionMismatch": {
+    "message": "Die Effektliste gehört zu einer anderen Version deiner DJ-Mod. Aktualisiere zuerst die DJ-Mod.",
+    "description": ""
+  },
+  "Effects.RefusalManualEventCopy": {
+    "message": "Deine DJ-Mod hat ein von Hand hinzugefügtes Event. Installiere die DJ-Mod neu, um hier Effekte hinzuzufügen oder zu entfernen.",
+    "description": ""
+  },
+  "Effects.RefusalNotRecorded": {
+    "message": "Hier lassen sich nur Effekte deinstallieren, die hier hinzugefügt wurden.",
+    "description": ""
+  },
+  "Effects.RefusalPartOfMod": {
+    "message": "Das ist jetzt Teil deiner DJ-Mod.",
+    "description": ""
+  },
+  "Effects.NoResults": {
+    "message": "Keine passenden Effekte.",
+    "description": ""
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumber konnte einen neu hinzugefügten Effekt in einer deiner Sammlungen nicht wieder ausschalten. Prüfe die Menüs der DJ-Mod in Penumbra.",
+    "description": ""
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumber hat die Version deiner DJ-Mod noch nicht erkannt. Nutze „Jetzt prüfen“ unter Einstellungen, Mods, DJ-Mod-Updates.",
+    "description": ""
+  },
+  "Effects.Refresh": {
+    "message": "Aktualisieren",
     "description": ""
   }
 }

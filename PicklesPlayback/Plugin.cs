@@ -35,9 +35,10 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ICondition Condition { get; private set; } = null!;
     [PluginService] public static IGameInteropProvider GameInterop { get; private set; } = null!;
     [PluginService] public static IGameConfig GameConfig { get; private set; } = null!;
+    [PluginService] public static ITextureProvider Textures { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 22;
+    public const int BuildNumber = 23;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
@@ -56,6 +57,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SongPreview preview;
     private readonly PlayerSyncTokenRefresh playerSyncRefresh;
     private readonly ModUpdater modUpdater;
+    private readonly Effects.EffectService effects;
+    private readonly EffectBrowserWindow effectWindow;
+    private readonly HttpUpdateSource effectSite;
     private readonly System.Collections.Generic.Dictionary<string, HttpUpdateSource> updateSources = new(StringComparer.Ordinal);
 
     private static void KeepBadConfigCopy()
@@ -141,6 +145,9 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.Opened += playerSyncRefresh.OnWindowOpened;
 
         // DJ mod updates (docs/design/mod-update.md): recovery first, before anything reads the mod.
+        // Effects come from Pickles' site, next to the update channel; nothing is fetched until the browser opens.
+        effectSite = new HttpUpdateSource(Effects.CatalogueFormat.Site);
+        string updateState = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "mod-update");
         modUpdater = new ModUpdater(new ModUpdaterHost
         {
             Penumbra = penumbra,
@@ -150,7 +157,8 @@ public sealed class Plugin : IDalamudPlugin
             LoggedIn = () => ClientState.IsLoggedIn,
             Now = () => DateTimeOffset.Now,
             Log = log,
-            StateDirectory = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "mod-update"),
+            StateDirectory = updateState,
+            EffectSource = () => effectSite,
             Config = config,
             SaveConfig = SaveConfig,
             SuppressLibrary = ModWatcher.Suppress,
@@ -163,6 +171,11 @@ public sealed class Plugin : IDalamudPlugin
         var updateControl = new ModUpdaterControl(modUpdater);
         settingsWindow.ModUpdate = new ModUpdateViewModel(updateControl, config, SaveConfig);
         mainWindow.ModUpdateNotice = new ModUpdateNoticeViewModel(updateControl);
+        // Effects (docs/design/effect-browser.md): Pickles' catalogue, added and removed through the updater.
+        effects = new Effects.EffectService(modUpdater, () => effectSite, updateState, log);
+        effectWindow = new EffectBrowserWindow(effects, Textures, () => settingsWindow.IsOpen = true);
+        windows.AddWindow(effectWindow);
+        mainWindow.OpenEffects = effectWindow.Toggle;
 
         Framework.Update += OnUpdate;
         PluginInterface.UiBuilder.Draw += windows.Draw;
@@ -201,7 +214,9 @@ public sealed class Plugin : IDalamudPlugin
 
     private void DisposeModUpdates()
     {
+        effects.Dispose();
         modUpdater.Dispose();
+        effectSite.Dispose();
         lock (updateSources) foreach (var s in updateSources.Values) s.Dispose();
     }
 
@@ -231,6 +246,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             case CommandKind.ToggleWindow: mainWindow.Toggle(); break;
             case CommandKind.OpenSettings: settingsWindow.IsOpen = true; break;
+            case CommandKind.OpenEffects: effectWindow.IsOpen = true; break;
             case CommandKind.Transport when action.Command != null: controller.Post(action.Command); break;
             default: Chat.Print(CommandParser.HelpText); break;
         }

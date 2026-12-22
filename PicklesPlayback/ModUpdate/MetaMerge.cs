@@ -48,6 +48,8 @@ public static class MetaMerge
         foreach (var value in FilesValues(upstream))
             if (!ModPaths.SafeRelative(value)) throw new UpdateException(UpdateProblem.UnsafePath, "unsafe Files value upstream");
 
+        var flagged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        local = PrunedAsBase(baseMeta, local, flagged);
         var ctx = new Ctx(upstreamVersion);
         var merged = MergeFields(baseMeta, local, upstream, ctx, "", skip: ["Groups", "DefaultData"]);
         if (baseMeta.ContainsKey("DefaultData") || local.ContainsKey("DefaultData") || upstream.ContainsKey("DefaultData"))
@@ -57,8 +59,71 @@ public static class MetaMerge
             if (dd != null) merged["DefaultData"] = dd;
         }
         merged["Groups"] = MergeList((JsonArray)baseMeta["Groups"]!, (JsonArray)local["Groups"]!, (JsonArray)upstream["Groups"]!, ctx, null);
+        Reprune(merged, flagged, OptionIds(baseMeta).Concat(OptionIds(upstream)).ToHashSet(StringComparer.OrdinalIgnoreCase));
         return new MergeResult(merged, ctx.Notes);
     }
+
+    /// <summary>
+    /// A slim install (or one with effects added from the catalogue) holds helper groups pruned for the options it lacks,
+    /// as Pickles' splitter writes them. Such a group is still Pickles' own, not the player's change: when it equals the
+    /// release's group pruned the same way, it is compared as the release's group (so upstream changes reach it) and
+    /// pruned again after the merge (<paramref name="flagged"/>).
+    /// </summary>
+    private static JsonObject PrunedAsBase(JsonObject baseMeta, JsonObject local, HashSet<string> flagged)
+    {
+        var baseById = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in (baseMeta["Groups"] as JsonArray ?? []).OfType<JsonObject>())
+            if (g["Id"] is JsonValue v && v.TryGetValue(out string? id) && id.Length > 0 && g["Condition"] != null) baseById.TryAdd(id, g);
+        if (baseById.Count == 0) return local;
+        var localOptions = OptionIds(local);
+        var known = OptionIds(baseMeta);
+        JsonObject? copy = null;
+        var groups = local["Groups"] as JsonArray ?? [];
+        for (int i = 0; i < groups.Count; i++)
+        {
+            if (groups[i] is not JsonObject g || g["Id"] is not JsonValue v || !v.TryGetValue(out string? id) || !baseById.TryGetValue(id, out var b)) continue;
+            if (MetaNormalizer.Same(g, b)) continue;
+            JsonObject? pruned;
+            try
+            {
+                var absent = Conditions.Refs(b["Condition"]).Where(r => known.Contains(r) && !localOptions.Contains(r))
+                                       .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (absent.Count == 0) continue;
+                pruned = Conditions.PruneGroup(b, absent);
+            }
+            catch (UpdateException) { continue; }
+            if (pruned == null || !MetaNormalizer.Same(g, pruned)) continue;
+            copy ??= (JsonObject)local.DeepClone();
+            ((JsonArray)copy["Groups"]!)[i] = b.DeepClone();
+            flagged.Add(id);
+        }
+        return copy ?? local;
+    }
+
+    /// <summary>The flagged groups pruned for the options the merged meta lacks; one whose Condition can't hold is dropped.</summary>
+    private static void Reprune(JsonObject merged, HashSet<string> flagged, HashSet<string> known)
+    {
+        if (flagged.Count == 0 || merged["Groups"] is not JsonArray groups) return;
+        var options = OptionIds(merged);
+        for (int i = groups.Count - 1; i >= 0; i--)
+        {
+            if (groups[i] is not JsonObject g || g["Id"] is not JsonValue v || !v.TryGetValue(out string? id) || !flagged.Contains(id) || g["Condition"] == null) continue;
+            try
+            {
+                var absent = Conditions.Refs(g["Condition"]).Where(r => known.Contains(r) && !options.Contains(r))
+                                       .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var p = Conditions.PruneGroup(g, absent);
+                if (p == null) groups.RemoveAt(i);
+                else if (!ReferenceEquals(p, g)) groups[i] = p;
+            }
+            catch (UpdateException) { }
+        }
+    }
+
+    private static HashSet<string> OptionIds(JsonObject meta) =>
+        (meta["Groups"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(g => (g["Options"] as JsonArray ?? []).OfType<JsonObject>())
+            .Select(o => o["Id"] is JsonValue v && v.TryGetValue(out string? s) ? s : "").Where(s => s.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Every Files value in the meta (options and DefaultData).</summary>
     public static IEnumerable<string> FilesValues(JsonObject meta)

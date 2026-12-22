@@ -1192,11 +1192,11 @@
     "description": ""
   },
   "Command.Help": {
-    "message": "/pickles: ウィンドウを開く／閉じる · /pickles play | next | prev | stop: キューを操作 · /pickles config: 設定",
+    "message": "/pickles: ウィンドウを開く／閉じる · /pickles play | next | prev | stop: キューを操作 · /pickles effects: エフェクト · /pickles config: 設定",
     "description": ""
   },
   "Command.XlHelp": {
-    "message": "Cue-cumberを開きます。'/pickles play|next|prev|stop' でキューを操作、'/pickles config' で設定を開きます。",
+    "message": "Cue-cumberを開きます。'/pickles play|next|prev|stop' でキューを操作、'/pickles config' で設定を開きます。「/pickles effects」でエフェクトを開きます。",
     "description": ""
   },
   "Cue.Head": {
@@ -1853,6 +1853,234 @@
   },
   "ModUpdate.ChatLine.Fmt": {
     "message": "DJ MODを {0} に更新しました。",
+    "description": ""
+  },
+  "Effects.Title": {
+    "message": "エフェクト",
+    "description": ""
+  },
+  "Effects.Open": {
+    "message": "エフェクト",
+    "description": ""
+  },
+  "Effects.OpenTip": {
+    "message": "DJ Picklesのエフェクトを見て、DJ Modに追加します。",
+    "description": ""
+  },
+  "Effects.Search": {
+    "message": "エフェクトを検索",
+    "description": ""
+  },
+  "Effects.AllMenus": {
+    "message": "すべてのメニュー",
+    "description": ""
+  },
+  "Effects.SectionPickles": {
+    "message": "DJ Picklesのエフェクト",
+    "description": ""
+  },
+  "Effects.SectionEvents": {
+    "message": "イベントジャー",
+    "description": ""
+  },
+  "Effects.SectionUntested": {
+    "message": "未検証のゲームエフェクト",
+    "description": ""
+  },
+  "Effects.SectionAdded": {
+    "message": "以前に追加したもの",
+    "description": ""
+  },
+  "Effects.BadgeUntested": {
+    "message": "未検証",
+    "description": ""
+  },
+  "Effects.BadgeEvent": {
+    "message": "イベントジャー",
+    "description": ""
+  },
+  "Effects.UntestedWarning": {
+    "message": "ゲームエフェクトはPicklesが確認していません。ステージで変に見えたり、表示されないことがあります。",
+    "description": ""
+  },
+  "Effects.Add": {
+    "message": "追加",
+    "description": ""
+  },
+  "Effects.Uninstall": {
+    "message": "アンインストール",
+    "description": ""
+  },
+  "Effects.Cancel": {
+    "message": "キャンセル",
+    "description": ""
+  },
+  "Effects.Retry": {
+    "message": "再試行",
+    "description": ""
+  },
+  "Effects.ApplyAnyway": {
+    "message": "それでも適用",
+    "description": ""
+  },
+  "Effects.Close": {
+    "message": "閉じる",
+    "description": ""
+  },
+  "Effects.Keep": {
+    "message": "残す",
+    "description": ""
+  },
+  "Effects.StateInstalled": {
+    "message": "インストール済み",
+    "description": ""
+  },
+  "Effects.StateFilesMissing": {
+    "message": "インストール済み（ファイル不足）",
+    "description": ""
+  },
+  "Effects.StatePartOfMod": {
+    "message": "DJ Modに含まれています",
+    "description": ""
+  },
+  "Effects.StatePartOfModMissing": {
+    "message": "DJ Modに含まれています（ファイル不足）",
+    "description": ""
+  },
+  "Effects.ConfirmUninstall.Fmt": {
+    "message": "{0}をアンインストールしますか？ファイルはDJ Modから削除されますが、変更したファイルは残ります。",
+    "description": ""
+  },
+  "Effects.Loading": {
+    "message": "エフェクト一覧を読み込み中…",
+    "description": ""
+  },
+  "Effects.Offline": {
+    "message": "オフライン：前回のエフェクト一覧を表示しています。",
+    "description": ""
+  },
+  "Effects.LoadFailed": {
+    "message": "エフェクト一覧を読み込めませんでした。",
+    "description": ""
+  },
+  "Effects.NoMod": {
+    "message": "PenumbraにDJ Pickles Modが見つかりません。エフェクトを追加するには先にインストールしてください。",
+    "description": ""
+  },
+  "Effects.SeveralCopies": {
+    "message": "DJ Modのコピーが複数あります。設定の「Mod」タブ、「DJ Modの更新」で1つ選んでください。",
+    "description": ""
+  },
+  "Effects.OpenSettings": {
+    "message": "設定を開く",
+    "description": ""
+  },
+  "Effects.Queued.Fmt": {
+    "message": "{0}：順番待ち…",
+    "description": ""
+  },
+  "Effects.Preparing.Fmt": {
+    "message": "{0}：ダウンロード中…",
+    "description": ""
+  },
+  "Effects.Ready.Fmt": {
+    "message": "{0}：適用中…",
+    "description": ""
+  },
+  "Effects.Added.Fmt": {
+    "message": "{0}を追加しました。Penumbraで選ぶまでオフです。",
+    "description": ""
+  },
+  "Effects.Removed.Fmt": {
+    "message": "{0}をアンインストールしました。",
+    "description": ""
+  },
+  "Effects.Cancelled": {
+    "message": "キャンセルしました。何も変更されていません。",
+    "description": ""
+  },
+  "Effects.Kept.Fmt": {
+    "message": "変更したファイルを残しました：{0}",
+    "description": ""
+  },
+  "Effects.Failed.Fmt": {
+    "message": "{0}は完了しませんでした：{1}",
+    "description": ""
+  },
+  "Effects.WaitSong": {
+    "message": "曲が再生されていない時まで待っています。",
+    "description": ""
+  },
+  "Effects.WaitEditor": {
+    "message": "完了するにはPickles Playlist Editorを閉じてください。",
+    "description": ""
+  },
+  "Effects.WaitPenumbra": {
+    "message": "Penumbraを待っています。",
+    "description": ""
+  },
+  "Effects.WaitOtherTemp.Fmt": {
+    "message": "{0}によるDJ Modの一時設定が変更を止めています。",
+    "description": ""
+  },
+  "Effects.OverrideWarning.Fmt": {
+    "message": "今適用するとDJ Modが再読み込みされ、{0}の一時設定が終了します。",
+    "description": ""
+  },
+  "Effects.RefusalNeedsMenus": {
+    "message": "このエフェクトに必要なメニューがDJ Modにありません。",
+    "description": ""
+  },
+  "Effects.RefusalNeedsFramework": {
+    "message": "イベントジャーを使うにはDJ Modを更新してください。",
+    "description": ""
+  },
+  "Effects.RefusalChangesBase": {
+    "message": "DJ Modの一部を変更してしまうため、追加しませんでした。",
+    "description": ""
+  },
+  "Effects.RefusalHelperEdited": {
+    "message": "このエフェクトが共有する隠しメニューがあなたのコピーで変更されているため、追加しませんでした。",
+    "description": ""
+  },
+  "Effects.RefusalEventNotGated": {
+    "message": "このイベントジャーは選ぶまでオフのままになるように作られていないため、追加しませんでした。",
+    "description": ""
+  },
+  "Effects.RefusalNameClash": {
+    "message": "そのメニューには同じ名前のオプションがすでにあります。",
+    "description": ""
+  },
+  "Effects.RefusalVersionMismatch": {
+    "message": "エフェクト一覧は別のバージョンのDJ Mod用です。先にDJ Modを更新してください。",
+    "description": ""
+  },
+  "Effects.RefusalManualEventCopy": {
+    "message": "DJ Modに手動で追加されたイベントがあります。ここでエフェクトを追加・削除するにはDJ Modを入れ直してください。",
+    "description": ""
+  },
+  "Effects.RefusalNotRecorded": {
+    "message": "ここでアンインストールできるのは、ここで追加したエフェクトだけです。",
+    "description": ""
+  },
+  "Effects.RefusalPartOfMod": {
+    "message": "これは現在DJ Modの一部です。",
+    "description": ""
+  },
+  "Effects.NoResults": {
+    "message": "一致するエフェクトはありません。",
+    "description": ""
+  },
+  "Effects.ChatStillOn": {
+    "message": "Cue-cumberは、追加したエフェクトをコレクションの1つでオフに戻せませんでした。PenumbraでDJ Modのメニューを確認してください。",
+    "description": ""
+  },
+  "Effects.RefusalNotMatched": {
+    "message": "Cue-cumberはまだDJ Modのバージョンを認識していません。設定の「Mod」タブ、「DJ Modの更新」で「今すぐ確認」を使ってください。",
+    "description": ""
+  },
+  "Effects.Refresh": {
+    "message": "更新",
     "description": ""
   }
 }

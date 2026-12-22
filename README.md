@@ -152,8 +152,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   each redraw, whether Penumbra accepted it) and what caused it (a button, a chat command, autoplay, a retry) is
   logged at the default level, so it is always in the saved file.
 - **Penumbra settings**: Every change Cue-cumber makes in Penumbra for playback is a temporary setting, and your saved
-  collection is never changed for it. The one exception is DJ mod updates (below): after an update moves an option in
-  Pickles' DJ mod, Cue-cumber re-selects your choice for it in your saved collection. While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as
+  collection is never changed for it. The exceptions are DJ mod updates and Effects (below): after an update, or an
+  effect you add or uninstall, moves an option in Pickles' DJ mod, Cue-cumber re-selects your choice for it in your
+  saved collection, and an effect it adds is never left selected. While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as
   temporarily set by Cue-cumber. Changes you make in that mod's settings in Penumbra while it shows this go into
   Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or
   when Cue-cumber unloads. Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead,
@@ -211,8 +212,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
     see the new dance only through their sync tool's redraw, and may see the old dance or be out of step until your
     next full emote. You can turn that off in Settings. Saved queues keep their songs' changes.
 
-Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`. They work with the
-window closed too; autoplay runs only while it's open.
+Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`, `/pickles effects`.
+They work with the window closed too; autoplay runs only while it's open.
 
 The plugin follows changes to your song mods: songs or playlists added in the editor show up a couple of seconds after
 the files are saved. Songs Penumbra hasn't loaded yet are marked until you reload the mod in Penumbra.
@@ -227,13 +228,20 @@ you edited a picture whose panel changed, the notice tells you to redo it in the
 Settings → Mods → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
 **Update now** applies a downloaded update). Pickles' V6 mod is found by itself; a copy from before V6.54 needs the V6.54 pack installed once.
 
+### Effects
+
+**Effects** on the main window (or `/pickles effects`) shows every DJ Pickles effect with a preview. **Add** puts one
+into your DJ mod, off until you choose it in Penumbra; **Uninstall** takes back out what you added here (files you
+changed stay). Event jars, like New Year's, are in their own tab and need a DJ mod with the event menus (V6.586 or
+later). The game's own effects are listed too, marked untested. Changes wait for the same moments as DJ mod updates.
+
 ### Languages
 
 The plugin's text follows Dalamud's UI language (Dalamud settings) and switches as soon as you change it. Besides
 English it ships Japanese, German, French, Chinese (Simplified), Korean, Spanish and Russian. Those seven are
 machine-translated and have not been reviewed by native speakers yet, so some wording may be off. Any other language
 shows English. Song, mod and emote names come from your files and the game, and the chat commands stay
-`/pickles play|next|prev|stop|config` in every language. Chinese and Korean text needs Dalamud itself set to that
+`/pickles play|next|prev|stop|config|effects` in every language. Chinese and Korean text needs Dalamud itself set to that
 language, which is when Dalamud loads those glyphs.
 
 ## Limits

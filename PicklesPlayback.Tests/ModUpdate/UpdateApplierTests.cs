@@ -64,6 +64,22 @@ public sealed class UpdateApplierTests : IDisposable
         applier.Swap(Ident, Mod, 2, plan, Sha(B("{\"old\":1}")), Sha(NewMeta));
     }
 
+    [Fact] // [EDGE-effect-browser-62]
+    public void FinishCommit_CancelledBetweenFiles_FinishedAtNextStart()
+    {
+        StageAndSwap(Plan());
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        applier.FinishCommit(Backup, cancelled.Token);
+        Assert.True(applier.JournalExists);   // stopped before the first file: the journal keeps the move
+        Assert.True(File.Exists(Path.Combine(Mod, "a.avfx" + ModPaths.OldSuffix)));
+        var r = new UpdateApplier(State).Recover(Backup);
+        Assert.True(r.Found && r.RolledForward);
+        Assert.False(File.Exists(Path.Combine(Mod, "a.avfx" + ModPaths.OldSuffix)));
+        Assert.Equal("a2", Read("a.avfx"));
+        Assert.False(applier.JournalExists);
+    }
+
     private void Uncommit()
     {
         var j = applier.ReadJournal()! with { Committed = false };

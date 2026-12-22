@@ -27,6 +27,7 @@ internal static class Strings
     public static CommandStrings Command { get; private set; } = new();
     public static CueStrings Cue { get; private set; } = new();
     public static ModUpdateStrings ModUpdate { get; private set; } = new();
+    public static EffectsStrings Effects { get; private set; } = new();
 
     /// <summary>Goes up on every <see cref="Reload"/>: caches that hold text key on it.</summary>
     public static int Generation { get; private set; }
@@ -48,6 +49,7 @@ internal static class Strings
         Command = new();
         Cue = new();
         ModUpdate = new();
+        Effects = new();
         Generation++;
         Changed?.Invoke();
     }
@@ -509,8 +511,8 @@ internal sealed class PenumbraStrings
 
 internal sealed class CommandStrings
 {
-    public readonly string Help = PicklesLoc.Localize("Command.Help", "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles config: settings");
-    public readonly string XlHelp = PicklesLoc.Localize("Command.XlHelp", "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings.");
+    public readonly string Help = PicklesLoc.Localize("Command.Help", "/pickles: open or close the window · /pickles play | next | prev | stop: control the queue · /pickles effects: Effects · /pickles config: settings");
+    public readonly string XlHelp = PicklesLoc.Localize("Command.XlHelp", "Open Cue-cumber. '/pickles play|next|prev|stop' control the queue, '/pickles config' opens settings. '/pickles effects' opens Effects.");
 }
 
 /// <summary>Dances &amp; VFX: the panel, the queue's cue lines, the settings section and the cue messages.</summary>
@@ -741,4 +743,92 @@ internal sealed class ModUpdateStrings
     /// <summary>The chat line after an update; <paramref name="seq"/> above 0 adds the update number (same Version).</summary>
     public string ChatAppliedLine(string version, int seq) =>
         string.Format(ChatFmt, seq > 0 ? string.Format(NoticeSameVersionFmt, version, seq) : version);
+}
+
+internal sealed class EffectsStrings
+{
+    public readonly string Title = PicklesLoc.Localize("Effects.Title", "Effects");
+    public readonly string Open = PicklesLoc.Localize("Effects.Open", "Effects");
+    public readonly string OpenTip = PicklesLoc.Localize("Effects.OpenTip", "Browse DJ Pickles effects and add them to your DJ mod.");
+    public readonly string Search = PicklesLoc.Localize("Effects.Search", "Search effects");
+    public readonly string AllMenus = PicklesLoc.Localize("Effects.AllMenus", "All menus");
+    public readonly string SectionPickles = PicklesLoc.Localize("Effects.SectionPickles", "DJ Pickles effects");
+    public readonly string SectionEvents = PicklesLoc.Localize("Effects.SectionEvents", "Event jars");
+    public readonly string SectionUntested = PicklesLoc.Localize("Effects.SectionUntested", "Untested game effects");
+    public readonly string SectionAdded = PicklesLoc.Localize("Effects.SectionAdded", "Added before");
+    public readonly string BadgeUntested = PicklesLoc.Localize("Effects.BadgeUntested", "Untested");
+    public readonly string BadgeEvent = PicklesLoc.Localize("Effects.BadgeEvent", "Event jar");
+    public readonly string UntestedWarning = PicklesLoc.Localize("Effects.UntestedWarning", "Pickles hasn't checked game effects: one may look odd on the stage or not show at all.");
+    public readonly string Add = PicklesLoc.Localize("Effects.Add", "Add");
+    public readonly string Uninstall = PicklesLoc.Localize("Effects.Uninstall", "Uninstall");
+    public readonly string Cancel = PicklesLoc.Localize("Effects.Cancel", "Cancel");
+    public readonly string Retry = PicklesLoc.Localize("Effects.Retry", "Retry");
+    public readonly string ApplyAnyway = PicklesLoc.Localize("Effects.ApplyAnyway", "Apply anyway");
+    public readonly string Close = PicklesLoc.Localize("Effects.Close", "Close");
+    public readonly string Keep = PicklesLoc.Localize("Effects.Keep", "Keep");
+    public readonly string StateInstalled = PicklesLoc.Localize("Effects.StateInstalled", "Installed");
+    public readonly string StateFilesMissing = PicklesLoc.Localize("Effects.StateFilesMissing", "Installed (files missing)");
+    public readonly string StatePartOfMod = PicklesLoc.Localize("Effects.StatePartOfMod", "Part of your DJ mod");
+    public readonly string StatePartOfModMissing = PicklesLoc.Localize("Effects.StatePartOfModMissing", "Part of your DJ mod (files missing)");
+    public readonly string ConfirmUninstallFmt = PicklesLoc.Localize("Effects.ConfirmUninstall.Fmt", "Uninstall {0}? Its files come out of the DJ mod; files you changed stay.");
+    public readonly string Loading = PicklesLoc.Localize("Effects.Loading", "Loading the effect list…");
+    public readonly string Offline = PicklesLoc.Localize("Effects.Offline", "Offline: this is the effect list from last time.");
+    public readonly string LoadFailed = PicklesLoc.Localize("Effects.LoadFailed", "Couldn't load the effect list.");
+    public readonly string NoMod = PicklesLoc.Localize("Effects.NoMod", "No DJ Pickles mod found in Penumbra. Install it first to add effects.");
+    public readonly string SeveralCopies = PicklesLoc.Localize("Effects.SeveralCopies", "There's more than one copy of the DJ mod: pick one in Settings, Mods, DJ mod updates.");
+    public readonly string OpenSettings = PicklesLoc.Localize("Effects.OpenSettings", "Open settings");
+    public readonly string QueuedFmt = PicklesLoc.Localize("Effects.Queued.Fmt", "{0}: waiting its turn…");
+    public readonly string PreparingFmt = PicklesLoc.Localize("Effects.Preparing.Fmt", "{0}: downloading…");
+    public readonly string ReadyFmt = PicklesLoc.Localize("Effects.Ready.Fmt", "{0}: putting it in…");
+    public readonly string AddedFmt = PicklesLoc.Localize("Effects.Added.Fmt", "Added {0}. It's off until you choose it in Penumbra.");
+    public readonly string RemovedFmt = PicklesLoc.Localize("Effects.Removed.Fmt", "Uninstalled {0}.");
+    public readonly string Cancelled = PicklesLoc.Localize("Effects.Cancelled", "Cancelled; nothing changed.");
+    public readonly string KeptFmt = PicklesLoc.Localize("Effects.Kept.Fmt", "Kept your changed files: {0}");
+    public readonly string FailedFmt = PicklesLoc.Localize("Effects.Failed.Fmt", "{0} didn't go through: {1}");
+    public readonly string WaitSong = PicklesLoc.Localize("Effects.WaitSong", "Waiting until no song is playing.");
+    public readonly string WaitEditor = PicklesLoc.Localize("Effects.WaitEditor", "Close Pickles Playlist Editor to finish.");
+    public readonly string WaitPenumbra = PicklesLoc.Localize("Effects.WaitPenumbra", "Waiting for Penumbra.");
+    public readonly string WaitOtherTempFmt = PicklesLoc.Localize("Effects.WaitOtherTemp.Fmt", "A temporary setting from {0} on the DJ mod is holding the change.");
+    public readonly string OverrideWarningFmt = PicklesLoc.Localize("Effects.OverrideWarning.Fmt", "Applying now reloads the DJ mod, which ends {0}'s temporary setting on it.");
+    public readonly string RefusalNeedsMenus = PicklesLoc.Localize("Effects.RefusalNeedsMenus", "Your DJ mod is missing a menu this effect needs.");
+    public readonly string RefusalNeedsFramework = PicklesLoc.Localize("Effects.RefusalNeedsFramework", "Update your DJ mod to use event jars.");
+    public readonly string RefusalChangesBase = PicklesLoc.Localize("Effects.RefusalChangesBase", "This would change part of your DJ mod, so it wasn't added.");
+    public readonly string RefusalHelperEdited = PicklesLoc.Localize("Effects.RefusalHelperEdited", "A hidden menu this effect shares was changed in your copy, so it wasn't added.");
+    public readonly string RefusalEventNotGated = PicklesLoc.Localize("Effects.RefusalEventNotGated", "This event jar isn't built to stay off until chosen, so it wasn't added.");
+    public readonly string RefusalNameClash = PicklesLoc.Localize("Effects.RefusalNameClash", "That menu already has an option with this name.");
+    public readonly string RefusalVersionMismatch = PicklesLoc.Localize("Effects.RefusalVersionMismatch", "The effect list is for another version of your DJ mod. Update the DJ mod first.");
+    public readonly string RefusalManualEventCopy = PicklesLoc.Localize("Effects.RefusalManualEventCopy", "Your DJ mod has an event added by hand. Reinstall the DJ mod to add or remove effects here.");
+    public readonly string RefusalNotRecorded = PicklesLoc.Localize("Effects.RefusalNotRecorded", "Only effects added here can be uninstalled here.");
+    public readonly string RefusalPartOfMod = PicklesLoc.Localize("Effects.RefusalPartOfMod", "This is part of your DJ mod now.");
+    public readonly string NoResults = PicklesLoc.Localize("Effects.NoResults", "No effects match.");
+    public readonly string ChatStillOn = PicklesLoc.Localize("Effects.ChatStillOn", "Cue-cumber couldn't switch a newly added effect back off in one of your collections. Check the DJ mod's menus in Penumbra.");
+    public readonly string RefusalNotMatched = PicklesLoc.Localize("Effects.RefusalNotMatched", "Cue-cumber hasn't recognised your DJ mod's version yet. Use Check now in Settings, Mods, DJ mod updates.");
+    public readonly string Refresh = PicklesLoc.Localize("Effects.Refresh", "Refresh");
+
+    // Widget labels with stable ids.
+    public readonly string AddButton;
+    public readonly string UninstallButton;
+    public readonly string CancelButton;
+    public readonly string RetryButton;
+    public readonly string ApplyAnywayButton;
+    public readonly string CloseButton;
+    public readonly string KeepButton;
+    public readonly string OpenSettingsButton;
+    public readonly string RefreshButton;
+    public readonly string TitleText;
+
+    public EffectsStrings()
+    {
+        AddButton = Add + "###fx-add";
+        UninstallButton = Uninstall + "###fx-uninstall";
+        CancelButton = Cancel + "###fx-cancel";
+        RetryButton = Retry + "###fx-retry";
+        ApplyAnywayButton = ApplyAnyway + "###fx-anyway";
+        CloseButton = Close + "###fx-close";
+        KeepButton = Keep + "###fx-keep";
+        OpenSettingsButton = OpenSettings + "###fx-settings";
+        RefreshButton = Refresh + "###fx-refresh";
+        TitleText = Title + "###PicklesEffects";
+        _ = string.Format(ConfirmUninstallFmt, "x", "y") + string.Format(QueuedFmt, "x", "y") + string.Format(PreparingFmt, "x", "y") + string.Format(ReadyFmt, "x", "y") + string.Format(AddedFmt, "x", "y") + string.Format(RemovedFmt, "x", "y") + string.Format(KeptFmt, "x", "y") + string.Format(FailedFmt, "x", "y") + string.Format(WaitOtherTempFmt, "x", "y") + string.Format(OverrideWarningFmt, "x", "y");
+    }
 }

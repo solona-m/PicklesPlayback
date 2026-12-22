@@ -55,6 +55,10 @@ internal sealed class MainWindow : Window
 
     /// <summary>The "DJ mod updated" strip; set by the plugin after construction.</summary>
     public ModUpdateNoticeViewModel? ModUpdateNotice { get; set; }
+
+    /// <summary>Opens Effects; set by the plugin after construction.</summary>
+    public Action? OpenEffects { get; set; }
+    private float effectsButtonWidth = 80;   // measured last frame
     private readonly CueNoticeViewModel notice;
     private readonly PreviewViewModel previewVm;   // headphone mode: the library rows' play buttons and the line under the songs
     private float collapseButtonWidth = 24;  // measured last frame
@@ -407,6 +411,17 @@ internal sealed class MainWindow : Window
         ImGui.PopID();
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MiniTip);
         miniButtonWidth = ImGui.GetItemRectSize().X;
+        if (OpenEffects is { } openEffects)
+        {
+            float spacing = ImGui.GetStyle().ItemSpacing.X;
+            ImGui.SetCursorScreenPos(new Vector2(rowStart.X + rowWidth - settingsWidth - miniButtonWidth - effectsButtonWidth - 2 * spacing,
+                                                 rowStart.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
+            ImGui.PushID("effects-button");
+            if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Magic, Strings.Effects.Open)) openEffects();
+            ImGui.PopID();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Effects.OpenTip);
+            effectsButtonWidth = ImGui.GetItemRectSize().X;
+        }
         ImGui.SetCursorScreenPos(afterRow);
         ImGui.Dummy(Vector2.Zero);   // an item after moving the cursor, so the child's bounds come from items
         ImGui.EndChild();

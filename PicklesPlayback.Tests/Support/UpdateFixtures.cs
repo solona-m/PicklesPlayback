@@ -171,6 +171,10 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     /// <summary>Applied to meta.json on each reload (Penumbra writing it from memory).</summary>
     public Func<byte[], byte[]?> RewriteOnReload { get; set; } = _ => null;
     public Action OnReload { get; set; } = () => { };
+    /// <summary>SaveChoice answers false while this says so (Penumbra refusing a write).</summary>
+    public Func<string, bool> SaveFails { get; set; } = _ => false;
+    /// <summary>The managed threads Penumbra's mod folder and mod list were read on.</summary>
+    public System.Collections.Concurrent.ConcurrentBag<int> ReadThreads { get; } = new();
     private JsonArray groups = new();
 
     public PenumbraSettingsSim(string root, string dir, string name)
@@ -197,13 +201,17 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
 
     private int IndexOf(string group) => groups.Select((g, i) => (g!["Name"]!.GetValue<string>(), i)).First(x => x.Item1 == group).i;
 
-    public string? ModDirectory() => Root;
-    public IReadOnlyDictionary<string, string>? ModList() => Mods;
+    public string? ModDirectory() { ReadThreads.Add(Environment.CurrentManagedThreadId); return Root; }
+    public IReadOnlyDictionary<string, string>? ModList() { ReadThreads.Add(Environment.CurrentManagedThreadId); return Mods; }
     public IReadOnlyDictionary<Guid, string>? Collections() => Own.Keys.ToDictionary(k => k, k => k.ToString());
+
+    /// <summary>True for a collection whose settings can't be read right now.</summary>
+    public Func<Guid, bool>? ReadFails { get; set; }
 
     public Dictionary<string, List<string>>? OwnSettings(Guid collection, string modDirectory, string modName, out bool ok)
     {
-        ok = true;
+        ok = ReadFails?.Invoke(collection) != true;
+        if (!ok) return null;
         if (!Own.TryGetValue(collection, out var list) || list == null) return null;
         var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         for (int i = 0; i < groups.Count; i++)
@@ -222,6 +230,7 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     {
         SaveCalls++;
         Calls.Add($"save {group}={string.Join("+", options)}");
+        if (SaveFails(group)) return false;
         var list = Own[collection]!;
         int gi = IndexOf(group);
         while (list.Count <= gi) list.Add(0);
@@ -299,6 +308,8 @@ internal sealed class UpdateEnv : IDisposable
     public List<(string Folder, bool On)> Suppressions { get; } = new();
     public Dictionary<string, long?> Free { get; } = new();
     public ModUpdater Updater { get; private set; } = null!;
+    /// <summary>Pickles' effect site; the update server's files when null.</summary>
+    public IUpdateSource? EffectSite { get; set; }
     /// <summary>Replaces the synchronous background runner, to hold work back.</summary>
     public Func<Func<Task>, Task>? BackgroundHook { get; set; }
     private static Task Sync(Func<Task> work) { work().GetAwaiter().GetResult(); return Task.CompletedTask; }
@@ -332,6 +343,7 @@ internal sealed class UpdateEnv : IDisposable
             FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : "mod", out var v) ? v : null,
             Background = work => BackgroundHook?.Invoke(work) ?? Sync(work),
             BuiltInChannels = BuiltIn,
+            EffectSource = () => EffectSite ?? Source,
         });
         Updater.Start();
     }
