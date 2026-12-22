@@ -76,6 +76,26 @@ public class QaCommandsTests
         Assert.True((bool)(await q.Do("window", new() { ["open"] = true }))["windowOpen"]!);
     }
 
+    [Fact] // [EDGE-song-start-log-18]
+    public async Task DanceAndDelay_SetOnTheQueuedSong_OnlyFromTheTickedMods()
+    {
+        using var q = new QaRig();
+        q.Rig.Mods.V4("Moves", "Moves", Support.ModFixtures.Group("Dance", Support.ModFixtures.Off(), Support.ModFixtures.DanceOption("Hop")));
+        q.Rig.Pen.List = new Dictionary<string, string>(q.Rig.Pen.List!) { ["Moves"] = "Moves" };
+        q.Rig.Controller.Post(new EditCommand.SetCueMods(["Moves"]));
+        q.Rig.Update(5);
+        q.Session();
+        var group = Assert.Single((await q.Do("dances"))["groups"]!.AsArray())!;
+        Assert.Equal(("Moves", "Dance"), ((string)group["mod"]!, (string)group["group"]!));
+        string entry = (string)(await q.Do("queue-add", new() { ["ids"] = new JsonArray((await q.SongIds())[0]) }))["queue"]![0]!["entry"]!;
+        JsonObject Pick(string option) => new() { ["entry"] = entry, ["mod"] = "Moves", ["group"] = "Dance", ["option"] = option };
+        Assert.Equal("bad-request", await q.Refused("queue-dance", Pick("Nope")));
+        await q.Do("queue-dance", Pick("Hop"));
+        Assert.Equal(["Hop"], Assert.Single(Assert.Single(q.Rig.Snap.Queue).Cue.Changes).Options);
+        Assert.Equal(0, (double)(await q.Do("delay", new() { ["seconds"] = 0 }))["settings"]!["delay"]!);
+        Assert.Equal("bad-request", await q.Refused("delay", new() { ["seconds"] = -1 }));
+    }
+
     [Fact] // [AC-qa-harness-5]
     public async Task Transport_NotReadyWithoutPenumbraOrCharacter()
     {

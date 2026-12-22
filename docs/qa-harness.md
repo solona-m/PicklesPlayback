@@ -52,10 +52,11 @@ original build by itself (once no song is playing). If `status` still says a har
 
 | Command | Lease | |
 |---|---|---|
-| `status`, `hello`, `state`, `sound`, `hear`, `songs`, `log`, `wait` | no | `log --since id` gives Cue-cumber's own lines, even once dalamud.log is full. `wait --for ready\|playing\|idle\|switched` |
+| `status`, `hello`, `state`, `sound`, `hear`, `songs`, `dances`, `log`, `wait` | no | `log --since id` gives Cue-cumber's own lines, even once dalamud.log is full. `wait --for ready\|playing\|idle\|switched` |
 | `acquire`, `renew`, `release` | | `--minutes` up to 60; `--wait` seconds for your turn. If Cue-cumber is missing after a release, the user can load it in `/xlplugins` |
 | `deploy` | yes | `--worktree`, `--plugin-dir`, `--user-said-ok`. Always reloads the plugin |
 | `queue-add`, `queue-clear`, `play`, `next`, `prev`, `stop`, `seek` | yes | The same commands the window posts. The answer is the state two ticks later |
+| `queue-dance`, `delay` | yes | Gives a queued song (`--entry`) a dance from `dances` (`--mod`, `--group`, `--option`); sets the autoplay delay in seconds |
 | `window` | yes | `--open true`: autoplay runs only while the window is open |
 | `set` | yes | `song-swap`, `title-scroller`, `play-emote`; and the game's `game-bgm-muted`, `game-background-sound` (sound and sound effects while the game isn't the active window: the song seems to count as one; put back at release) |
 | `camera` | yes | `--to away`: first person, the one view that takes your character off screen. `--to toward`: third person, stepped back if it was close up. `refused`: ask the user |

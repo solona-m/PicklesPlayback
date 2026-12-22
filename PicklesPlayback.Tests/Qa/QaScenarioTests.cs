@@ -18,6 +18,7 @@ public class QaScenarioTests
         public double Time;
         public Action<FakeGame>? OnNext, OnListen;
         public Action<FakeGame, double>? OnTime;
+        public readonly List<string> Dances = new();
         private readonly List<string> queue = new();
         private int index = -1;
         private double startedAt;
@@ -52,6 +53,12 @@ public class QaScenarioTests
             {
                 case "songs": return Reply(new JsonObject { ["songs"] = new JsonArray(Enumerable.Range(0, (int)args!["limit"]!).Select(i => (JsonNode)new JsonObject { ["id"] = "s" + i }).ToArray()) });
                 case "queue-clear": queue.Clear(); break;
+                case "dances":
+                    static JsonNode D(string name, params string[] files) => new JsonObject { ["name"] = name, ["files"] = files.Length > 0, ["dances"] = new JsonArray(files.Select(f => (JsonNode)f).ToArray()) };
+                    return Reply(new JsonObject { ["groups"] = new JsonArray(
+                        new JsonObject { ["mod"] = "Few", ["group"] = "G", ["type"] = "Single", ["options"] = new JsonArray(D("only", "a.pap")) },
+                        new JsonObject { ["mod"] = "Many", ["group"] = "G", ["type"] = "Single", ["options"] = new JsonArray(D("Off"), D("x", "a.pap"), D("y", "a.pap"), D("other emote", "b.pap")) }) });
+                case "queue-dance": Dances.Add($"{args!["mod"]}/{args["option"]}@{args["entry"]}"); break;
                 case "queue-add": queue.AddRange(args!["ids"]!.AsArray().Select(i => (string)i!)); break;
                 case "play": Start(args?["entry"] is { } e ? int.Parse(((string)e!)[1..]) : 0, Time); break;
                 case "next": Start(index + 1, Time); OnNext?.Invoke(this); break;
@@ -88,6 +95,18 @@ public class QaScenarioTests
         new SilenceScenario(g, g, keep ?? (() => true), g.Delay, stop, userWait: TimeSpan.FromSeconds(3)).RunAsync(o);
 
     private static SilenceOptions Next(int n = 3, string? camera = null) => new(n, false, false, camera, []);
+
+    [Fact] // [EDGE-song-start-log-18]
+    public async Task Dances_EverySongGetsAnotherDanceForTheSameEmote()
+    {
+        var g = new FakeGame();
+        var r = await Run(g, new SilenceOptions(3, true, false, null, [], Dances: true, Delay: 0));
+        Assert.Null((string?)r["aborted"]);
+        Assert.Contains("a new dance each song, delay 0 s", (string)r["summary"]!);
+        Assert.Equal(4, g.Dances.Count);
+        Assert.All(g.Dances, d => Assert.Matches("^Many/[xy]@e", d));   // never the Off option, nor another emote's dance
+        Assert.All(g.Dances.Zip(g.Dances.Skip(1)), p => Assert.NotEqual(p.First.Split('@')[0], p.Second.Split('@')[0]));
+    }
 
     private static string[] Verdicts(JsonObject r) => r["rows"]!.AsArray().Select(x => (string)x!["verdict"]!).ToArray();
 
