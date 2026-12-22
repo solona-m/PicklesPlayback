@@ -312,7 +312,7 @@ public class EffectBrowserSourceTests
         Assert.True(m(cut) <= 100);
         Assert.EndsWith("…", cut);
         Assert.StartsWith("Tendo", cut);
-        Assert.Equal("abcde…", PicklesPlayback.Gui.EffectText.Fit("abcdef", 60, m));   // cut by one: same length, still cut
+        Assert.Equal("abcde…", PicklesPlayback.Gui.EffectText.Fit("abcdef", 59, s => s.Sum(ch => ch == '…' ? 5f : 10f)));   // cut by one: same length, still cut
         Assert.DoesNotContain("shown.Length != tile.Name.Length", Source);
         var emoji = PicklesPlayback.Gui.EffectText.Fit("ab\U0001F389cdef", 40, m);   // never half of a surrogate pair
         Assert.False(char.IsHighSurrogate(emoji[^2]));
