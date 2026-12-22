@@ -1775,6 +1775,10 @@
     "message": "Close Pickles Playlist Editor to finish the DJ mod update.",
     "description": "Update status. 'Pickles Playlist Editor' is an app name; don't translate it."
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "Waiting for Penumbra to drop the effect you were trying.",
+    "description": "DJ mod update status: waiting because Penumbra hasn't removed the effect the player was trying yet."
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "Waiting for Penumbra.",
     "description": "Update status. 'Penumbra' is a plugin name; don't translate it."
@@ -2038,6 +2042,10 @@
   "Effects.WaitEditor": {
     "message": "Close Pickles Playlist Editor to finish.",
     "description": "Status line: the change waits until Pickles Playlist Editor (another app, keep its name) is closed."
+  },
+  "Effects.WaitTryMod": {
+    "message": "Waiting for Penumbra to drop the effect you were trying.",
+    "description": "Effects window status: an add or uninstall waits because Penumbra hasn't removed the effect the player was trying yet."
   },
   "Effects.WaitPenumbra": {
     "message": "Waiting for Penumbra.",

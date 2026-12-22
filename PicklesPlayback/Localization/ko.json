@@ -1771,6 +1771,10 @@
     "message": "DJ 모드 업데이트를 끝내려면 Pickles Playlist Editor를 닫으세요.",
     "description": ""
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "Penumbra가 시험 중이던 이펙트를 내릴 때까지 기다리는 중입니다.",
+    "description": ""
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "Penumbra를 기다리는 중입니다.",
     "description": ""
@@ -2033,6 +2037,10 @@
   },
   "Effects.WaitEditor": {
     "message": "완료하려면 Pickles Playlist Editor를 닫으세요.",
+    "description": ""
+  },
+  "Effects.WaitTryMod": {
+    "message": "Penumbra가 시험 중이던 이펙트를 내릴 때까지 기다리는 중입니다.",
     "description": ""
   },
   "Effects.WaitPenumbra": {

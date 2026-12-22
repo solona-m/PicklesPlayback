@@ -1771,6 +1771,10 @@
     "message": "Cierra Pickles Playlist Editor para terminar la actualización del mod de DJ.",
     "description": ""
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "Esperando a que Penumbra quite el efecto que estabas probando.",
+    "description": ""
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "Esperando a Penumbra.",
     "description": ""
@@ -2033,6 +2037,10 @@
   },
   "Effects.WaitEditor": {
     "message": "Cierra Pickles Playlist Editor para terminar.",
+    "description": ""
+  },
+  "Effects.WaitTryMod": {
+    "message": "Esperando a que Penumbra quite el efecto que estabas probando.",
     "description": ""
   },
   "Effects.WaitPenumbra": {

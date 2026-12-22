@@ -201,6 +201,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
                 {
                     WaitReason.Song => t.WaitSong,
                     WaitReason.Editor => t.WaitEditor,
+                    WaitReason.TryMod => t.WaitTryMod,
                     WaitReason.OtherTemp => string.Format(t.WaitOtherTempFmt, c.WaitSource),
                     _ => t.WaitPenumbra,
                 },

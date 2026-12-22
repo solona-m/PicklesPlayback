@@ -1771,6 +1771,10 @@
     "message": "请关闭 Pickles Playlist Editor 以完成 DJ 模组更新。",
     "description": ""
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "正在等待 Penumbra 移除你试用的特效。",
+    "description": ""
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "正在等待 Penumbra。",
     "description": ""
@@ -2033,6 +2037,10 @@
   },
   "Effects.WaitEditor": {
     "message": "关闭 Pickles Playlist Editor 以完成。",
+    "description": ""
+  },
+  "Effects.WaitTryMod": {
+    "message": "正在等待 Penumbra 移除你试用的特效。",
     "description": ""
   },
   "Effects.WaitPenumbra": {

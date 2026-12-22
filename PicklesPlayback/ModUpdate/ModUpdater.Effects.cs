@@ -341,7 +341,8 @@ public sealed partial class ModUpdater
                 long replaced = plan.Writes.Where(w => w.DiskSha != null).Sum(w => SizeOf(mod.Folder, w.Path));
                 if (!SpaceFor(op, mod.Folder, written + e.PackageSize + replaced, written)) return;
                 var needed = m.Files.Where(f => plan.Writes.Any(w => ModPaths.Norm(w.Path) == f.Key)).ToList();
-                await EffectPackages.Fetch(source, e, m, needed, objects, ct).ConfigureAwait(false);
+                using (await objects.Lock(ct).ConfigureAwait(false))
+                    await EffectPackages.Fetch(source, e, m, needed, objects, ct).ConfigureAwait(false);
             }
             else
             {

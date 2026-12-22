@@ -705,6 +705,7 @@ internal sealed class ModUpdateStrings
     public readonly string StatusNoMatch = PicklesLoc.Localize("ModUpdate.Status.NoMatch", "Couldn't tell which version you have; reinstall the full pack once.");
     public readonly string WaitSong = PicklesLoc.Localize("ModUpdate.Wait.Song", "Waiting until no song is playing.");
     public readonly string WaitEditor = PicklesLoc.Localize("ModUpdate.Wait.Editor", "Close Pickles Playlist Editor to finish the DJ mod update.");
+    public readonly string WaitTryMod = PicklesLoc.Localize("ModUpdate.Wait.TryMod", "Waiting for Penumbra to drop the effect you were trying.");
     public readonly string WaitPenumbra = PicklesLoc.Localize("ModUpdate.Wait.Penumbra", "Waiting for Penumbra.");
     public readonly string WaitOtherTempFmt = PicklesLoc.Localize("ModUpdate.Wait.OtherTemp.Fmt", "A temporary setting from {0} on the DJ mod is holding the update.");
     public readonly string OverrideWarningFmt = PicklesLoc.Localize("ModUpdate.OverrideWarning.Fmt", "Update now clears {0}'s temporary setting on this mod.");
@@ -792,6 +793,7 @@ internal sealed class EffectsStrings
     public readonly string FailedFmt = PicklesLoc.Localize("Effects.Failed.Fmt", "{0} didn't go through: {1}");
     public readonly string WaitSong = PicklesLoc.Localize("Effects.WaitSong", "Waiting until no song is playing.");
     public readonly string WaitEditor = PicklesLoc.Localize("Effects.WaitEditor", "Close Pickles Playlist Editor to finish.");
+    public readonly string WaitTryMod = PicklesLoc.Localize("Effects.WaitTryMod", "Waiting for Penumbra to drop the effect you were trying.");
     public readonly string WaitPenumbra = PicklesLoc.Localize("Effects.WaitPenumbra", "Waiting for Penumbra.");
     public readonly string WaitOtherTempFmt = PicklesLoc.Localize("Effects.WaitOtherTemp.Fmt", "A temporary setting from {0} on the DJ mod is holding the change.");
     public readonly string OverrideWarningFmt = PicklesLoc.Localize("Effects.OverrideWarning.Fmt", "Applying now reloads the DJ mod, which ends {0}'s temporary setting on it.");
