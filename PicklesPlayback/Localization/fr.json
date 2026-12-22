@@ -1339,6 +1339,22 @@
     "message": "{0} non changé : {1}.",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "règle aussi {0} : {1}",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "a besoin de {0} : {1}, que Cue-cumber ne peut pas régler ({2})",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} et {1} demandent des choix différents dans {2} ; celui de {1} est utilisé",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0} (requis par {1})",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "Rien à changer pour ce morceau.",
     "description": ""

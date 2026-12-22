@@ -1339,6 +1339,22 @@
     "message": "{0} nicht geändert: {1}.",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "setzt auch {0}: {1}",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "braucht {0}: {1}, was Cue-cumber nicht setzen kann ({2})",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} und {1} brauchen in {2} verschiedene Werte; der von {1} gilt",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0} (gebraucht von {1})",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "Für diesen Song gibt es nichts zu ändern.",
     "description": ""

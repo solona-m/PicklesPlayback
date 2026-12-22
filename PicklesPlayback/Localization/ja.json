@@ -1339,6 +1339,22 @@
     "message": "{0}は変更されませんでした：{1}。",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "{0} も {1} にします",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "{0}: {1} が必要ですが、Cue-cumber は設定できません（{2}）",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} と {1} は {2} で別の選択が必要です。{1} の方を使います",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0}（{1} に必要）",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "この曲で変更するものはありません。",
     "description": ""

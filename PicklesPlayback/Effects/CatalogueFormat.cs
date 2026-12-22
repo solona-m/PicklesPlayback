@@ -58,6 +58,19 @@ public static partial class CatalogueFormat
     /// <summary>The event jar menu (<c>v6 Event Packages</c> in NYE V1.5, <c>v6 Event Jars</c> in the framework base). Found by Id only.</summary>
     public const string JarMenuGroupId = "aaec8402-e058-5a26-99e3-4704737cbd8e";
 
+    /// <summary><c>v6 Event Size</c>: a framework modifier every jar's helpers read. Pickles keeps the Id across releases.</summary>
+    public const string EventSizeGroupId = "f1fda95e-ce92-5da3-9e20-5a7bb804c003";
+
+    /// <summary><c>v6 Event Booth</c>: a framework modifier every jar's helpers read. Pickles keeps the Id across releases.</summary>
+    public const string EventBoothGroupId = "d4cd9dc2-35bd-5e19-a2c8-ec285e172029";
+
+    /// <summary>The event framework's own menus (tools/v6-split/EVENT_FRAMEWORK.md): never given a jar gate, so picking a
+    /// size or booth on a cue never turns a jar on.</summary>
+    public static readonly IReadOnlySet<Guid> FrameworkGroupIds = new HashSet<Guid>
+    {
+        Guid.Parse(JarMenuGroupId), Guid.Parse(EventSizeGroupId), Guid.Parse(EventBoothGroupId),
+    };
+
     [GeneratedRegex(@"^packages/[A-Za-z0-9._-]{1,40}/([0-9a-fA-F-]{36})\.zip$")]
     private static partial Regex PackagePattern();
 

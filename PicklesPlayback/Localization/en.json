@@ -1343,6 +1343,22 @@
     "message": "{0} not changed: {1}.",
     "description": "Warning for one dance & VFX change that was skipped. {0} = the option group's name, {1} = why (e.g. 'the option is gone')."
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "also sets {0}: {1}",
+    "description": "Queue line tooltip: a song's VFX change also turns on another menu it needs (an event jar's show needs its jar). {0} = group name, {1} = option name."
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "needs {0}: {1}, which Cue-cumber can't set ({2})",
+    "description": "Warning: a song's VFX change needs another menu's choice that Cue-cumber can't set. {0} = group, {1} = option, {2} = reason (lower case)."
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} and {1} need different choices in {2}; {1}'s is used",
+    "description": "Warning: two VFX changes in one song need different choices in the same menu; the later one is used. {0}, {1} = the two groups, {2} = the menu."
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0} (needed by {1})",
+    "description": "Dances & VFX panel: a menu's value set because another change needs it. {0} = option, {1} = the group that needs it."
+  },
   "Cue.NothingToApply": {
     "message": "Nothing to change for this song.",
     "description": "Status shown when Apply now finds nothing to change for the playing song."

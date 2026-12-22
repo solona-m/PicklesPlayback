@@ -10,10 +10,12 @@ namespace PicklesPlayback.Library;
 /// references outside any Not (selecting the option can turn the owner on). <see cref="Lone"/>: positive references that
 /// select the owner by themselves (the only positive term of an And, or alone in an Or branch). <see cref="Unreadable"/>:
 /// some part of the tree couldn't be read (an unknown type, a malformed node, too deep); <see cref="Recovered"/> then holds
-/// every GUID written anywhere in it (option or group Ids it may depend on).
+/// every GUID written anywhere in it (option or group Ids it may depend on). <see cref="Required"/>: the Settings the whole
+/// condition needs, its root Setting or the Setting terms of its root And (nested Ands flattened); an Or, a Not or anything
+/// deeper adds none.
 /// </summary>
 internal sealed record ConditionRefs(IReadOnlySet<Guid> Positive, IReadOnlySet<Guid> Lone, IReadOnlySet<Guid> Any, bool Unreadable,
-                                     IReadOnlySet<Guid>? Recovered = null);
+                                     IReadOnlySet<Guid>? Recovered = null, IReadOnlySet<Guid>? Required = null);
 
 /// <summary>What <see cref="ModReader"/> keeps of one group for <see cref="ModConditions.Attribute"/>: the Ids and
 /// conditions of the group and of each option, index-aligned with the <see cref="SongGroup"/>'s options.
@@ -47,11 +49,27 @@ internal static class ModConditions
             return null;
         var w = new Walker();
         var lone = c.ValueKind == JsonValueKind.Object ? w.Walk(c, underNot: false, depth: 1) : new HashSet<Guid>();
-        if (c.ValueKind == JsonValueKind.Object && !w.Unreadable) return new ConditionRefs(w.Positive, lone, w.Any, false);
+        if (c.ValueKind == JsonValueKind.Object && !w.Unreadable) return new ConditionRefs(w.Positive, lone, w.Any, false, Required: RootSettings(c));
         var recovered = new HashSet<Guid>();
         Recover(c, recovered);
         if (recovered.Count >= MaxRecovered) recovered.Clear();   // too many to trust a partial list: treat as naming none
         return new ConditionRefs(new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), true, recovered);
+    }
+
+    // The Settings a readable condition needs at its root: a root Setting, or the Setting terms of a root And.
+    private static HashSet<Guid> RootSettings(JsonElement c)
+    {
+        var into = new HashSet<Guid>();
+        void Term(JsonElement e, int depth)
+        {
+            if (depth > MaxConditionDepth || e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("Type", out var t)
+                || t.ValueKind != JsonValueKind.String) return;
+            if (t.GetString() == "Setting") AddGuid(e.TryGetProperty("Setting", out var s) ? s : default, into);
+            else if (t.GetString() == "And" && e.TryGetProperty("Conditions", out var cs) && cs.ValueKind == JsonValueKind.Array)
+                foreach (var x in cs.EnumerateArray()) Term(x, depth + 1);
+        }
+        Term(c, 1);
+        return into;
     }
 
     // The Ids an unreadable condition still names, at any depth: "Setting" and "Group" values and "Options" arrays
@@ -212,6 +230,7 @@ internal static class ModConditions
         public List<string>? Dances;
         public FileKinds Gated;
         public bool GatedManipulations;
+        public IReadOnlyList<OptionCompanion>? Companions;
     }
 
     /// <summary>
@@ -267,9 +286,11 @@ internal static class ModConditions
 
         int unreadable = 0;
         bool modWide = skippedGroups;
+        var unreadableIds = new HashSet<Guid>();
         void Unreadable(ConditionRefs c)
         {
             unreadable++;
+            if (c.Recovered != null) unreadableIds.UnionWith(c.Recovered);
             int marked = 0;
             foreach (var id in c.Recovered ?? new HashSet<Guid>())
             {
@@ -350,7 +371,68 @@ internal static class ModConditions
             for (int g = 0; g < groups.Count; g++)
                 for (int o = 0; o < groups[g].Options.Count; o++)
                     CreditOf(g, o).Gated |= FileKinds.Other;
+        if (!modWide)
+            foreach (var ((g, o), gate) in JarGates(groups, links, byId, groupById, unreadableIds))
+                CreditOf(g, o).Companions = new[] { gate };
         return credits.Count == 0 ? groups : Rebuild(groups, credits);
+    }
+
+    /// <summary>
+    /// Jar gates (docs/design/dances-and-vfx.md, "Jar gates"): an event jar's show menu changes no files; its hidden helper
+    /// routes do, each needing the jar's option in the jar menu at its root. An option gets the companion (jar menu, jar k)
+    /// only when every file-carrying route naming it, and every one naming any option of its group, needs exactly jar k at
+    /// the root; its own option carries no files or manipulations; it isn't a Single group's Off; its group is not one of
+    /// the framework menus (<see cref="Effects.CatalogueFormat.FrameworkGroupIds"/>); and no unreadable condition names it
+    /// or its group. Base menus, Event Size and Event Booth never get one, so picking them on a cue never turns a jar on.
+    /// </summary>
+    private static Dictionary<(int Group, int Option), OptionCompanion> JarGates(
+        List<SongGroup> groups, IReadOnlyList<GroupLinks> links, Dictionary<Guid, (int Link, int Option)> byId,
+        Dictionary<Guid, int> groupById, IReadOnlySet<Guid> unreadableIds)
+    {
+        var gates = new Dictionary<(int Group, int Option), OptionCompanion>();
+        if (!groupById.TryGetValue(Guid.Parse(Effects.CatalogueFormat.JarMenuGroupId), out int menuLink)) return gates;
+        var menu = links[menuLink];
+        if (menu.Route || menu.GroupIndex is not { } menuGroup || groups[menuGroup].Type != GroupType.Single) return gates;
+        var jars = new Dictionary<Guid, int>();   // the jar menu's non-Off option Ids → option index
+        for (int oi = 0; oi < menu.Options.Count && oi < groups[menuGroup].Options.Count; oi++)
+            if (menu.Options[oi].Id is { } id && !IsSingleOff(groups[menuGroup], oi)) jars[id] = oi;
+        if (jars.Count == 0) return gates;
+
+        var need = new Dictionary<(int Group, int Option), HashSet<Guid>>();
+        var needGroup = new Dictionary<int, HashSet<Guid>>();
+        static void Narrow<TKey>(Dictionary<TKey, HashSet<Guid>> d, TKey key, IEnumerable<Guid> j) where TKey : notnull
+        {
+            if (d.TryGetValue(key, out var s)) s.IntersectWith(j);
+            else d[key] = new HashSet<Guid>(j);
+        }
+        foreach (var link in links)
+        {
+            if (!link.Route || link.GroupIndex is not { } ri || groups[ri].Options.Count == 0 || !groups[ri].Options[0].HasFiles) continue;
+            var cond = RouteCondition(link);
+            if (cond.Unreadable) continue;   // its Ids are in unreadableIds
+            var j = (cond.Required ?? new HashSet<Guid>()).Where(jars.ContainsKey).ToList();
+            foreach (var id in cond.Positive)
+            {
+                if (!byId.TryGetValue(id, out var at)) continue;
+                var owner = links[at.Link];
+                if (owner.Route || owner.GroupIndex is not { } g) continue;
+                Narrow(need, (g, at.Option), j);
+                Narrow(needGroup, g, j);
+            }
+        }
+
+        foreach (var ((g, o), j) in need)
+        {
+            if (j.Count != 1 || !needGroup.TryGetValue(g, out var jg) || jg.Count != 1 || !jg.SetEquals(j)) continue;
+            var link = links.First(l => l.GroupIndex == g && !l.Route);
+            if (link.Id is { } gid && Effects.CatalogueFormat.FrameworkGroupIds.Contains(gid)) continue;
+            if (link.Id is { } gid2 && unreadableIds.Contains(gid2)) continue;
+            if (o >= link.Options.Count || link.Options[o].Id is not { } oid || unreadableIds.Contains(oid)) continue;
+            var option = groups[g].Options[o];
+            if (IsSingleOff(groups[g], o) || option.HasFiles || option.HasManipulations) continue;
+            gates[(g, o)] = new OptionCompanion(groups[menuGroup].Name, groups[menuGroup].Options[jars[j.First()]].Name);
+        }
+        return gates;
     }
 
     // Id → (link, option) and group Id → link; the first in read order wins.
@@ -387,6 +469,7 @@ internal static class ModConditions
                     DancePaths = c.Dances == null ? old.DancePaths : MergeDances(old.Dances, c.Dances),
                     GatedKinds = old.GatedKinds | c.Gated,
                     GatedManipulations = old.GatedManipulations || c.GatedManipulations,
+                    Companions = c.Companions ?? old.Companions,
                 };
             }
             result.Add(rebuilt == null ? group : group with { Options = rebuilt });
@@ -411,7 +494,8 @@ internal static class ModConditions
             return Broken with { Recovered = rec };
         }
         var lone = g.Positive.Count == 0 ? o.Lone : o.Positive.Count == 0 ? g.Lone : (IReadOnlySet<Guid>)new HashSet<Guid>();
-        return new ConditionRefs(g.Positive.Union(o.Positive).ToHashSet(), lone, g.Any.Union(o.Any).ToHashSet(), false);
+        var required = (g.Required ?? new HashSet<Guid>()).Union(o.Required ?? new HashSet<Guid>()).ToHashSet();
+        return new ConditionRefs(g.Positive.Union(o.Positive).ToHashSet(), lone, g.Any.Union(o.Any).ToHashSet(), false, Required: required);
     }
 
     // A Single group's option named Off (trimmed, any case) takes no positive credit: it stays the group's Off.

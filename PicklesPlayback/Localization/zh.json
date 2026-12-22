@@ -1339,6 +1339,22 @@
     "message": "未更改 {0}：{1}。",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "同时设置 {0}：{1}",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "需要 {0}：{1}，但 Cue-cumber 无法设置（{2}）",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} 和 {1} 需要 {2} 中不同的选项；使用 {1} 的",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0}（{1} 需要）",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "这首歌没有需要更改的内容。",
     "description": ""

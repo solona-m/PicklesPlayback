@@ -24,10 +24,12 @@ internal sealed record CueBaselineMod(Guid Collection, string ModDirectory, stri
     }
 }
 
-public enum CueSkipKind { ReadFailed, ModOff, Change, NotOurs }
+public enum CueSkipKind { ReadFailed, ModOff, Change, NotOurs, Companion }
 
 /// <summary>Something a cue apply or a restore didn't do, for the change log (which words it).</summary>
-internal sealed record CueSkip(CueSkipKind Kind, string Mod, string? Group = null, CueProblem Problem = CueProblem.None, int Code = 0);
+/// <param name="Companion">For <see cref="CueSkipKind.Companion"/>: the choice <paramref name="Group"/> needs that wasn't set as asked.</param>
+internal sealed record CueSkip(CueSkipKind Kind, string Mod, string? Group = null, CueProblem Problem = CueProblem.None, int Code = 0,
+                               OptionCompanion? Companion = null, CompanionProblem CompanionProblem = default, string? Other = null);
 
 /// <summary>What a cue apply or a restore did, for the change log, the warnings and the emote.</summary>
 /// <param name="Skipped">What wasn't done, and why (the change log words it).</param>
@@ -208,6 +210,17 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         {
             warnings.Add(string.Format(Strings.Cue.SkippedFmt, change.Group, CueFolding.Describe(problem)));
             skipped.Add(new CueSkip(CueSkipKind.Change, change.Mod, change.Group, problem));
+        }
+        // This song's companions (jar gates) that couldn't be set, or that two of its changes disagreed on.
+        foreach (var issue in fold.CompanionProblems.Where(x => x.Index == n))
+        {
+            var c = issue.Companion;
+            warnings.Add(issue.Problem == CompanionProblem.Conflict
+                ? string.Format(Strings.Cue.CompanionConflictFmt, issue.Other, issue.NeededBy.Group, c.Group)
+                : string.Format(Strings.Cue.SkippedFmt, issue.NeededBy.Group,
+                                string.Format(Strings.Cue.CompanionMissingFmt, c.Group, c.Option, CueFolding.Describe(issue.Problem))));
+            skipped.Add(new CueSkip(CueSkipKind.Companion, issue.NeededBy.Mod, issue.NeededBy.Group, Companion: c,
+                                    CompanionProblem: issue.Problem, Other: issue.Other));
         }
         var noOff = fold.NoOff.Where(x => x.Index == n).Select(x => x.Group).Distinct().ToList();
         foreach (var g in noOff) warnings.Add(Messages.GroupHasNoOff(g.Group));

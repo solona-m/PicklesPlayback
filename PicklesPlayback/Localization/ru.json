@@ -1339,6 +1339,22 @@
     "message": "{0} не изменено: {1}.",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "также ставит {0}: {1}",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "нужно {0}: {1}, но Cue-cumber не может это поставить ({2})",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} и {1} требуют разного выбора в {2}; используется выбор {1}",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0} (нужно для {1})",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "Для этой песни нечего менять.",
     "description": ""

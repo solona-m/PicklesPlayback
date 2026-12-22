@@ -55,7 +55,8 @@ public enum FileKinds
 internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, FileKinds Kinds = FileKinds.None,
                                   IReadOnlyList<string>? DancePaths = null, bool HasFiles = false,
                                   IReadOnlyDictionary<string, string>? SongFiles = null, bool HasManipulations = false,
-                                  FileKinds GatedKinds = FileKinds.None, bool GatedManipulations = false)
+                                  FileKinds GatedKinds = FileKinds.None, bool GatedManipulations = false,
+                                  IReadOnlyList<OptionCompanion>? Companions = null)
 {
     public bool IsSong => GamePaths.Count > 0;
 
@@ -112,3 +113,7 @@ internal sealed record Song(SongKey Key, string ModName, ParsedSongName Parsed, 
 {
     public bool IsPlayable => Flags == SongFlag.None;
 }
+
+/// <summary>A choice another group must have for this option to show (an event jar's show needs its jar on in Event Jars):
+/// a cue that picks the option sets it too, in the same temporary write (docs/design/dances-and-vfx.md, "Jar gates").</summary>
+internal sealed record OptionCompanion(string Group, string Option);

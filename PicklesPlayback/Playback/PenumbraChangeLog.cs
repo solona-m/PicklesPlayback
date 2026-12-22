@@ -78,6 +78,11 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         CueSkipKind.ReadFailed => $"reading mod \"{s.Mod}\" settings failed ({Code(s.Code)})",
         CueSkipKind.ModOff => $"its mod is off (mod \"{s.Mod}\")",
         CueSkipKind.NotOurs => $"mod \"{s.Mod}\" has another plugin's temporary setting",
+        CueSkipKind.Companion when s.CompanionProblem == CompanionProblem.Conflict =>
+            $"groups \"{s.Other}\" and \"{s.Group}\" in mod \"{s.Mod}\" need different choices in group \"{s.Companion?.Group}\"; \"{s.Group}\"'s (\"{s.Companion?.Option}\") is used",
+        CueSkipKind.Companion =>
+            $"group \"{s.Group}\" in mod \"{s.Mod}\" needs group \"{s.Companion?.Group}\" set to \"{s.Companion?.Option}\", which "
+            + (s.CompanionProblem == CompanionProblem.LeftAlone ? "is set to Leave alone" : "is gone"),
         _ => $"group \"{s.Group}\" in mod \"{s.Mod}\": " + s.Problem switch
         {
             CueProblem.ModMissing => "its mod isn't a ticked dance & VFX mod, or isn't installed",
