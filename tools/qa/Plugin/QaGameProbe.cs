@@ -100,14 +100,19 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
         if (!client.IsLoggedIn || objects.LocalPlayer is not { } me) return null;
         var c = (Character*)me.Address;
         var draw = c->DrawObject;
-        var body = me.Position + new Vector3(0, Math.Max(c->Height, 1f) / 2, 0);
-        bool projected = gui.WorldToScreen(body, out _, out bool inView);
+        // Zoomed in, only the head may be in the picture: any part of the body counts.
+        bool projected = false, inView = false;
+        for (float part = 0; part <= 1; part += 0.25f)
+        {
+            projected |= gui.WorldToScreen(me.Position + new Vector3(0, Math.Max(c->Height, 1f) * part, 0), out _, out bool visible);
+            inView |= visible;
+        }
         bool? firstPerson = Zoom() is { } z ? z[0] == 0 : null;
         return new JsonObject
         {
             ["mode"] = c->Mode.ToString(), ["emote"] = c->EmoteController.EmoteId, ["emoteLoop"] = c->Mode == CharacterModes.EmoteLoop,
             ["drawObject"] = draw != null, ["drawVisible"] = draw != null && draw->IsVisible, ["renderFlags"] = c->RenderFlags.ToString(),
-            ["projected"] = projected, ["inView"] = inView, ["firstPerson"] = firstPerson,
+            ["projected"] = projected, ["inView"] = inView, ["height"] = c->Height, ["firstPerson"] = firstPerson,
             // In first person your own body isn't drawn, wherever its position lands on the screen.
             ["onScreen"] = firstPerson == null ? null : firstPerson == false && draw != null && draw->IsVisible && projected && inView,
             ["position"] = new JsonArray(me.Position.X, me.Position.Y, me.Position.Z),
@@ -141,6 +146,7 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
         QaGameState.Camera => CameraFree() ? Zoom() : null,
         QaGameState.BgmMuted => Bool(SystemConfigOption.IsSndBgm),
         QaGameState.BackgroundSound => Bool(SystemConfigOption.IsSoundAlways),
+        QaGameState.BackgroundEffects => Bool(SystemConfigOption.IsSoundSeAlways),
         _ => null,
     };
 
@@ -150,6 +156,7 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
         {
             case QaGameState.BgmMuted: config.Set(SystemConfigOption.IsSndBgm, value[0] != 0); break;
             case QaGameState.BackgroundSound: config.Set(SystemConfigOption.IsSoundAlways, value[0] != 0); break;
+            case QaGameState.BackgroundEffects: config.Set(SystemConfigOption.IsSoundSeAlways, value[0] != 0); break;
             case QaGameState.Camera:
                 if (!CameraFree()) throw new QaException(QaError.NotReady, "the camera isn't the player's right now");
                 var c = NormalCamera();

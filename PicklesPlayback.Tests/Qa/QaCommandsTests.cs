@@ -131,6 +131,7 @@ public class QaCommandsTests
         await q.Do("set", new() { ["name"] = "game-bgm-muted", ["value"] = false });
         await q.Do("set", new() { ["name"] = "game-bgm-muted", ["value"] = true });
         await q.Do("set", new() { ["name"] = "game-background-sound", ["value"] = true });
+        Assert.Equal(1f, q.Values.Values[QaGameState.BackgroundEffects][0]);
         q.Values.Values[QaGameState.BackgroundSound] = [0];   // the user turned it off again
 
         // A new load of the plugin reads the same file.
@@ -142,6 +143,7 @@ public class QaCommandsTests
         q.Values.Readable = true;
         var done = next.Restore();
         Assert.Equal(("restored", "left-as-changed"), (done[QaGameState.BgmMuted], done[QaGameState.BackgroundSound]));
+        Assert.Equal("restored", done[QaGameState.BackgroundEffects]);
         Assert.Equal((0f, 0f), (q.Values.Values[QaGameState.BgmMuted][0], q.Values.Values[QaGameState.BackgroundSound][0]));
         Assert.False(next.Pending);
     }

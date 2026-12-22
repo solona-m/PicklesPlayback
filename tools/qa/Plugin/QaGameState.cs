@@ -22,7 +22,7 @@ internal sealed record QaGameItem(float[] Original, float[] Written);
 /// </summary>
 internal sealed class QaGameState(string directory, IQaGameValues game)
 {
-    public const string BgmMuted = "game-bgm-muted", BackgroundSound = "game-background-sound", Camera = "camera";
+    public const string BgmMuted = "game-bgm-muted", BackgroundSound = "game-background-sound", BackgroundEffects = "game-background-effects", Camera = "camera";
 
     private readonly object gate = new();
     private string FilePath => Path.Combine(directory, "game-settings.json");

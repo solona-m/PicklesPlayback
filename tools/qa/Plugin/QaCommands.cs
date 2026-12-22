@@ -242,6 +242,8 @@ internal sealed class QaCommands
             throw new QaException(QaError.PreviewPlaying, "Headphone mode is playing a song and holds the game's music mute");
         Note(r);
         await ChangeAsync(name, _ => [value ? 1 : 0]);
+        // The song is a sound effect to the game, and those have their own "while the window is inactive" setting.
+        if (name == QaGameState.BackgroundSound) await ChangeAsync(QaGameState.BackgroundEffects, _ => [value ? 1 : 0]);
         return await StateAsync(2);
     }
 
@@ -269,8 +271,8 @@ internal sealed class QaCommands
             return await SoundAsync(2);
         }
         float zoom = to == "away" ? 0 : 1;
-        // Coming out of first person, its distance would leave the view inside your character's head.
-        await ChangeAsync(QaGameState.Camera, now => [zoom, now.Length < 2 ? 0 : zoom == 1 && now[0] == 0 ? Math.Max(now[1], OutsideDistance) : now[1]]);
+        // Close up, the view can be inside or past your character: step back.
+        await ChangeAsync(QaGameState.Camera, now => [zoom, now.Length < 2 ? 0 : zoom == 1 ? Math.Max(now[1], OutsideDistance) : now[1]]);
         var sound = (await SoundAsync(CameraTicks)).AsObject();
         float[]? held = null;
         await host.OnFramework(() => held = host.Values.Read(QaGameState.Camera), 0);

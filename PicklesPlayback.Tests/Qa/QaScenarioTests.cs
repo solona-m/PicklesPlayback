@@ -281,8 +281,8 @@ public class QaScenarioTests
     {
         static JsonObject S(uint master = 100, uint self = 100, bool mute = false, bool away = false, bool plays = true) => new()
         {
-            ["config"] = new JsonObject { ["IsSndMaster"] = mute, ["SoundMaster"] = master, ["SoundPlayer"] = self },
-            ["manager"] = new JsonObject { ["windowInactive"] = away, ["playWhenInactive"] = plays },
+            ["config"] = new JsonObject { ["IsSndMaster"] = mute, ["SoundMaster"] = master, ["SoundPlayer"] = self, ["IsSoundAlways"] = true, ["IsSoundSeAlways"] = plays },
+            ["manager"] = new JsonObject { ["windowInactive"] = away },
         };
         var ok = new Listening([0], 1, false, 1);
         Assert.Null(SilenceScenario.Blocked(S(), ok));
