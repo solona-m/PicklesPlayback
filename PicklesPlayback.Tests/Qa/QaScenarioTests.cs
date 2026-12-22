@@ -15,7 +15,8 @@ public class QaScenarioTests
         public bool CameraWorks = true, Preview, StaleSong, StaleStays, Dancing = true, HearNothing, OnScreen = true;
         public string Instance = "one";
         public double Time;
-        public Action<FakeGame>? OnNext;
+        public Action<FakeGame>? OnNext, OnListen;
+        public Action<FakeGame, double>? OnTime;
         private readonly List<string> queue = new();
         private int index = -1;
         private double startedAt;
@@ -24,6 +25,7 @@ public class QaScenarioTests
         public Task Delay(TimeSpan t)
         {
             Time += t.TotalSeconds;
+            OnTime?.Invoke(this, Time - startedAt);
             while (Playing && Time >= startedAt + Length() && index + 1 < queue.Count) Start(index + 1, startedAt + Length());
             return Task.CompletedTask;
         }
@@ -35,6 +37,7 @@ public class QaScenarioTests
         public Task<Listening> ListenAsync(TimeSpan time)
         {
             Ops.Add("listen");
+            OnListen?.Invoke(this);
             float level = Sounding && !HearNothing ? 0.2f : 0.001f;
             Time += time.TotalSeconds;
             return Task.FromResult(new Listening(Enumerable.Repeat(level, 20).ToList(), 1, false, 1));
@@ -127,6 +130,68 @@ public class QaScenarioTests
         Assert.DoesNotContain("next", g.Ops);
         Assert.Equal(natural ? 0 : 2, g.Ops.Count(o => o == "seek 92"));
         Assert.Equal(natural, g.Time > 200);
+    }
+
+    [Theory] // [AC-qa-harness-8]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADanceThatEndedBeforeTheAutoplaySwitch_IsNotBlamedOnIt(bool before)
+    {
+        var g = new FakeGame();
+        g.SilentOn.Add(1);
+        // The user moves halfway through the first song, or the switch itself ends the dance.
+        g.OnTime = (x, at) => x.Dancing = before ? x.Time < 60 : x.Time < 100 || at > 50;
+        var r = await Run(g, new SilenceOptions(1, true, true, null, []));
+        Assert.Equal(before ? "not-dancing" : "silent-dance-lost", Verdicts(r)[1]);
+    }
+
+    [Fact] // [EDGE-qa-harness-12]
+    public async Task ACameraMovedBeforeTheSwitch_IsConditionNotMet()
+    {
+        var g = new FakeGame();
+        g.OnTime = (x, at) => x.OnScreen = at is not (> 60 and < 100);   // away until the very switch, back after it
+        var r = await Run(g, new SilenceOptions(1, true, true, "toward", []));
+        Assert.Equal("condition-not-met", Verdicts(r)[1]);
+        Assert.Contains("1 couldn't be judged", (string)r["summary"]!);
+    }
+
+    [Fact] // [EDGE-qa-harness-14][EDGE-qa-harness-15]
+    public async Task PreviewStartedWhileListening_IsNeverHeardAsTheSong_AndADeadDeviceStillReports()
+    {
+        int n = 0;
+        var g = new FakeGame { OnListen = x => x.Preview = ++n == 2 };
+        var r = await Run(g, Next());
+        Assert.StartsWith("preview-playing", (string)r["aborted"]!);
+        Assert.Empty(Verdicts(r));
+
+        n = 0;
+        g = new FakeGame { OnListen = _ => { if (++n > 2) throw new System.Runtime.InteropServices.COMException("device gone"); } };
+        r = await Run(g, Next());
+        Assert.Equal(new[] { "heard", "unclear", "unclear", "unclear" }, Verdicts(r));
+        Assert.Contains("device gone", (string)r["rows"]![1]!["audioError"]!);
+
+        g = new FakeGame { OnListen = _ => throw new System.Runtime.InteropServices.COMException("device gone") };
+        r = await Run(g, Next());
+        Assert.Contains("device gone", (string)r["aborted"]!);
+        Assert.Contains("restore", g.Ops);
+    }
+
+    [Fact] // [AC-qa-harness-8]
+    public void Conclusions_ClaimOnlyWhatWasMeasured()
+    {
+        string?[] both = ["toward", "away"];
+        static (string?, string)[] Rows(params string[] v) => v.Select((x, i) => ((string?)(i % 2 == 0 ? "toward" : "away"), x)).ToArray();
+        Assert.StartsWith("not reproduced", HearingRules.Conclude(Rows("heard", "heard"), both, "c").Summary);
+        foreach (var bad in new[] { "unclear", "blocked", "not-dancing", "condition-not-met", "not-started" })
+        {
+            var (reproduced, summary) = HearingRules.Conclude(Rows("heard", bad, "heard", bad), both, "c");
+            Assert.False(reproduced);
+            Assert.StartsWith("inconclusive: no song start could be judged with the camera away", summary);
+        }
+        Assert.Contains("1 couldn't be judged", HearingRules.Conclude(Rows("heard", "heard", "unclear"), both, "c").Summary);
+        var (yes, text) = HearingRules.Conclude(Rows("heard", "silent-no-emitter"), both, "c");
+        Assert.True(yes);
+        Assert.Contains("1 with the camera away", text);
     }
 
     [Fact] // [EDGE-qa-harness-13]

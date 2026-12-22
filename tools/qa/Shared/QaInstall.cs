@@ -46,13 +46,18 @@ internal sealed class QaInstall(string directory)
     {
         string installed = Path.Combine(folder, MainDll);
         if (!IsHarness(Path.Combine(source, MainDll))) throw new QaException(QaError.Failed, "the build has no harness in it");
-        if (!IsHarness(installed) && !(HasBackup && Hash(installed) == Hash(Path.Combine(OriginalPath, MainDll)))) Backup(folder);
+        var earlier = Deployed();
+        if (earlier != null && !SameFolder(earlier.Folder, folder) && OursInstalled(earlier))
+            throw new QaException(QaError.Failed, "another plugin folder still holds a harness build: release that one first");
+        // After a copy that died halfway the DLL may be neither build: the backup taken before it is still the original.
+        bool halfCopied = earlier is { Copying: true } && HasBackup;
+        if (!IsHarness(installed) && !halfCopied && !(HasBackup && Hash(installed) == Hash(Path.Combine(OriginalPath, MainDll)))) Backup(folder);
         if (!HasBackup) throw new QaException(QaError.Failed, "the installed build is a harness build and there is no backup of the original; rebuild the original first");
 
         var files = PluginFiles(source);
         // Files an earlier deploy added stay on the list, so the release still removes them.
         var original = PluginFiles(OriginalPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var added = files.Concat(Deployed()?.Added ?? []).Where(f => !original.Contains(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var added = files.Concat(earlier?.Added ?? []).Where(f => !original.Contains(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var record = new QaDeployed(Path.GetFullPath(folder), owner, files.ToDictionary(f => f, f => Hash(Path.Combine(source, f))), added, Copying: true);
         if (!stillMine()) throw new QaException(QaError.NoLease, "the lease was lost before the copy; nothing was changed");
         Save(record);
@@ -92,6 +97,9 @@ internal sealed class QaInstall(string directory)
         return d.Copying || (File.Exists(dll) && d.Files.TryGetValue(MainDll, out var hash) && Hash(dll) == hash);
     }
 
+    public static bool SameFolder(string a, string b) =>
+        string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
+
     private void Backup(string folder)
     {
         string temp = OriginalPath + ".new";
@@ -112,7 +120,12 @@ internal sealed class QaInstall(string directory)
             if (!IsMain(f) && File.Exists(target) && Hash(source) == Hash(target)) continue;
             for (int attempt = 0; ; attempt++)
             {
-                try { File.Copy(source, target, overwrite: true); break; }
+                try
+                {
+                    File.Copy(source, target, overwrite: true);
+                    if (IsMain(f)) File.SetLastWriteTimeUtc(target, DateTime.UtcNow);   // the copy keeps the source's time: the same build again must still count as new
+                    break;
+                }
                 catch (IOException) when (attempt < 20) { System.Threading.Thread.Sleep(100); }   // Dalamud may be reading it
             }
         }

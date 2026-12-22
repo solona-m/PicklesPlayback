@@ -46,13 +46,14 @@ internal sealed class QaCommands
 {
     public const int MaxSongs = 200;
     private const int CameraTicks = 30;
+    private const float OutsideDistance = 6;
     private static readonly TimeSpan OwnTrigger = TimeSpan.FromSeconds(2);
 
     private readonly QaHost host;
     private readonly SemaphoreSlim changes = new(1, 1);   // one change at a time: a command, or the watchdog's restore
     private readonly object gate = new();
     private bool ours;              // the song that's on was started by the harness (or by autoplay after it)
-    private TimeSpan postedAt = TimeSpan.MinValue;
+    private TimeSpan? postedAt;     // the harness's last transport command
 
     public QaCommands(QaHost host)
     {
@@ -114,13 +115,15 @@ internal sealed class QaCommands
 
     public bool SongActive => host.Snapshot().Playback is { Stopping: false, State: PlaybackState.Playing or PlaybackState.Switching };
 
+    private bool JustPosted => postedAt is { } at && host.Clock() - at <= OwnTrigger;
+
     private bool Ours { get { lock (gate) return ours; } }
 
     /// <summary>Each framework tick: a set that has ended is nobody's.</summary>
     public void Tick()
     {
         lock (gate)
-            if (ours && host.Clock() - postedAt > OwnTrigger && !SongActive) ours = false;
+            if (ours && !JustPosted && !SongActive) ours = false;
     }
 
     /// <summary>The watchdog, once the agent is gone: its song stops and the game's settings go back. Leaves the user's own song alone.</summary>
@@ -132,6 +135,17 @@ internal sealed class QaCommands
             if (host.Leases.Live() != null || (!host.Game.Pending && !Ours)) return false;
             await RestoreAsync(token);
             return true;
+        }
+        finally { changes.Release(); }
+    }
+
+    /// <summary>At load: game settings an earlier load never put back (it crashed, or was replaced while it couldn't answer).</summary>
+    public async Task RestoreLeftoversAsync(CancellationToken token)
+    {
+        await changes.WaitAsync(token);
+        try
+        {
+            if (host.Game.Pending) await host.OnFramework(() => host.Game.Restore(), 0);
         }
         finally { changes.Release(); }
     }
@@ -161,7 +175,7 @@ internal sealed class QaCommands
         string what = line[(at + 9)..];
         if (!new[] { "Play ", "Next ", "Previous ", "/pickles " }.Any(p => what.StartsWith(p, StringComparison.Ordinal))) return;
         lock (gate)
-            if (host.Clock() - postedAt > OwnTrigger) ours = false;
+            if (!JustPosted) ours = false;
     }
 
     // ------------------------------------------------------------------ changes
@@ -250,7 +264,8 @@ internal sealed class QaCommands
             return await SoundAsync(2);
         }
         float zoom = to == "away" ? 0 : 1;
-        await ChangeAsync(QaGameState.Camera, now => [zoom, now.Length > 1 ? now[1] : 0]);
+        // Coming out of first person, its distance would leave the view inside your character's head.
+        await ChangeAsync(QaGameState.Camera, now => [zoom, now.Length < 2 ? 0 : zoom == 1 && now[0] == 0 ? Math.Max(now[1], OutsideDistance) : now[1]]);
         var sound = (await SoundAsync(CameraTicks)).AsObject();
         float[]? held = null;
         await host.OnFramework(() => held = host.Values.Read(QaGameState.Camera), 0);

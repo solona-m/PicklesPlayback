@@ -6,12 +6,13 @@ using System.Text.Json.Nodes;
 namespace PicklesPlayback.Qa;
 
 /// <summary>Loads a worktree's harness build into the game, and the original build back.</summary>
-internal sealed class Deployer(string directory, LeaseStore leases, IQaClient game, Func<string, Task<string>> build, Func<TimeSpan, Task>? delay = null)
+internal sealed class Deployer(string directory, LeaseStore leases, IQaClient game, Func<string, Task<string>> build, Func<TimeSpan, Task>? delay = null, Func<DateTimeOffset>? now = null)
 {
     private static readonly TimeSpan LoadWait = TimeSpan.FromSeconds(60), Poll = TimeSpan.FromSeconds(0.5);
 
     private readonly QaInstall install = new(directory);
     private readonly Func<TimeSpan, Task> delay = delay ?? (t => Task.Delay(t));
+    private readonly Func<DateTimeOffset> now = now ?? (() => DateTimeOffset.Now);
 
     public async Task<JsonObject> DeployAsync(string owner, string worktree, string folder, bool userSaidOk)
     {
@@ -44,7 +45,7 @@ internal sealed class Deployer(string directory, LeaseStore leases, IQaClient ga
         Mine(owner, clearSession: true);
         install.Install(output, folder, owner, () => leases.Renew(owner) != null);
 
-        for (var waited = TimeSpan.Zero; waited < LoadWait; waited += Poll)
+        for (var end = now() + LoadWait; now() < end;)   // by the clock: an attempt that finds no pipe takes seconds itself
         {
             Mine(owner);
             await delay(Poll);
@@ -61,17 +62,27 @@ internal sealed class Deployer(string directory, LeaseStore leases, IQaClient ga
     }
 
     /// <summary>Ends a session: the owner's, or anyone's once its lease has run out.</summary>
-    public async Task<JsonObject> ReleaseAsync(string owner)
+    public async Task<JsonObject> ReleaseAsync(string owner, bool userSaidOk = false)
     {
         if (leases.Live() is { } live && live.Owner != owner) throw new QaException(QaError.NoLease, $"{live.Owner} has the lease until {live.Expires:HH:mm:ss}");
-        leases.Acquire(owner);   // taken for the duration, so nobody deploys in the middle
+        if (!userSaidOk && await UserPlayingAsync())
+            throw new QaException(QaError.UserPlaying, "the user is playing a song and going back to the original build would cut it off. Ask them and add --user-said-ok, "
+                                                       + "or leave it: once the lease runs out, the harness does this itself when the song ends");
+        // Taken for the duration, so nobody deploys in the middle.
+        var (outcomeOfAcquire, holder) = leases.Acquire(owner);
+        if (outcomeOfAcquire == LeaseOutcome.Held) throw new QaException(QaError.NoLease, $"{holder.Owner} has the lease until {holder.Expires:HH:mm:ss}");
         var result = new JsonObject();
         bool answered = true;
+        // The original build goes back whatever becomes of the game's settings: what couldn't be put back is reported.
         try { result["restore"] = await game.SendAsync("restore"); }
         catch (QaUnreachableException)
         {
             answered = false;
             result["restore"] = "the harness didn't answer; any changed game settings go back when a harness build next loads";
+        }
+        catch (QaException e) when (e.Error != QaError.NoLease)
+        {
+            result["restore"] = $"failed ({e.Error}: {e.Message}); any changed game settings go back when a harness build next loads";
         }
         var outcome = install.Restore();
         result["originalBuild"] = outcome.ToString();
@@ -83,7 +94,7 @@ internal sealed class Deployer(string directory, LeaseStore leases, IQaClient ga
         if (outcome == RestoreOutcome.Restored && answered)
         {
             bool gone = false;
-            for (var waited = TimeSpan.Zero; waited < LoadWait && !gone; waited += Poll)
+            for (var end = now() + LoadWait; now() < end && !gone;)
             {
                 leases.Renew(owner);
                 await delay(Poll);
@@ -92,9 +103,17 @@ internal sealed class Deployer(string directory, LeaseStore leases, IQaClient ga
             }
             result["harnessGone"] = gone;
         }
+        if (outcome == RestoreOutcome.Restored)
+            result["note"] = "the original build's files are back, but nothing confirms from here that the game loaded them: if Cue-cumber is missing, the user can load it in /xlplugins";
         leases.Drop(owner);
         result["released"] = true;
         return result;
+    }
+
+    private async Task<bool> UserPlayingAsync()
+    {
+        try { return (bool?)(await game.SendAsync("state"))?["userPlaying"] == true; }
+        catch (Exception e) when (e is QaUnreachableException or QaException) { return false; }   // it can't say: a release must still be possible
     }
 
     public JsonObject Status()
@@ -119,7 +138,7 @@ internal sealed class Deployer(string directory, LeaseStore leases, IQaClient ga
 
     private async Task<T> KeepAsync<T>(string owner, Task<T> work)
     {
-        while (await Task.WhenAny(work, Task.Delay(TimeSpan.FromSeconds(20))) != work) Mine(owner);
+        while (await Task.WhenAny(work, delay(TimeSpan.FromSeconds(20))) != work) Mine(owner);
         return await work;
     }
 

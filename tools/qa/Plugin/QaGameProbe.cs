@@ -138,7 +138,7 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
 
     public float[]? Read(string item) => item switch
     {
-        QaGameState.Camera => client.IsLoggedIn && !client.IsGPosing && objects.LocalPlayer != null ? Zoom() : null,
+        QaGameState.Camera => CameraFree() ? Zoom() : null,
         QaGameState.BgmMuted => Bool(SystemConfigOption.IsSndBgm),
         QaGameState.BackgroundSound => Bool(SystemConfigOption.IsSoundAlways),
         _ => null,
@@ -151,12 +151,19 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
             case QaGameState.BgmMuted: config.Set(SystemConfigOption.IsSndBgm, value[0] != 0); break;
             case QaGameState.BackgroundSound: config.Set(SystemConfigOption.IsSoundAlways, value[0] != 0); break;
             case QaGameState.Camera:
+                if (!CameraFree()) throw new QaException(QaError.NotReady, "the camera isn't the player's right now");
                 var c = NormalCamera();
-                if (c == null || client.IsGPosing || c->IsEventCameraAutoControl) return;
                 c->ZoomMode = value[0] == 0 ? CameraZoomMode.FirstPerson : CameraZoomMode.ThirdPerson;
                 if (value.Length > 1 && value[1] >= c->MinDistance && value[1] <= c->MaxDistance) c->Distance = value[1];
                 break;
         }
+    }
+
+    // Read and Write agree on this: a value that can be read is one that can be put back.
+    private bool CameraFree()
+    {
+        var c = NormalCamera();
+        return c != null && !c->IsEventCameraAutoControl && client.IsLoggedIn && !client.IsGPosing && objects.LocalPlayer != null;
     }
 
     private float[]? Bool(SystemConfigOption option) => config.TryGet(option, out bool on) ? [on ? 1 : 0] : null;

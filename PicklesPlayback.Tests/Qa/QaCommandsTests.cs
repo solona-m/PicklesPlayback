@@ -146,6 +146,29 @@ public class QaCommandsTests
         Assert.False(next.Pending);
     }
 
+    [Fact] // [AC-qa-harness-6][EDGE-qa-harness-6]
+    public async Task LeftoversOfAnEarlierLoad_GoBackAtStart_LeaseOrNot()
+    {
+        using var q = new QaRig();
+        q.Session();
+        new QaGameState(q.Dir, q.Values).Record(QaGameState.BgmMuted, [0], [1]);
+        q.Values.Values[QaGameState.BgmMuted] = [1];
+        await q.Commands.RestoreLeftoversAsync(default);
+        Assert.Equal(0f, q.Values.Values[QaGameState.BgmMuted][0]);
+        Assert.False((bool)(await q.Do("state"))["gameSettingsPending"]!);
+    }
+
+    [Fact] // [EDGE-qa-harness-7]
+    public async Task TheUsersPlayBeforeAnyCommand_IsTheirs()
+    {
+        using var q = new QaRig();
+        q.Rig.Controller.Post(new EditCommand.AddToQueue([q.Rig.Snap.Library.Songs[0].Key]));
+        q.Rig.Update();
+        q.Rig.Controller.Post(new PlaybackCommand.Play());
+        q.Rig.Update(2);
+        Assert.True(q.Commands.UserPlaying);
+    }
+
     [Fact] // [EDGE-qa-harness-14]
     public async Task HeadphoneModesMute_IsNotTouched()
     {

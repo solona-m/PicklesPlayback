@@ -26,17 +26,12 @@ internal sealed class QaServices
 internal sealed class QaHarness : IDisposable
 {
     private static readonly TimeSpan WatchEvery = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan WarnEvery = TimeSpan.FromMinutes(10);
 
     private readonly IFramework framework;
-    private readonly IChatGui chat;
     private readonly ILogSink log;
     private readonly QaGameState game;
     private readonly QaCommands commands;
     private readonly QaServer server;
-    private readonly LeaseStore leases;
-    private readonly QaInstall install;
-    private readonly string pluginFolder;
     private readonly CancellationTokenSource stop = new();
     private volatile bool disposed;
 
@@ -46,14 +41,11 @@ internal sealed class QaHarness : IDisposable
                      QaLogTee log, PlaybackController controller, MainWindow window, SongPreview preview, GameSongEmitter emitters, IClock clock, int build)
     {
         this.framework = framework;
-        this.chat = chat;
         this.log = log;
         var services = plugin.Create<QaServices>() ?? throw new InvalidOperationException("no game services");
         var probe = new QaGameProbe(emitters, config, objects, client, services.Gui);
-        leases = new LeaseStore(Directory, () => DateTimeOffset.Now);
+        var leases = new LeaseStore(Directory, () => DateTimeOffset.Now);
         game = new QaGameState(Directory, probe);
-        install = new QaInstall(Directory);
-        pluginFolder = plugin.AssemblyLocation.Directory!.FullName;
         var assembly = typeof(QaHarness).Assembly;
         var host = new QaHost
         {
@@ -65,8 +57,15 @@ internal sealed class QaHarness : IDisposable
         };
         commands = new QaCommands(host);
         framework.Update += Tick;
-        server = new QaServer(QaProtocol.PipeName(Environment.ProcessId), commands.HandleAsync, log);
-        _ = Task.Run(WatchAsync);
+        var started = Task.Run(StartAsync);
+        server = new QaServer(QaProtocol.PipeName(Environment.ProcessId), async (r, token) =>
+        {
+            await started.WaitAsync(token).ConfigureAwait(false);
+            return await commands.HandleAsync(r, token).ConfigureAwait(false);
+        }, log);
+        var watchdog = new QaWatchdog(leases, new QaInstall(Directory), plugin.AssemblyLocation.Directory!.FullName, commands.RestoreAbandonedAsync,
+                                      () => game.Pending, () => commands.SongActive, text => OnFramework(() => chat.Print(text), 0), log, () => DateTimeOffset.Now);
+        _ = Task.Run(() => WatchAsync(watchdog));
         chat.Print("[Cue-cumber] QA build loaded: changes you make in Cue-cumber are not saved until the normal build is back.");
         log.Info("[Pickles] QA harness ready.");
     }
@@ -88,37 +87,26 @@ internal sealed class QaHarness : IDisposable
         catch (OperationCanceledException) when (!stop.IsCancellationRequested) { throw new QaException(QaError.Timeout, "the game didn't get to it in time"); }
     }
 
-    private async Task WatchAsync()
+    private async Task WatchAsync(QaWatchdog watchdog)
     {
-        DateTime nextWarning = DateTime.MinValue;
         while (!disposed)
         {
             try
             {
                 await Task.Delay(WatchEvery, stop.Token).ConfigureAwait(false);
-                if (leases.Live() != null) continue;
-                if (await commands.RestoreAbandonedAsync(stop.Token).ConfigureAwait(false)) log.Info("[Pickles] QA harness: the lease ended; the game's settings are back.");
-                if (commands.SongActive || install.Deployed() is not { } d || !SameFolder(d.Folder)) continue;
-                if (nextWarning > DateTime.UtcNow) continue;
-                nextWarning = DateTime.UtcNow + WarnEvery;
-                if (leases.Live() != null) continue;   // someone acquired meanwhile
-                var outcome = install.Restore();       // its last write makes Dalamud load the original build
-                log.Info("[Pickles] QA harness: the lease ended; original build: " + outcome + ".");
-                if (outcome is RestoreOutcome.NoBackup) await WarnAsync().ConfigureAwait(false);
+                await watchdog.StepAsync(stop.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
-            catch (Exception e)
-            {
-                log.Warning("[Pickles] QA harness: couldn't clean up after a session (" + LogText.Describe(e) + ").");
-                try { await WarnAsync().ConfigureAwait(false); }
-                catch (Exception) { /* unloading, or the game is busy: said again next time */ }
-            }
+            catch (Exception e) { log.Debug("[Pickles] QA harness: cleanup check failed (" + LogText.Describe(e) + ")."); }
         }
     }
 
-    private Task WarnAsync() => OnFramework(() => chat.Print("[Cue-cumber] Still on a QA build: changes in Cue-cumber are not saved. Ask an agent to release the harness."), 0);
-
-    private bool SameFolder(string folder) => string.Equals(Path.GetFullPath(folder), Path.GetFullPath(pluginFolder), StringComparison.OrdinalIgnoreCase);
+    // What an earlier load left changed goes back first; no command runs before that.
+    private async Task StartAsync()
+    {
+        try { await commands.RestoreLeftoversAsync(stop.Token).ConfigureAwait(false); }
+        catch (Exception e) when (!stop.IsCancellationRequested) { log.Debug("[Pickles] QA harness: leftovers not put back yet (" + LogText.Describe(e) + ")."); }
+    }
 
     public void Dispose()
     {

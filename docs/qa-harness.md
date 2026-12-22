@@ -36,7 +36,8 @@ Your worktree needs `test` merged in first, so that it has the harness.
    Cue-cumber (queue, saved queues, settings) is saved; it all goes back to how it was at `release`.
 4. **`--user-said-ok`** on `deploy` means what it says: the user told you it's fine to interrupt. The normal build can't say
    whether a song is playing, so the first deploy over it always needs this.
-5. **`user-playing`** means the user started a song. Stop and ask; don't work around it.
+5. **`user-playing`** means the user started a song. Stop and ask; don't work around it. `release` says it too: with their OK
+   add `--user-said-ok`, or leave it, and the harness swaps back by itself after the lease ends and the song is over.
 6. **Don't build or run tests in the checkout the game loads from while someone has the lease.** Its `bin/Release` *is* the
    dev plugin folder (usually the `test` checkout), so a build there reloads the plugin under them. Merging without building
    is fine.
@@ -44,14 +45,14 @@ Your worktree needs `test` merged in first, so that it has the harness.
 8. **Never commit or post reports.** They are in `%LOCALAPPDATA%\cue-qa\reports` and name the user's songs.
 
 If an agent goes away, its lease runs out and the harness stops its song, puts the game's settings back, and loads the
-original build by itself. If `status` still says a harness build is installed with the lease expired, anyone may `release`.
+original build by itself (once no song is playing). If `status` still says a harness build is installed with the lease expired, anyone may `release`.
 
 ## Commands
 
 | Command | Lease | |
 |---|---|---|
 | `status`, `hello`, `state`, `sound`, `hear`, `songs`, `log`, `wait` | no | `log --since id` gives Cue-cumber's own lines, even once dalamud.log is full. `wait --for ready\|playing\|idle\|switched` |
-| `acquire`, `renew`, `release` | | `--minutes` up to 60; `--wait` seconds for your turn |
+| `acquire`, `renew`, `release` | | `--minutes` up to 60; `--wait` seconds for your turn. If Cue-cumber is missing after a release, the user can load it in `/xlplugins` |
 | `deploy` | yes | `--worktree`, `--plugin-dir`, `--user-said-ok`. Always reloads the plugin |
 | `queue-add`, `queue-clear`, `play`, `next`, `prev`, `stop`, `seek` | yes | The same commands the window posts. The answer is the state two ticks later |
 | `window` | yes | `--open true`: autoplay runs only while the window is open |
@@ -100,5 +101,5 @@ a redraw with the camera turned away, and a run needs songs that are heard to pr
 | `blocked` | a sound setting explains it; the row says which |
 | `not-started`, `unclear`, `condition-not-met` | the bar didn't move; the level is in between; the camera didn't stay as asked |
 
-`reproduced` needs a silent row and a heard row in the same run. A clean run says "not reproduced under" its conditions, which
-isn't "can't happen".
+`reproduced` needs a silent row and a heard row in the same run. "Not reproduced under" its conditions needs a heard row in
+every camera view asked for, and isn't "can't happen". Anything less is `inconclusive`.

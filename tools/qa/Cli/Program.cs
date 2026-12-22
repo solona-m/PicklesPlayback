@@ -13,7 +13,7 @@ internal static class Program
 
     private const string Help = """
         cue-qa <command> [--owner name] [--pid n]
-          status | acquire [--minutes n] [--wait seconds] | renew | release
+          status | acquire [--minutes n] [--wait seconds] | renew | release [--user-said-ok]
           deploy [--worktree path] [--plugin-dir path] [--user-said-ok]
           hello | state | sound | log [--since id] | songs [--text t] [--random] [--min-length s] [--limit n]
           queue-add --ids a,b,c | queue-clear | play [--entry id] | next | prev | stop | seek --seconds s
@@ -37,6 +37,7 @@ internal static class Program
         catch (FormatException e) { Console.Error.WriteLine(e.Message); return Usage; }
         catch (QaUnreachableException e) { return Fail("unreachable", e.Message, Error); }
         catch (QaException e) { return Fail(e.Error, e.Message, e.Error == QaError.NoLease ? LeaseHeld : e.Error == QaError.Timeout ? TimedOut : Error); }
+        catch (System.Runtime.InteropServices.COMException e) { return Fail(QaError.Failed, "Windows audio: " + e.Message, Error); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return Fail(QaError.Failed, e.Message, Error); }
     }
 
@@ -81,7 +82,7 @@ internal static class Program
             }
             case "renew":
                 return leases.Renew(owner) is { } renewed ? Print(new JsonObject { ["expires"] = renewed.Expires.ToString("o") }) : Fail(QaError.NoLease, "no lease of yours to renew", LeaseHeld);
-            case "release": return Print(await deployer.ReleaseAsync(owner));
+            case "release": return Print(await deployer.ReleaseAsync(owner, o.ContainsKey("user-said-ok")));
             case "deploy":
             {
                 string folder = o.GetValueOrDefault("plugin-dir")
@@ -91,9 +92,14 @@ internal static class Program
             case "wait": return await WaitAsync(client, leases, owner, o.GetValueOrDefault("for") ?? "ready", TimeSpan.FromSeconds(Number("timeout", 60)));
             case "hear":
             {
-                if ((string?)(await client.SendAsync("state"))?["preview"] is "Playing" or "Loading") return Fail(QaError.PreviewPlaying, "Headphone mode is playing: it would be heard as the game", Error);
+                async Task NoPreview()
+                {
+                    if ((string?)(await client.SendAsync("state"))?["preview"] is "Playing" or "Loading") throw new QaException(QaError.PreviewPlaying, "Headphone mode is playing: it would be heard as the game");
+                }
+                await NoPreview();
                 Keep(leases, owner)();
                 var l = await new AudioMeter(Pid()).ListenAsync(TimeSpan.FromSeconds(Math.Clamp(Number("seconds", 3), 0.5, 60)));
+                await NoPreview();
                 return Print(new JsonObject
                 {
                     ["sessions"] = l.Sessions, ["median"] = HearingRules.Percentile(l.Peaks, 0.5), ["p90"] = HearingRules.Percentile(l.Peaks, 0.9),
@@ -196,11 +202,12 @@ internal static class Program
         string path = Path.Combine(directory, "reports", $"silence-{DateTime.Now:yyyyMMdd-HHmmss}.json");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, report.ToJsonString(Pretty));
-        return Print(new JsonObject
+        Print(new JsonObject
         {
             ["summary"] = (string?)report["summary"], ["reproduced"] = (bool?)report["reproduced"], ["report"] = path, ["restore"] = report["restore"]?.DeepClone(),
             ["verdicts"] = new JsonArray(report["rows"]!.AsArray().Select(r => (JsonNode)$"{r!["switch"]} {r["trigger"]} {r["camera"]}: {r["verdict"]}").ToArray()),
         });
+        return (string?)report["aborted"] switch { null => Done, "lease-lost" => LeaseHeld, _ => Error };
     }
 
     /// <summary>The song files' lines in dalamud.log since the run began, without paths or the user's name. None once the log has hit its size cap.</summary>

@@ -44,6 +44,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         catch (QaException e) { aborted = $"{e.Error}: {e.Message}"; }
         catch (QaUnreachableException e) { aborted = "unreachable: " + e.Message; }
         catch (OperationCanceledException) { aborted = "cancelled"; }
+        catch (Exception e) { aborted = $"error: {e.GetType().Name}: {e.Message}"; }   // an unplugged audio device, say: what was measured still counts
         finally
         {
             try { report["restore"] = await game.SendAsync("restore"); }
@@ -51,7 +52,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
             try { report["log"] = (await game.SendAsync("log", new JsonObject { ["since"] = log }))?["lines"]?.DeepClone(); }
             catch (Exception e) when (e is QaException or QaUnreachableException) { report["log"] = "failed: " + e.Message; }
         }
-        var (reproduced, summary) = HearingRules.Conclude(rows.Select(r => (string)r!["verdict"]!).ToList(), conditions);
+        var (reproduced, summary) = HearingRules.Conclude(rows.Select(r => ((string?)r!["camera"], (string)r["verdict"]!)).ToList(), Views(o.Camera), conditions);
         report["reproduced"] = reproduced;
         report["aborted"] = aborted;
         report["summary"] = aborted == null ? summary : $"stopped early ({aborted}); so far: {summary}";
@@ -87,6 +88,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
             await CleanFloor();
             NoPreview(await Send("state"));
             var floor = await Hear(Listen);
+            NoPreview(await Send("state"));
             if (floor.Sessions == 0) throw new Abort("Windows shows no audio session for the game");
             thresholds[view ?? ""] = HearingRules.Threshold(floor.Peaks);
         }
@@ -132,7 +134,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
             else
             {
                 var now = await Send("state");
-                if ((double?)now["length"] is not { } length) { rows.Add(Row(i, trigger, view, now, "skipped-unknown-length")); await Send("next"); trigger = "next (unknown length)"; }
+                if ((double?)now["length"] is not { } length) { rows.Add(Row(i, trigger, view, now, "skipped-unknown-length")); await Send("next"); trigger = "next"; }
                 else
                 {
                     if (!o.Natural) await Send("seek", new() { ["seconds"] = Math.Max(0, length - AutoplayTail) });
@@ -140,7 +142,15 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
                 }
             }
             string? last = entry;
-            var started = await Until(s => (string?)s["engine"] == "Playing" && (string?)s["entry"] != last, limit, null);
+            // An autoplay switch comes some time after `before` was read (a whole song, played out): keep the latest reading
+            // that was certainly still the old song, so what the user or the jump did meanwhile isn't blamed on the switch.
+            JsonNode? unconfirmed = null;
+            var started = await Until(s => (string?)s["engine"] == "Playing" && (string?)s["entry"] != last, limit, null, trigger != "autoplay" ? null : async s =>
+            {
+                if ((string?)s["engine"] != "Playing" || (string?)s["entry"] != last) { unconfirmed = null; return; }
+                before = unconfirmed ?? before;
+                unconfirmed = await Send("sound");
+            });
             if (started == null)
             {
                 var stuck = await Send("state");
@@ -161,9 +171,11 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         var first = await Send("state");
         NoPreview(first);
         var sound = await Send("sound");
-        var heard = await Hear(Listen);
-        if (HearingRules.Judge(heard.Peaks, threshold) != Heard.Yes) heard = await Hear(ListenAgain);   // a quiet intro isn't silence
+        string? audioError = null;
+        var heard = await TryHear(Listen);
+        if (HearingRules.Judge(heard.Peaks, threshold) != Heard.Yes) heard = await TryHear(ListenAgain);   // a quiet intro isn't silence
         var second = await Send("state");
+        NoPreview(second);   // started while listening: what was heard may have been that
         var after = await Send("sound");
         bool? wanted = view == null ? null : view == "toward";
         var facts = new SwitchFacts
@@ -176,7 +188,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
             Blocked = Blocked(after, heard),
             HooksReady = (string?)after["hooks"] == "Ready",
             EmitterPlaying = EmitterPlaying(after),
-            ConditionHeld = wanted == null || (OnScreen(sound) == wanted && OnScreen(after) == wanted),
+            ConditionHeld = wanted == null || (OnScreen(before) == wanted && OnScreen(sound) == wanted && OnScreen(after) == wanted),
         };
         var row = Row(i, trigger, view, second, HearingRules.Verdict(facts));
         row["level"] = new JsonObject
@@ -188,8 +200,21 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         row["dancingAfter"] = facts.DancingAfter;
         row["onScreen"] = OnScreen(after);
         row["blocked"] = facts.Blocked;
+        row["audioError"] = audioError;
         row["sound"] = after.DeepClone();
         return row;
+
+        // A meter that failed measured nothing: unclear, not silent.
+        async Task<Listening> TryHear(TimeSpan time)
+        {
+            try { return await Hear(time); }
+            catch (Exception e) when (e is not (Abort or OperationCanceledException))
+            {
+                audioError = e.GetType().Name + ": " + e.Message;
+                await delay(time);   // so the bar still gets its time to move
+                return new Listening([], 1, false, 1);
+            }
+        }
     }
 
     private static JsonObject Row(int i, string trigger, string? view, JsonNode state, string verdict) => new()
@@ -245,12 +270,13 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         return await meter.ListenAsync(time);
     }
 
-    private async Task<JsonNode?> Until(Func<JsonNode, bool> met, TimeSpan limit, string? orElse)
+    private async Task<JsonNode?> Until(Func<JsonNode, bool> met, TimeSpan limit, string? orElse, Func<JsonNode, Task>? meanwhile = null)
     {
         for (var waited = TimeSpan.Zero; waited <= limit; waited += Second / 2)
         {
             var state = await Send("state");
             if (met(state)) return state;
+            if (meanwhile != null) await meanwhile(state);
             await delay(Second / 2);
         }
         return orElse == null ? null : throw new Abort(orElse);

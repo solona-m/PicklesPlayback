@@ -223,7 +223,7 @@ public class SongEmitterRegistryTests
         reg.OnCue(e, P, stamp);
     }
 
-    [Fact] // [AC-qa-harness-5]
+    [Fact] // [AC-qa-harness-7]
     public void Describe_ListsTheEmitters_AndWritesNothing()
     {
         Assert.Empty(reg.Describe());

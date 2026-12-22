@@ -67,11 +67,20 @@ internal static class HearingRules
     public static bool IsSilent(string verdict) => verdict.StartsWith("silent-", StringComparison.Ordinal);
 
     /// <summary>The run in one line. Silence only counts when the same run also heard a song, with the same settings.</summary>
-    public static (bool Reproduced, string Summary) Conclude(IReadOnlyList<string> verdicts, string conditions)
+    /// <param name="rows">Each song start's camera view (null: left alone) and verdict.</param>
+    /// <param name="views">The views the run was asked to cover: "not reproduced" needs a heard song in every one.</param>
+    public static (bool Reproduced, string Summary) Conclude(IReadOnlyList<(string? View, string Verdict)> rows, IReadOnlyList<string?> views, string conditions)
     {
-        int silent = verdicts.Count(IsSilent), heard = verdicts.Count(v => v == "heard");
-        if (heard == 0) return (false, $"inconclusive: no positive control (no song in this run was heard) under {conditions}");
-        if (silent > 0) return (true, $"reproduced: {silent} of {verdicts.Count} song starts were silent while the bar moved, under {conditions}");
-        return (false, $"not reproduced under {conditions} ({heard} of {verdicts.Count} song starts heard)");
+        int silent = rows.Count(r => IsSilent(r.Verdict)), heard = rows.Count(r => r.Verdict == "heard"), other = rows.Count - silent - heard;
+        string rest = other == 0 ? "" : $"; {other} couldn't be judged, see their verdicts";
+        if (heard == 0) return (false, $"inconclusive: no positive control (no song in this run was heard) under {conditions}{rest}");
+        if (silent > 0)
+        {
+            var where = rows.Where(r => IsSilent(r.Verdict) && r.View != null).GroupBy(r => r.View).Select(g => $"{g.Count()} with the camera {g.Key}").ToList();
+            return (true, $"reproduced: {silent} of {rows.Count} song starts were silent while the bar moved{(where.Count == 0 ? "" : " (" + string.Join(", ", where) + ")")}, under {conditions}{rest}");
+        }
+        var missing = views.Where(v => !rows.Any(r => r.View == v && r.Verdict == "heard")).ToList();
+        if (missing.Count > 0) return (false, $"inconclusive: no song start could be judged with the camera {string.Join(" or ", missing)}, under {conditions}{rest}");
+        return (false, $"not reproduced under {conditions} ({heard} of {rows.Count} song starts heard{rest})");
     }
 }
