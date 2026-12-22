@@ -12,7 +12,7 @@
     "description": ""
   },
   "Messages.AutoFilterCompatibleHelp": {
-    "message": "Haz clic derecho en una canción de la cola, o añade canciones al final de la cola, y la biblioteca muestra las canciones que mezclan bien con ella (la última añadida, si añades varias): a 10 BPM o menos, con la energía indicada abajo y en un tono compatible. El nombre y el artista se mantienen. Se ocultan las canciones a las que les falte algo de esto. El clic derecho sigue abriendo el menú.",
+    "message": "Al hacer clic derecho en una canción de la cola, o al añadir canciones al final de la cola, se muestran las canciones que mezclan bien con ella: a 10 BPM o menos, en el rango de energía de abajo y en una tonalidad compatible. Las canciones a las que les falte algo de esto se ocultan.",
     "description": ""
   },
   "Messages.CompatibleEnergyRangeLabel": {
@@ -20,7 +20,7 @@
     "description": ""
   },
   "Messages.CompatibleEnergyRangeHelp": {
-    "message": "Cuánto puede alejarse la energía de la canción por la que filtras, hacia arriba o hacia abajo: 3 muestra 2-8 para una canción con 5. 0 muestra solo la misma energía. Si se muestran menos de 20 canciones, el rango se amplía en uno. Lo usa cada Filtrar compatibles, incluido el del menú de la cola, aunque la casilla de arriba esté desactivada. Un cambio se aplica la próxima vez que se use Filtrar compatibles.",
+    "message": "Cuánto puede alejarse la energía de la canción, por cada lado: 3 muestra 2-8 para una canción con 5. Si se ven menos de 20 canciones, el rango se amplía en uno. También lo usa Filtrar compatibles del menú de la cola.",
     "description": ""
   },
   "Messages.PenumbraMissing": {
@@ -92,7 +92,7 @@
     "description": ""
   },
   "Messages.EmoteHelp": {
-    "message": "Se hace un segundo después de que empiece la canción, cuando pulsas Reproducir sin nada sonando; sustituye cualquier emote que estés haciendo. Se omite si no se puede hacer (sin desbloquear, montado, en combate, en una cinemática). Las expresiones se eligen en Expresión.",
+    "message": "Un segundo después de pulsar Reproducir desde Detener; sustituye cualquier emote que estés haciendo. Se omite si no se puede hacer. Las expresiones se eligen en Expresión.",
     "description": ""
   },
   "Messages.EmoteNotUnlocked": {
@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "Se hace un segundo después de Detener, solo si sigues haciendo el emote de Al reproducir, para que quienes están sincronizados contigo también vean terminar el baile. Elige un emote corto: uno en bucle te deja bailando. Si no se puede hacer (sin desbloquear, montado, en combate, en una cinemática), Detener termina el baile solo en tu pantalla. Las expresiones se eligen en Expresión.",
+    "message": "Un segundo después de Detener, si sigues haciendo el emote de Al reproducir, para que quienes están sincronizados contigo vean terminar el baile. Elige un emote corto. Si no se puede hacer, el baile termina solo en tu pantalla. Las expresiones se eligen en Expresión.",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {
@@ -136,7 +136,7 @@
     "description": ""
   },
   "Messages.ExpressionEmoteHelp": {
-    "message": "Se hace un segundo después de que empiece cada canción (Reproducir, Siguiente, Anterior, reproducción automática o el Reproducir de una canción), porque el redibujado borra tu expresión; después del emote de Al reproducir cuando pulsas Reproducir estando detenido, y no detiene el baile. Es un emote normal, así que quienes están cerca lo ven, junto con su texto en el chat. Se omite si no se puede hacer (sin desbloquear, montado, en combate, en una cinemática). Un cambio no necesita redibujar: lo usa la siguiente canción. Las expresiones solo se eligen aquí.",
+    "message": "Un segundo después de que empiece cada canción, porque el redibujado borra tu expresión. Es un emote normal: la gente cercana lo ve, con su texto de chat. Se omite si no se puede hacer.",
     "description": ""
   },
   "Messages.ExpressionDefaultMissing": {
@@ -220,7 +220,7 @@
     "description": ""
   },
   "Tour.SettingsBody": {
-    "message": "El retraso de la reproducción automática, los emotes al reproducir y al detener, la expresión al empezar cada canción, Filtrar compatibles con clic derecho y al añadir canciones, y qué mods de canciones usar. /pickles play, next, prev y stop funcionan desde el chat. \"Ver el recorrido otra vez\" está al final de Ajustes.",
+    "message": "Tus mods, el retraso de la reproducción automática, los emotes al reproducir y al detener, la expresión al empezar cada canción y Filtrar compatibles con clic derecho y al añadir canciones, repartidos en pestañas. /pickles play, next, prev y stop funcionan desde el chat. \"Ver el recorrido otra vez\" está en la pestaña Ayuda.",
     "description": ""
   },
   "Tour.Back": {
@@ -884,7 +884,7 @@
     "description": ""
   },
   "Settings.HonorificHelp": {
-    "message": "Mientras suena una canción, tu título muestra su nombre y artista a través del plugin Honorific, recortado a 32 caracteres. Quienes están sincronizados contigo también lo ven. Stop, el final de la cola o desmarcar esto devuelve tu propio título.",
+    "message": "Mientras suena una canción, tu título de Honorific muestra su nombre y artista (hasta 32 caracteres). Quienes están sincronizados contigo también lo ven.",
     "description": ""
   },
   "Settings.HonorificMissing": {
@@ -900,7 +900,7 @@
     "description": ""
   },
   "Settings.TitleVfxHelp": {
-    "message": "Mientras bailas uno de los bailes de DJ Pickles, un panel sobre tu cabeza desplaza el nombre completo y el artista de la canción. Quienes están sincronizados contigo también lo ven. Empieza con el bucle del baile, no con su intro, y no aparece en TMP: BPM Breakdown ni en TMP: BeatzBunny. Cue-cumber lo añade como su propio mod temporal de Penumbra para cada canción; tu mod de DJ no cambia.",
+    "message": "Mientras bailas un baile de DJ Pickles, desde el bucle del baile un panel sobre tu cabeza desplaza el nombre y el artista de la canción. Quienes están sincronizados contigo también lo ven. No aparece en TMP: BPM Breakdown ni en TMP: BeatzBunny. Tu mod de DJ no se modifica.",
     "description": ""
   },
   "Settings.TitleVfxNoFont": {
@@ -932,7 +932,7 @@
     "description": ""
   },
   "Settings.SongSwapHelp": {
-    "message": "Cuando solo cambia la canción (sin cambio de baile ni de VFX), Cue-cumber la cambia sin volver a dibujarte: tu baile sigue y la canción no puede perderse su inicio. Todo lo demás sigue redibujando, igual que Reproducir tras Detener. Experimental: intercepta funciones del juego y no se usa mientras el desplazador del título esté activado. Quienes están sincronizados contigo solo oyen la nueva canción cuando su plugin de sincronización reenvía tus archivos al cambiar una opción de canción; PlayerSync aún no lo hace. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's sound hook by Ottermandias.",
+    "message": "Cuando solo cambia la canción, se cambia sin redibujarte, así que tu baile sigue. Se engancha a funciones del juego y está desactivado mientras el título desplazable está activo. Quienes están sincronizados contigo oyen la nueva canción solo si su plugin de sincronización reenvía tus archivos; PlayerSync aún no lo hace. Basado en el código de música de Suterusu para PlayerSync y el gancho de sonido de Penumbra de Ottermandias.",
     "description": ""
   },
   "Settings.SongSwapUnavailable": {
@@ -948,7 +948,7 @@
     "description": ""
   },
   "Settings.RenewPlayerSyncHelp": {
-    "message": "PlayerSync renueva su token de inicio de sesión cada 6 horas aproximadamente y luego se reconecta: todas las personas sincronizadas contigo recargan tus archivos y, durante un set, pierden tu canción. Con esto activado, abrir la ventana de Cue-cumber sin ninguna canción sonando hace que PlayerSync renueve el token en ese momento, si le quedan menos de 2 h 15 min, así que la reconexión llega en unos 30 s, antes de tu set. Abre la ventana al menos un minuto antes de empezar. PlayerSync no ofrece forma de pedirlo, así que Cue-cumber accede directamente a su interior; desmárcalo si prefieres que no lo haga.",
+    "message": "PlayerSync se reconecta cada 6 horas aproximadamente, y quienes están sincronizados contigo pierden tu canción entonces. Con esto activado, abrir la ventana de Cue-cumber sin ninguna canción sonando renueva su token antes (si quedan menos de 2 h 15 min), así que la reconexión llega antes. Ábrela al menos un minuto antes de tu set. Cue-cumber accede a PlayerSync para esto; desmárcalo si prefieres que no.",
     "description": ""
   },
   "Settings.RenewPlayerSyncUnavailable.Fmt": {
@@ -988,7 +988,7 @@
     "description": ""
   },
   "Settings.CueSwapHelp": {
-    "message": "Cuando los bailes y VFX de una canción (o Aplicar ahora) cambian solo opciones de baile y VFX, y sigues haciendo el emote de baile que Cue-cumber empezó o hizo por última vez, Cue-cumber vuelve a hacer un emote de baile en lugar de redibujarte. Necesita Cambiar canciones sin volver a dibujarme. Todo lo demás sigue redibujando: un mod activado o desactivado, otros archivos, Reproducir desde Detener, Detener. Reiniciar el bucle del baile en silencio reinicia tu baile solo en tu pantalla, sin la parte inicial. Hacer un emote elegido hace el emote que elijas aquí a través del juego, así que los demás lo ven; elige un emote de baile en bucle que tu mod de DJ reemplace, con su efecto de canción, y uno sin parte inicial. Si el baile o los VFX no cambian, prueba el otro modo. Quienes están sincronizados contigo ven el cambio cuando su plugin de sincronización reenvía tus archivos; PlayerSync lo hace cuando el nuevo baile o VFX carga un archivo que aún no ha visto de ti, y entonces te redibuja de su lado.",
+    "message": "Si solo cambian bailes y VFX, Cue-cumber vuelve a hacer el emote de baile sin redibujarte. Necesita Cambiar canciones sin volver a dibujarme. Para Hacer un emote elegido, elige un emote de baile en bucle que tu mod de DJ reemplace, sin parte inicial. Si nada cambia, prueba el otro modo. Quienes están sincronizados contigo lo ven cuando PlayerSync carga un archivo nuevo y te redibuja de su lado.",
     "description": ""
   },
   "Settings.TitleVfxConflict": {
@@ -1002,6 +1002,18 @@
   "Settings.HeadSongMods": {
     "message": "Mods de canciones",
     "description": ""
+  },
+  "Settings.TabMods": {
+    "message": "Mods"
+  },
+  "Settings.TabPlayback": {
+    "message": "Reproducción"
+  },
+  "Settings.TabCharacter": {
+    "message": "Personaje"
+  },
+  "Settings.TabAdvanced": {
+    "message": "Avanzado"
   },
   "Settings.EmoteOnPlay": {
     "message": "Hacer un emote al pulsar Reproducir",
@@ -1116,8 +1128,8 @@
     "description": "Button label in the Help section of Settings; keep it short."
   },
   "Settings.SaveLogsHelp": {
-    "message": "Guarda las líneas de Cue-cumber de dalamud.log de la última hora en una carpeta que elijas, como Cue-cumber <date>.log, para adjuntarlas a un informe de errores. Las rutas de carpetas se recortan a su última parte. No se envía nada a ningún sitio. Las líneas detalladas solo se incluyen si el nivel de registro de Dalamud, en /xldev, es Debug o inferior.",
-    "description": "Help line under the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
+    "message": "Guarda las líneas de Cue-cumber de la última hora de dalamud.log como Cue-cumber <date>.log, para un informe de errores. Las rutas de carpetas se acortan y no se envía nada a ninguna parte. Para líneas detalladas, pon el nivel de registro de Dalamud en Debug en /xldev.",
+    "description": "Tooltip of the (?) beside the Save logs button. Keep Cue-cumber, dalamud.log, <date> and /xldev as they are; 'Debug' is Dalamud's log level name."
   },
   "Settings.LogFolderTitle": {
     "message": "Elige una carpeta para el registro",
@@ -1192,7 +1204,7 @@
     "description": ""
   },
   "Cue.SettingsHelp": {
-    "message": "Marca los mods que contienen tus bailes y VFX. Cada canción de la cola puede cambiarlos al empezar, con los mismos ajustes temporales y el mismo redibujado que la canción. El papel de cada grupo se deduce de sus archivos; cámbialo si no acierta.",
+    "message": "Marca los mods con tus bailes y VFX; cada canción de la cola puede cambiarlos al empezar. El papel de cada grupo se adivina a partir de sus archivos: cámbialo si es incorrecto.",
     "description": ""
   },
   "Cue.NoneTicked": {
@@ -1620,7 +1632,7 @@
     "description": ""
   },
   "ModUpdate.Help": {
-    "message": "Mantiene tu mod DJ Pickles al día: solo se descargan los archivos que cambiaron, y tus propias canciones, bailes, imágenes y opciones de menú se conservan. Las actualizaciones se aplican cuando no suena ninguna canción.",
+    "message": "Mantiene al día tu mod DJ Pickles. Solo se descargan los archivos cambiados; tus propias canciones, bailes, imágenes y opciones de menú se conservan. Las actualizaciones se aplican cuando no suena ninguna canción.",
     "description": ""
   },
   "ModUpdate.Auto": {

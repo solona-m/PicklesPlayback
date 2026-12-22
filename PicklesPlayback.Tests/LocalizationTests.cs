@@ -58,11 +58,11 @@ public class LocalizationTests
     private static readonly Dictionary<string, string[]> SameAsEnglish = new()
     {
         ["ja"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord"],
-        ["de"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
-        ["fr"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Options.Fmt"],
+        ["de"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
+        ["fr"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Options.Fmt"],
         ["zh"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord"],
         ["ko"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
-        ["es"] = ["Settings.HeadExperimental", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
+        ["es"] = ["Settings.TabMods", "Settings.HeadExperimental", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
         ["ru"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt"],
     };
 
@@ -86,7 +86,7 @@ public class LocalizationTests
         Assert.True(orphaned.Count == 0, $"[{lang}] not in en.json:\n  " + string.Join("\n  ", orphaned));
     }
 
-    [Theory] // [AC-localization-1][EDGE-localization-14][AC-honorific-title-9]
+    [Theory] // [AC-localization-1][EDGE-localization-14][AC-honorific-title-9][EDGE-settings-tabs-11]
     [MemberData(nameof(Translations))]
     public void TranslationsAreNotCopiedEnglish(string lang)
     {
@@ -335,7 +335,8 @@ public class LocalizationTests
 
     private static readonly (string Help, string Label)[] HelpLabelPairs =
     [
-        ("Tour.SettingsBody", "Tour.Replay"),
+        ("Tour.SettingsBody", "Tour.Replay"), ("Tour.SettingsBody", "Tour.HelpHeading"),   // [AC-settings-tabs-9]
+        ("Settings.CueSwapHelp", "Settings.SongSwap"),
         ("Tour.SavedBody", "Main.Save"), ("Tour.SavedBody", "Main.Load"), ("Tour.SavedBody", "Main.Append"),
         ("Tour.QueueBody", "Main.FilterCompatible"),
         ("Messages.AutoFilterCompatibleLabel", "Settings.HeadFilterCompatible"),
@@ -466,7 +467,7 @@ public class LocalizationTests
         return false;
     }
 
-    private static readonly Regex WidgetCall = new(@"ImGui\.(Button|Checkbox|SliderFloat|SliderInt|BeginCombo|BeginMenu|MenuItem|Selectable)\(", RegexOptions.Compiled);
+    private static readonly Regex WidgetCall = new(@"ImGui\.(Button|Checkbox|SliderFloat|SliderInt|BeginCombo|BeginMenu|MenuItem|Selectable|BeginTabBar|BeginTabItem)\(", RegexOptions.Compiled);
     private static readonly Regex DerivedField = new(@"^Strings\.\w+\.\w+(Button|Check|Slider|Combo|Menu|Item)$", RegexOptions.Compiled);
 
     [Fact] // [AC-localization-2][EDGE-localization-7][EDGE-localization-26]
@@ -653,7 +654,10 @@ public class LocalizationTests
                      new[] { s.HeadSongSwitch, s.HeadOnPlay, s.HeadOnStop, s.HeadExpression, s.HeadHonorific, s.HeadFilterCompatible, s.HeadSongMods });
         // Save logs (LogSaveButtonTests).   [AC-log-capture-1][AC-log-capture-4][AC-log-capture-9]
         Assert.Equal("Save the last hour of logs", LabelText(s.SaveLogsButton));
-        Assert.Equal("Saves Cue-cumber's lines from dalamud.log for the last hour to a folder you pick, as Cue-cumber <date>.log, to attach to a bug report. Folder paths in it are cut to their last part. Nothing is sent anywhere. Detailed lines are only included when Dalamud's log level, in /xldev, is Debug or lower.", s.SaveLogsHelp);
+        Assert.Equal("Saves the last hour of Cue-cumber's lines from dalamud.log as Cue-cumber <date>.log, for a bug report. Folder paths are shortened, and nothing is sent anywhere. For detailed lines, set Dalamud's log level to Debug in /xldev.", s.SaveLogsHelp);
+        // Settings tabs.   [AC-settings-tabs-1][AC-settings-tabs-8]
+        Assert.Equal(new[] { "Mods", "Playback", "Character", "Advanced", "Help" },
+                     new[] { LabelText(s.ModsTabItem), LabelText(s.PlaybackTabItem), LabelText(s.CharacterTabItem), LabelText(s.AdvancedTabItem), LabelText(Strings.Tour.HelpTabItem) });
         Assert.Equal("Choose a folder for the log", s.LogFolderTitle);
         Assert.Equal("Saving the log\u2026", s.SavingLogs);
         Assert.Equal("Saved {0} ({1} lines).", s.LogSavedFmt);

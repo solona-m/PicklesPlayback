@@ -199,7 +199,7 @@ public class PackageCheckScriptTests : IDisposable
     }
 
     private string Zip(string? internalName = "PicklesPlayback", string version = "2612.1.0.0", string? changelog = null, bool dll = true, int padBytes = 0, bool licence = true,
-                       bool notices = true, string? extra = null)
+                       bool notices = true, string? extra = null, string? inDll = null)
     {
         string path = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".zip");
         using var z = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -210,7 +210,7 @@ public class PackageCheckScriptTests : IDisposable
             using var w = new StreamWriter(z.CreateEntry("PicklesPlayback.json").Open());
             w.Write(JsonSerializer.Serialize(manifest));
         }
-        if (dll) using (var s = z.CreateEntry("PicklesPlayback.dll", CompressionLevel.NoCompression).Open()) s.Write(new byte[16 + padBytes]);
+        if (dll) using (var s = z.CreateEntry("PicklesPlayback.dll", CompressionLevel.NoCompression).Open()) s.Write([.. new byte[16 + padBytes], .. System.Text.Encoding.UTF8.GetBytes(inDll ?? "")]);
         if (licence) using (var w = new StreamWriter(z.CreateEntry("Fredoka-OFL.txt").Open())) w.Write("SIL OPEN FONT LICENSE Version 1.1");
         if (notices) using (var w = new StreamWriter(z.CreateEntry("THIRD-PARTY-NOTICES.txt").Open())) w.Write("NVorbis MIT License; NAudio MIT License");
         foreach (var name in new[] { "NVorbis.dll", "NAudio.Core.dll", "NAudio.WinMM.dll" })
@@ -253,6 +253,14 @@ public class PackageCheckScriptTests : IDisposable
 
     [Fact]
     public void Good_Passes() => Assert.Equal(0, Run(Zip(), "2612.1.0.0").Code);
+
+    [Fact] // [AC-qa-harness-1]
+    public void HarnessDll_Fails_NamingTheHarness()
+    {
+        var (code, err) = Run(Zip(inDll: "\0QaHarness\0"), "2612.1.0.0");
+        Assert.Equal(1, code);
+        Assert.Contains("qa harness", err);
+    }
 
     [Fact]
     public void Changelog_MustMatch()

@@ -177,7 +177,12 @@ public class HeadphoneModeSourceTests
     [Fact] // [AC-headphone-bgm-mute-9][EDGE-headphone-bgm-mute-24][EDGE-headphone-bgm-mute-31]
     public void Plugin_NeverTouchesGameConfigAtLoad()
     {
-        string plugin = Read("PicklesPlayback/Plugin.cs");
+        // The plugin users get: without the blocks only a QA harness build compiles (check-package.ps1 refuses to ship one).
+        string source = Read("PicklesPlayback/Plugin.cs");
+        string plugin = System.Text.RegularExpressions.Regex.Replace(source, @"^#if QA_HARNESS\r?\n(?:(?!#).*\n)*#endif\r?$", "", System.Text.RegularExpressions.RegexOptions.Multiline);
+        Assert.DoesNotContain("#if QA_HARNESS", plugin);
+        Assert.DoesNotContain("Qa.", plugin);
+        Assert.Contains("GameMusic.For(GameConfig", plugin);
         foreach (var eager in new[] { "GameConfig.System", "GameConfig.TryGet", "GameConfig.Set", "SetMuted", "IsSndBgm" })
             Assert.DoesNotContain(eager, plugin);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(plugin, @"\bGameConfig\b(?! \{ get)"));   // only GameMusic.For(GameConfig, …)

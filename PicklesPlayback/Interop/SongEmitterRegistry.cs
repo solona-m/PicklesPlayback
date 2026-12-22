@@ -16,6 +16,9 @@ internal interface IEmitterMemory
     void StopClip(nint clip);
 }
 
+/// <summary>One known emitter: its sound's game path, Captured/Held/Resumed, its clip (0: none), and whether that plays or loads.</summary>
+internal readonly record struct SongEmitterInfo(string Path, string State, nint Clip, bool Playing);
+
 /// <summary>
 /// The local player's <c>bpm*.scd</c> sound emitters the cue-play hook has seen, and the song swap's hold on them
 /// (docs/design/song-swap.md). Pure: every game read and write goes through <see cref="IEmitterMemory"/>. Capture is
@@ -100,6 +103,14 @@ internal sealed class SongEmitterRegistry(IEmitterMemory memory)
             foreach (var (address, e) in entries) list.Add((address, e.Path, e.State != EntryState.Captured, memory.GetClip(address)));
             return list;
         }
+    }
+
+    /// <summary>Every entry as it is now, for diagnostics. Reads only.</summary>
+    public IReadOnlyList<SongEmitterInfo> Describe()
+    {
+        List<(string Path, string State, nint Clip)> list;
+        lock (gate) list = entries.Select(e => (e.Value.Path, e.Value.State.ToString(), memory.GetClip(e.Key))).ToList();
+        return list.Select(e => new SongEmitterInfo(e.Path, e.State, e.Clip, Active(e.Clip))).ToList();   // the game is asked outside the lock
     }
 
     private bool Active(nint clip) => clip != 0 && memory.IsClipActive(clip);
