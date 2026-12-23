@@ -440,7 +440,7 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "두 번 클릭하면 아직 재생하지 않은 곡을 다음 곡으로 자연스럽게 이어지도록 다시 정렬합니다. 어울리는 키가 먼저, 그다음 가까운 BPM, 에너지는 정점까지 올랐다가 내려옵니다. 몇 번의 점프는 남을 수 있습니다. 재생 중인 곡과 그 위의 행은 그대로입니다. 되돌릴 수 없으니 지금 순서를 남기려면 먼저 큐를 저장하세요.",
+    "message": "두 번 클릭하면 아직 재생하지 않은 곡을 다음 곡으로 자연스럽게 이어지도록 다시 정렬합니다. 어울리는 키가 먼저, 그다음 가까운 BPM, 에너지는 정점까지 올랐다가 내려옵니다. 몇 번의 점프는 남을 수 있습니다. 재생 중인 곡과 그 위의 행은 그대로입니다. 모든 곡을 재생했다면 큐 전체를 다시 정렬합니다. 되돌릴 수 없으니 지금 순서를 남기려면 먼저 큐를 저장하세요.",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
@@ -591,24 +591,20 @@
     "message": " 이 곡은 에너지가 없어 에너지 범위를 비웁니다.",
     "description": ""
   },
+  "Library.HintNoBpm": {
+    "message": " 이 곡은 BPM이 없어 BPM 범위를 비웁니다.",
+    "description": ""
+  },
+  "Library.HintNoKey": {
+    "message": " 이 곡은 키가 없어 키 필터를 비웁니다.",
+    "description": ""
+  },
   "Library.HintHidden.Fmt": {
     "message": " {0} 정보가 없는 곡은 숨겨집니다.",
     "description": ""
   },
   "Library.HintStay": {
     "message": " 이름과 아티스트 필터는 유지됩니다.",
-    "description": ""
-  },
-  "Library.HintStayBpm": {
-    "message": " BPM, 이름, 아티스트 필터는 유지됩니다.",
-    "description": ""
-  },
-  "Library.HintStayKeys": {
-    "message": " 키, 이름, 아티스트 필터는 유지됩니다.",
-    "description": ""
-  },
-  "Library.HintStayBpmKeys": {
-    "message": " BPM, 키, 이름, 아티스트 필터는 유지됩니다.",
     "description": ""
   },
   "Library.Preview.PlayTip": {
@@ -2139,6 +2135,10 @@
     "message": "시험 중",
     "description": ""
   },
+  "Effects.StateLeftover": {
+    "message": "옵션 삭제됨",
+    "description": ""
+  },
   "Effects.SizeMb.Fmt": {
     "message": "{0}MB",
     "description": ""
@@ -2149,6 +2149,10 @@
   },
   "Effects.Kept.Fmt": {
     "message": "직접 바꾼 파일을 남겼습니다: {0}",
+    "description": ""
+  },
+  "Effects.KeptMenus.Fmt": {
+    "message": "직접 바꾼 옵션 그룹을 남겼습니다: {0}",
     "description": ""
   },
   "Effects.Failed.Fmt": {
@@ -2193,6 +2197,10 @@
   },
   "Effects.RefusalHelperEdited": {
     "message": "이 이펙트가 함께 쓰는 숨은 메뉴가 사본에서 바뀌어 추가하지 않았습니다.",
+    "description": ""
+  },
+  "Effects.RefusalHelperKept.Fmt": {
+    "message": "직접 바꾼 숨은 메뉴 \"{0}\"이(가) 더 이상 이 이펙트와 맞지 않습니다. 이펙트를 추가하려면 Penumbra에서 그 메뉴를 삭제하세요.",
     "description": ""
   },
   "Effects.RefusalEventNotGated": {

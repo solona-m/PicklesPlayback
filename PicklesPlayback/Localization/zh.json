@@ -440,7 +440,7 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "点击两次，将尚未播放的歌曲重新排序，让每首都能衔接到下一首：先看调性是否相容，再看BPM是否接近，能量逐渐升到高峰再回落。可能仍会留下少量跳跃。正在播放的歌曲及其上方的行保持不动。无法撤销：如需保留当前顺序，请先保存队列。",
+    "message": "点击两次，将尚未播放的歌曲重新排序，让每首都能衔接到下一首：先看调性是否相容，再看BPM是否接近，能量逐渐升到高峰再回落。可能仍会留下少量跳跃。正在播放的歌曲及其上方的行保持不动。所有歌曲都播放过后，会重新排序整个队列。无法撤销：如需保留当前顺序，请先保存队列。",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
@@ -591,24 +591,20 @@
     "message": "这首歌没有能量，因此能量范围已清除。",
     "description": ""
   },
+  "Library.HintNoBpm": {
+    "message": "这首歌没有BPM，因此BPM范围已清除。",
+    "description": ""
+  },
+  "Library.HintNoKey": {
+    "message": "这首歌没有调性，因此调性筛选已清除。",
+    "description": ""
+  },
   "Library.HintHidden.Fmt": {
     "message": "没有{0}的歌曲会被隐藏。",
     "description": ""
   },
   "Library.HintStay": {
     "message": "名称和艺人筛选保留。",
-    "description": ""
-  },
-  "Library.HintStayBpm": {
-    "message": "BPM、名称和艺人筛选保留。",
-    "description": ""
-  },
-  "Library.HintStayKeys": {
-    "message": "调性、名称和艺人筛选保留。",
-    "description": ""
-  },
-  "Library.HintStayBpmKeys": {
-    "message": "BPM、调性、名称和艺人筛选保留。",
     "description": ""
   },
   "Library.Preview.PlayTip": {
@@ -2139,6 +2135,10 @@
     "message": "试用中",
     "description": ""
   },
+  "Effects.StateLeftover": {
+    "message": "选项已删除",
+    "description": ""
+  },
   "Effects.SizeMb.Fmt": {
     "message": "{0} MB",
     "description": ""
@@ -2149,6 +2149,10 @@
   },
   "Effects.Kept.Fmt": {
     "message": "保留了你改过的文件：{0}",
+    "description": ""
+  },
+  "Effects.KeptMenus.Fmt": {
+    "message": "保留了你改过的选项组：{0}",
     "description": ""
   },
   "Effects.Failed.Fmt": {
@@ -2193,6 +2197,10 @@
   },
   "Effects.RefusalHelperEdited": {
     "message": "此特效共用的隐藏菜单在你的副本中被改过，因此没有添加。",
+    "description": ""
+  },
+  "Effects.RefusalHelperKept.Fmt": {
+    "message": "你改过的隐藏菜单“{0}”已不再适合此特效。请在Penumbra中删除它，再添加特效。",
     "description": ""
   },
   "Effects.RefusalEventNotGated": {

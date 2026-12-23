@@ -189,7 +189,7 @@ public class LocalizationTests
     }
 
     private static readonly string[] HintSentenceKeys =
-        ["Library.HintNoEnergy", "Library.HintHidden.Fmt", "Library.HintStay", "Library.HintStayBpm", "Library.HintStayKeys", "Library.HintStayBpmKeys"];
+        ["Library.HintNoEnergy", "Library.HintNoBpm", "Library.HintNoKey", "Library.HintHidden.Fmt", "Library.HintStay"];
 
     [Theory] // [EDGE-localization-24]
     [MemberData(nameof(SpacedLanguages))]

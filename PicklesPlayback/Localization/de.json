@@ -440,7 +440,7 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "Zweimal klicken, um die noch zu spielenden Songs so zu ordnen, dass jeder in den nächsten übergeht: zuerst passende Tonarten, dann ähnliche BPM, wobei die Energie zu einem Höhepunkt ansteigt und wieder abklingt. Ein paar Sprünge können bleiben. Der laufende Song und die Zeilen darüber bleiben, wo sie sind. Nicht rückgängig zu machen: Speichere die Warteschlange vorher, um diese Reihenfolge zu behalten.",
+    "message": "Zweimal klicken, um die noch zu spielenden Songs so zu ordnen, dass jeder in den nächsten übergeht: zuerst passende Tonarten, dann ähnliche BPM, wobei die Energie zu einem Höhepunkt ansteigt und wieder abklingt. Ein paar Sprünge können bleiben. Der laufende Song und die Zeilen darüber bleiben, wo sie sind. Sind alle Songs gespielt, wird die ganze Warteschlange gemischt. Nicht rückgängig zu machen: Speichere die Warteschlange vorher, um diese Reihenfolge zu behalten.",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
@@ -591,24 +591,20 @@
     "message": " Dieser Song hat keine Energie, daher wird der Energiebereich entfernt.",
     "description": ""
   },
+  "Library.HintNoBpm": {
+    "message": " Dieser Song hat keine BPM, daher wird der BPM-Bereich entfernt.",
+    "description": ""
+  },
+  "Library.HintNoKey": {
+    "message": " Dieser Song hat keine Tonart, daher wird der Tonartfilter entfernt.",
+    "description": ""
+  },
   "Library.HintHidden.Fmt": {
     "message": " Songs ohne {0} werden ausgeblendet.",
     "description": ""
   },
   "Library.HintStay": {
     "message": " Name und Interpret bleiben.",
-    "description": ""
-  },
-  "Library.HintStayBpm": {
-    "message": " BPM, Name und Interpret bleiben.",
-    "description": ""
-  },
-  "Library.HintStayKeys": {
-    "message": " Tonarten, Name und Interpret bleiben.",
-    "description": ""
-  },
-  "Library.HintStayBpmKeys": {
-    "message": " BPM, Tonarten, Name und Interpret bleiben.",
     "description": ""
   },
   "Library.Preview.PlayTip": {
@@ -2139,6 +2135,10 @@
     "message": "Ausprobieren",
     "description": ""
   },
+  "Effects.StateLeftover": {
+    "message": "Option gelöscht",
+    "description": ""
+  },
   "Effects.SizeMb.Fmt": {
     "message": "{0} MB",
     "description": ""
@@ -2149,6 +2149,10 @@
   },
   "Effects.Kept.Fmt": {
     "message": "Deine geänderten Dateien bleiben: {0}",
+    "description": ""
+  },
+  "Effects.KeptMenus.Fmt": {
+    "message": "Von dir geänderte Optionsgruppen behalten: {0}",
     "description": ""
   },
   "Effects.Failed.Fmt": {
@@ -2193,6 +2197,10 @@
   },
   "Effects.RefusalHelperEdited": {
     "message": "Ein verstecktes Menü, das dieser Effekt teilt, wurde in deiner Kopie geändert, daher wurde er nicht hinzugefügt.",
+    "description": ""
+  },
+  "Effects.RefusalHelperKept.Fmt": {
+    "message": "Das versteckte Menü „{0}“, das du geändert hast, passt nicht mehr zu diesem Effekt. Lösche es in Penumbra, um den Effekt hinzuzufügen.",
     "description": ""
   },
   "Effects.RefusalEventNotGated": {

@@ -317,15 +317,11 @@ public class LocalizationSwitchTests
         }
         if (key) { sets.Add($"keys to {code} plus compatible keys"); hidden.Add("key"); }
         if (e != null) hidden.Add("energy");
-        var stay = new List<string>();
-        if (bpm == null) stay.Add("BPM");
-        if (!key) stay.Add("keys");
-        stay.Add("name and artist stay.");
         string text = "Sets " + Join(sets, "and") + ".";
+        if (bpm == null) text += " This song has no BPM, so the BPM range is cleared.";
+        if (!key) text += " This song has no key, so the key filter is cleared.";
         if (e == null) text += " This song has no energy, so the energy range is cleared.";
-        text += " Songs with no " + Join(hidden, "or") + " are hidden.";
-        string kept = string.Join(", ", stay);
-        return text + " " + char.ToUpperInvariant(kept[0]) + kept[1..];
+        return text + " Songs with no " + Join(hidden, "or") + " are hidden. Name and artist stay.";
     }
 
     private static IEnumerable<(int? Bpm, string? Code, int? Energy, int Range)> HintCases()
