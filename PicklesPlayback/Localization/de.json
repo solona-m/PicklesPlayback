@@ -931,6 +931,10 @@
     "message": "Songs wechseln, ohne mich neu zu zeichnen",
     "description": ""
   },
+  "Settings.TryEffects": {
+    "message": "Effekte an deinem Charakter ausprobieren (nutzt Spielfunktionen; ein Spielupdate kann es abschalten)",
+    "description": ""
+  },
   "Settings.SongSwapHelp": {
     "message": "Wenn sich nur der Song ändert, wechselt er ohne Neuzeichnen, sodass dein Tanz weiterläuft. Hakt sich in Spielfunktionen ein und ist aus, solange die Songtitel-Laufschrift an ist. Mit dir synchronisierte Spieler hören den neuen Song nur, wenn ihr Sync-Plugin deine Dateien neu sendet; PlayerSync tut das noch nicht. Basiert auf dem PlayerSync-Musikcode von Suterusu und dem Penumbra-Sound-Hook von Ottermandias.",
     "description": ""
@@ -2021,6 +2025,118 @@
   },
   "Effects.Cancelled": {
     "message": "Abgebrochen; nichts geändert.",
+    "description": ""
+  },
+  "Effects.TryTip.Fmt": {
+    "message": "Klicken, um ihn an deinem Charakter abzuspielen ({0} Download). Deinem DJ-Mod wird nichts hinzugefügt.",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "Klicken, um ihn mit den Dateien deines DJ-Mods an deinem Charakter abzuspielen.",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "Klicken, um das Ausprobieren zu beenden.",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "Beim Ausprobieren ändert sich dieser Effekt für jeden Charakter auf deinem Bildschirm.",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "{0} wird geholt…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "{0} wird ausprobiert.",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "{0} wird ausprobiert ({1}).",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "Nochmal abspielen",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "Ausprobieren beenden",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "{0} konnte nicht ausprobiert werden: {1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "nichts darin lässt sich allein abspielen",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "seine Dateien ließen sich nicht sicher laden",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra hat seine Dateien nicht angenommen",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "Ausprobieren von {0} beendet: Ein Song hat angefangen.",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "Ausprobieren von {0} beendet: Du hast das Gebiet gewechselt.",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "Ausprobieren von {0} beendet: Penumbra wurde neu geladen.",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "Halte die Musik an, um einen Effekt auszuprobieren.",
+    "description": ""
+  },
+  "Effects.TryBlockedSetting": {
+    "message": "Schalte Einstellungen → Mods → Effekte an deinem Charakter ausprobieren ein, um Effekte auszuprobieren.",
+    "description": ""
+  },
+  "Effects.TryOffHint": {
+    "message": "Effekte an deinem Charakter ausprobieren ist aus. Schalte es unter Einstellungen → Mods ein.",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra ist nicht verfügbar.",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "Ausprobieren ist mit dieser Spielversion nicht verfügbar.",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "Dein Charakter ist nicht verfügbar.",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "Dieser Effekt ändert nur Texturen; er erscheint auf deiner DJ-Bühne, wenn du spielst.",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "{0} herunterladen, um {1} auszuprobieren?",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "Herunterladen und ausprobieren",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "Ausprobieren",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} MB",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} KB",
     "description": ""
   },
   "Effects.Kept.Fmt": {

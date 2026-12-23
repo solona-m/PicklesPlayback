@@ -931,6 +931,10 @@
     "message": "Cambiar canciones sin volver a dibujarme",
     "description": ""
   },
+  "Settings.TryEffects": {
+    "message": "Probar efectos en tu personaje (usa funciones del juego; una actualización del juego puede desactivarlo)",
+    "description": ""
+  },
   "Settings.SongSwapHelp": {
     "message": "Cuando solo cambia la canción, se cambia sin redibujarte, así que tu baile sigue. Se engancha a funciones del juego y está desactivado mientras el título desplazable está activo. Quienes están sincronizados contigo oyen la nueva canción solo si su plugin de sincronización reenvía tus archivos; PlayerSync aún no lo hace. Basado en el código de música de Suterusu para PlayerSync y el gancho de sonido de Penumbra de Ottermandias.",
     "description": ""
@@ -2021,6 +2025,118 @@
   },
   "Effects.Cancelled": {
     "message": "Cancelado; nada cambió.",
+    "description": ""
+  },
+  "Effects.TryTip.Fmt": {
+    "message": "Haz clic para reproducirlo en tu personaje (descarga de {0}). No se añade nada a tu mod de DJ.",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "Haz clic para reproducirlo en tu personaje con los archivos de tu mod de DJ.",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "Haz clic para dejar de probarlo.",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "Mientras lo pruebas, este efecto cambia para todos los personajes de tu pantalla.",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "Obteniendo {0}…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "Probando {0}.",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "Probando {0} ({1}).",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "Reproducir de nuevo",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "Dejar de probar",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "No se pudo probar {0}: {1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "nada en él se puede reproducir por sí solo",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "sus archivos no se pudieron cargar de forma segura",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra no aceptó sus archivos",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "Se dejó de probar {0}: empezó una canción.",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "Se dejó de probar {0}: cambiaste de zona.",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "Se dejó de probar {0}: Penumbra se recargó.",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "Detén la música para probar un efecto.",
+    "description": ""
+  },
+  "Effects.TryBlockedSetting": {
+    "message": "Activa Ajustes → Mods → Probar efectos en tu personaje para probar efectos.",
+    "description": ""
+  },
+  "Effects.TryOffHint": {
+    "message": "Probar efectos en tu personaje está desactivado. Actívalo en Ajustes → Mods.",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra no está disponible.",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "Probar no está disponible con esta versión del juego.",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "Tu personaje no está disponible.",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "Este efecto solo cambia texturas; se ve en tu escenario de DJ cuando tocas.",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "¿Descargar {0} para probar {1}?",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "Descargar y probar",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "Probando",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} MB",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} KB",
     "description": ""
   },
   "Effects.Kept.Fmt": {

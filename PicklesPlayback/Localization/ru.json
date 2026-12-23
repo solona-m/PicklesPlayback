@@ -931,6 +931,10 @@
     "message": "Менять песни без перерисовки",
     "description": ""
   },
+  "Settings.TryEffects": {
+    "message": "Пробовать эффекты на персонаже (использует функции игры; обновление игры может это отключить)",
+    "description": ""
+  },
   "Settings.SongSwapHelp": {
     "message": "Когда меняется только песня, она переключается без перерисовки, и танец продолжается. Перехватывает функции игры и не используется, пока включена бегущая строка с названием. Синхронизированные с вами услышат новую песню, только если их плагин синхронизации заново отправит ваши файлы; PlayerSync пока этого не делает. Основано на музыкальном коде Suterusu для PlayerSync и звуковом хуке Penumbra от Ottermandias.",
     "description": ""
@@ -2021,6 +2025,118 @@
   },
   "Effects.Cancelled": {
     "message": "Отменено; ничего не изменилось.",
+    "description": ""
+  },
+  "Effects.TryTip.Fmt": {
+    "message": "Нажмите, чтобы проиграть его на персонаже (загрузка {0}). В DJ-мод ничего не добавляется.",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "Нажмите, чтобы проиграть его на персонаже из файлов вашего DJ-мода.",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "Нажмите, чтобы перестать его пробовать.",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "Пока вы пробуете, этот эффект меняется у всех персонажей на вашем экране.",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "Загрузка {0}…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "Пробуем {0}.",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "Пробуем {0} ({1}).",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "Ещё раз",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "Перестать пробовать",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "Не удалось попробовать {0}: {1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "в нём нет ничего, что можно проиграть отдельно",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "его файлы не удалось безопасно загрузить",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra не приняла его файлы",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "Пробу {0} остановили: началась песня.",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "Пробу {0} остановили: вы сменили зону.",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "Пробу {0} остановили: Penumbra перезагрузилась.",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "Остановите музыку, чтобы попробовать эффект.",
+    "description": ""
+  },
+  "Effects.TryBlockedSetting": {
+    "message": "Включите Настройки → Моды → Пробовать эффекты на персонаже, чтобы пробовать эффекты.",
+    "description": ""
+  },
+  "Effects.TryOffHint": {
+    "message": "Пробовать эффекты на персонаже выключено. Включите в Настройки → Моды.",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra недоступна.",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "Пробовать нельзя в этой версии игры.",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "Персонаж недоступен.",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "Этот эффект меняет только текстуры; он виден на вашей DJ-сцене, когда вы играете.",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "Скачать {0}, чтобы попробовать {1}?",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "Скачать и попробовать",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "Пробуем",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} МБ",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} КБ",
     "description": ""
   },
   "Effects.Kept.Fmt": {

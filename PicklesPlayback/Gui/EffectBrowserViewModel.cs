@@ -239,6 +239,120 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         _ => Strings.ModUpdate.ProblemFailed,
     };
 
+    // ------------------------------------------------------------------ trying an effect on your character
+
+    /// <summary>Downloads above this ask first.</summary>
+    public const long ConfirmTryAbove = 50L * 1024 * 1024;
+
+    public TryStatus Try => control.Try;
+
+    /// <summary>The effect whose big download waits for a yes, or null.</summary>
+    public string? ConfirmTry { get; private set; }
+    private string confirmTryName = "";
+    private long confirmTrySize;
+
+    public bool IsTrying(string optionId) => control.Try is { Phase: TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying } s && s.OptionId == optionId;
+
+    public static string Size(long bytes) =>
+        bytes >= 10L << 20 ? string.Format(Strings.Effects.SizeMbFmt, bytes / (1024 * 1024))
+        : bytes >= 1L << 20 ? string.Format(Strings.Effects.SizeMbFmt, (bytes / (1024.0 * 1024)).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture))
+        : string.Format(Strings.Effects.SizeKbFmt, Math.Max(1, bytes / 1024));
+
+    public static string? BlockText(TryBlock b) => b switch
+    {
+        TryBlock.SettingOff => Strings.Effects.TryBlockedSetting,
+        TryBlock.Playing => Strings.Effects.TryBlockedPlaying,
+        TryBlock.Penumbra => Strings.Effects.TryBlockedPenumbra,
+        TryBlock.GameVersion => Strings.Effects.TryUnavailableGame,
+        TryBlock.NoCharacter => Strings.Effects.TryBlockedNoCharacter,
+        TryBlock.TexturesOnly => Strings.Effects.TryBlockedTextures,
+        _ => null,
+    };
+
+    /// <summary>What clicking the picture does, for its tooltip: why it can't, or what it downloads; plus the game-effect note.</summary>
+    public string? TryTip(EffectTile tile)
+    {
+        if (tile.Entry == null) return null;
+        string tip;
+        if (IsTrying(tile.OptionId)) tip = Strings.Effects.TryStopTip;
+        else if (BlockText(control.TryBlocked(tile.OptionId)) is { } why) return why;
+        else
+        {
+            long size = control.TryDownloadSize(tile.OptionId);
+            tip = size > 0 ? string.Format(Strings.Effects.TryTipFmt, Size(size)) : Strings.Effects.TryLocalTip;
+        }
+        return tile.Section == EffectSection.Untested ? tip + "\n" + Strings.Effects.TryGameEffectNote : tip;
+    }
+
+    /// <summary>A click on the picture: try it (a big download asks first), or stop trying it.</summary>
+    public void ClickPreview(EffectTile tile)
+    {
+        if (tile.Entry == null) return;
+        if (IsTrying(tile.OptionId)) { control.TryEffect(tile.OptionId); return; }
+        if (control.TryBlocked(tile.OptionId) != TryBlock.None) return;
+        long size = control.TryDownloadSize(tile.OptionId);
+        if (size > ConfirmTryAbove)
+        {
+            ConfirmTry = tile.OptionId;
+            confirmTryName = tile.Name;
+            confirmTrySize = size;
+            return;
+        }
+        control.TryEffect(tile.OptionId);
+    }
+
+    public string ConfirmTryText => string.Format(Strings.Effects.TryConfirmFmt, Size(confirmTrySize), confirmTryName);
+
+    public void ConfirmTryYes()
+    {
+        if (ConfirmTry is { } id) control.TryEffect(id);
+        ConfirmTry = null;
+    }
+
+    public void ConfirmTryNo() => ConfirmTry = null;
+
+    /// <summary>The try line under the toolbar, and whether it is a warning; null when there is nothing to say.</summary>
+    public (string Text, bool Warn)? TryLine
+    {
+        get
+        {
+            var s = control.Try;
+            var t = Strings.Effects;
+            if (s.Phase == TryPhase.Idle) return control.TryBlocked("") == TryBlock.SettingOff ? (t.TryOffHint, false) : null;
+            return s.Phase switch
+            {
+                TryPhase.Preparing or TryPhase.Resolving => (string.Format(t.TryPreparingFmt, s.Name), false),
+                TryPhase.Trying => (s.Choices is { Count: > 0 } c ? string.Format(t.TryingChoicesFmt, s.Name, string.Join(", ", c)) : string.Format(t.TryingFmt, s.Name), false),
+                TryPhase.Failed => (string.Format(t.TryFailedFmt, s.Name, TryProblemText(s)), true),
+                TryPhase.Ended => s.Ended switch
+                {
+                    TryEnd.SongStarted => (string.Format(t.TryEndedSongFmt, s.Name), false),
+                    TryEnd.ZoneChanged => (string.Format(t.TryEndedZoneFmt, s.Name), false),
+                    TryEnd.PenumbraReloaded => (string.Format(t.TryEndedPenumbraFmt, s.Name), false),
+                    _ => null,
+                },
+                _ => null,
+            };
+        }
+    }
+
+    public static string TryProblemText(TryStatus s) => s.Problem switch
+    {
+        TryProblem.Nothing => Strings.Effects.TryNothing,
+        TryProblem.Unsafe => Strings.Effects.TryUnsafe,
+        TryProblem.Penumbra => Strings.Effects.TryPenumbraRefused,
+        TryProblem.Unavailable => Strings.Effects.TryUnavailableGame,
+        TryProblem.NoCharacter => Strings.Effects.TryBlockedNoCharacter,
+        TryProblem.DiskFull => ProblemText(UpdateProblem.DiskFull, s.NeedBytes),
+        _ => ProblemText(s.Download, s.NeedBytes),
+    };
+
+    public bool ShowPlayAgain => control.Try.Phase == TryPhase.Trying;
+    public bool ShowStopTrying => control.Try.Phase is TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying;
+    public void PlayAgain() => control.PlayAgain();
+    public void StopTrying() => control.StopTrying(TryEnd.Stopped);
+    public void WindowClosed() => control.StopTrying(TryEnd.WindowClosed);
+
     public string? Preview(EffectTile tile, bool clip)
     {
         if (tile.Entry is not { } e) return null;

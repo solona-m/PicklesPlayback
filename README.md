@@ -235,6 +235,13 @@ into your DJ mod, off until you choose it in Penumbra; **Uninstall** takes back 
 changed stay). Event jars, like New Year's, are in their own tab and need a DJ mod with the event menus (V6.586 or
 later). The game's own effects are listed too, marked untested. Changes wait for the same moments as DJ mod updates.
 
+**Trying an effect.** Turn on Settings → Mods → **Try effects on your character** (off by default), then click an
+effect's picture to play it on your character, as VFXEditor does, without adding it to your DJ mod and without a dance.
+Cue-cumber downloads it if your DJ mod doesn't have it (asking first above 50 MB) and serves its files through a hidden
+Penumbra temporary mod, which is never saved. **Play again** replays it; **Stop trying**, clicking the picture again,
+closing the window, starting a song or changing zones ends it. Trying a game effect changes it for every character on
+your screen while you try. It calls game functions: if a game update moves them, trying turns itself off.
+
 ### Languages
 
 The plugin's text follows Dalamud's UI language (Dalamud settings) and switches as soon as you change it. Besides

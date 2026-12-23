@@ -210,6 +210,23 @@ public sealed class EffectTryTests : IDisposable
     private int At(string call) => calls.FindIndex(c => Is(c, call));
     private int LastAt(string call) => calls.FindLastIndex(c => Is(c, call));
 
+    [Fact] // [AC-cue-gates-try-effects-9][EDGE-cue-gates-try-effects-65]
+    public void Startup_RemovesLeftoverTryModAll_AgainAfterPenumbraInitializes()
+    {
+        penumbra.Status = PenumbraStatus.Missing;
+        tryer.Tick();
+        Assert.Empty(calls);   // not until Penumbra is there
+        penumbra.Status = PenumbraStatus.Available;
+        tryer.Tick();
+        tryer.Tick();
+        Assert.Equal(new[] { "RemoveTryMod" }, calls);
+        Assert.Contains(log.Lines, l => l.Text.Contains("remove any Cue-cumber try temporary mod (start). Result: OK."));
+        penumbra.Pending = TryPenumbraEvents.Reloaded;
+        tryer.Tick();
+        Assert.Equal(new[] { "RemoveTryMod", "RemoveTryMod" }, calls);
+        Assert.Contains(log.Lines, l => l.Text.Contains("(Penumbra initialized)"));
+    }
+
     [Fact] // [AC-cue-gates-try-effects-8]
     public void Try_Downloaded_ServesAllThenSpawnsAfterResolve_NoRedrawNoSettings()
     {
@@ -395,6 +412,17 @@ public sealed class EffectTryTests : IDisposable
         Assert.Contains("RemoveTryMod", calls);
     }
 
+    [Fact] // [EDGE-cue-gates-try-effects-37]
+    public void NoCharacter_Logout_ForgetsAndEnds()
+    {
+        Trying();
+        player = null;
+        calls.Clear();
+        tryer.Tick();
+        Assert.Equal(new[] { "Forget", "RemoveTryMod" }, calls);
+        Assert.Equal(TryEnd.ZoneChanged, tryer.Status.Ended);
+    }
+
     [Fact] // [EDGE-cue-gates-try-effects-56][EDGE-cue-gates-try-effects-58]
     public void RedrawOrPenumbraReload_ForgottenWithoutCall()
     {
@@ -410,7 +438,7 @@ public sealed class EffectTryTests : IDisposable
         penumbra.Pending = TryPenumbraEvents.Reloaded;
         calls.Clear();
         tryer.Tick();
-        Assert.Equal(new[] { "Forget" }, calls);
+        Assert.Equal(new[] { "Forget", "RemoveTryMod" }, calls);   // forgotten, then any leftover mod removed
         Assert.Equal(TryEnd.PenumbraReloaded, tryer.Status.Ended);
     }
 

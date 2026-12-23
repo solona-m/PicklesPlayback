@@ -71,6 +71,7 @@ internal sealed class EffectBrowserWindow : Window
             if (vm.ShowOpenSettings) { ImGui.SameLine(); if (ImGui.SmallButton(t.OpenSettingsButton)) openSettings(); }
         }
         DrawChange();
+        DrawTry();
         ImGui.Separator();
         var sections = vm.Sections();
         if (vm.Searching || sections.Count == 1) DrawSection(sections.FirstOrDefault(), "##fx-results");
@@ -85,6 +86,38 @@ internal sealed class EffectBrowserWindow : Window
                 }
         }
         DrawConfirm();
+        DrawTryConfirm();
+    }
+
+    // Closing the window ends a try (it only posts; the framework tick does the work).
+    public override void OnClose() => vm.WindowClosed();
+
+    private void DrawTry()
+    {
+        var t = Strings.Effects;
+        if (vm.TryLine is not { } line) return;
+        ImGui.TextColored(line.Warn ? p.Warn : line.Text == t.TryOffHint ? p.TextDim : p.Text, EffectText.Safe(line.Text));
+        if (vm.ShowPlayAgain) { ImGui.SameLine(); if (ImGui.SmallButton(t.PlayAgainButton)) vm.PlayAgain(); }
+        if (vm.ShowStopTrying) { ImGui.SameLine(); if (ImGui.SmallButton(t.StopTryingButton)) vm.StopTrying(); }
+    }
+
+    private void DrawTryConfirm()
+    {
+        var t = Strings.Effects;
+        if (vm.ConfirmTry != null && !ImGui.IsPopupOpen("###fx-try-confirm-popup")) ImGui.OpenPopup("###fx-try-confirm-popup");
+        bool open = true;
+        if (!ImGui.BeginPopupModal(t.TryConfirmButtonText + "###fx-try-confirm-popup", ref open, ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            if (vm.ConfirmTry != null && !open) vm.ConfirmTryNo();
+            return;
+        }
+        ImGui.PushTextWrapPos(420 * ImGuiHelpers.GlobalScale);
+        ImGui.TextUnformatted(EffectText.Safe(vm.ConfirmTryText));
+        ImGui.PopTextWrapPos();
+        if (ImGui.Button(Strings.Effects.TryConfirmButton)) { vm.ConfirmTryYes(); ImGui.CloseCurrentPopup(); }
+        ImGui.SameLine();
+        if (ImGui.Button(Strings.Effects.KeepButton) || vm.ConfirmTry == null) { vm.ConfirmTryNo(); ImGui.CloseCurrentPopup(); }
+        ImGui.EndPopup();
     }
 
     private void DrawSection(EffectSectionView? section, string id)
@@ -170,6 +203,25 @@ internal sealed class EffectBrowserWindow : Window
         if (hover && hovered != tile.OptionId) { hovered = tile.OptionId; hoverStart = ImGui.GetTime(); }
         else if (!hover && hovered == tile.OptionId) hovered = null;
         DrawImage(tile, w, imgH, hover);
+        // the picture is the try button: an invisible button over it, then the cursor back where the picture left it
+        var after = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(pos);
+        bool imageHovered = false;
+        if (tile.Entry != null)
+        {
+            if (ImGui.InvisibleButton("###fx-try", new Vector2(w, imgH))) vm.ClickPreview(tile);
+            imageHovered = ImGui.IsItemHovered();
+        }
+        if (vm.IsTrying(tile.OptionId))
+        {
+            var draw = ImGui.GetWindowDrawList();
+            draw.AddRect(pos, pos + new Vector2(w, imgH), ImGui.GetColorU32(p.Accent), 4, ImDrawFlags.None, 2 * ImGuiHelpers.GlobalScale);
+            var pad = new Vector2(4, 2) * ImGuiHelpers.GlobalScale;
+            var size = ImGui.CalcTextSize(t.StateTrying);
+            draw.AddRectFilled(pos + pad, pos + pad * 3 + size, ImGui.GetColorU32(p.Accent), 3);
+            draw.AddText(pos + pad * 2, ImGui.GetColorU32(p.Background), t.StateTrying);
+        }
+        ImGui.SetCursorScreenPos(after);
         // one line each, cut to the tile: the row height is fixed for the clipper, so nothing may wrap
         string name = EffectText.Clip(tile.Name, 300);
         string shown = EffectText.Fit(name, w, s => ImGui.CalcTextSize(s).X);
@@ -194,12 +246,14 @@ internal sealed class EffectBrowserWindow : Window
         }
         else ImGui.Dummy(new Vector2(1, ImGui.GetFrameHeight()));
         ImGui.EndGroup();
-        if (ImGui.IsItemHovered() && (cut || tile.Description.Length > 0 || tile.Section == EffectSection.Untested))
+        string? tryTip = imageHovered ? vm.TryTip(tile) : null;
+        if (ImGui.IsItemHovered() && (cut || tile.Description.Length > 0 || tile.Section == EffectSection.Untested || tryTip != null))
         {
-            var lines = new List<string>(3);
+            var lines = new List<string>(4);
             if (cut) lines.Add(name);
             if (tile.Description.Length > 0) lines.Add(EffectText.Clip(tile.Description, 300));
             if (tile.Section == EffectSection.Untested) lines.Add(t.UntestedWarning);
+            if (tryTip != null) lines.Add(tryTip);   // one tooltip per tile: what clicking the picture does, or why it can't
             ImGui.SetTooltip(EffectText.Safe(string.Join("\n", lines)));
         }
         ImGui.PopID();

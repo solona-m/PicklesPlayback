@@ -82,6 +82,7 @@ public sealed class EffectTry : IDisposable
     private Prepared? ready;
     private Active? active;
     private bool modMaybeSet = true;   // a crash may have left one: the first removal says
+    private string? leftover = "start";   // a leftover removal is due once Penumbra is available (why)
     private bool disposed;
     private TryStatus status = TryStatus.Idle;
 
@@ -99,6 +100,9 @@ public sealed class EffectTry : IDisposable
     public EffectTry(EffectTryHost host) => this.host = host;
 
     public TryStatus Status { get { lock (sync) return status; } }
+
+    /// <summary>Settings → Mods → Try effects on your character.</summary>
+    public bool Enabled => host.Enabled();
 
     /// <summary>True while a try is being prepared, resolved or played.</summary>
     public bool Busy => Status.Phase is TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying;
@@ -172,7 +176,17 @@ public sealed class EffectTry : IDisposable
         if ((events & TryPenumbraEvents.Reloaded) != 0)
         {   // Penumbra's temporary mods went with it; the plugin removes any leftover once it is back (RemoveLeftover)
             modMaybeSet = true;
+            leftover = "Penumbra initialized";
             if (active != null || Status.Phase == TryPhase.Preparing) EndNow(TryEnd.PenumbraReloaded);
+        }
+        if (leftover != null && active == null && host.Penumbra.Status == PenumbraStatus.Available)
+        {
+            RemoveLeftover(leftover);
+            leftover = null;
+        }
+        if (host.Player() == null)   // logged out, or between zones: the try ends with the character
+        {
+            lock (sync) if (active != null) endRequest ??= TryEnd.ZoneChanged;
         }
         if (!host.Enabled())
         {

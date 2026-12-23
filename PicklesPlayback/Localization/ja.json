@@ -931,6 +931,10 @@
     "message": "再描画せずに曲を切り替える",
     "description": ""
   },
+  "Settings.TryEffects": {
+    "message": "キャラクターでエフェクトを試す（ゲームの機能を使います。ゲームの更新で使えなくなることがあります）",
+    "description": ""
+  },
   "Settings.SongSwapHelp": {
     "message": "曲だけが変わるときは再描画せずに切り替えるので、ダンスが続きます。ゲームの関数をフックし、曲名スクローラーがオンの間は使われません。同期している人に新しい曲が聞こえるのは、相手の同期プラグインがあなたのファイルを再送したときだけです。PlayerSync はまだ対応していません。Suterusu による PlayerSync の音楽コードと、Ottermandias による Penumbra のサウンドフックが元になっています。",
     "description": ""
@@ -2021,6 +2025,118 @@
   },
   "Effects.Cancelled": {
     "message": "キャンセルしました。何も変更されていません。",
+    "description": ""
+  },
+  "Effects.TryTip.Fmt": {
+    "message": "クリックでキャラクターに再生します（ダウンロード {0}）。DJ Mod には何も追加されません。",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "クリックで DJ Mod のファイルを使ってキャラクターに再生します。",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "クリックで試用をやめます。",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "試している間、画面上のすべてのキャラクターでこのエフェクトが変わります。",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "{0} を取得中…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "{0} を試用中。",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "{0} を試用中（{1}）。",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "もう一度再生",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "試用をやめる",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "{0} を試せませんでした: {1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "単体で再生できるものがありません",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "ファイルを安全に読み込めませんでした",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra がファイルを受け付けませんでした",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "{0} の試用を終了しました: 曲が始まりました。",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "{0} の試用を終了しました: エリアを移動しました。",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "{0} の試用を終了しました: Penumbra が再読み込みされました。",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "エフェクトを試すには音楽を止めてください。",
+    "description": ""
+  },
+  "Effects.TryBlockedSetting": {
+    "message": "エフェクトを試すには、設定 → Mod → キャラクターでエフェクトを試す をオンにしてください。",
+    "description": ""
+  },
+  "Effects.TryOffHint": {
+    "message": "キャラクターでエフェクトを試す機能はオフです。設定 → Mod でオンにできます。",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra を利用できません。",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "このゲームバージョンでは試用できません。",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "キャラクターが利用できません。",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "このエフェクトはテクスチャのみを変更します。演奏中に DJ ステージに表示されます。",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "{1} を試すために {0} をダウンロードしますか？",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "ダウンロードして試す",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "試用中",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} MB",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} KB",
     "description": ""
   },
   "Effects.Kept.Fmt": {

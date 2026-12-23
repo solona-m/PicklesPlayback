@@ -308,4 +308,16 @@ public class ConfigurationTests
         var old = JsonConvert.DeserializeObject<Configuration>("""{ "CueMods": [ { "ModDirectory": "M" } ] }""", Dalamud)!;
         Assert.False(old.CueMods.Single().AutoTicked);
     }
+
+    [Theory] // [AC-cue-gates-try-effects-14][EDGE-cue-gates-try-effects-61]
+    [InlineData("{}", false)]
+    [InlineData("""{ "TryEffects": "yes" }""", false)]
+    [InlineData("""{ "TryEffects": 1 }""", false)]
+    [InlineData("""{ "TryEffects": true }""", true)]
+    public void TryEffects_DefaultsOff_ReadTolerantly(string json, bool expected)
+    {
+        Assert.False(new Configuration().TryEffects);
+        Assert.Equal(expected, JsonConvert.DeserializeObject<Configuration>(json, Dalamud)!.TryEffects);
+        Assert.True(RoundTrip(new Configuration { TryEffects = true }).TryEffects);
+    }
 }

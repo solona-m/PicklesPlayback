@@ -48,3 +48,28 @@ Search spans every tab and marks each tile with its section; a menu filter narro
 your DJ mod or Files missing. Add is disabled with the reason when it can't work; Uninstall asks first. One change at
 a time: the status line says what it waits for, with Cancel, Retry and Apply anyway (after 10 retries or 24 h of
 another plugin's temporary setting). Rows off screen aren't drawn; textures come from Dalamud's shared cache.
+
+## Trying an effect (`EffectTry`, `ActorVfxSpawner`)
+
+Clicking a tile's picture plays the effect on your character, as VFXEditor does, with no dance and nothing added to the
+DJ mod. Off until Settings → Mods → Try effects on your character (it calls game functions).
+
+- **Files.** The option and the helpers that apply to it (`EffectTryPlan`: the player's settings for the DJ mod's
+  groups, else defaults; conditions evaluated; a path in two groups goes to the higher priority, then the lower index).
+  From the DJ mod's own files when the option is there, even with the mod off; else from the package, downloaded into
+  the updater's object store (`ModUpdater.FetchForTry`: manifest first, no .avfx means nothing to play, space checked,
+  one downloader at a time). An Add after a try reuses the download. Texture-only menus can't be tried.
+- **Serving.** A hidden Penumbra temporary mod, "Cue-cumber try", in every collection at priority `int.MaxValue - 1`
+  (above the DJ mod, below seek), removed before every add. Never saved. While trying, every character's copy of those
+  paths changes on your screen.
+- **Playing.** Each served .avfx (at most 16) is played on the player with the game's ActorVfxCreate once Penumbra
+  resolves its path to the try's own file (30 frames at most, then "couldn't be loaded safely"). The game's
+  ActorVfxRemove is hooked only to learn which effects the game removed; the hook calls the original first, is enabled
+  before the first effect and stays until unload.
+- **Ending.** Stop trying, the same picture again, closing the window, a song start, a zone change or logout, Penumbra
+  reloading, the setting going off, any Add, Uninstall or update apply, and unload. The effects go first, then the
+  temporary mod, so nothing playing loses its files. A leak is better than a call: when the player, the zone or
+  Penumbra may have changed (loading screen, redraw, another character, off the framework thread), effects are
+  forgotten, not removed. A leftover try mod (a crash) is removed at start, when Penumbra initializes, and at unload.
+- **Applies wait.** The apply gate and every object-store clear end the try first; while Penumbra refuses to remove
+  the try mod, an apply waits ("Waiting for Penumbra to drop the effect you were trying") and the clear stays pending.

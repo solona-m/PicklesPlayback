@@ -931,6 +931,10 @@
     "message": "切换歌曲时不重绘我",
     "description": ""
   },
+  "Settings.TryEffects": {
+    "message": "在角色上试用特效（使用游戏功能；游戏更新可能会使其失效）",
+    "description": ""
+  },
   "Settings.SongSwapHelp": {
     "message": "只有歌曲变化时，会在不重绘的情况下切换，你的舞蹈会继续。它会挂钩游戏函数，标题滚动开启时不使用。与你同步的人只有在他们的同步插件重新发送你的文件时才会听到新歌；PlayerSync 目前还不会。基于 Suterusu 为 PlayerSync 写的音乐代码和 Ottermandias 的 Penumbra 声音钩子。",
     "description": ""
@@ -2021,6 +2025,118 @@
   },
   "Effects.Cancelled": {
     "message": "已取消；没有任何更改。",
+    "description": ""
+  },
+  "Effects.TryTip.Fmt": {
+    "message": "点击即可在你的角色上播放（需下载 {0}）。不会向你的 DJ 模组添加任何内容。",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "点击即可用你的 DJ 模组中的文件在角色上播放。",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "点击即可停止试用。",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "试用期间，你屏幕上所有角色的这个特效都会改变。",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "正在获取 {0}…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "正在试用 {0}。",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "正在试用 {0}（{1}）。",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "再次播放",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "停止试用",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "无法试用 {0}：{1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "其中没有可以单独播放的内容",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "无法安全加载其文件",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra 未接受其文件",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "已停止试用 {0}：歌曲开始了。",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "已停止试用 {0}：你切换了区域。",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "已停止试用 {0}：Penumbra 已重新加载。",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "停止音乐即可试用特效。",
+    "description": ""
+  },
+  "Effects.TryBlockedSetting": {
+    "message": "要试用特效，请开启 设置 → 模组 → 在角色上试用特效。",
+    "description": ""
+  },
+  "Effects.TryOffHint": {
+    "message": "在角色上试用特效已关闭。可在 设置 → 模组 中开启。",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra 不可用。",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "此游戏版本无法试用。",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "你的角色不可用。",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "此特效只改变贴图；演奏时会显示在你的 DJ 舞台上。",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "要下载 {0} 来试用 {1} 吗？",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "下载并试用",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "试用中",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} MB",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} KB",
     "description": ""
   },
   "Effects.Kept.Fmt": {

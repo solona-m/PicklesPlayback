@@ -931,6 +931,10 @@
     "message": "Switch songs without redrawing me",
     "description": "Checkbox: when only the song changes, switch it without redrawing the character."
   },
+  "Settings.TryEffects": {
+    "message": "Try effects on your character (uses game functions; a game update can turn it off)",
+    "description": "Settings, Mods tab: checkbox that lets the Effects window play effects on the character."
+  },
   "Settings.SongSwapHelp": {
     "message": "When only the song changes, it switches without a redraw, so your dance keeps going. It hooks game functions, and is off while the title scroller is on. People synced to you hear the new song only if their sync plugin re-sends your files; PlayerSync doesn't yet. Based on Suterusu's PlayerSync music code and Ottermandias' Penumbra sound hook.",
     "description": "Tooltip of the (?) beside the song swap checkbox. Keep Suterusu, PlayerSync, Penumbra and Ottermandias untranslated, in Latin letters."
@@ -2026,6 +2030,118 @@
   "Effects.Cancelled": {
     "message": "Cancelled; nothing changed.",
     "description": "Status line after Cancel."
+  },
+  "Effects.TryTip.Fmt": {
+    "message": "Click to play it on your character ({0} download). Nothing is added to your DJ mod.",
+    "description": "Effects window: tooltip on an effect's picture. {0} is the download size, e.g. 12 MB."
+  },
+  "Effects.TryLocalTip": {
+    "message": "Click to play it on your character, from your DJ mod's files.",
+    "description": "Effects window: tooltip on the picture of an effect already in the DJ mod."
+  },
+  "Effects.TryStopTip": {
+    "message": "Click to stop trying it.",
+    "description": "Effects window: tooltip on the picture of the effect being tried."
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "Trying it changes this effect for every character on your screen while you try.",
+    "description": "Effects window: tooltip line on a game effect's picture."
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "Getting {0}…",
+    "description": "Effects window: status while getting an effect to try. {0} is its name."
+  },
+  "Effects.Trying.Fmt": {
+    "message": "Trying {0}.",
+    "description": "Effects window: status while an effect plays on the character. {0} is its name."
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "Trying {0} ({1}).",
+    "description": "Effects window: status while a jar is tried. {0} is its name, {1} the show that plays."
+  },
+  "Effects.PlayAgain": {
+    "message": "Play again",
+    "description": "Effects window: button that plays the tried effect again."
+  },
+  "Effects.StopTrying": {
+    "message": "Stop trying",
+    "description": "Effects window: button that stops trying an effect."
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "{0} couldn't be tried: {1}",
+    "description": "Effects window: a try failed. {0} is the effect, {1} the reason."
+  },
+  "Effects.TryNothing": {
+    "message": "nothing in it can be played on its own",
+    "description": "Effects window: reason a try failed."
+  },
+  "Effects.TryUnsafe": {
+    "message": "its files couldn't be loaded safely",
+    "description": "Effects window: reason a try failed."
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra didn't take its files",
+    "description": "Effects window: reason a try failed."
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "Stopped trying {0}: a song started.",
+    "description": "Effects window: a try ended. {0} is the effect."
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "Stopped trying {0}: you changed zones.",
+    "description": "Effects window: a try ended. {0} is the effect."
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "Stopped trying {0}: Penumbra reloaded.",
+    "description": "Effects window: a try ended. {0} is the effect."
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "Stop the music to try an effect.",
+    "description": "Effects window: why an effect can't be tried now."
+  },
+  "Effects.TryBlockedSetting": {
+    "message": "Turn on Settings → Mods → Try effects on your character to try effects.",
+    "description": "Effects window: why an effect can't be tried now."
+  },
+  "Effects.TryOffHint": {
+    "message": "Trying effects on your character is off. Turn it on in Settings → Mods.",
+    "description": "Effects window: dim line while trying effects is turned off."
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra isn't available.",
+    "description": "Effects window: why an effect can't be tried now."
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "Trying isn't available with this game version.",
+    "description": "Effects window: why an effect can't be tried now."
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "Your character isn't available.",
+    "description": "Effects window: why an effect can't be tried now."
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "This effect changes textures only; it shows on your DJ stage when you play.",
+    "description": "Effects window: why an effect can't be tried."
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "Download {0} to try {1}?",
+    "description": "Effects window: confirm before a big download. {0} is the size, {1} the effect."
+  },
+  "Effects.TryConfirmButton": {
+    "message": "Download and try",
+    "description": "Effects window: confirm button for a big download."
+  },
+  "Effects.StateTrying": {
+    "message": "Trying",
+    "description": "Effects window: badge on the effect being tried."
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} MB",
+    "description": "A download size in megabytes. {0} is the number."
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} KB",
+    "description": "A download size in kilobytes. {0} is the number."
   },
   "Effects.Kept.Fmt": {
     "message": "Kept your changed files: {0}",
