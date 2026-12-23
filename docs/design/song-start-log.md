@@ -62,6 +62,10 @@ several times a set, VFX missing as well.
 Tried here without a silent start (2026-12-22): 117 song starts without a dance change, then 40 autoplay switches with a new dance
 each and 0 s delay, the camera toward and away.
 
+The lines' first run in game showed that the restart does stop the song: on 3 of 6 dance changes the sound ran from 0.7 s, ended at 1.1 s
+with the restart, and began again at once (`seen: 0.7-1.1 s, 1.1 s on`). Here it always came back. A start where it doesn't would be
+the first idea caught in the act.
+
 ## Limits
 
 - Dalamud stops writing `dalamud.log` at 100 MB until the game restarts: the lines, and the log the DJ saves, are then empty.
