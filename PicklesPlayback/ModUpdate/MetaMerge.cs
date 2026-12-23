@@ -126,15 +126,18 @@ public static class MetaMerge
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Every Files value in the meta (options and DefaultData).</summary>
-    public static IEnumerable<string> FilesValues(JsonObject meta)
+    public static IEnumerable<string> FilesValues(JsonObject meta) => FilesEntries(meta).Select(f => f.File);
+
+    /// <summary>Every Files entry in the meta: the game path and the mod's file for it.</summary>
+    public static IEnumerable<(string Game, string File)> FilesEntries(JsonObject meta)
     {
         IEnumerable<JsonObject> options = (meta["Groups"] as JsonArray ?? [])
             .OfType<JsonObject>().SelectMany(g => (g["Options"] as JsonArray ?? []).OfType<JsonObject>());
         if (meta["DefaultData"] is JsonObject dd) options = options.Append(dd);
         foreach (var o in options)
             if (o["Files"] is JsonObject files)
-                foreach (var (_, v) in files)
-                    if (v is JsonValue jv && jv.TryGetValue(out string? s)) yield return s;
+                foreach (var (game, v) in files)
+                    if (v is JsonValue jv && jv.TryGetValue(out string? s)) yield return (game, s);
     }
 
     private static bool SameId(JsonNode? node, string id) =>

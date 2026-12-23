@@ -56,6 +56,28 @@ public sealed class ObjectStore(string directory)
         return false;
     }
 
+    /// <summary>Stores content made here (a moved booth picture) and returns its sha256. The caller holds <see cref="Lock"/>.</summary>
+    public string Put(byte[] content)
+    {
+        string sha = UpdateFormats.Sha256(content);
+        if (Has(sha, content.Length)) return sha;
+        System.IO.Directory.CreateDirectory(Directory);
+        string part = PathOf(sha) + ".part";
+        File.WriteAllBytes(part, content);
+        File.Move(part, PathOf(sha), overwrite: true);
+        return sha;
+    }
+
+    /// <summary>
+    /// Deletes one object the caller fetched itself, under the same <see cref="Lock"/>: nothing else can be using it, so an
+    /// effect try isn't ended for it as <see cref="Clear"/> would.
+    /// </summary>
+    public void Drop(string sha)
+    {
+        try { File.Delete(PathOf(sha)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* the next clear */ }
+    }
+
     public async Task Fetch(IUpdateSource source, string sha, long size, CancellationToken ct)
     {
         if (!UpdateFormats.IsSha(sha)) throw new UpdateException(UpdateProblem.BadManifest);

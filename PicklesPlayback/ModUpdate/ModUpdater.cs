@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using PicklesPlayback.Logging;
+using PicklesPlayback.ModUpdate.Booth;
 using PicklesPlayback.Penumbra;
 
 namespace PicklesPlayback.ModUpdate;
@@ -15,14 +16,16 @@ public enum UpdatePhase { Idle, NotEnrolled, Checking, Downloading, UpToDate, Re
 /// <summary>Why an apply waits. <see cref="TryMod"/>: an effect try's temporary mod couldn't be removed yet.</summary>
 public enum WaitReason { None, Song, Editor, Penumbra, OtherTemp, TryMod }
 
-/// <summary>What Settings shows. Immutable; replaced on every change.</summary>
+/// <summary>What Settings shows. Immutable; replaced on every change. Review: booth pictures that couldn't be moved.</summary>
 public sealed record UpdateStatus(UpdatePhase Phase, WaitReason Wait = WaitReason.None, string WaitSource = "",
                                   UpdateProblem Problem = UpdateProblem.None, string? Version = null, int Seq = 0,
-                                  long NeedBytes = 0, IReadOnlyList<string>? Copies = null, bool OverrideAvailable = false);
+                                  long NeedBytes = 0, IReadOnlyList<string>? Copies = null, bool OverrideAvailable = false,
+                                  int Review = 0);
 
 /// <summary>The "DJ mod updated" notice.</summary>
 public sealed record AppliedNotice(string Version, int Seq, bool SameVersion, string Notes, IReadOnlyList<string> Kept,
-                                   IReadOnlyList<string> Panels, int Repaired, IReadOnlyList<MergeNote> MergeNotes);
+                                   IReadOnlyList<string> Panels, int Repaired, IReadOnlyList<MergeNote> MergeNotes,
+                                   int Rebased = 0);
 
 /// <summary>The updater's view of the game and plugin.</summary>
 public sealed class ModUpdaterHost
@@ -44,6 +47,8 @@ public sealed class ModUpdaterHost
     public Action<string> Chat { get; init; } = _ => { };
     /// <summary>Free bytes on the volume holding the path, or null when unknown.</summary>
     public Func<string, long?> FreeBytes { get; init; } = DefaultFreeBytes;
+    /// <summary>The Playlist Editor's <c>backups\textures</c> folder: its records of booth pictures (docs/adr/0004). Null: none.</summary>
+    public string? EditorTexturesRoot { get; init; }
     /// <summary>Pickles' effect site (the catalogue's folder), for effect packages.</summary>
     public Func<IUpdateSource>? EffectSource { get; init; }
     /// <summary>
@@ -76,6 +81,7 @@ public sealed partial class ModUpdater : IDisposable
     public static readonly TimeSpan OverrideAfter = TimeSpan.FromHours(24);
     public const int OverrideAfterChecks = 10;
     public const int WritesPerTick = 8;
+    private const long SpareBytes = 64 << 20, MetaReserve = 1 << 20;
     private static readonly TimeSpan GateEvery = TimeSpan.FromSeconds(5);
 
     private readonly ModUpdaterHost host;
@@ -104,6 +110,8 @@ public sealed partial class ModUpdater : IDisposable
     private bool checkRequested;
     private bool updateNowRequested;
     private bool overrideAccepted;
+    private volatile int review;        // booth pictures left where they were: shown with every status
+    private bool skipRepairs;           // an apply with booth repairs failed: the next check does without them, once
     private DateTimeOffset? otherTempSince;
     private int otherTempChecks;
     private string? reloadAfterRecovery;
@@ -124,7 +132,7 @@ public sealed partial class ModUpdater : IDisposable
     /// <summary>The mod folder holding staged files, so a restart cleans them even before the first update is installed.</summary>
     private string StagingFile => Path.Combine(host.StateDirectory, "staging.txt");
 
-    public UpdateStatus Status { get { lock (sync) return status; } }
+    public UpdateStatus Status { get { lock (sync) return status.Review == review ? status : status with { Review = review }; } }
 
     public AppliedNotice? Notice { get { lock (sync) return notice; } }
 
@@ -258,7 +266,8 @@ public sealed partial class ModUpdater : IDisposable
     private sealed record Candidate(string Folder, string Directory, string Name, string Identifier, string Channel, bool BuiltIn = false);
 
     private sealed record Pending(Candidate Mod, Manifest Upstream, byte[] UpstreamMeta, UpdatePlan Plan, IReadOnlyList<MergeNote> Notes,
-                                  byte[] LocalMeta, string LocalMetaSha, byte[] MergedMeta, string? PreviousVersion);
+                                  byte[] LocalMeta, string LocalMetaSha, byte[] MergedMeta, string? PreviousVersion,
+                                  EditorBoothState Editor, IReadOnlyList<BoothRepair> Repairs);
 
     /// <summary>The background check: enrol, plan, download, stage. Public for tests.</summary>
     public async Task CheckAsync(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
@@ -268,7 +277,7 @@ public sealed partial class ModUpdater : IDisposable
         try
         {
             mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
-            if (mod == null) return;
+            if (mod == null) { review = 0; return; }
             var source = host.SourceFor(mod.Channel);
             var channel = UpdateFormats.ParseChannel(await source.Get("channel.json", UpdateFormats.MaxChannelBytes, ct).ConfigureAwait(false));
             channelRead = true;
@@ -327,10 +336,31 @@ public sealed partial class ModUpdater : IDisposable
             Effects.GroupPlaceholders.Keep(localJson, merge.Merged, onlyPlaceholders: true);
             var plan = FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged);
             bool metaChanged = !MetaNormalizer.Same(merge.Merged, localJson);
+            // The release itself is in: recorded before any booth repair, which may wait or fail (effects need the record).
+            bool upToDate = plan.Empty && !metaChanged;
+            if (upToDate && (installed == null || installed.Seq != upstream.Seq))
+                store.Save(mod.Identifier, Installed(mod, upstream), upMeta);
+
+            var editor = new EditorBoothState(host.EditorTexturesRoot, mod.Directory);
+            // held to the end of the staging: nothing may clear what was fetched or made here before it is copied
+            using var held = await objects.Lock(ct).ConfigureAwait(false);
+            var booth = await MoveBooths(mod, editor, manifests.Values, merge.Merged, disk, plan, source, ct).ConfigureAwait(false);
+            if (booth.Files.Count > 0)
+            {
+                var moved = FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged, booth.Files);
+                if (!upToDate && booth.Repairs.Count > 0 && NeedsSpace(mod, moved) > 0 && NeedsSpace(mod, plan) == 0)
+                    booth = booth with { Repairs = [] };   // the release fits, the repairs don't
+                else plan = moved;
+            }
             if (plan.Empty && !metaChanged)
             {
-                if (installed == null || installed.Seq != upstream.Seq)
-                    store.Save(mod.Identifier, Installed(mod, upstream), upMeta);
+                if (booth.Problem != UpdateProblem.None)
+                {
+                    Set(new UpdateStatus(UpdatePhase.Failed, Problem: booth.Problem, NeedBytes: booth.NeedBytes));
+                    host.Log.Info($"[Pickles] Booth pictures: moving them stopped ({booth.Problem}).");
+                    Reschedule(true);
+                    return;
+                }
                 Set(new UpdateStatus(UpdatePhase.UpToDate, Version: upstream.Version, Seq: upstream.Seq));
                 Reschedule(false);
                 return;
@@ -338,18 +368,16 @@ public sealed partial class ModUpdater : IDisposable
             byte[] merged = MetaFormat.Write(merge.Merged, localMeta);
 
             long download = plan.Downloads.Where(d => !objects.Has(d.Sha256, d.Size)).Sum(d => d.Size);
-            long staged = plan.Writes.Sum(w => w.Size) + merged.Length;
-            if (host.FreeBytes(host.StateDirectory) is long freeState && freeState < download + (64 << 20)
-                || host.FreeBytes(mod.Folder) is long freeMod && freeMod < staged + (64 << 20))
+            if (NeedsSpace(mod, plan) is > 0 and var need)
             {
-                Set(new UpdateStatus(UpdatePhase.Failed, Problem: UpdateProblem.DiskFull, NeedBytes: Math.Max(download, staged) + (64 << 20)));
+                Set(new UpdateStatus(UpdatePhase.Failed, Problem: UpdateProblem.DiskFull, NeedBytes: need));
                 Reschedule(true);
                 return;
             }
 
             Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
-            using (await objects.Lock(ct).ConfigureAwait(false))
-                foreach (var (sha, size) in plan.Downloads) await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
+            foreach (var (sha, size) in plan.Downloads)
+                await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
             applier.CleanStrays(mod.Folder);
             Directory.CreateDirectory(host.StateDirectory);
             UpdateStateStore.WriteAtomic(StagingFile, System.Text.Encoding.UTF8.GetBytes(mod.Folder));
@@ -357,12 +385,12 @@ public sealed partial class ModUpdater : IDisposable
             lock (sync)
             {
                 pending = new Pending(mod, upstream, upMeta, plan, merge.Notes, localMeta, UpdateFormats.Sha256(localMeta), merged,
-                                      localJson["Version"]?.ToString());
+                                      localJson["Version"]?.ToString(), editor, booth.Repairs);
                 status = new UpdateStatus(UpdatePhase.Ready, Version: upstream.Version, Seq: upstream.Seq);
             }
             lock (sync) backoff = FirstBackoff;
             host.Log.Info($"[Pickles] DJ mod update {upstream.Version} (release {upstream.Seq}) ready: {plan.Writes.Count} file(s) to write, "
-                          + $"{plan.Deletes.Count} to remove, {plan.Kept.Count} of yours kept.");
+                          + $"{plan.Deletes.Count} to remove, {plan.Kept.Count} of yours kept, {plan.Rebased} booth picture file(s) moved.");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception e)
@@ -379,6 +407,72 @@ public sealed partial class ModUpdater : IDisposable
                                  Problem: problem));
             host.Log.Info($"[Pickles] DJ mod update check failed: {problem}" + (e is UpdateException { Detail: { } d } ? $" ({d})" : "") + ".");
             Reschedule(true);
+        }
+    }
+
+    /// <summary>What an update needs free and hasn't: 0 when it fits (or the free space is unknown).</summary>
+    private long NeedsSpace(Candidate mod, UpdatePlan plan)
+    {
+        long download = plan.Downloads.Where(d => !objects.Has(d.Sha256, d.Size)).Sum(d => d.Size);
+        long staged = plan.Writes.Sum(w => w.Size) + MetaReserve;
+        return host.FreeBytes(host.StateDirectory) is long freeState && freeState < download + SpareBytes
+               || host.FreeBytes(mod.Folder) is long freeMod && freeMod < staged + SpareBytes ? Math.Max(download, staged) + SpareBytes : 0;
+    }
+
+    private sealed record BoothMove(IReadOnlyDictionary<string, (string Sha, long Size)> Files, IReadOnlyList<BoothRepair> Repairs,
+                                    UpdateProblem Problem = UpdateProblem.None, long NeedBytes = 0)
+    {
+        public static readonly BoothMove None = new(new Dictionary<string, (string, long)>(), []);
+    }
+
+    /// <summary>
+    /// The Playlist Editor's booth pictures, made again on this release's booth files (docs/adr/0004). The caller holds the
+    /// object store's lock. Whatever goes wrong here is only reported: the release's own update never waits for it.
+    /// </summary>
+    private async Task<BoothMove> MoveBooths(Candidate mod, EditorBoothState editor, IReadOnlyCollection<Manifest> releases, JsonObject merged,
+                                             IReadOnlyDictionary<string, (string Path, string Sha)> disk, UpdatePlan plan, IUpdateSource source, CancellationToken ct)
+    {
+        var findings = BoothStore.Load(host.StateDirectory, mod.Identifier);
+        var none = BoothMove.None;   // with the files that are right already, once they are known
+        try
+        {
+            if (!applier.JournalExists && !host.Editor.Running()) findings.SetCopies(editor.Tidy(findings.Copies));
+            if (skipRepairs) { skipRepairs = false; return BoothMove.None; }
+            var state = editor.Read();
+            if (state.Blocked)
+            {
+                host.Log.Info("[Pickles] Booth pictures: the Playlist Editor's records can't be used right now; none are moved.");
+                return BoothMove.None;
+            }
+            var rebaser = new BoothRebaser(mod.Folder, objects, findings, editor, host.Now, host.Log.Info);
+            var selection = rebaser.Select(plan.Modified, releases, state, merged, disk, ct);
+            review = selection.Review;
+            none = none with { Files = selection.Settled };
+            if (selection.Candidates.Count == 0) return none;
+
+            // the targets and what is made of them, one older version at a time, and a clean copy of each target for the editor
+            long here = 2 * selection.TargetBytes + selection.LargestOlder, there = selection.Candidates.Where(c => c.Record != null).Sum(c => c.File.Target.Size);
+            bool together = host.EditorTexturesRoot is { } root && string.Equals(Path.GetPathRoot(Path.GetFullPath(root)), Path.GetPathRoot(Path.GetFullPath(host.StateDirectory)),
+                                                                                 StringComparison.OrdinalIgnoreCase);
+            if (together) here = there = here + there;
+            long staged = plan.Writes.Sum(w => w.Size) + MetaReserve + selection.TargetBytes;   // on the mod's volume
+            if (host.FreeBytes(host.StateDirectory) is long free && free < here + SpareBytes
+                || host.FreeBytes(mod.Folder) is long freeMod && freeMod < staged + SpareBytes
+                || there > 0 && host.FreeBytes(host.EditorTexturesRoot!) is long freeThere && freeThere < there + SpareBytes)
+                return none with { Problem = UpdateProblem.DiskFull, NeedBytes = Math.Max(Math.Max(here, there), staged) + SpareBytes };
+
+            var result = await rebaser.Run(selection, source, plan.Downloads.Select(d => d.Sha256).ToHashSet(StringComparer.Ordinal), ct).ConfigureAwait(false);
+            review = result.Review;
+            return new BoothMove(result.Files, result.Repairs);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            return none with { Problem = UpdateProblems.From(e) };
+        }
+        finally
+        {
+            try { findings.Save(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* looked at again next time */ }
         }
     }
 
@@ -564,8 +658,14 @@ public sealed partial class ModUpdater : IDisposable
                 // the check above ran in the background: everything is asked again just before the swap
                 reason = Gate(p.Mod, overrideAccepted, out source, out var ownTemp, out var before);
                 if (reason != WaitReason.None) { Wait(reason, source, now, p); return; }
+                if (!EditorAsPlanned(p, out var records))
+                {
+                    host.Log.Info("[Pickles] DJ mod update: the Playlist Editor's records changed since the update was planned; planning again.");
+                    Replan();
+                    return;
+                }
                 foreach (var c in ownTemp) host.Penumbra.RemoveOwnTemporary(c, p.Mod.Directory, p.Mod.Name);
-                Apply(p, before);
+                Apply(p, before, records);
             }
             catch (Exception e)
             {
@@ -588,7 +688,24 @@ public sealed partial class ModUpdater : IDisposable
         return File.Exists(metaPath) && UpdateFormats.Sha256(File.ReadAllBytes(metaPath)) == localMetaSha;
     }
 
-    private bool StillAsPlanned(Pending p) => StillAsPlanned(p.Mod.Folder, p.Plan, p.LocalMetaSha);
+    private bool StillAsPlanned(Pending p) => StillAsPlanned(p.Mod.Folder, p.Plan, p.LocalMetaSha)
+        && p.Repairs.Where(r => r.RecordOriginal != null).All(r => p.Editor.CleanCopy(r.Edit.TargetSha) != null);
+
+    /// <summary>
+    /// The editor's state.json with the moved files' rows, read after the last gate; null when none has a row. False when a
+    /// row isn't as planned any more (the editor ran since), so the update is planned again.
+    /// </summary>
+    private static bool EditorAsPlanned(Pending p, out EditorSwap? swap)
+    {
+        swap = null;
+        if (p.Repairs.Count == 0) return true;
+        var state = p.Editor.Read();
+        if (state.Blocked || p.Repairs.Any(r => state.Of(r.Edit.Key, r.Edit.DiskSha)?.OriginalSha != r.RecordOriginal)) return false;
+        var rows = p.Repairs.Where(r => r.RecordOriginal != null).Select(r => r.Edit).ToList();
+        if (rows.Count > 0)
+            swap = new EditorSwap(p.Editor.Folder, EditorBoothState.StateFile, UpdateFormats.Sha256(state.Bytes!), EditorBoothState.Edit(state.Bytes!, rows));
+        return true;
+    }
 
     /// <summary>Apply-time check, off the game thread: meta.json and every file the plan writes or deletes are still as planned (no cache).</summary>
     private bool StillAsPlanned(string folder, UpdatePlan plan, string localMetaSha)
@@ -611,6 +728,7 @@ public sealed partial class ModUpdater : IDisposable
     {
         lock (sync)
         {
+            if (problem != UpdateProblem.None && pending is { Repairs.Count: > 0 }) skipRepairs = true;
             pending = null;
             updateNowRequested = false;
             checkRequested = problem == UpdateProblem.None;
@@ -623,12 +741,12 @@ public sealed partial class ModUpdater : IDisposable
         }
     }
 
-    private void Apply(Pending p, Dictionary<Guid, Dictionary<string, List<string>>> before)
+    private void Apply(Pending p, Dictionary<Guid, Dictionary<string, List<string>>> before, EditorSwap? records)
     {
         var mod = p.Mod;
         string metaPath = Path.Combine(mod.Folder, UpdateApplier.MetaFile);
         if (applier.JournalExists) throw new UpdateException(UpdateProblem.Locked, "unfinished journal");   // finished at the next check
-        applier.Swap(mod.Identifier, mod.Folder, p.Upstream.Seq, p.Plan, p.LocalMetaSha, UpdateFormats.Sha256(p.MergedMeta));
+        applier.Swap(mod.Identifier, mod.Folder, p.Upstream.Seq, p.Plan, p.LocalMetaSha, UpdateFormats.Sha256(p.MergedMeta), records);
 
         bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(p.MergedMeta);
         if (!ok)
@@ -678,7 +796,8 @@ public sealed partial class ModUpdater : IDisposable
 
         var applied = new AppliedNotice(p.Upstream.Version, p.Upstream.Seq, string.Equals(p.PreviousVersion, p.Upstream.Version, StringComparison.Ordinal),
                                         Sanitize(p.Upstream.Notes), p.Plan.Kept.Select(k => k.Path).ToList(),
-                                        p.Plan.PictureWarnings.Select(w => w.Panel).Distinct().ToList(), p.Plan.Repaired, p.Notes);
+                                        p.Plan.PictureWarnings.Select(w => w.Panel).Distinct().ToList(), p.Plan.Repaired, p.Notes,
+                                        p.Plan.Rebased);
         lock (sync)
         {
             pending = null;

@@ -1859,6 +1859,14 @@
     "message": "파일 {0}개를 복구했습니다.",
     "description": ""
   },
+  "ModUpdate.Notice.Booth.Fmt": {
+    "message": "효과 {0}개에서 DJ 부스 그림을 현재 부스로 옮겼습니다.",
+    "description": ""
+  },
+  "ModUpdate.BoothReview.Fmt": {
+    "message": "Playlist Editor로 변경한 부스 효과 {0}개는 현재 부스로 옮길 수 없어 그대로 두었습니다. 부스 위치가 어긋나 보이면 DJ 모드를 다시 설치하고 그림을 다시 추가하세요.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "삭제된 상태 유지: {0}",
     "description": ""

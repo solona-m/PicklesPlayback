@@ -40,7 +40,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ISigScanner SigScanner { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 26;
+    public const int BuildNumber = 27;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
@@ -165,6 +165,8 @@ public sealed class Plugin : IDalamudPlugin
             Now = () => DateTimeOffset.Now,
             Log = log,
             StateDirectory = updateState,
+            // the Playlist Editor's own records of the booth pictures it made (docs/adr/0004)
+            EditorTexturesRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PicklesPlaylistEditor", "backups", "textures"),
             EffectSource = () => effectSite,
             Config = config,
             SaveConfig = SaveConfig,

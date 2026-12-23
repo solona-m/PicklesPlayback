@@ -10,7 +10,15 @@ namespace PicklesPlayback.ModUpdate;
 /// <summary>One journaled file operation: the file's sha256 before and after the swap (null: no file).</summary>
 public sealed record JournalEntry(string Path, string? PreSha, string? PostSha);
 
-public sealed record Journal(string Identifier, string Folder, int ToSeq, bool Committed, List<JournalEntry> Files, JournalEntry Meta);
+/// <summary>The Playlist Editor's state.json as part of a swap: it lies outside the mod, under its own root (docs/adr/0004).</summary>
+public sealed record EditorFile(string Root, JournalEntry Entry);
+
+/// <param name="Editor">Null when the swap moves no recorded booth picture, and in journals from before there were any.</param>
+public sealed record Journal(string Identifier, string Folder, int ToSeq, bool Committed, List<JournalEntry> Files, JournalEntry Meta,
+                             EditorFile? Editor = null);
+
+/// <summary>The editor's state.json before (its sha256) and after a swap.</summary>
+public sealed record EditorSwap(string Root, string Path, string PreSha, byte[] Content);
 
 /// <summary>What recovery found and did.</summary>
 public sealed record RecoveryResult(bool Found, bool RolledBack, bool RolledForward, IReadOnlyList<string> LeftAsIs);
@@ -22,6 +30,8 @@ public sealed record RecoveryResult(bool Found, bool RolledBack, bool RolledForw
 /// commit point. Until <see cref="FinishCommit"/> the .cu-old files stay in place, so a failed check can roll back.
 /// Recovery at start rolls an uncommitted swap back (only files still exactly as the swap left them) and finishes a
 /// committed one.
+/// The editor's state.json, when it is part of the swap, goes first and is put back last: at every step in between its
+/// rows name both the old and the new content of a booth file, so the editor always knows the file as its own.
 /// </summary>
 public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = null)
 {
@@ -55,15 +65,18 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
     /// Swaps the staged files in, meta.json last. Throws (after rolling back) when a file stays locked through three
     /// tries. On return the journal is committed and the .cu-old files are still in place.
     /// </summary>
-    public void Swap(string identifier, string modRoot, int toSeq, UpdatePlan plan, string? metaPreSha, string metaPostSha)
+    public void Swap(string identifier, string modRoot, int toSeq, UpdatePlan plan, string? metaPreSha, string metaPostSha,
+                     EditorSwap? editor = null)
     {
         var entries = plan.Writes.Select(w => new JournalEntry(w.Path, w.DiskSha, w.Sha256))
                          .Concat(plan.Deletes.Select(d => new JournalEntry(d.Path, d.DiskSha, null))).ToList();
-        var journal = new Journal(identifier, modRoot, toSeq, false, entries, new JournalEntry(MetaFile, metaPreSha, metaPostSha));
+        var journal = new Journal(identifier, modRoot, toSeq, false, entries, new JournalEntry(MetaFile, metaPreSha, metaPostSha),
+                                  editor == null ? null : new EditorFile(editor.Root, new JournalEntry(editor.Path, editor.PreSha, UpdateFormats.Sha256(editor.Content))));
         Directory.CreateDirectory(stateDirectory);
         WriteJournal(journal);
         try
         {
+            if (editor != null) SwapEditor(journal.Editor!, editor.Content);
             foreach (var e in entries) SwapOne(modRoot, e);
             SwapOne(modRoot, journal.Meta);
             WriteJournal(journal with { Committed = true });
@@ -86,12 +99,45 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         });
     }
 
+    /// <summary>Copy, check, then one replacing move: state.json is never missing, whatever stops the swap.</summary>
+    private void SwapEditor(EditorFile editor, byte[] content)
+    {
+        string target = ModPaths.ResolveInside(editor.Root, editor.Entry.Path);
+        string old = target + ModPaths.OldSuffix, staged = target + ModPaths.NewSuffix;
+        Retry(() =>
+        {
+            File.Copy(target, old, overwrite: true);
+            File.WriteAllBytes(staged, content);
+        });
+        if (Fingerprinter.HashFile(old) != editor.Entry.PreSha || Fingerprinter.HashFile(staged) != editor.Entry.PostSha)
+            throw new UpdateException(UpdateProblem.Locked, "the Playlist Editor's record changed");
+        Retry(() => File.Move(staged, target, overwrite: true));
+    }
+
+    /// <summary>Puts state.json back if it is still what the swap wrote; one the editor wrote since stays.</summary>
+    private void UndoEditor(EditorFile editor, List<string> left)
+    {
+        string target;
+        try { target = ModPaths.ResolveInside(editor.Root, editor.Entry.Path); }
+        catch (UpdateException) { left.Add(editor.Entry.Path); return; }
+        string old = target + ModPaths.OldSuffix;
+        Retry(() =>
+        {
+            string? current = File.Exists(target) ? Fingerprinter.HashFile(target) : null;
+            if (current == editor.Entry.PostSha && File.Exists(old) && Fingerprinter.HashFile(old) == editor.Entry.PreSha)
+                File.Move(old, target, overwrite: true);
+            else if (current != editor.Entry.PreSha) left.Add(editor.Entry.Path);
+        });
+        TryDelete(() => File.Delete(target + ModPaths.NewSuffix));
+        TryDelete(() => File.Delete(old));
+    }
+
     private void Retry(Action action)
     {
         for (int attempt = 1; ; attempt++)
         {
             try { action(); return; }
-            catch (IOException) when (attempt < 3) { sleep(500); }
+            catch (Exception e) when (attempt < 3 && e is (IOException or UnauthorizedAccessException)) { sleep(500); }   // a held target is "access denied"
         }
     }
 
@@ -119,6 +165,8 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
             catch (IOException) { File.Copy(old, to, overwrite: true); File.Delete(old); }   // another volume
             TryDelete(() => File.Delete(target + ModPaths.NewSuffix));
         }
+        if (journal.Editor is { } editor)
+            TryDelete(() => File.Delete(ModPaths.ResolveInside(editor.Root, editor.Entry.Path) + ModPaths.OldSuffix));
         File.Delete(JournalPath);
     }
 
@@ -132,8 +180,11 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         {
             string meta = ModPaths.ResolveInside(journal.Folder, journal.Meta.Path);
             if (File.Exists(meta + ModPaths.OldSuffix) && Fingerprinter.HashFile(meta + ModPaths.OldSuffix) == journal.Meta.PreSha)
-                File.WriteAllBytes(meta, File.ReadAllBytes(meta + ModPaths.OldSuffix));   // its sha is now the pre-apply one
+                journal = journal with { Meta = journal.Meta with { PostSha = File.Exists(meta) ? Fingerprinter.HashFile(meta) : null } };
         }
+        // from here on it is an undo: if it stops halfway, recovery goes on with it instead of finishing the update
+        journal = journal with { Committed = false };
+        WriteJournal(journal);
         Rollback(journal, out var left);
         File.Delete(JournalPath);
         return left;
@@ -157,7 +208,7 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
     }
 
     /// <summary>Puts back each file still exactly as the swap left it; anything changed since is left and reported.</summary>
-    private static void Rollback(Journal journal, out List<string> left)
+    private void Rollback(Journal journal, out List<string> left)
     {
         left = [];
         foreach (var e in journal.Files.Append(journal.Meta).Reverse())
@@ -181,6 +232,7 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
             TryDelete(() => File.Delete(staged));
             if (File.Exists(old) && current == e.PreSha) TryDelete(() => File.Delete(old));
         }
+        if (journal.Editor is { } editor) UndoEditor(editor, left);
     }
 
     /// <summary>Removes leftover .cu-new / .cu-old files from the mod (they'd be packed into an exported .pmp). Never while a journal exists.</summary>
@@ -201,6 +253,6 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
     private static void TryDelete(Action delete)
     {
         try { delete(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* next start */ }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { /* next start */ }
     }
 }

@@ -81,6 +81,7 @@ internal sealed class SettingsWindow : Window
         Shiny.SectionHeading(p, t.Head, t.Help);
         var (status, warn) = m.StatusText();
         Wrapped(warn ? p.Warn : p.Text, status);
+        if (m.ReviewText is { } review) Wrapped(p.Warn, review);
         bool auto = m.Auto;
         if (ImGui.Checkbox(Strings.ModUpdate.AutoCheck, ref auto)) m.ToggleAuto();
         using (ImRaii.Disabled(!m.CheckNowEnabled))

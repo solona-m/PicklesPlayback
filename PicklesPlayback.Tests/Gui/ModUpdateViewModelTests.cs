@@ -33,6 +33,27 @@ public class ModUpdateViewModelTests
         vm = new ModUpdateViewModel(control, config, () => saves++);
     }
 
+    [Fact] // [AC-booth-realign-4]
+    public void ReviewLineShowsOnlyWhenNeeded()
+    {
+        control.Status = new UpdateStatus(UpdatePhase.UpToDate);
+        Assert.Null(vm.ReviewText);
+        foreach (var phase in Enum.GetValues<UpdatePhase>())
+        {
+            control.Status = new UpdateStatus(phase, Review: 4);
+            Assert.StartsWith("4 booth effects", vm.ReviewText);
+        }
+    }
+
+    [Fact] // [AC-booth-realign-6]
+    public void NoticeSaysHowManyBoothEffectsMoved()
+    {
+        control.Notice = new AppliedNotice("6.587", 6, true, "", [], [], 0, []);
+        Assert.DoesNotContain(new ModUpdateNoticeViewModel(control).Lines, l => l.Text.Contains("booth"));
+        control.Notice = control.Notice with { Rebased = 12 };
+        Assert.Contains(new ModUpdateNoticeViewModel(control).Lines, l => l.Text == "Moved your booth pictures onto the current booth in 12 effects." && !l.Warn);
+    }
+
     [Theory] // [AC-dj-mod-autoupdate-11]
     [InlineData(UpdatePhase.Idle, false)]
     [InlineData(UpdatePhase.NotEnrolled, false)]

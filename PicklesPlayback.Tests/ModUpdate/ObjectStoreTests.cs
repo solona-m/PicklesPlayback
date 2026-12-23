@@ -50,6 +50,21 @@ public sealed class ObjectStoreTests : IDisposable
         Assert.Empty(Directory.GetFiles(dir));
         Assert.False(store.Has(Sha(data), data.Length));
     }
+
+    [Fact] // [AC-booth-realign-1]
+    public void PutStoresByHash()
+    {
+        string sha = store.Put(data);
+        Assert.Equal(Sha(data), sha);
+        Assert.True(store.Has(sha, data.Length));
+        File.WriteAllText(store.PathOf(sha), "went bad");
+        Assert.Equal(sha, store.Put(data));
+        Assert.Equal(data, File.ReadAllBytes(store.PathOf(sha)));
+        Assert.Single(Directory.GetFiles(dir));   // no .part left
+        store.Drop(sha);
+        store.Drop(sha);
+        Assert.Empty(Directory.GetFiles(dir));
+    }
 }
 
 /// <summary>The store's one-downloader lock and the clear that waits for an effect try to end.</summary>
