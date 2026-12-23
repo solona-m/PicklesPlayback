@@ -78,16 +78,49 @@ public class ModUpdateEndToEndTests
         Assert.Contains(Find(env.Meta(), "Lights")["Options"]!.AsArray(), o => o!["Name"]!.GetValue<string>() == "My Lights");
     }
 
-    [Fact]
-    public void OptionDeletedAfterAnUpdateStaysDeletedWhateverVersionThePlayerWrote()
+    private static void DeleteStrobe(UpdateEnv env, string? version = null)
     {
-        using var env = Setup((m, _) => Find(m, "Lights")["Options"]!.AsArray().Add(Option("Strobe", ("vfx/strobe.avfx", "venue/off.avfx"))));
-        env.Run();
         var meta = env.Meta();
         var options = Find(meta, "Lights")["Options"]!.AsArray();
         options.Remove(options.Single(o => o!["Name"]!.GetValue<string>() == "Strobe"));
-        meta["Version"] = "my mix";   // no published release has it: the remembered release still holds
+        if (version != null) meta["Version"] = version;
         env.WriteMeta(meta);
+    }
+
+    private static JsonObject WithStrobe(JsonObject meta)
+    {
+        Find(meta, "Lights")["Options"]!.AsArray().Add(Option("Strobe", ("vfx/strobe.avfx", "venue/off.avfx")));
+        return meta;
+    }
+
+    [Fact]
+    public void AVersionThePlayerWroteKeepsTheRememberedRelease()
+    {
+        using var env = Setup((m, _) => WithStrobe(m));
+        env.Run();
+        DeleteStrobe(env, "my mix");   // no published release has this version
+        var (m3, f3) = V1();
+        m3["Version"] = "6.47";
+        Find(WithStrobe(m3), "Lights")["Options"]!.AsArray().Add(Option("Flash", ("vfx/flash.avfx", "venue/off.avfx")));
+        env.Publisher.Publish(m3, f3, "6.47");
+        env.Updater.CheckNow();
+        env.Run();
+        // matched again by files alone it would be 6.47, and the new Flash would count as deleted by the player
+        Assert.Contains(Find(env.Meta(), "Lights")["Options"]!.AsArray(), o => o!["Name"]!.GetValue<string>() == "Flash");
+        Assert.False(HasStrobe(env));
+    }
+
+    [Fact]
+    public void AReleaseWhoseMetaHasAnOlderVersionIsNotAReinstall()
+    {
+        var (m1, f1) = V1();
+        using var env = new UpdateEnv().Install(m1, f1);
+        env.Publisher.Publish(m1, f1);
+        var (m2, f2) = V1();
+        env.Publisher.Publish(WithStrobe(m2), f2, "6.46");   // its meta.json still says 6.45
+        env.Run();
+        Assert.True(HasStrobe(env));
+        DeleteStrobe(env);
         env.Updater.CheckNow();
         env.Run();
         Assert.Equal(UpdatePhase.UpToDate, env.Updater.Status.Phase);
