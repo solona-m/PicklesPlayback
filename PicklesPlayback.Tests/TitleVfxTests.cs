@@ -595,6 +595,65 @@ public class TitleVfxTests
         Assert.Equal(Scroller.FilesOf(1), s.Files());   // the new one's files discarded, the old kept with its mod
     }
 
+    [Fact] // [AC-cue-issues-18]
+    public void SongRedraw_WaitsForTitle()
+    {
+        using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.Drawing);
+        s.R.Controller.Post(new Cmd.Play(s.Entry(0)));
+        s.R.Update();
+        int redraws = s.Pen.Redraws;
+        s.R.Update(2);
+        Assert.Equal(redraws, s.Pen.Redraws);   // held for the title
+        Assert.Empty(s.Pen.TitleCalls);
+        s.Textures.Status = TitleTextureStatus.Ready;
+        s.R.Update();
+        Assert.Equal(new[] { "TitleAdd Cue-cumber title " + Scroller.Id(1) }, s.Pen.TitleCalls);
+        s.R.Update();
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        Assert.Equal(PlaybackState.Playing, s.R.Snap.Playback.State);
+        s.R.Update();
+        Assert.Equal(new[] { "b" }, s.Textures.Prepared);   // the next one is drawn while this plays
+    }
+
+    [Fact] // [EDGE-cue-issues-21]
+    public void TitleLate_RedrawAfterHalfSecond_NoTitle()
+    {
+        using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.Drawing);
+        s.R.Controller.Post(new Cmd.Play(s.Entry(0)));
+        s.R.Update();
+        int redraws = s.Pen.Redraws;
+        s.R.Wait(0.3);
+        Assert.Equal(redraws, s.Pen.Redraws);
+        s.R.Wait(0.5);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        Assert.Equal(PlaybackState.Playing, s.R.Snap.Playback.State);
+        s.Textures.Status = TitleTextureStatus.Ready;
+        s.R.Update(5);
+        Assert.Empty(s.Pen.TitleCalls);   // this song plays without one
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update(2);
+        Assert.Single(s.Pen.TitleCalls);
+    }
+
+    [Fact] // [EDGE-cue-issues-46]
+    public void NewTitleDrawing_OldOneRemovedBeforeRedraw()
+    {
+        using var s = new Scroller();
+        s.Play();
+        Assert.NotNull(s.Map);
+        s.Textures.Status = TitleTextureStatus.Drawing;
+        int redraws = s.Pen.Redraws;
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update();
+        Assert.Null(s.Map);   // gone on the switch's frame
+        Assert.Equal(redraws, s.Pen.Redraws);
+        Assert.Equal(Scroller.FilesOf(1), s.Files());   // its files after the redraw
+        s.R.Wait(1);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        Assert.Null(s.Map);
+        Assert.Empty(s.Files());
+    }
+
     [Fact] // [EDGE-title-scroller-30]
     public void FontNotReady_SongWaits_NeverBlocks_AddedOnceLoaded()
     {

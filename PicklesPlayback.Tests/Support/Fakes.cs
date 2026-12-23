@@ -578,6 +578,16 @@ internal sealed class FakeTitleTextures : ITitleTextureFactory
         return Status == TitleTextureStatus.Ready ? TitleTexture.Of(System.Text.Encoding.UTF8.GetBytes("ATEX:" + text)) : new TitleTexture(Status, null);
     }
 
+    /// <summary>The titles drawn ahead, each once.</summary>
+    public List<string> Prepared { get; } = new();
+
+    public void Prepare(string text)
+    {
+        if (!Prepared.Contains(text)) Prepared.Add(text);
+    }
+
+    public Task? CancelAll() => null;
+
     public void Release() => Releases++;
 
     public int Preloads { get; private set; }

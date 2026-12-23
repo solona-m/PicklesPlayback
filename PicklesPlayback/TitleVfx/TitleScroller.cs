@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using PicklesPlayback.Honorific;
 using PicklesPlayback.Library;
 using PicklesPlayback.Logging;
@@ -14,16 +15,17 @@ public enum TitleVfxProblem { None, PenumbraMissing, NoFont, FolderUnusable, Pat
 /// <param name="SongSwitched">A switch to a song wrote Penumbra this frame; its redraw is on a later frame (the engine's TakeSongSwitch).</param>
 /// <param name="SongStarted">This frame's song-start redraw happened (the engine's TakeSongStart).</param>
 /// <param name="Events">The Penumbra events the controller took this frame.</param>
+/// <param name="Next">The song up next while one plays: its title is drawn ahead.</param>
 internal readonly record struct TitleVfxFrame(bool Enabled, PlaybackState State, bool Stopping, Song? Current, bool SongSwitched,
                                               bool SongStarted, bool PlayerPresent, bool LoggedIn, PenumbraStatus Status,
-                                              PenumbraEvents Events);
+                                              PenumbraEvents Events, Song? Next = null);
 
 /// <summary>
 /// Scrolls the playing song's title above the DJ's head (docs/design/title-scroller.md). Each song gets a new temporary
 /// Penumbra mod with a new effect and a new texture path: the DJ pack's dance loops call <c>vfx/pickles20.avfx</c>,
 /// which the pack leaves unmapped, and the mod maps it to that song's copy of the effect. A texture replaced under the
 /// same path shows white to synced players, so nothing is ever reused. The mod is set on the frame of the switch, so
-/// the song's own redraw picks it up; old files go after that redraw. Framework thread only.
+/// the song's own redraw picks it up; a title still being drawn holds that redraw a moment (<see cref="Waiting"/>). Old files go after that redraw. Framework thread only.
 /// </summary>
 internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles files, ITitleTextureFactory textures, ILogSink log,
                                     Func<string>? newId = null)
@@ -38,12 +40,20 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
     private bool started;
     private bool applyPending;          // turned on mid-song: apply once Penumbra and the character are there
     private bool offPending;            // unticked while Penumbra or the character was away: handled once reachable
+    private bool drawing;               // the song's title is being drawn
     private bool fontWaitLogged;        // "the font is still loading" logged once per wait
     private bool removeRefused;         // Penumbra refused a removal: not retried every frame, only at the next trigger
     private (Song Song, string? Text)? formatted;
+    private (Song Song, string? Text)? formattedNext;
     private PenumbraStatus lastStatus = PenumbraStatus.Available;
 
     public TitleVfxProblem Problem { get; private set; }
+
+    /// <summary>The song's title is being drawn: its redraw waits for it, up to <see cref="PlaybackEngine.TitleWait"/>.</summary>
+    public bool Waiting => drawing;
+
+    /// <summary>Drops the drawings not started; the task to wait for at unload, or null.</summary>
+    public Task? CancelDrawing() => textures.CancelAll();
 
     private bool penumbraChanged;
 
@@ -113,7 +123,14 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
         bool songActive = (f.State is PlaybackState.Switching or PlaybackState.Playing) && !f.Stopping && f.Current != null;
         // Turned on mid-song: no redraw is forced, the next one shows it. While the font loads, the song waits for it.
+        if (f.SongStarted && drawing)
+        {
+            applyPending = false;
+            Log("the title wasn't ready in time; this song plays without it.");
+        }
+        drawing = false;
         applyPending = songActive && (f.SongSwitched || applyPending) && !Apply(f.Current!);
+        if (songActive && !applyPending && f.Next != null && TextOf(f.Next, ref formattedNext) is { } ahead) textures.Prepare(ahead);
 
         if (f.SongStarted)
         {
@@ -151,10 +168,10 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
     // ------------------------------------------------------------------ apply
 
-    /// <summary>Sets the song's mod. False only while the font is still loading: try again on a later frame.</summary>
+    /// <summary>Sets the song's mod. False only while the font is still loading or the title is being drawn: try again on a later frame.</summary>
     private bool Apply(Song song)
     {
-        string text = TextOf(song) ?? "";
+        string text = TextOf(song, ref formatted) ?? "";
         if (currentId != null && text == currentText) return true;   // the same text: the mod in place already shows it
 
         TitleTexture tex;
@@ -176,6 +193,12 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
             return false;
         }
         fontWaitLogged = false;
+        if (tex.Status == TitleTextureStatus.Drawing)
+        {
+            drawing = true;
+            if (currentId != null) Remove("the new title is being drawn", deleteNow: false);   // never the last song's title over this one
+            return false;
+        }
         switch (tex.Status)
         {
             case TitleTextureStatus.NoFont:
@@ -239,9 +262,9 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
         return true;
     }
 
-    private string? TextOf(Song song)
+    private static string? TextOf(Song song, ref (Song Song, string? Text)? cached)
     {
-        if (formatted is not { } f || !ReferenceEquals(f.Song, song)) formatted = f = (song, SongTitleText.Full(song.Parsed));
+        if (cached is not { } f || !ReferenceEquals(f.Song, song)) cached = f = (song, SongTitleText.Full(song.Parsed));
         return f.Text;
     }
 

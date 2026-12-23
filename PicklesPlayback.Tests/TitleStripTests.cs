@@ -679,6 +679,14 @@ public class TitleStripTests
         Assert.Same(a, source.Bitmap(G('A'), 1));
     }
 
+    /// <summary>Asks until the worker has drawn it.</summary>
+    internal static TitleTexture Drawn(TitleTextureFactory factory, string text)
+    {
+        var tex = factory.Build(text);
+        SpinWait.SpinUntil(() => (tex = factory.Build(text)).Status != TitleTextureStatus.Drawing, 20000);
+        return tex;
+    }
+
     private static FontLoader Loader(FakeLog log, Func<Task<Stream>> noto) =>
         new(() => TitleVfxTuning.ReadResource(FontLoader.FredokaResource), noto, log);
 
@@ -716,7 +724,7 @@ public class TitleStripTests
         factory.Preload();
         Assert.True(SpinWait.SpinUntil(() => loader.State != FontState.Loading, 5000));
         Assert.Equal(FontState.Ready, loader.State);   // (Fredoka stands in for Noto here)
-        Assert.Equal(TitleTextureStatus.Ready, factory.Build("Waterloo").Status);
+        Assert.Equal(TitleTextureStatus.Ready, Drawn(factory, "Waterloo").Status);
     }
 
     [Fact] // [EDGE-title-scroller-4]
@@ -727,8 +735,8 @@ public class TitleStripTests
         using var factory = new TitleTextureFactory(loader, log);
         factory.Preload();
         Assert.True(SpinWait.SpinUntil(() => loader.State == FontState.Ready, 5000));
-        Assert.Equal(TitleTextureStatus.Empty, factory.Build("😀 🇯🇵").Status);
-        Assert.Equal(TitleTextureStatus.Ready, factory.Build("😀 A").Status);
+        Assert.Equal(TitleTextureStatus.Empty, Drawn(factory, "😀 🇯🇵").Status);
+        Assert.Equal(TitleTextureStatus.Ready, Drawn(factory, "😀 A").Status);
     }
 }
 
@@ -752,10 +760,10 @@ public class TitleStripBuildTimingTests
         using var factory = new TitleTextureFactory(loader, log);
         factory.Preload();
         Assert.True(SpinWait.SpinUntil(() => loader.State == FontState.Ready, 10000));
-        factory.Build("warm-up");
+        TitleStripTests.Drawn(factory, "warm-up");
         string title = string.Concat(Enumerable.Repeat("夜に駆ける 한국어 漢字 ", 12)) + "- Artist";
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        var tex = factory.Build(title);
+        var tex = TitleStripTests.Drawn(factory, title);
         watch.Stop();
         Assert.Equal(TitleTextureStatus.Ready, tex.Status);
         Assert.Equal(699_456, tex.Atex!.Length);

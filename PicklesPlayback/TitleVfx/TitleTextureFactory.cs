@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using PicklesPlayback.Logging;
@@ -77,16 +78,17 @@ internal sealed class FontLoader(Func<byte[]> fredokaBytes, Func<Task<Stream>> n
         }
     }
 
-    /// <summary>Lets go of the faces; the next <see cref="Start"/> loads them again.</summary>
-    public void Release()
+    /// <summary>Lets go of the faces, once <paramref name="after"/> (a drawing that uses them) is done; the next
+    /// <see cref="Start"/> loads them again.</summary>
+    public void Release(Task? after = null)
     {
         var t = task;
         task = null;
         faces = null;
         if (t == null) return;
-        t.ContinueWith(done =>
+        Task.WhenAll(t, after ?? Task.CompletedTask).ContinueWith(_ =>
         {
-            if (done.Result is { } f) { f.Item1.Dispose(); f.Item2.Dispose(); }
+            if (t.Result is { } f) { f.Item1.Dispose(); f.Item2.Dispose(); }
         }, TaskScheduler.Default);
     }
 
@@ -95,16 +97,32 @@ internal sealed class FontLoader(Func<byte[]> fredokaBytes, Func<Task<Stream>> n
 
 /// <summary>
 /// Draws a title into the scroller's strip and packs it as a BC3 ATEX with its mip chain (docs/design/title-scroller.md):
-/// shape (Fredoka, then Noto), lay out, render the rainbow with its glow, build the mips, encode, write. Runs on the
-/// framework thread at a song switch, only once the fonts are loaded; while they load it answers NotReady.
+/// shape (Fredoka, then Noto), lay out, render the rainbow with its glow, build the mips, encode, write. That takes
+/// around 100 ms, so it runs on one worker; <see cref="Build"/> answers Drawing until it's done, and NotReady while the
+/// fonts load. The song's title and the up-next one are kept. The faces, shaper and glyph cache are the worker's.
 /// </summary>
-internal sealed class TitleTextureFactory(FontLoader fonts, ILogSink log, TitleStyle? style = null) : ITitleTextureFactory
+internal sealed class TitleTextureFactory(FontLoader fonts, ILogSink log, TitleStyle? style = null, TaskScheduler? scheduler = null)
+    : ITitleTextureFactory
 {
     public const int MipCount = 11;
 
     private readonly TitleStyle style = style ?? TitleVfxTuning.Style;
     private readonly StbGlyphSource glyphs = new();
-    private GlyphShaper? shaper;
+    private readonly TaskScheduler scheduler = scheduler ?? TaskScheduler.Default;
+    private GlyphShaper? shaper;                    // the worker's, as glyphs is
+    private Task worker = Task.CompletedTask;       // one drawing at a time, in order; never faults
+    private Drawing? current, next;
+
+    /// <summary>One title: written by the worker, read once <see cref="Done"/>.</summary>
+    private sealed class Drawing(string text)
+    {
+        public readonly string Text = text;
+        public volatile bool Dropped, Done;
+        public byte[]? Atex;
+        public Exception? Error;
+        public long Milliseconds;
+        public bool Logged;
+    }
 
     public void Preload() => fonts.Start();
 
@@ -118,12 +136,62 @@ internal sealed class TitleTextureFactory(FontLoader fonts, ILogSink log, TitleS
             case not FontState.Ready: return new(TitleTextureStatus.NotReady, null);
         }
 
-        var watch = Stopwatch.StartNew();
-        shaper ??= ShaperFor(fonts.Fredoka, fonts.Noto, style);
-        var atex = Draw(text, shaper, glyphs, style);
-        if (atex == null) return new(TitleTextureStatus.Empty, null);
-        log.Debug($"[Pickles] Title scroller: texture built in {watch.ElapsedMilliseconds} ms.");
-        return TitleTexture.Of(atex);
+        if (current?.Text != text)
+        {
+            if (current != null) current.Dropped = true;
+            if (next?.Text == text) (current, next) = (next, null);
+            else
+            {
+                if (next is { Done: false }) { next.Dropped = true; next = null; }   // this one first
+                current = Begin(text);
+            }
+        }
+        var d = current!;
+        if (!d.Done) return new(TitleTextureStatus.Drawing, null);
+        if (d.Error is { } error)
+        {
+            current = null;   // the next song with this title tries again
+            ExceptionDispatchInfo.Throw(error);
+        }
+        if (d.Atex == null) return new(TitleTextureStatus.Empty, null);
+        if (!d.Logged) log.Debug($"[Pickles] Title scroller: texture built in {d.Milliseconds} ms.");
+        d.Logged = true;
+        return TitleTexture.Of(d.Atex);
+    }
+
+    public void Prepare(string text)
+    {
+        if (text.Length == 0 || text == current?.Text || text == next?.Text || fonts.State != FontState.Ready) return;
+        if (next != null) next.Dropped = true;
+        next = Begin(text);
+    }
+
+    private Drawing Begin(string text)
+    {
+        var d = new Drawing(text);
+        var (fredoka, noto) = (fonts.Fredoka, fonts.Noto);
+        worker = worker.ContinueWith(_ =>
+        {
+            if (d.Dropped) return;
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                shaper ??= ShaperFor(fredoka, noto, style);
+                d.Atex = Draw(text, shaper, glyphs, style);
+            }
+            catch (Exception e) { d.Error = e; }
+            d.Milliseconds = watch.ElapsedMilliseconds;
+            d.Done = true;
+        }, scheduler);
+        return d;
+    }
+
+    public Task? CancelAll()
+    {
+        if (current != null) current.Dropped = true;
+        if (next != null) next.Dropped = true;
+        current = next = null;
+        return worker.IsCompleted ? null : worker;
     }
 
     /// <summary>Fredoka's font box fills the line box exactly.</summary>
@@ -162,9 +230,13 @@ internal sealed class TitleTextureFactory(FontLoader fonts, ILogSink log, TitleS
 
     public void Release()
     {
-        shaper = null;
-        glyphs.Clear();
-        fonts.Release();
+        CancelAll();
+        worker = worker.ContinueWith(_ =>
+        {
+            shaper = null;
+            glyphs.Clear();
+        }, scheduler);
+        fonts.Release(after: worker);   // a drawing under way still reads the faces
     }
 
     public void Dispose() => Release();

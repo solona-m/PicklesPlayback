@@ -258,6 +258,12 @@ internal sealed class PlaybackEngine
         return r;
     }
 
+    /// <summary>How long a song's redraw waits for its title at most, from when it was due.</summary>
+    public static readonly TimeSpan TitleWait = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>The song's title is still being drawn (the title scroller): its redraw waits, up to <see cref="TitleWait"/>.</summary>
+    public bool TitlePending { get; set; }
+
     /// <summary>Something outside the engine changed Penumbra beyond the song's sound (the title scroller): the next
     /// switch redraws instead of swapping.</summary>
     public void MarkRedrawOwed() => Owe(true, "the title scroller changed its mod");
@@ -1076,6 +1082,7 @@ internal sealed class PlaybackEngine
         if (State == PlaybackState.Switching && !switchedThisFrame && clock.Now >= RedrawDue)
         {
             if (!game.PlayerPresent) return; // held until the character is back
+            if (!stopping && TitlePending && clock.Now < RedrawDue + TitleWait) return;
             if (!stopping && CurrentSong is { } next)
             {
                 if (switchRefreshPending && RerunBlocked() is { } why)

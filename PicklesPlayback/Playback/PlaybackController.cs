@@ -120,6 +120,8 @@ internal sealed class PlaybackController : IDisposable
     private readonly ExpressionEmote expressionEmote;
     private readonly CueApplier cues;
     private readonly HonorificTitle titles;
+    private Song? titleNext;
+    private (int, int, Guid?, SongLibrary?) titleNextStamp;
     private readonly TitleScroller? scroller;   // null when no file store was given (tests that don't exercise it)
     private PenumbraEvents frameEvents;         // the Penumbra events RefreshIfDue took this frame, for the scroller
     private readonly Func<bool> windowOpen;
@@ -249,11 +251,24 @@ internal sealed class PlaybackController : IDisposable
 
     public void Post(PlaybackCommand command) => commands.Enqueue(command);
 
-    /// <summary>The running scan and a jump's cut, cancelled, for the unload wait.</summary>
+    /// <summary>The song after the playing one, for the scroller to draw its title ahead; looked up only when something changed.</summary>
+    private Song? UpNextForTitle()
+    {
+        if (!config.TitleVfxEnabled || Engine.State != PlaybackState.Playing) return null;
+        var stamp = (Queue.Version, Queue.StatusVersion, Engine.CurrentEntryId, library);
+        if (stamp != titleNextStamp)
+        {
+            titleNextStamp = stamp;
+            titleNext = Queue.NextPlayable(Engine.CurrentEntryId) is { } e ? library.Resolve(e.Key).Song : null;
+        }
+        return titleNext;
+    }
+
+    /// <summary>The running scan, a jump's cut and the title being drawn, cancelled, for the unload wait.</summary>
     public Task? CancelScan()
     {
         scanCts?.Cancel();
-        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel(), seeks?.CancelAll() }.OfType<Task>().ToArray();
+        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel(), seeks?.CancelAll(), scroller?.CancelDrawing() }.OfType<Task>().ToArray();
         return tasks.Length switch { 0 => null, 1 => tasks[0], _ => Task.WhenAll(tasks) };
     }
 
@@ -290,7 +305,8 @@ internal sealed class PlaybackController : IDisposable
                                      songStart, songStart || cueRedraw || seekRedraw, game.PlayerPresent, game.LoggedIn));
         bool songSwitch = Engine.TakeSongSwitch();   // taken every frame, so a stale switch never applies later
         scroller?.Update(new TitleVfxFrame(config.TitleVfxEnabled, Engine.State, Engine.Stopping, Engine.CurrentSong, songSwitch, songStart,
-                                           game.PlayerPresent, game.LoggedIn, penumbra.Status, frameEvents));
+                                           game.PlayerPresent, game.LoggedIn, penumbra.Status, frameEvents, UpNextForTitle()));
+        Engine.TitlePending = scroller?.Waiting == true;
         if (scroller?.TakePenumbraChanged() == true) Engine.MarkRedrawOwed();   // its mod change needs a redraw, not a swap
         frameEvents = PenumbraEvents.None;
         // Panel-added mods nothing holds any more go, the frame their last use went (a queue change, or the baseline drop).
