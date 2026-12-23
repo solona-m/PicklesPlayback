@@ -38,7 +38,7 @@ public class WaveformSourceTests
     [Fact] // [AC-waveform-2]
     public void CardHeight_AddsCardExtraOnly()
     {
-        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + WaveformViewModel.CardExtra(strip, 10);", NowPlaying);
+        Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + ImGui.GetStyle().FramePadding.Y * 2   // the title line is a frame tall: the minimize button sits on it\n                       + WaveformViewModel.CardExtra(strip, 10);", NowPlaying);
         Assert.True(NowPlaying.IndexOf("float strip = wave.Begin(", StringComparison.Ordinal) < NowPlaying.IndexOf("ImGui.BeginChild(\"##now\"", StringComparison.Ordinal));
     }
 
