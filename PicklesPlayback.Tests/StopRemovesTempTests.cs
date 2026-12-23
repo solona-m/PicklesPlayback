@@ -216,6 +216,60 @@ public class StopRemovesTempTests
         Assert.Contains(sim.Log.Lines, l => l.Text.Contains("1 of 1 OK"));
     }
 
+    [Fact] // [EDGE-cue-issues-1]
+    public void Ipc_RestoreEverywhere_AllTracked_RefusedKept()
+    {
+        var sim = new PenumbraTempSim();
+        sim.Save("M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        Assert.Equal(1, ipc.RestoreSavedSettingsEverywhere().Code);   // nothing tracked
+        Assert.Empty(sim.Gate.Invocations.Where(i => i.Label == PenumbraIpc.LabelRemoveAllTemporaryModSettings));
+        Assert.True(new SongSwitcher(ipc).Select(Song("M", "A", "a1"), Lib).Ok);
+        sim.Codes[PenumbraIpc.LabelRemoveAllTemporaryModSettings] = 19;
+        Assert.Equal(19, ipc.RestoreSavedSettingsEverywhere().Code);
+        Assert.True(sim.Temps.ContainsKey((C1, "M")));
+        sim.Codes.Clear();
+        Assert.True(ipc.RestoreSavedSettingsEverywhere().Ok);   // still tracked, so this one reaches it
+        Assert.False(sim.Temps.ContainsKey((C1, "M")));
+        Assert.Equal(1, ipc.RestoreSavedSettingsEverywhere().Code);
+    }
+
+    [Fact] // [EDGE-cue-issues-1]
+    public void Ipc_RestoreEverywhere_OneRefused_OthersCleaned()
+    {
+        var sim = new PenumbraTempSim();
+        sim.SaveIn(C1, "M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        Assert.True(new SongSwitcher(ipc).Select(Song("M", "A", "a1"), Lib).Ok);
+        // A write in another collection drops the old one, so a second tracked collection has to be put in by hand.
+        var tracked = (HashSet<Guid>)typeof(PenumbraIpc).GetField("written", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(ipc)!;
+        tracked.Add(PenumbraTempSim.C2);
+        foreach (var refused in new[] { C1, PenumbraTempSim.C2 })   // whichever comes first
+        {
+            tracked.UnionWith([C1, PenumbraTempSim.C2]);
+            var model = sim.Gate.Respond!;
+            sim.Gate.Respond = (label, a) => label == PenumbraIpc.LabelRemoveAllTemporaryModSettings && (Guid)a[0]! == refused ? 19 : model(label, a);
+            Assert.Equal(19, ipc.RestoreSavedSettingsEverywhere().Code);
+            Assert.Equal([refused], tracked);
+            sim.Gate.Respond = model;
+        }
+        Assert.True(ipc.RestoreSavedSettingsEverywhere().Ok);
+        Assert.Empty(tracked);
+        Assert.Empty(sim.Temps);
+    }
+
+    [Fact] // [EDGE-cue-issues-36]
+    public void Ipc_RestoreEverywhere_CollectionMissing_CountsAsGone()
+    {
+        var sim = new PenumbraTempSim();
+        sim.Save("M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        Assert.True(new SongSwitcher(ipc).Select(Song("M", "A", "a1"), Lib).Ok);
+        sim.Codes[PenumbraIpc.LabelRemoveAllTemporaryModSettings] = 2;
+        Assert.True(ipc.RestoreSavedSettingsEverywhere().Ok);
+        Assert.Equal(1, ipc.RestoreSavedSettingsEverywhere().Code);   // untracked
+    }
+
     [Fact] // [AC-stop-removes-temp-7][EDGE-stop-removes-temp-4] a refused removal keeps every collection for unload
     public void Ipc_RestoreFails_AfterCollectionChange_UnloadStillRemovesOld()
     {
@@ -367,29 +421,31 @@ public class StopRemovesTempTests
     }
 
     [Fact] // [EDGE-stop-removes-temp-3]
-    public void Engine_Stop_NoCharacter_NoRestore()
+    public void Engine_Stop_NoCharacter_RestoresEverywhere()
     {
         var r = Playing(A, B);
         r.Pen.Lookup = CollectionLookup.NoCharacter;
         r.Frame(StopCmd);
-        Assert.DoesNotContain("Restore", r.Pen.Calls);
-        Assert.Equal(PlaybackState.Idle, r.Engine.State);
-        Assert.Contains(r.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("not made: no character. Trigger: Stop button."));
+        Assert.Single(r.Pen.Calls, c => c == "RestoreAll");
+        Assert.True(r.Engine.Stopping);
+        Assert.Empty(r.Pen.TemporaryMods);
+        Assert.DoesNotContain(r.Log.Lines, l => l.Level == "Warning");
     }
 
     [Fact] // [EDGE-stop-removes-temp-9][EDGE-stop-removes-temp-10]
-    public void Engine_ClosedWindowSongEnd_ThenStop_NoCalls()
+    public void Engine_ClosedWindowSongEnd_ThenStop_RemovesAndRedraws()
     {
         var r = Playing(A, B);
         r.WindowOpen = false;
         r.Wait(62);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
-        Assert.Contains("M", r.Pen.TemporaryMods);   // the bar stays: the decided gap
+        Assert.Contains("M", r.Pen.TemporaryMods);   // the song is left on
         int calls = r.Pen.Calls.Count;
         r.WindowOpen = true;
         r.Frame(StopCmd);
         r.Wait(3);
-        Assert.Equal(calls, r.Pen.Calls.Count);
+        Assert.Equal(new[] { "Collection", "Restore", "Redraw" }, r.Pen.Calls.Skip(calls));
+        Assert.Empty(r.Pen.TemporaryMods);
     }
 
     [Fact] // [EDGE-stop-removes-temp-12]
@@ -420,6 +476,7 @@ public class StopRemovesTempTests
         Assert.Contains("Restore", after);
         Assert.DoesNotContain("Redraw", after);   // next frame
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
+        r.Clock.Advance(PicklesPlayback.Emotes.StopEmote.EffectStop.TotalSeconds);
         r.Update();
         Assert.True(r.Pen.Calls.Skip(mark).ToList().IndexOf("Redraw") > after.IndexOf("Restore"));
         r.Wait(1.25);
@@ -434,6 +491,7 @@ public class StopRemovesTempTests
         int restore = r.Pen.Calls.LastIndexOf("Restore");
         Assert.True(restore >= 0);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
+        r.Clock.Advance(PicklesPlayback.Emotes.StopEmote.EffectStop.TotalSeconds);
         r.Update();
         Assert.True(r.Pen.Calls.LastIndexOf("Redraw") > restore);
         r.Wait(1.25);
@@ -460,7 +518,7 @@ public class StopRemovesTempTests
         string[] present =
         {
             "Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and redraws, so your saved settings come back (see Penumbra settings).",
-            "When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop emote runs.",
+            "When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed at once, with no autoplay delay, you're redrawn (half a second later if you were doing the On Play emote), and the On Stop emote runs.",
             "While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as temporarily set by Cue-cumber.",
             "Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or when Cue-cumber unloads.",
             "Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it; Stop leaves it in place.",
@@ -468,8 +526,8 @@ public class StopRemovesTempTests
             "If your saved settings have a song selected, in the song mod or another song mod, that song plays after Stop's redraw. To keep Stop silent, pick Off or disable the mod in your saved settings in Penumbra.",
             "Cue-cumber builds before temporary settings enabled the mod and changed the song in your saved collection, so a song may still be selected there; those changes stay until you change them in Penumbra.",
             "A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when you press Stop or Cue-cumber unloads.",
-            "After a zone change, logging out, or a song ending while the window is closed, `/pickles stop` only stops the queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads.",
-            "Stop pressed while the window waits for your character does the same: the song's temporary setting stays, and the song plays when your character loads.",
+            "After a zone change, logging out, or a song ending while the window is closed, the song stays selected until you press Stop (or use `/pickles stop`): that removes Cue-cumber's temporary settings, for songs, dances and VFX alike, and redraws you.",
+            "Pressed while your character is loading, the settings go at once and the redraw follows when your character is there.",
         };
         foreach (var s in present) Assert.Contains(s, readme);
         foreach (var s in new[] { "it picks the playlist's Off option", "Off is picked and redrawn", "they end when Cue-cumber unloads",

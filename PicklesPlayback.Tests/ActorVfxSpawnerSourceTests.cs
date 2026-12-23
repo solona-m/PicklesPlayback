@@ -37,6 +37,29 @@ public class ActorVfxSpawnerSourceTests
         Assert.Empty(t.Take(me with { Epoch = 0 }).Remove);
     }
 
+    [Fact] // [EDGE-cue-issues-9]
+    public void Tracker_ForgetUnverified_KeepsTheRestAndTheEpoch()
+    {
+        var t = new VfxTracker();
+        var me = new PlayerStamp(0, 0x10, 7);
+        t.Add(1, me);
+        t.Add(2, me, verified: false);
+        t.Add(3, me, verified: false);
+        t.Removed(3);
+        t.Add(3, me);   // the address used again, by one that is
+        Assert.Equal(1, t.ForgetUnverified());
+        Assert.Equal(0, t.Epoch);
+        Assert.Equal(new nint[] { 1, 3 }, t.Take(me).Remove.Order());
+    }
+
+    [Fact] // [EDGE-cue-issues-9]
+    public void Spawn_ChecksVtableSlot()
+    {
+        var spawn = Body(Source(), "public bool Spawn(", "public (int Removed, int Forgotten) RemoveAll(");
+        Assert.True(Needle.At(spawn, "if (vfx == 0) return false;") < Needle.At(spawn, "**(nint**)vfx == removeAddress"));
+        Assert.Contains("tracker.Add(vfx, stamp, verified);", spawn);
+    }
+
     [Fact] // [EDGE-cue-gates-try-effects-35]
     public void Scan_InATryCatch_AddressesCheckedAgainstText_UnavailableOnFailure()
     {

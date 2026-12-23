@@ -54,8 +54,8 @@ derived from Rainbow Adventure and the particle and material derived from Test 2
 ## The text
 
 `TitleTextureFactory` draws the cleaned `Title - Artist` (`SongTitleText.Full` of `ParsedSongName.Display`: the song
-file's own tags when it has them, else the base name, see [song-tags.md](song-tags.md); no 32-character cut) on the switch
-frame, in a few tens of milliseconds (a song already playing when its tags arrive keeps its texture until the next
+file's own tags when it has them, else the base name, see [song-tags.md](song-tags.md); no 32-character cut) on a worker
+thread, the song up next ahead of time, so it is normally ready at the switch (a song already playing when its tags arrive keeps its texture until the next
 song); the fonts load once, on a background task, when the setting turns on. Until they
 are loaded the song waits (it gets its mod on the frame they are ready, with no extra redraw), and if either can't be
 read Settings shows the font hint.
@@ -81,8 +81,9 @@ read Settings shows the font hint.
   mips average those values; Cue-cumber's own BC3 encoder (`TitleTextureCodec.cs`) packs them. `straightRgbFill` in `title-vfx.json`
   switches to the hue everywhere if check 2 shows dark fringes.
 
-All the tuning (strip size, bands, glow, rainbow) is in `title-vfx.json`. Drawing costs about 70–110 ms on the switch
-frame (known issue #60). If drawing throws, the song goes without a title (a Warning, once), and if the new title can't
+All the tuning (strip size, bands, glow, rainbow) is in `title-vfx.json`. Drawing takes about 70–110 ms, off the game
+thread. A title not ready at the switch holds that song's redraw for up to 500 ms (`PlaybackEngine.TitleWait`), with the
+last song's mod already removed; one that takes longer is dropped for that song. If drawing throws, the song goes without a title (a Warning, once), and if the new title can't
 be written or set, the last song's mod is removed rather than left naming the wrong song.
 
 ## A new mod for every song
@@ -99,7 +100,7 @@ song switch, with the setting on:
    `Cue-cumber title <id>` in the character's collection at priority `int.MinValue`, mapping
    `vfx/pickles20.avfx` → the new effect and `vfx/cuecumber/title-<id>.atex` → the new texture. If the removal fails,
    nothing is added and the new files are discarded.
-5. This happens on the frame of the switch (`PlaybackEngine.TakeSongSwitch`); the song's redraw is always on a later
+5. This happens on the frame of the switch (`PlaybackEngine.TakeSongSwitch`), or once the title is drawn; the song's redraw is always on a later
    frame, so it picks the new mod up. The previous song's files are deleted after that redraw.
 
 When the same text plays again straight after, the mod in place is kept (nothing changed under any path).

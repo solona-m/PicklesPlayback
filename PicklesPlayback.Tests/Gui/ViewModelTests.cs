@@ -8,6 +8,46 @@ using static PicklesPlayback.Tests.SongLibraryTests;
 
 namespace PicklesPlayback.Tests.Gui;
 
+public class QueueStopAndSortTests
+{
+    [Fact] // [AC-cue-issues-2]
+    public void StopButton_OnlyWhileSongLeftOn()
+    {
+        var s = ControllerSnapshot.Initial;
+        ControllerSnapshot With(PlaybackState state, bool leftOn, bool stopping = false) =>
+            s with { Playback = s.Playback with { State = state, SongLeftOn = leftOn, Stopping = stopping } };
+        Assert.False(QueueViewModel.ShowStop(s));
+        Assert.True(QueueViewModel.ShowStop(With(PlaybackState.Idle, true)));
+        Assert.True(QueueViewModel.ShowStop(With(PlaybackState.Interrupted, true)));
+        Assert.False(QueueViewModel.ShowStop(With(PlaybackState.Idle, false)));
+        Assert.False(QueueViewModel.ShowStop(With(PlaybackState.Playing, true)));   // the big button is Stop
+    }
+
+    [Fact] // [AC-cue-issues-17]
+    public void QueueSort_DirtyAgainSameSpec_NotSent()
+    {
+        var edits = new List<EditCommand>();
+        var vm = new QueueViewModel(edits.Add, _ => { });
+        vm.HeaderSort(SongSort.Bpm, false);
+        vm.HeaderSort(SongSort.Bpm, false);   // the window came back: the table's specs are dirty, nobody clicked
+        Assert.Equal([new EditCommand.SortQueue(SongSort.Bpm, false)], edits);
+        vm.HeaderSortCleared();
+        vm.HeaderSort(SongSort.Bpm, false);   // a new click after the third one
+        Assert.Equal(2, edits.Count);
+    }
+
+    [Fact] // [EDGE-cue-issues-20]
+    public void QueueSort_DirectionChange_Sent()
+    {
+        var edits = new List<EditCommand>();
+        var vm = new QueueViewModel(edits.Add, _ => { });
+        vm.HeaderSort(SongSort.Bpm, false);
+        vm.HeaderSort(SongSort.Bpm, true);
+        vm.HeaderSort(SongSort.Key, true);
+        Assert.Equal([new EditCommand.SortQueue(SongSort.Bpm, false), new EditCommand.SortQueue(SongSort.Bpm, true), new EditCommand.SortQueue(SongSort.Key, true)], edits);
+    }
+}
+
 public class NowPlayingViewModelTests
 {
     private static Song Song(string name) => Lib(Mod("M", G("M", "P", OffOpt(), S(name)))).Songs[0];

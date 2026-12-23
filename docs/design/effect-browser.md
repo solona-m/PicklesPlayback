@@ -22,8 +22,10 @@ with a click. Seasonal event jars (New Year's) and the game's own effects are br
 
 Add inserts the option at its release position (relative to options present), adds missing helpers and shared
 helpers, prunes their conditions to the options present (as the splitter's `prune_groups`) and re-prunes other
-unedited helpers that name the new option. Helpers the player edited are never replaced (refused). Uninstall removes
-the option (a release effect) or the recorded groups (a jar), and prunes again. Both are checked against Pickles'
+unedited helpers that name the new option. Helpers the player edited are never replaced (refused, unless what is there
+still fits the effect). Uninstall removes the option (a release effect) or the recorded groups (a jar), and prunes again. A
+helper the player edited since the Add stays, with its condition set to False so it can't apply, and the window names it. A
+record whose option was deleted in Penumbra can still be uninstalled, or added again. Both are checked against Pickles'
 assemble on real 6.586 data (golden fixtures, `tools/effect-fixtures`).
 
 Event jars (`JarRules`): the base must have the framework menu (by id), every added group must be gated off while
@@ -33,6 +35,14 @@ without the framework says "Update your DJ mod to use event jars" before anythin
 
 After an Add, once the carried choices are written, a post-flush check puts back any pre-existing group whose choice
 Penumbra's clamp shifted onto the added option (one retry, then a warning and one chat line).
+
+## Which copy a record belongs to (`CopyMarker`)
+
+The DJ mod folder holds `cue-cumber-copy.json` with a random id, and every record carries the id of the copy it was made
+in. A reinstalled mod has no marker, so records of the old copy no longer offer Uninstall for effects that came with
+the new one. Records from before the marker are stamped with the copy they are found in. Add waits until the
+copy has been matched to a release (after a reinstall it could otherwise merge against the old one); Uninstall doesn't,
+unless an older build's record has no helper hashes and no release is remembered to compare them with.
 
 ## Files (`EffectFilePlanner`)
 
@@ -69,9 +79,10 @@ it isn't available with this game version.
   ActorVfxRemove is hooked only to learn which effects the game removed; the hook calls the original first, is enabled
   before the first effect and stays until unload.
 - **Ending.** Stop trying, the same picture again, closing the window, a song start, a zone change or logout, Penumbra
-  reloading, any Add, Uninstall or update apply, and unload. The effects go first, then the
-  temporary mod, so nothing playing loses its files. A leak is better than a call: when the player, the zone or
-  Penumbra may have changed (loading screen, redraw, another character, off the framework thread), effects are
-  forgotten, not removed. A leftover try mod (a crash) is removed at start, when Penumbra initializes, and at unload.
+  reloading, any Add, Uninstall or update apply, and unload. The effects go first, then the temporary mod, so nothing playing loses its files. A leak is better than a call: when the player, the zone or
+  Penumbra may have changed (loading screen, zone change, another character, off the framework thread), effects are
+  forgotten, not removed. A redraw keeps the try going and its effects tracked, so Stop trying still takes them off, and
+  a Penumbra reload removes them: the removal hook tells which ones the game removed itself, and only an effect that is
+  still alive is touched. A leftover try mod (a crash) is removed at start, when Penumbra initializes, and at unload.
 - **Applies wait.** The apply gate and every object-store clear end the try first; while Penumbra refuses to remove
   the try mod, an apply waits ("Waiting for Penumbra to drop the effect you were trying") and the clear stays pending.

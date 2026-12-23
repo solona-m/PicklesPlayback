@@ -87,3 +87,6 @@ files share, which must then hold nothing of the release or of the player's menu
 - **Cues turn a jar on, temporarily.** "Adding a jar never turns it on" is about saved defaults. A song's cue that
   picks a jar's show also sets Event Jars to that jar, in Cue-cumber's temporary setting only, undone on Stop
   (docs/design/dances-and-vfx.md, "Jar gates").
+- **A record belongs to one copy of the mod** (#88). "Uninstall is only offered for what is recorded" now also means
+  recorded in this copy: a marker file in the mod folder tells a reinstall apart. Uninstall keeps helper groups the player
+  edited (#80) and still works when the option was deleted in Penumbra (#78). Only Add needs the copy matched (#89).

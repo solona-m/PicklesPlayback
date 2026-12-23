@@ -108,7 +108,8 @@ public class SeekFileStoreTests : IDisposable
         WriteScd("Muzik", "a.scd", Fixture);
         var bad = ScdFixtures.Build(new ScdSpec { Codec = 12 });
         WriteScd("Muzik", "b.scd", bad);
-        Assert.Equal(SeekFailure.PastEnd, Store().Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "a.scd")), TimeSpan.FromSeconds(9)).Failure);
+        WriteScd("Muzik", "short.scd", ScdFixtures.Build(new ScdSpec { AudioPages = 10 }));
+        Assert.Equal(SeekFailure.PastEnd, Store().Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "short.scd")), TimeSpan.FromSeconds(9)).Failure);
         Assert.Equal(SeekFailure.Unsupported, Store().Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "b.scd")), TimeSpan.FromSeconds(1)).Failure);
         Assert.Empty(CutFiles());
     }
@@ -666,6 +667,103 @@ public class SeekFileStoreTests : IDisposable
             Assert.DoesNotContain("seek-", text);
             Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    [Fact] // [AC-cue-issues-20]
+    public void PastEnd_ClampedToRealEnd()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);   // 2.0 s of audio, whatever the name says
+        var cut = Store().Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "a.scd")), TimeSpan.FromSeconds(9));
+        Assert.True(cut.Ok);
+        Assert.Equal(TimeSpan.FromSeconds(1), cut.Start);
+        Assert.Equal(ScdCutter.Cut(Fixture.Data, TimeSpan.FromSeconds(1)).Data, File.ReadAllBytes(cut.Files.Values.Single()));
+        Assert.Single(CutFiles());
+    }
+
+    [Theory] // [EDGE-cue-issues-25]
+    [InlineData(10)]
+    [InlineData(4)]
+    public void TooShortAudio_PastEnd(int pages)
+    {
+        WriteScd("Muzik", "a.scd", ScdFixtures.Build(new ScdSpec { AudioPages = pages }));   // 1 s or less
+        var cut = Store().Cut(SongOf("Muzik", ("sound/bpmsolona.scd", "a.scd")), TimeSpan.FromSeconds(9));
+        Assert.Equal(SeekFailure.PastEnd, cut.Failure);
+        Assert.False(Directory.Exists(cutDir));
+    }
+
+    [Fact] // [EDGE-cue-issues-45]
+    public void SeveralSources_OneClamp()
+    {
+        WriteScd("Muzik", "a.scd", ScdFixtures.Build(new ScdSpec { AudioPages = 40 }));   // 4 s: fine on its own
+        WriteScd("Muzik", "b.scd", ScdFixtures.Build(new ScdSpec { AudioPages = 25 }));   // 2.5 s
+        var cut = Store().Cut(SongOf("Muzik", ("sound/one.scd", "a.scd"), ("sound/two.scd", "b.scd")), TimeSpan.FromSeconds(3));
+        Assert.True(cut.Ok);
+        Assert.Equal(TimeSpan.FromSeconds(1.5), cut.Start);
+        foreach (var (path, name) in new[] { ("sound/one.scd", "a.scd"), ("sound/two.scd", "b.scd") })
+            Assert.Equal(ScdCutter.Cut(File.ReadAllBytes(Path.Combine(mods.Root, "Muzik", name)), TimeSpan.FromSeconds(1.5)).Data, File.ReadAllBytes(cut.Files[path]));
+        Assert.Equal(2, CutFiles().Length);
+    }
+
+    /// <summary>Runs the worker's cuts when told to.</summary>
+    private sealed class ManualScheduler : TaskScheduler
+    {
+        private readonly Queue<Task> tasks = new();
+        protected override IEnumerable<Task> GetScheduledTasks() => tasks;
+        protected override void QueueTask(Task task) => tasks.Enqueue(task);
+        protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => false;
+        public void RunAll() { while (tasks.TryDequeue(out var t)) TryExecuteTask(t); }
+    }
+
+    [Fact] // [EDGE-cue-issues-24]
+    public void CleanupDuringJob_LeavesItsFilesAndFolder()
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        var g = Guid.NewGuid();
+        var worker = new ManualScheduler();
+        var store = new SeekFileStore(() => mods.Root, null, log, newGuid: () => g, scheduler: worker);
+        var job = store.Begin(SongOf("Muzik", ("sound/bpmsolona.scd", "a.scd")), TimeSpan.FromSeconds(1));
+        Assert.False(job.TryTake(out _));
+        Directory.CreateDirectory(cutDir);   // the cut has got this far
+        store.KeepOnly(null);
+        store.SweepLeftovers(mods.Root);
+        Assert.True(Directory.Exists(cutDir));
+        worker.RunAll();
+        store.KeepOnly(null);                // written, not taken yet
+        string file = Path.Combine(cutDir, "seek-" + g.ToString("N") + ".scd");
+        Assert.True(File.Exists(file));
+        Assert.True(job.TryTake(out var cut));
+        Assert.Equal(file, cut.Files.Values.Single());
+        Assert.False(job.TryTake(out _));    // once
+        store.KeepOnly(cut);
+        Assert.True(File.Exists(file));
+        store.KeepOnly(null);
+        Assert.False(Directory.Exists(cutDir));
+    }
+
+    [Theory] // [EDGE-cue-issues-23]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CancelledJob_LeavesNothing(bool beforeItRan)
+    {
+        WriteScd("Muzik", "a.scd", Fixture);
+        var worker = new ManualScheduler();
+        var store = new SeekFileStore(() => mods.Root, null, log, scheduler: worker);
+        var job = store.Begin(SongOf("Muzik", ("sound/bpmsolona.scd", "a.scd")), TimeSpan.FromSeconds(1));
+        if (beforeItRan)
+        {
+            var wait = store.CancelAll();   // unload
+            Assert.NotNull(wait);
+            worker.RunAll();
+            Assert.True(wait!.IsCompleted);
+        }
+        else
+        {
+            worker.RunAll();
+            job.Cancel();
+        }
+        Assert.False(job.TryTake(out _));
+        store.DeleteAll();
+        Assert.False(Directory.Exists(cutDir));
     }
 
     [Fact] // [EDGE-seek-sync-14]

@@ -779,8 +779,11 @@ public class PlaybackControllerTests
             Assert.Equal(redraws + writes, penumbraLines.Count);   // nothing else
         }
         else Assert.Empty(penumbraLines);
+        // The On Stop emote's outcome is Info too: one stop and one result, for the queue's end.
+        int stops = added.Count(l => l.Text.StartsWith("[Pickles] Stop emote ", StringComparison.Ordinal) || (l.Text.StartsWith("[Pickles] Emote ", StringComparison.Ordinal) && l.Text.EndsWith(" stopped.", StringComparison.Ordinal)));
+        Assert.True(stops <= 2, $"{stops} stop lines");
         // A count, not a set difference: a repeated identical Info line must still fail the bound.
-        Assert.True(added.Count(l => l.Level == "Info") - penumbraLines.Count <= 1, string.Join("\n", added.Select(l => l.Text)));
+        Assert.True(added.Count(l => l.Level == "Info") - penumbraLines.Count - stops <= 1, string.Join("\n", added.Select(l => l.Text)));
         Assert.True(added.Count(l => l.Level == "Debug") <= seconds / 5 + 10, $"{added.Count} lines");
     }
 

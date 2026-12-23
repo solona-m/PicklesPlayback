@@ -406,6 +406,23 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
         return result;   // refused or thrown: still tracked, so unload tries again
     }
 
+    public IpcResult RestoreSavedSettingsEverywhere()
+    {
+        if (written.Count == 0) return new IpcResult(1);
+        var worst = IpcResult.Success;
+        foreach (var c in written.ToList())
+        {
+            var r = Call("RemoveAllTemporaryModSettings", c, () => removeAllTemporaryModSettings.InvokeFunc(c, TemporaryKey));
+            if (r.Ok || r.Code == IpcResult.CollectionMissing) written.Remove(c);
+            else
+            {
+                if (r.Code != IpcResult.CallFailed) log.Info($"[Pickles] RemoveAllTemporaryModSettings failed: code {r.Code}.");
+                if (worst.Ok) worst = r;
+            }
+        }
+        return worst;   // a refused removal stays tracked: the next Stop, or unload, tries again
+    }
+
     private void Track(Guid collection)
     {
         LeaveOtherCollections(collection);

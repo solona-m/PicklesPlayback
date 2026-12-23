@@ -61,6 +61,46 @@ public class SeekEngineTests
         Assert.Contains(r.Log.Lines, l => l.Level == "Info" && l.Text.Contains("redraw (jump in \"a (00:01:00)\" to 0:29). Trigger: progress bar seek. Result: OK."));
     }
 
+    [Fact] // [AC-cue-issues-19]
+    public void CutPending_NothingWritten_AppliedOnCompletionFrame()
+    {
+        var (r, s, ids) = Playing();
+        s.Hold = true;
+        int m = Mark(r);
+        r.Frame(Seek(ids[0], 30));
+        r.Frame();
+        r.Frame();
+        Assert.DoesNotContain(Since(r, m), c => c is "SeekSet" or "SeekRemove" or "Redraw");   // the song plays on meanwhile
+        Assert.Equal(PlaybackState.Playing, r.Engine.State);
+        s.Hold = false;
+        m = Mark(r);
+        r.Frame();
+        Assert.Equal(new[] { "Collection", "SeekRemove", "SeekSet" }, Since(r, m));   // the collection is looked up again
+        r.Frame();
+        Assert.Equal("Redraw", Since(r, m)[^1]);
+        Assert.Equal(TimeSpan.FromSeconds(29.9), Elapsed(r));
+    }
+
+    [Theory] // [EDGE-cue-issues-23]
+    [InlineData("seek")]
+    [InlineData("switch")]
+    [InlineData("stop")]
+    [InlineData("gone")]
+    public void CutSuperseded_NeverApplied(string by)
+    {
+        var (r, s, ids) = Playing();
+        s.Hold = true;
+        r.Frame(Seek(ids[0], 30));
+        if (by == "gone") r.Game.PlayerPresent = false;
+        r.Frame(by switch { "seek" => [Seek(ids[0], 40)], "switch" => [NextCmd], "stop" => [StopCmd], _ => Array.Empty<Cmd>() });
+        Assert.Contains("Cancel 1", s.Ops);
+        s.Hold = false;
+        r.Game.PlayerPresent = true;
+        r.Wait(5);
+        Assert.Equal(by == "seek" ? 1 : 0, r.Pen.Calls.Count(c => c == "SeekSet"));
+        if (by == "seek") Assert.Equal("cut-2", r.Pen.SeekMods[FakePenumbra.Collection]["sound/bpmsolona.scd"]);
+    }
+
     [Fact] // [AC-song-seek-1][EDGE-song-seek-33]
     public void SeekEngine_SongEndsAtLengthMinusStart_Autoplays()
     {
@@ -222,7 +262,7 @@ public class SeekEngineTests
     }
 
     [Fact] // [AC-song-seek-4][EDGE-song-seek-41][EDGE-song-seek-30]
-    public void SeekEngine_ChatStopWhileIdleAfterClosedWindowEnd_ClearsSeek_NoRedraw()
+    public void SeekEngine_ChatStopWhileIdleAfterClosedWindowEnd_ClearsSeek_RedrawsOnce()
     {
         var (r, s, ids) = Playing();
         SeekAndRedraw(r, ids[0], 58);
@@ -233,13 +273,16 @@ public class SeekEngineTests
         s.Ops.Clear();
         int m = Mark(r);
         var stop = CommandParser.Parse("stop").Command!;
-        r.Frame(stop);
-        Assert.Equal(new[] { "SeekClear" }, Since(r, m));
+        r.Frame(stop);   // the song was left on: a real Stop (#34)
+        Assert.Equal(new[] { "Collection", "Restore", "SeekClear" }, Since(r, m));
+        Assert.Empty(s.Ops);   // the cut goes after the redraw
+        r.Wait(1);
         Assert.Equal(new[] { "KeepOnly null" }, s.Ops);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        int done = Mark(r);
         Assert.Contains(r.Log.Lines, l => l.Text.Contains("seek temporary mod. Trigger: /pickles stop. Result: OK"));
         r.Frame(stop);   // nothing left: no call
-        Assert.Equal(new[] { "SeekClear" }, Since(r, m));
+        Assert.Empty(Since(r, done));
     }
 
     [Fact] // [EDGE-song-seek-30]
@@ -556,7 +599,7 @@ public class SeekEngineTests
         Assert.Empty(r.Engine.Snapshot().Warnings);
         r.Pen.Status = PenumbraStatus.Available;
         r.Frame(StopCmd);
-        Assert.Equal(new[] { "SeekClear" }, Since(r, m));
+        Assert.Equal(new[] { "Collection", "Restore", "SeekClear" }, Since(r, m));
     }
 
     [Fact] // [EDGE-song-seek-46]
@@ -639,10 +682,11 @@ public class SeekEngineTests
         Assert.Empty(s.Ops);             // the mod may still point at the cut
         Assert.NotEmpty(r.Pen.SeekMods);
         r.Pen.Status = PenumbraStatus.Available;
-        r.Frame(StopCmd);                // Stop from Interrupted (IdleNoIpc): the seek goes now
+        r.Frame(StopCmd);                // Stop from Interrupted: the song and the seek go now
         Assert.Contains("SeekClear", Since(r, m));
-        Assert.DoesNotContain("Redraw", Since(r, m));
         Assert.Empty(r.Pen.SeekMods);
+        r.Wait(1);
+        Assert.Contains("Redraw", Since(r, m));
         Assert.Equal(new[] { "KeepOnly null" }, s.Ops);
     }
 
@@ -718,6 +762,7 @@ public class SeekEngineTests
         s.Ops.Clear();
         r.Frame(new Cmd.Play(), StopCmd);
         Assert.Empty(r.Pen.SeekMods);
+        r.Wait(1);   // the left-on song's silence redraws, then the cut goes
         Assert.Equal("KeepOnly null", s.Ops[^1]);
     }
 
@@ -752,6 +797,7 @@ public class SeekEngineTests
         r.Frame(StopCmd);
         Assert.Contains(r.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));
         r.Pen.FailSeekClear = null;
+        r.Wait(1);   // that Stop's redraw
         r.Frame(StopCmd);
         Assert.Empty(r.Pen.SeekMods);
         Assert.DoesNotContain(r.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));

@@ -201,7 +201,7 @@ internal sealed class MainStrings
     public readonly string ClearTip = PicklesLoc.Localize("Main.ClearTip", "Click twice to clear the queue.");
     public readonly string AutoMix = PicklesLoc.Localize("Main.AutoMix", "Auto mix");
     public readonly string ReallyMix = PicklesLoc.Localize("Main.ReallyMix", "Really mix?");
-    public readonly string AutoMixTip = PicklesLoc.Localize("Main.AutoMixTip", "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then close BPM, with energy building to a peak and easing off. A few jumps may remain. The playing song and the rows above it stay put. Can't be undone: save the queue first to keep this order.");
+    public readonly string AutoMixTip = PicklesLoc.Localize("Main.AutoMixTip", "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then close BPM, with energy building to a peak and easing off. A few jumps may remain. The playing song and the rows above it stay put. Once every song has played, it mixes the whole queue. Can't be undone: save the queue first to keep this order.");
     public readonly string AutoMixNeedsSongs = PicklesLoc.Localize("Main.AutoMixNeedsSongs", "Needs at least 2 playable songs still to play that have a key, BPM or energy.");
     public readonly string Delete = PicklesLoc.Localize("Main.Delete", "Delete");
     public readonly string FilterCompatible = PicklesLoc.Localize("Main.FilterCompatible", "Filter compatible");
@@ -280,11 +280,10 @@ internal sealed class LibraryStrings
     public readonly string HintListSeparator = PicklesLoc.Localize("Library.HintListSeparator", ", ");
     public readonly string HintSetsFmt = PicklesLoc.Localize("Library.HintSets.Fmt", "Sets {0}.");
     public readonly string HintNoEnergy = PicklesLoc.Localize("Library.HintNoEnergy", " This song has no energy, so the energy range is cleared.");
+    public readonly string HintNoBpm = PicklesLoc.Localize("Library.HintNoBpm", " This song has no BPM, so the BPM range is cleared.");
+    public readonly string HintNoKey = PicklesLoc.Localize("Library.HintNoKey", " This song has no key, so the key filter is cleared.");
     public readonly string HintHiddenFmt = PicklesLoc.Localize("Library.HintHidden.Fmt", " Songs with no {0} are hidden.");
     public readonly string HintStay = PicklesLoc.Localize("Library.HintStay", " Name and artist stay.");
-    public readonly string HintStayBpm = PicklesLoc.Localize("Library.HintStayBpm", " BPM, name and artist stay.");
-    public readonly string HintStayKeys = PicklesLoc.Localize("Library.HintStayKeys", " Keys, name and artist stay.");
-    public readonly string HintStayBpmKeys = PicklesLoc.Localize("Library.HintStayBpmKeys", " BPM, keys, name and artist stay.");
     // Headphone mode (docs/design/headphone-mode.md).
     public readonly string PreviewPlayTip = PicklesLoc.Localize("Library.Preview.PlayTip", "Headphone mode: play this song on your own computer. Other players don't hear it, and the queue keeps playing.");
     public readonly string PreviewSeekTip = PicklesLoc.Localize("Library.Preview.SeekTip", "Click or drag to jump in the song playing in your headphones.");
@@ -818,9 +817,11 @@ internal sealed class EffectsStrings
     public readonly string TryConfirmFmt = PicklesLoc.Localize("Effects.TryConfirm.Fmt", "Download {0} to try {1}?");
     public readonly string TryConfirmButtonText = PicklesLoc.Localize("Effects.TryConfirmButton", "Download and try");
     public readonly string StateTrying = PicklesLoc.Localize("Effects.StateTrying", "Trying");
+    public readonly string StateLeftover = PicklesLoc.Localize("Effects.StateLeftover", "Option deleted");
     public readonly string SizeMbFmt = PicklesLoc.Localize("Effects.SizeMb.Fmt", "{0} MB");
     public readonly string SizeKbFmt = PicklesLoc.Localize("Effects.SizeKb.Fmt", "{0} KB");
     public readonly string KeptFmt = PicklesLoc.Localize("Effects.Kept.Fmt", "Kept your changed files: {0}");
+    public readonly string KeptMenusFmt = PicklesLoc.Localize("Effects.KeptMenus.Fmt", "Kept option groups you changed: {0}");
     public readonly string FailedFmt = PicklesLoc.Localize("Effects.Failed.Fmt", "{0} didn't go through: {1}");
     public readonly string WaitSong = PicklesLoc.Localize("Effects.WaitSong", "Waiting until no song is playing.");
     public readonly string WaitEditor = PicklesLoc.Localize("Effects.WaitEditor", "Close Pickles Playlist Editor to finish.");
@@ -832,6 +833,7 @@ internal sealed class EffectsStrings
     public readonly string RefusalNeedsFramework = PicklesLoc.Localize("Effects.RefusalNeedsFramework", "Update your DJ mod to use event jars.");
     public readonly string RefusalChangesBase = PicklesLoc.Localize("Effects.RefusalChangesBase", "This would change part of your DJ mod, so it wasn't added.");
     public readonly string RefusalHelperEdited = PicklesLoc.Localize("Effects.RefusalHelperEdited", "A hidden menu this effect shares was changed in your copy, so it wasn't added.");
+    public readonly string RefusalHelperKeptFmt = PicklesLoc.Localize("Effects.RefusalHelperKept.Fmt", "The hidden menu \"{0}\" you changed no longer fits this effect. Delete it in Penumbra to add the effect.");
     public readonly string RefusalEventNotGated = PicklesLoc.Localize("Effects.RefusalEventNotGated", "This event jar isn't built to stay off until chosen, so it wasn't added.");
     public readonly string RefusalNameClash = PicklesLoc.Localize("Effects.RefusalNameClash", "That menu already has an option with this name.");
     public readonly string RefusalVersionMismatch = PicklesLoc.Localize("Effects.RefusalVersionMismatch", "The effect list is for another version of the DJ mod than yours. Update the DJ mod; if it is already up to date, Pickles hasn't published the list for it yet.");

@@ -806,7 +806,7 @@ public class PlayEmoteTests
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
         r.Controller.Post(new Cmd.Stop());   // the DJ now does /stepdance themselves, then presses Stop
         r.Update();
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Single(r.Emote.Stopped);   // our own dance, at the queue's end; not the DJ's
     }
 
     [Fact] // [EDGE-playback-plugin-34]
@@ -1276,8 +1276,8 @@ public class PlayEmoteTests
         Assert.Contains("clientState.IsLoggedIn", text);
         Assert.Contains("e.GetType().Name", text);   // the warning names the exception type only
         Assert.Contains("public bool Available => !unavailable;", text);
-        Assert.Equal(6, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);   // [EDGE-dance-loops-11]
-        Assert.Equal(6, Regex.Matches(text, @"if \(unavailable").Count);
+        Assert.Equal(7, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);   // [EDGE-dance-loops-11]
+        Assert.Equal(7, Regex.Matches(text, @"if \(unavailable").Count);
         Assert.Contains("chara->EmoteController.EmoteId == id", text);   // only our own emote is ended or reported
     }
 }

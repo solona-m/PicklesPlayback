@@ -440,7 +440,7 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "Cliquez deux fois pour réordonner les morceaux restants afin que chacun s'enchaîne avec le suivant : tonalités compatibles d'abord, puis BPM proches, avec une énergie qui monte jusqu'à un sommet puis redescend. Quelques sauts peuvent rester. Le morceau en cours et les lignes au-dessus ne bougent pas. Impossible d'annuler : enregistrez d'abord la file pour garder cet ordre.",
+    "message": "Cliquez deux fois pour réordonner les morceaux restants afin que chacun s'enchaîne avec le suivant : tonalités compatibles d'abord, puis BPM proches, avec une énergie qui monte jusqu'à un sommet puis redescend. Quelques sauts peuvent rester. Le morceau en cours et les lignes au-dessus ne bougent pas. Quand tous les morceaux ont été joués, toute la file est mixée. Impossible d'annuler : enregistrez d'abord la file pour garder cet ordre.",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
@@ -591,24 +591,20 @@
     "message": " Ce morceau n'a pas d'énergie, l'écart d'énergie est donc effacé.",
     "description": ""
   },
+  "Library.HintNoBpm": {
+    "message": " Ce morceau n'a pas de BPM, la plage de BPM est donc effacée.",
+    "description": ""
+  },
+  "Library.HintNoKey": {
+    "message": " Ce morceau n'a pas de tonalité, le filtre de tonalité est donc effacé.",
+    "description": ""
+  },
   "Library.HintHidden.Fmt": {
     "message": " Les morceaux sans {0} sont masqués.",
     "description": ""
   },
   "Library.HintStay": {
     "message": " Le nom et l'artiste sont conservés.",
-    "description": ""
-  },
-  "Library.HintStayBpm": {
-    "message": " Le BPM, le nom et l'artiste sont conservés.",
-    "description": ""
-  },
-  "Library.HintStayKeys": {
-    "message": " Les tonalités, le nom et l'artiste sont conservés.",
-    "description": ""
-  },
-  "Library.HintStayBpmKeys": {
-    "message": " Le BPM, les tonalités, le nom et l'artiste sont conservés.",
     "description": ""
   },
   "Library.Preview.PlayTip": {
@@ -2139,6 +2135,10 @@
     "message": "Essai",
     "description": ""
   },
+  "Effects.StateLeftover": {
+    "message": "Option supprimée",
+    "description": ""
+  },
   "Effects.SizeMb.Fmt": {
     "message": "{0} Mo",
     "description": ""
@@ -2149,6 +2149,10 @@
   },
   "Effects.Kept.Fmt": {
     "message": "Tes fichiers modifiés sont gardés : {0}",
+    "description": ""
+  },
+  "Effects.KeptMenus.Fmt": {
+    "message": "Groupes d'options que tu as modifiés, conservés : {0}",
     "description": ""
   },
   "Effects.Failed.Fmt": {
@@ -2193,6 +2197,10 @@
   },
   "Effects.RefusalHelperEdited": {
     "message": "Un menu caché que cet effet partage a été modifié dans ta copie, donc il n'a pas été ajouté.",
+    "description": ""
+  },
+  "Effects.RefusalHelperKept.Fmt": {
+    "message": "Le menu caché « {0} » que tu as modifié ne convient plus à cet effet. Supprime-le dans Penumbra pour ajouter l'effet.",
     "description": ""
   },
   "Effects.RefusalEventNotGated": {

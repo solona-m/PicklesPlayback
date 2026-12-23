@@ -62,6 +62,18 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     public string? DanceMod => lastDanceMod is { } dir && baseline.ContainsKey(dir) && live.IsEnabled(dir)
         && catalog().Mod(dir)?.Groups.Any(g => g.Role == CueRole.Dance && g.SelectsFiles(live.Get(dir, g.Name) ?? g.DefaultOptions)) == true ? dir : null;
 
+    /// <summary>The songs the last apply folded, in order, the applied one last (see <see cref="CueHistory"/>). Empty
+    /// after a Stop.</summary>
+    public IReadOnlyList<CuePlayed> History { get; private set; } = Array.Empty<CuePlayed>();
+
+    /// <summary>Another queue was loaded: the songs played before don't count for it.</summary>
+    public void ForgetHistory()
+    {
+        if (History.Count == 0) return;
+        History = Array.Empty<CuePlayed>();
+        Version++;
+    }
+
     /// <summary>The values Cue-cumber last saw or wrote for the ticked mods.</summary>
     public CueValues Live => live;
 
@@ -100,7 +112,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     public CueValues PanelInitial() => InitialFrom(live, catalog());
 
     /// <summary>
-    /// Applies the fold through <paramref name="entryId"/>: writes each mod whose target differs from what's on now.
+    /// Applies the fold through <paramref name="entryId"/> (<see cref="CueHistory.Steps"/>): writes each mod whose target differs from what's on now.
     /// No IPC at all when nothing is ticked or nothing is managed.
     /// </summary>
     public CueResult Apply(QueueModel queue, Guid entryId)
@@ -108,7 +120,10 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         var cat = catalog();
         int n = queue.IndexOf(entryId);
         if (cat.IsEmpty || n < 0) return CueResult.None;
-        var cues = queue.Cues;
+        var queued = queue.CueRows;
+        // Every cue that can name a managed group: the queue's, and those of played songs since removed.
+        List<Cue> Named() => queued.Select(q => q.Cue).Concat(History.Where(h => queue.IndexOf(h.EntryId) < 0).Select(h => h.Cue)).ToList();
+        var cues = Named();
         var touched = Touched;
         // Managed groups: touched or named by a valid queued cue. Nothing managed: nothing to read or write.
         if (touched.Count == 0 && !cues.Any(c => c.Changes.Any(x => CueFolding.Validate(x, cat) == CueProblem.None))) return CueResult.None;
@@ -117,6 +132,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         if (!coll.Ok) return CueResult.None;
         DropOtherCollections(coll.Id);
         touched = Touched;
+        cues = Named();
 
         // One read per mod: every mod with a managed group, and every mod with a Dance group (conflict candidates).
         var domainMods = touched.Select(t => t.Mod)
@@ -147,7 +163,9 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             foreach (var g in m.Groups) if (live.Get(m.Directory, g.Name) is { } lv) dv[(m.Directory, g.Name)] = lv;
             return (dv, live.Has(m.Directory) ? live.IsEnabled(m.Directory) : de, m.Directory);
         }));
-        var fold = CueFolding.Fold(cues, n, cat, InitialFrom(readValues, cat), touched);
+        var steps = CueHistory.Steps(History, queued, n);
+        int own = steps.Count - 1;   // this song's step
+        var fold = CueFolding.Fold(CueHistory.FoldInput(steps, queued), own, cat, InitialFrom(readValues, cat), touched);
 
         var writes = new List<PenumbraWrite>();
         bool danceChanged = false, wrote = false, refreshable = true;
@@ -211,6 +229,8 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             if (w.Enabled is { } e) liveEnabled[w.ModDirectory] = e;
         }
         SetLive(new CueValues(liveValues, liveEnabled));
+        History = steps.Select(x => new CuePlayed(x.EntryId, x.Cue)).ToList();
+        Version++;
 
         // This song's own cue: why a change didn't apply, and dance overlaps that have no Off.
         foreach (var (change, problem) in CueFolding.Problems(queue.Entries[n].Cue, cat, null))
@@ -219,7 +239,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             skipped.Add(new CueSkip(CueSkipKind.Change, change.Mod, change.Group, problem));
         }
         // This song's companions (jar gates) that couldn't be set, or that two of its changes disagreed on.
-        foreach (var issue in fold.CompanionProblems.Where(x => x.Index == n))
+        foreach (var issue in fold.CompanionProblems.Where(x => x.Index == own))
         {
             var c = issue.Companion;
             warnings.Add(issue.Problem == CompanionProblem.Conflict
@@ -229,7 +249,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             skipped.Add(new CueSkip(CueSkipKind.Companion, issue.NeededBy.Mod, issue.NeededBy.Group, Companion: c,
                                     CompanionProblem: issue.Problem, Other: issue.Other));
         }
-        var noOff = fold.NoOff.Where(x => x.Index == n).Select(x => x.Group).Distinct().ToList();
+        var noOff = fold.NoOff.Where(x => x.Index == own).Select(x => x.Group).Distinct().ToList();
         foreach (var g in noOff) warnings.Add(Messages.GroupHasNoOff(g.Group));
         return new CueResult(writes, warnings, noOff, skipped, danceChanged, wrote) { Refreshable = wrote && refreshable };
     }
@@ -295,6 +315,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             failed.Add(b.ModDirectory);
             warnings.Add(string.Format(Strings.Cue.WriteFailedFmt, b.ModName, r.Message));
         }
+        ForgetHistory();
         if (failed.Count == 0) DropBaseline();
         else
         {
@@ -311,6 +332,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     /// </summary>
     public void SavedSettingsBack()
     {
+        ForgetHistory();
         if (baseline.Count == 0) return;
         DropBaseline();
         RefreshLive();
@@ -319,6 +341,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     /// <summary>Forgets the baseline without writing.</summary>
     public void DropBaseline()
     {
+        ForgetHistory();
         if (baseline.Count == 0) return;
         baseline.Clear();
         Version++;
@@ -358,6 +381,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         {
             baseline.Remove(dir);
             Version++;
+            if (baseline.Count == 0) ForgetHistory();
         }
     }
 }

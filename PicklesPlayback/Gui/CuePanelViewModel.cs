@@ -155,13 +155,16 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         foreach (var r in picked)
         {
             int i = IndexOf(s.Queue, r.EntryId);
-            targets.Add(new CueTarget(r, i, cues[i], CueFolding.Fold(cues, i - 1, view.Catalog, view.Initial, view.Touched)));
+            targets.Add(new CueTarget(r, i, cues[i].Cue, Before(view, cues, i)));
         }
         targetsFor = (s.Queue, view.Version, ids, targets);
         return targets;
     }
 
-    private static IReadOnlyList<Cue> Cues(ControllerSnapshot s) => s.Queue.Select(r => r.Cue ?? Cue.Empty).ToList();
+    private static IReadOnlyList<CuePlayed> Cues(ControllerSnapshot s) => s.Queue.Select(r => new CuePlayed(r.EntryId, r.Cue ?? Cue.Empty)).ToList();
+
+    private static CueFoldResult Before(CueView view, IReadOnlyList<CuePlayed> cues, int i) =>
+        CueHistory.Before(view.Played, cues, i, view.Catalog, view.Initial, view.Touched);
 
     private static int IndexOf(IReadOnlyList<QueueRow> rows, Guid id)
     {
@@ -465,7 +468,8 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         if (t.Count == 0 || row.Kind == DanceRowKind.Heading) return;
         if (row.Kind == DanceRowKind.Off && row.Group != null) { Pick(s, row.Group, new[] { row.Key.Option }); return; }
         if (row.Group is { Type: GroupType.Multi } g) { ToggleMulti(s, g, row.Key.Option, !row.Selected); return; }
-        postEdit(new EditCommand.PickDance(Ids(t), new CueChange(row.Key.Mod, row.Key.Group, new[] { row.Key.Option }), row.Type == GroupType.Single));
+        postEdit(new EditCommand.PickDance(Ids(t), new CueChange(row.Key.Mod, row.Key.Group, new[] { row.Key.Option }), row.Type == GroupType.Single,
+                                           AddToCurrent: row.Type == GroupType.Multi));
     }
 
     /// <summary>Sets a group to these options on every target.</summary>
@@ -588,15 +592,15 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         if (i < 0) return null;
         string word = d.Kind == CueLineKind.Dance ? Strings.Cue.DanceWord : string.Format(Strings.Cue.LineFmt, Strings.Cue.VfxWord, LibraryViewModel.Safe(d.Change.Group));
         var cues = Cues(s);
-        var was = cues[i].Get(d.Change.Mod, d.Change.Group)?.Options;
+        var was = cues[i].Cue.Get(d.Change.Mod, d.Change.Group)?.Options;
         if (was == null && d.Kind == CueLineKind.Dance)
         {
             // What this song would replace: the dance on before it.
-            var before = CueFolding.Fold(cues, i - 1, view.Catalog, view.Initial, view.Touched);
+            var before = Before(view, cues, i);
             var on = view.Catalog.DanceGroups.SelectMany(g => g.SelectsFiles(before.Effective(g.Mod, g.Name)) ? before.Effective(g.Mod, g.Name) : Array.Empty<string>()).ToList();
             if (on.Count > 0) was = on;
         }
-        else if (was == null) was = CueFolding.Fold(cues, i - 1, view.Catalog, view.Initial, view.Touched).Get(d.Change.Mod, d.Change.Group);
+        else if (was == null) was = Before(view, cues, i).Get(d.Change.Mod, d.Change.Group);
         return was != null && !CueValues.SameOptions(was, d.Change.Options)
             ? string.Format(Strings.Cue.PreviewReplacesFmt, word, d.Label, CueText.Value(was))
             : string.Format(Strings.Cue.PreviewFmt, word, d.Label);

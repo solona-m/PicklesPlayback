@@ -114,33 +114,35 @@ public class CompatEnergyPlaytimeTests
         const string cleared = " This song has no energy, so the energy range is cleared.";
         Assert.Equal("Sets BPM to 110-130, energy to 5-7 (4-8 if that shows fewer than 20 songs) and keys to 8B plus compatible keys. Songs with no BPM, key or energy are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(120, "8B", 6, R1));
-        Assert.Equal("Sets BPM to 110-130 and energy to 5-7 (4-8 if that shows fewer than 20 songs). Songs with no BPM or energy are hidden. Keys, name and artist stay.",
+        Assert.Equal("Sets BPM to 110-130 and energy to 5-7 (4-8 if that shows fewer than 20 songs). This song has no key, so the key filter is cleared. Songs with no BPM or energy are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(120, null, 6, R1));
-        Assert.Equal("Sets energy to 5-7 (4-8 if that shows fewer than 20 songs) and keys to 8B plus compatible keys. Songs with no key or energy are hidden. BPM, name and artist stay.",
+        Assert.Equal("Sets energy to 5-7 (4-8 if that shows fewer than 20 songs) and keys to 8B plus compatible keys. This song has no BPM, so the BPM range is cleared. Songs with no key or energy are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(null, "8B", 6, R1));
-        Assert.Equal("Sets energy to 4-6 (3-7 if that shows fewer than 20 songs). Songs with no energy are hidden. BPM, keys, name and artist stay.",
+        Assert.Equal("Sets energy to 4-6 (3-7 if that shows fewer than 20 songs). This song has no BPM, so the BPM range is cleared. This song has no key, so the key filter is cleared. Songs with no energy are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(null, null, 5, R1));
         Assert.Equal("Sets BPM to 110-130 and keys to 8B plus compatible keys." + cleared + " Songs with no BPM or key are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(120, "8B", null, R1));
-        Assert.Equal("Sets BPM to 110-130." + cleared + " Songs with no BPM are hidden. Keys, name and artist stay.",
+        Assert.Equal("Sets BPM to 110-130. This song has no key, so the key filter is cleared." + cleared + " Songs with no BPM are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(120, null, null, R1));
-        Assert.Equal("Sets keys to 8B plus compatible keys." + cleared + " Songs with no key are hidden. BPM, name and artist stay.",
+        Assert.Equal("Sets keys to 8B plus compatible keys. This song has no BPM, so the BPM range is cleared." + cleared + " Songs with no key are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(null, "8B", null, R1));
         Assert.Null(LibraryViewModel.CompatibleHint(null, null, null, R1));
         Assert.Null(LibraryViewModel.CompatibleHint(null, "13C", 0, R1));
     }
 
-    [Fact] // [EDGE-compat-energy-playtime-3]
-    public void FilterCompatible_EnergyOnly_SetsEnergy_BpmAndKeysStay()
+    [Fact] // [EDGE-compat-energy-playtime-3][AC-cue-issues-23]
+    public void FilterCompatible_NoKeyOrBpm_ClearsThatFilter_HintSaysSo()
     {
         var vm = new LibraryViewModel(_ => { });
         vm.SetBpm(50, 60);
         vm.ToggleKey("3A");
         vm.FilterCompatible(SongLibrary.Empty, null, null, 5, R1);
         Assert.Equal((4, 6), (vm.EnergyMin, vm.EnergyMax));
-        Assert.Equal((50, 60), (vm.BpmMin, vm.BpmMax));
-        Assert.Equal(new[] { "3A" }, vm.Keys);
+        Assert.Equal((0, 0), (vm.BpmMin, vm.BpmMax));   // the old filters would hide this song
+        Assert.Empty(vm.Keys);
         Assert.False(vm.Compatible);
+        Assert.Contains(" This song has no BPM, so the BPM range is cleared. This song has no key, so the key filter is cleared.",
+            LibraryViewModel.CompatibleHint(null, null, 5, R1));
     }
 
     [Fact] // [AC-compat-energy-playtime-2][EDGE-compat-energy-playtime-5]

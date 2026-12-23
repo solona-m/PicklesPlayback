@@ -65,9 +65,12 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         // added before and no longer in the catalogue (a version change): still listed, so it can come out
         if (s.Target != null)
             foreach (var (id, r) in s.Target.Records)
-                if (r.State == EffectRecord.Done && s.Catalogue?.Find(id) == null)
-                    tiles.Add(new EffectTile(id, id, "", "", r.Kind == EffectRecord.KindEvent ? EffectSection.Event : EffectSection.Pickles, null,
-                                             t.StateInstalled, false, true, null));
+                if (r.IsAdded && s.Catalogue?.Find(id) == null)
+                {
+                    s.Info.TryGetValue(id, out var info);
+                    tiles.Add(new EffectTile(id, info?.Name ?? r.Name ?? id, "", "", r.Kind == EffectRecord.KindEvent ? EffectSection.Event : EffectSection.Pickles, null,
+                                             info == null ? t.StateInstalled : StateText(info.State), false, info?.CanUninstall ?? true, null));
+                }
         IEnumerable<EffectTile> shown = tiles;
         if (Menu != null) shown = shown.Where(x => x.Menu == Menu);
         var q = Search.Trim().ToLowerInvariant();
@@ -92,18 +95,20 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         return result.Where(r => r.Tiles.Count > 0 || r.Title == t.SectionPickles).ToList();
     }
 
+    private static string StateText(EffectState? state) => state switch
+    {
+        EffectState.Installed => Strings.Effects.StateInstalled,
+        EffectState.FilesMissing => Strings.Effects.StateFilesMissing,
+        EffectState.PartOfMod => Strings.Effects.StatePartOfMod,
+        EffectState.PartOfModFilesMissing => Strings.Effects.StatePartOfModMissing,
+        EffectState.OptionDeleted => Strings.Effects.StateLeftover,
+        _ => "",
+    };
+
     private static EffectTile Tile(CatalogueEffect e, EffectBrowserState s)
     {
-        var t = Strings.Effects;
         s.Info.TryGetValue(e.OptionId, out var info);
-        string state = info?.State switch
-        {
-            EffectState.Installed => t.StateInstalled,
-            EffectState.FilesMissing => t.StateFilesMissing,
-            EffectState.PartOfMod => t.StatePartOfMod,
-            EffectState.PartOfModFilesMissing => t.StatePartOfModMissing,
-            _ => "",
-        };
+        string state = StateText(info?.State);
         bool canAdd = s.Target != null && info is { CanAdd: true };
         string? blocked = s.Target == null ? null
                         : info is { State: EffectState.NotInstalled, CanAdd: false } ? RefusalText(info.AddBlocked, e.IsJar) : null;
@@ -206,6 +211,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
                     _ => t.WaitPenumbra,
                 },
                 EffectPhase.Applied => string.Format(c.Action == EffectAction.Add ? t.AddedFmt : t.RemovedFmt, c.Name),
+                EffectPhase.Refused when c.Refusal == EffectRefusal.HelperKept => string.Format(t.FailedFmt, c.Name, string.Format(t.RefusalHelperKeptFmt, c.Detail)),
                 EffectPhase.Refused => string.Format(t.FailedFmt, c.Name, RefusalText(c.Refusal, control.State.Catalogue?.Find(c.OptionId)?.IsJar == true)),
                 EffectPhase.Failed => string.Format(t.FailedFmt, c.Name, ProblemText(c.Problem, c.NeedBytes)),
                 EffectPhase.Cancelled => t.Cancelled,
@@ -214,8 +220,20 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         }
     }
 
-    public string? KeptLine => control.Change is { Phase: EffectPhase.Applied, Kept: { Count: > 0 } k }
-        ? string.Format(Strings.Effects.KeptFmt, string.Join(", ", k.Take(5)) + (k.Count > 5 ? ", …" : "")) : null;
+    /// <summary>What stayed because the player changed it: option groups, then files. Null when nothing did.</summary>
+    public string? KeptLine
+    {
+        get
+        {
+            if (control.Change is not { Phase: EffectPhase.Applied } c) return null;
+            var lines = new List<string>();
+            if (c.KeptMenus is { Count: > 0 } menus) lines.Add(string.Format(Strings.Effects.KeptMenusFmt, List(menus)));
+            if (c.Kept is { Count: > 0 } files) lines.Add(string.Format(Strings.Effects.KeptFmt, List(files)));
+            return lines.Count > 0 ? string.Join("\n", lines) : null;
+
+            static string List(IReadOnlyList<string> k) => string.Join(", ", k.Take(5)) + (k.Count > 5 ? ", …" : "");
+        }
+    }
 
     public bool ShowCancel => control.Change.Phase is EffectPhase.Queued or EffectPhase.Preparing or EffectPhase.Ready or EffectPhase.Waiting;
     public bool ShowRetry => control.Change is { Phase: EffectPhase.Waiting, Wait: WaitReason.OtherTemp };

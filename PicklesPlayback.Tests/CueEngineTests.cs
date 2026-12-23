@@ -310,8 +310,8 @@ public class CueEngineTests
         Assert.Equal("Blue", r.Sel("Pickles", "Flamethrower"));
     }
 
-    [Fact] // [AC-dances-vfx-11][EDGE-dances-vfx-46]
-    public void Engine_RemoveEarlierCuedEntry_NextSwitchWritesBaselineValue()
+    [Fact] // [AC-dances-vfx-11][EDGE-dances-vfx-46][AC-cue-issues-16]
+    public void Engine_MovePlayedCuedEntryBelow_ItsChangeStaysOn()
     {
         using var r = new CueRig();
         r.Cue(0, Set("Pickles", "Flamethrower", "Red"));
@@ -320,9 +320,10 @@ public class CueEngineTests
         r.C.Post(new Edit.MoveEntryTo(r.Id(0), 2));   // the cued entry moved below the playing one
         r.R.Update();
         int m = r.Mark();
-        r.Do(new Cmd.Next());   // now the last entry is the cued one... play the one before it
+        r.Do(new Cmd.Next());
         r.Do(new Cmd.Previous());
-        Assert.Contains("SetOptions Pickles Flamethrower=Off", r.CueWrites(m));
+        Assert.Empty(r.CueWrites(m));   // it already played: moving its row undoes nothing
+        Assert.Equal("Red", r.Sel("Pickles", "Flamethrower"));
     }
 
     [Fact] // [EDGE-dances-vfx-47]

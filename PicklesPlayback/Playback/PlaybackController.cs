@@ -47,8 +47,11 @@ internal enum DanceIndexState { NotWanted, Looking, Ready }
 internal sealed record CueView(CueModCatalog Catalog, IReadOnlyList<CueModChoice> Choices, bool FullScanDone,
                                bool RerunEmote, int Version, CueValues Live, CueValues Initial, IReadOnlySet<(string Mod, string Group)> Touched,
                                IReadOnlyList<IndexedMod>? InstalledDances = null, DanceIndexState IndexState = DanceIndexState.NotWanted,
-                               IReadOnlyList<DanceKey>? Recent = null)
+                               IReadOnlyList<DanceKey>? Recent = null, IReadOnlyList<CuePlayed>? History = null)
 {
+    /// <summary>The songs whose dances &amp; VFX were applied this set (<see cref="CueHistory"/>).</summary>
+    public IReadOnlyList<CuePlayed> Played => History ?? Array.Empty<CuePlayed>();
+
     /// <summary>Every installed mod with a dance group (docs/design/installed-dances.md).</summary>
     public IReadOnlyList<IndexedMod> Installed => InstalledDances ?? Array.Empty<IndexedMod>();
 
@@ -117,6 +120,8 @@ internal sealed class PlaybackController : IDisposable
     private readonly ExpressionEmote expressionEmote;
     private readonly CueApplier cues;
     private readonly HonorificTitle titles;
+    private Song? titleNext;
+    private (int, int, Guid?, SongLibrary?) titleNextStamp;
     private readonly TitleScroller? scroller;   // null when no file store was given (tests that don't exercise it)
     private PenumbraEvents frameEvents;         // the Penumbra events RefreshIfDue took this frame, for the scroller
     private readonly Func<bool> windowOpen;
@@ -131,6 +136,7 @@ internal sealed class PlaybackController : IDisposable
     private bool started;
     private TimeSpan lastRefresh;
     private bool lastPlayerPresent;
+    private bool wentAway;   // interrupted, and the character was in a loading screen since
     private Task<ScanResult>? scan;
     private CancellationTokenSource? scanCts;
     private bool scanPending;
@@ -246,11 +252,24 @@ internal sealed class PlaybackController : IDisposable
 
     public void Post(PlaybackCommand command) => commands.Enqueue(command);
 
-    /// <summary>The running scan, cancelled, for the unload wait.</summary>
+    /// <summary>The song after the playing one, for the scroller to draw its title ahead; looked up only when something changed.</summary>
+    private Song? UpNextForTitle()
+    {
+        if (!config.TitleVfxEnabled || Engine.State != PlaybackState.Playing) return null;
+        var stamp = (Queue.Version, Queue.StatusVersion, Engine.CurrentEntryId, library);
+        if (stamp != titleNextStamp)
+        {
+            titleNextStamp = stamp;
+            titleNext = Queue.NextPlayable(Engine.CurrentEntryId) is { } e ? library.Resolve(e.Key).Song : null;
+        }
+        return titleNext;
+    }
+
+    /// <summary>The running scan, a jump's cut and the title being drawn, cancelled, for the unload wait.</summary>
     public Task? CancelScan()
     {
         scanCts?.Cancel();
-        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel() }.OfType<Task>().ToArray();
+        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel(), seeks?.CancelAll(), scroller?.CancelDrawing() }.OfType<Task>().ToArray();
         return tasks.Length switch { 0 => null, 1 => tasks[0], _ => Task.WhenAll(tasks) };
     }
 
@@ -266,12 +285,9 @@ internal sealed class PlaybackController : IDisposable
         StartDanceIndexIfDue();
         StartScanIfPending();
         DrainEdits();
-        DrainCommands();
+        bool stopPressed = DrainCommands();
         Engine.Tick();
-        // The queue ran out: as for Stop, hand the On Play emote to the On Stop emote before the silence redraw.
-        // Keep this right after Engine.Tick(), before the emote ticks and ForgetPlayed below: run after ForgetPlayed,
-        // the dance would already be forgotten and the queue's end would neither bow nor end it.
-        if (Engine.TakeQueueEnd()) stopEmote.OnStop(playEmote.OnStop(), config);
+        HandOverDance(stopPressed);
         bool songStart = Engine.TakeSongStart();
         bool cueRedraw = Engine.TakeCueRedraw();
         bool seekRedraw = Engine.TakeSeekRedraw();
@@ -284,12 +300,15 @@ internal sealed class PlaybackController : IDisposable
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
         stopEmote.Tick(Engine.Stopping, Engine.IsActive && !Engine.Stopping);
-        if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
+        if (stopEmote.TakeDanceEnded()) Engine.HoldRedraw(StopEmote.EffectStop);   // the frame it ended in: before any redraw
+        if (Engine.State == PlaybackState.Idle && !Engine.SongLeftOn) playEmote.ForgetPlayed();
+        wentAway = Engine.State == PlaybackState.Interrupted && (wentAway || !game.PlayerPresent);
         titles.Update(new TitleFrame(config.HonorificTitleEnabled, config.HonorificTitleAbove, Engine.State, Engine.Stopping, Engine.CurrentSong,
                                      songStart, songStart || cueRedraw || seekRedraw, game.PlayerPresent, game.LoggedIn));
         bool songSwitch = Engine.TakeSongSwitch();   // taken every frame, so a stale switch never applies later
         scroller?.Update(new TitleVfxFrame(config.TitleVfxEnabled, Engine.State, Engine.Stopping, Engine.CurrentSong, songSwitch, songStart,
-                                           game.PlayerPresent, game.LoggedIn, penumbra.Status, frameEvents));
+                                           game.PlayerPresent, game.LoggedIn, penumbra.Status, frameEvents, UpNextForTitle()));
+        Engine.TitlePending = scroller?.Waiting == true;
         if (scroller?.TakePenumbraChanged() == true) Engine.MarkRedrawOwed();   // its mod change needs a redraw, not a swap
         frameEvents = PenumbraEvents.None;
         // Panel-added mods nothing holds any more go, the frame their last use went (a queue change, or the baseline drop).
@@ -613,12 +632,30 @@ internal sealed class PlaybackController : IDisposable
                 Queue.SortBy(sq.By, sq.Descending, overrides);
                 return null;
             case EditCommand.AutoMixQueue:
-                var mix = Queue.MixAfter(Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides);
+                // Stopped with nothing left to play: the whole queue is mixed, and Play starts from its top.
+                bool again = Engine.State == PlaybackState.Idle && Engine.LastPlayedEntryId is { } end && Queue.NextPlayable(end) == null;
+                var mix = Queue.MixAfter(again ? null : Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides);
+                if (again && mix != null)
+                {
+                    Engine.MoveLastPlayed(null);
+                    cues.ForgetHistory();   // a new set: its songs start from what was on at Play
+                }
                 return mix == null ? null : string.Format(Strings.Queue.MixedFmt, mix.Mixed, mix.Jumps);
             case EditCommand.RemoveEntry r:
-                return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
+                var above = r.EntryId == Engine.LastPlayedEntryId ? Queue.PreviousPlayable(r.EntryId)?.EntryId : null;
+                if (Queue.Remove(r.EntryId, protectedId))
+                {
+                    if (r.EntryId == Engine.LastPlayedEntryId) Engine.MoveLastPlayed(above);   // Play carries on where it was
+                    return null;
+                }
+                return (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
             case EditCommand.ClearQueue:
                 Queue.Clear(protectedId);
+                if (Queue.Count == 0)   // what is added next is a new set
+                {
+                    Engine.MoveLastPlayed(null);
+                    cues.ForgetHistory();
+                }
                 return null;
             case EditCommand.SaveQueueAs s:
                 var saveErr = store.Save(s.Name, Queue.ToData(), s.Overwrite);
@@ -657,7 +694,7 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.EditCue ec:
                 return EditCue(ec.EntryIds, ec.Edit);
             case EditCommand.PickDance pd:
-                return PickDance(pd.EntryIds, pd.Change, pd.Replace);
+                return PickDance(pd.EntryIds, pd.Change, pd.Replace, pd.AddToCurrent);
             case EditCommand.ToggleDance td:
                 return ToggleDance(td.Edits, td.Used);
             case EditCommand.SetCueMods cm:
@@ -937,7 +974,7 @@ internal sealed class PlaybackController : IDisposable
     /// A dance picked or dropped in the panel. A mod not in the catalog is added from the panel (its own cap); with its
     /// read known the dance is set now, otherwise it waits for the scan that reads the mod.
     /// </summary>
-    private string? PickDance(IReadOnlyList<Guid> ids, CueChange change, bool replace)
+    private string? PickDance(IReadOnlyList<Guid> ids, CueChange change, bool replace, bool add)
     {
         if (Queue.EntriesOf(ids).Count == 0) return null;
         bool adding = cueCatalog.Mod(change.Mod) == null && !(config.CueMods ?? []).Any(m => m.ModDirectory == change.Mod);
@@ -954,21 +991,22 @@ internal sealed class PlaybackController : IDisposable
             RebuildCueCatalog();
             if (cueCatalog.Mod(change.Mod) == null)
             {
-                if (panel.Add(new PendingPick(ids.ToList(), change, replace)) != null) pruneDue = true;
+                if (panel.Add(new PendingPick(ids.ToList(), change, replace, add)) != null) pruneDue = true;
                 scanPending = true;
                 return string.Format(Strings.Cue.AddingDanceModFmt, LogText.StripPaths(ModName(change.Mod)));
             }
         }
-        var msg = ApplyDanceEdit(ids, change, replace);
+        var msg = ApplyDanceEdit(ids, change, replace, add);
         if (msg != null) pruneDue = true;   // refused: a mod added for it is dropped again
         return msg;
     }
 
-    private string? ApplyDanceEdit(IReadOnlyList<Guid> ids, CueChange change, bool replace)
+    private string? ApplyDanceEdit(IReadOnlyList<Guid> ids, CueChange change, bool replace, bool add)
     {
         var g = cueCatalog.Find(change.Mod, change.Group);
         if (g == null || g.Role != CueRole.Dance || change.Options.Count == 0 || change.Options.Any(o => g.Option(o) == null))
             return string.Format(Strings.Cue.DanceGoneFmt, LogText.StripPaths(ModName(change.Mod)));
+        if (add && g.Type == GroupType.Multi) return AddToCurrent(ids, change, g);
         CueEdit edit = replace && g.Type == GroupType.Single
             ? new CueEdit.SetDance(change, PanelDances.Displaces(change, cueCatalog, danceIndex.Current))
             : new CueEdit.Set(change);
@@ -976,6 +1014,23 @@ internal sealed class PlaybackController : IDisposable
         if (msg == null && Queue.EntriesOf(ids).Count > 0)
             foreach (var o in change.Options) PushRecent(new DanceKey(change.Mod, change.Group, o));
         return msg;
+    }
+
+    /// <summary>A Multi group's dance, picked before its mod was read: added to what each song has on (its own value, else
+    /// what earlier songs leave on), as its checkbox does.</summary>
+    private string? AddToCurrent(IReadOnlyList<Guid> ids, CueChange change, CueGroup g)
+    {
+        if (!cues.Live.Has(change.Mod)) cues.RefreshLive();
+        var rows = Queue.CueRows;
+        var edits = new List<(Guid, CueChange)>();
+        foreach (var e in Queue.EntriesOf(ids))
+        {
+            var now = e.Cue.Get(change.Mod, change.Group)?.Options
+                      ?? CueHistory.Before(cues.History, rows, Queue.IndexOf(e.EntryId), cueCatalog, cues.PanelInitial(), cues.Touched).Get(change.Mod, change.Group)
+                      ?? g.DefaultOptions;
+            edits.Add((e.EntryId, change with { Options = g.Options.Select(o => o.Name).Where(o => now.Contains(o) || change.Options.Contains(o)).ToList() }));
+        }
+        return ToggleDance(edits, new DanceKey(change.Mod, change.Group, change.Options[0]));
     }
 
     /// <summary>A Multi dance group's checkbox, per song; the dance ticked on counts as used once a song took it.</summary>
@@ -1012,7 +1067,7 @@ internal sealed class PlaybackController : IDisposable
         {
             var ids = Queue.EntriesOf(pick.EntryIds).Select(e => e.EntryId).ToList();
             if (ids.Count == 0) continue;
-            if (ApplyDanceEdit(ids, pick.Change, pick.Replace) is { } msg) editMessage = msg;
+            if (ApplyDanceEdit(ids, pick.Change, pick.Replace, pick.AddToCurrent) is { } msg) editMessage = msg;
         }
         PruneAutoTicked();
     }
@@ -1188,7 +1243,8 @@ internal sealed class PlaybackController : IDisposable
         return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRerunEmote,
                                      cueVersion * 100003 + cues.Version, cues.Live, cues.PanelInitial(), cues.Touched,
                                      danceIndex.Current.DanceMods, state,
-                                     (config.RecentDances ?? []).Select(r => new DanceKey(r.ModDirectory, r.GroupName, r.OptionName)).ToList());
+                                     (config.RecentDances ?? []).Select(r => new DanceKey(r.ModDirectory, r.GroupName, r.OptionName)).ToList(),
+                                     cues.History);
     }
 
     private void Revalidate()
@@ -1198,20 +1254,38 @@ internal sealed class PlaybackController : IDisposable
 
     // ------------------------------------------------------------------ playback
 
-    private void DrainCommands()
+    /// <summary>
+    /// Hands the On Play emote to the On Stop emote once Penumbra accepted the silence. Keep it right after Engine.Tick(),
+    /// before the emote ticks and ForgetPlayed: a silence never redraws in the frame it starts, so the dance still ends
+    /// before that redraw. A refused Stop hands nothing over: the song is still on, and so is its dance.
+    /// </summary>
+    private void HandOverDance(bool stopPressed)
+    {
+        bool queueEnd = Engine.TakeQueueEnd();
+        if (Engine.TakeSilenceStarted())
+        {
+            var dance = playEmote.OnStop();
+            if (wentAway && !stopPressed) dance = null;   // the loading screen ended ours: one started by hand since is the DJ's own
+            stopEmote.OnStop(dance, config, bow: stopPressed || queueEnd);
+        }
+        else if (stopPressed && Engine.IsActive && !Engine.Stopping) stopEmote.OnStop(playEmote.OnStop(), config);   // Stop, then Play or Next in one frame: ends as resumed
+        if (Engine.TakeSilenceLost()) stopEmote.Abandon();
+    }
+
+    /// <returns>Whether Stop was among them.</returns>
+    private bool DrainCommands()
     {
         var list = new List<PlaybackCommand>();
         while (commands.TryDequeue(out var c)) list.Add(c);
         if (list.Count > 0 && (penumbra.Status != PenumbraStatus.Available || collection != CollectionState.Ok))
         {
-            // Without Penumbra or a character only Stop goes through (it needs no Penumbra call when interrupted).
+            // Without Penumbra or a character only Stop goes through (it can remove Cue-cumber's settings without a character).
             int dropped = list.RemoveAll(c => c is not PlaybackCommand.Stop);
             if (dropped > 0) log.Debug($"[Pickles] Ignored {dropped} transport command(s): Penumbra or the character isn't ready.");
         }
         if (list.Count > 0) editMessage = null;   // a stale "Saved …" mustn't hide what playback says next
-        // Before the engine applies Stop, so the Stop emote checks the dance before the redraw.
-        if (list.Any(c => c is PlaybackCommand.Stop)) stopEmote.OnStop(playEmote.OnStop(), config);
         Engine.ApplyFrame(list);
+        return list.Any(c => c is PlaybackCommand.Stop);
     }
 
     // ------------------------------------------------------------------ snapshot

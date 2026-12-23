@@ -40,7 +40,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ISigScanner SigScanner { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 27;
+    public const int BuildNumber = 28;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
@@ -201,9 +201,10 @@ public sealed class Plugin : IDalamudPlugin
         effects.Tryer = effectTry;
         controller.Engine.BeforeSongStart = () => effectTry.EndAndRemove(Effects.TryEnd.SongStarted);
         ClientState.TerritoryChanged += OnTerritoryChanged;
-        effectWindow = new EffectBrowserWindow(effects, Textures, () => settingsWindow.IsOpen = true);
+        effectWindow = new EffectBrowserWindow(effects, Textures, settingsWindow.Open);
         windows.AddWindow(effectWindow);
         mainWindow.OpenEffects = effectWindow.Toggle;
+        mainWindow.ShowSettings = settingsWindow.Open;
 
         Framework.Update += OnUpdate;
         PluginInterface.UiBuilder.Draw += windows.Draw;
@@ -278,7 +279,7 @@ public sealed class Plugin : IDalamudPlugin
         switch (action.Kind)
         {
             case CommandKind.ToggleWindow: mainWindow.Toggle(); break;
-            case CommandKind.OpenSettings: settingsWindow.IsOpen = true; break;
+            case CommandKind.OpenSettings: settingsWindow.Open(); break;
             case CommandKind.OpenEffects: effectWindow.IsOpen = true; break;
             case CommandKind.Transport when action.Command != null: controller.Post(action.Command); break;
             default: Chat.Print(CommandParser.HelpText); break;

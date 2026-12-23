@@ -183,15 +183,117 @@ public class EffectMergeTests
         Assert.Equal(MetaNormalizer.Canon(w.Slim), MetaNormalizer.Canon(u));
     }
 
-    [Fact]
-    public void Uninstall_NotThere_NotRecorded_InRelease_PartOfMod()
+    [Fact] // [AC-cue-issues-12]
+    public void Uninstall_OptionGone_NothingLeft_InRelease_PartOfMod()
     {
         var w = new EffectWorld();
         var m = w.Added("Sparkle");
         var rec = new EffectRecord(EffectRecord.Done, EffectRecord.Add, EffectRecord.KindGame, false, Venue, "6.586", [], new System.Collections.Generic.Dictionary<string, string>());
-        Assert.Equal(EffectRefusal.NotRecorded, EffectMerge.Uninstall(w.Slim, w.Release, m.OptionId, rec).Refusal);
+        // deleted elsewhere, with nothing left of it: the record can still go
+        Assert.Equal(MetaNormalizer.Canon(w.Slim), MetaNormalizer.Canon(w.Must(EffectMerge.Uninstall(w.Slim, w.Release, m.OptionId, rec))));
         // a later release took the added option in: it is part of the mod now
         Assert.Equal(EffectRefusal.PartOfMod, EffectMerge.Uninstall(w.Release, w.Release, Aurora, rec with { Release = false }).Refusal);
+    }
+
+    private static EffectRecord Hashed(EffectRecord r, EffectMergeResult i) => r with { HelperHashes = i.HelperHashes };
+
+    private static void DeleteOption(EffectWorld w, JsonObject meta, string optionId)
+    {
+        var options = (JsonArray)w.Find(meta, Venue)["Options"]!;
+        options.Remove(options.First(o => (string?)o!["Id"] == optionId));
+    }
+
+    [Theory] // [AC-cue-issues-11]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Uninstall_EditedHelper_KeptWithFilesAndListed(bool release)
+    {
+        var w = new EffectWorld();
+        var m = release ? w.Manifest(Aurora) : w.Added("Sparkle");
+        var r = w.Install(w.Slim, m, release ? EffectSection.Pickles : EffectSection.Untested);
+        var meta = w.Must(r);
+        string id = m.Helpers[0].Id;
+        w.Find(meta, id)["Name"] = "My helper";
+        var u = EffectMerge.Uninstall(meta, w.Release, m.OptionId, Hashed(w.Record(m, r), r));
+        var after = w.Must(u);
+        Assert.Equal([new KeptHelper(id, "My helper")], u.KeptHelpers);
+        var kept = w.Find(after, id);
+        Assert.Equal("False", (string?)kept["Condition"]!["Type"]);
+        Assert.NotEmpty(MetaIndex.FilesValues(MetaIndex.Options(kept).First()));   // its files are still used, so they stay
+        Assert.False(MetaIndexView.HasOption(after, m.OptionId));
+        if (release) Assert.Null(MetaIndexView.Group(after, HAN));   // the one that wasn't changed goes
+    }
+
+    [Theory] // [AC-cue-issues-12][EDGE-cue-issues-15]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void Uninstall_OptionMissing_EditedHelperKept(bool release, bool conditionsStripped)
+    {
+        var w = new EffectWorld();
+        var m = release ? w.Manifest(Aurora) : w.Added("Sparkle");
+        var r = w.Install(w.Slim, m, release ? EffectSection.Pickles : EffectSection.Untested);
+        var record = Hashed(w.Record(m, r), r);
+        var meta = w.Must(r);
+        DeleteOption(w, meta, m.OptionId);
+        if (conditionsStripped) foreach (var h in m.AllHelpers) w.Find(meta, h.Id).Remove("Condition");
+        // unedited: all of it goes
+        Assert.Equal(MetaNormalizer.Canon(w.Slim), MetaNormalizer.Canon(w.Must(EffectMerge.Uninstall(meta, w.Release, m.OptionId, record))));
+        // edited: that one stays
+        string id = m.Helpers[0].Id;
+        w.Find(meta, id)["Priority"] = 7;
+        var u = EffectMerge.Uninstall(meta, w.Release, m.OptionId, record);
+        Assert.Equal(id, Assert.Single(u.KeptHelpers).Id);
+        Assert.NotNull(MetaIndexView.Group(w.Must(u), id));
+    }
+
+    [Fact] // [EDGE-cue-issues-48]
+    public void KeptHelper_NoDanglingConditionOrParent()
+    {
+        var w = new EffectWorld();
+        var r = w.Install(w.Slim, Aurora);
+        var meta = w.Must(r);
+        var ha = w.Find(meta, HA);
+        ha["Priority"] = 7;
+        ha["ParentSetting"] = Aurora;
+        MetaIndex.Options(ha).First()["Condition"] = Setting(Aurora);
+        var after = w.Must(EffectMerge.Uninstall(meta, w.Release, Aurora, Hashed(w.Record(w.Manifest(Aurora), r), r)));
+        var kept = w.Find(after, HA);
+        Assert.False(kept.ContainsKey("ParentSetting"));
+        Assert.DoesNotContain(Aurora, after.ToJsonString());
+        // a parent that is still there stays
+        ha["ParentSetting"] = Venue;
+        after = w.Must(EffectMerge.Uninstall(meta, w.Release, Aurora, Hashed(w.Record(w.Manifest(Aurora), r), r)));
+        Assert.Equal(Venue, (string?)w.Find(after, HA)["ParentSetting"]);
+    }
+
+    [Theory] // [EDGE-cue-issues-42]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReAdd_KeptHelper_ReusedOrRefusedByName(bool release)
+    {
+        var w = new EffectWorld();
+        var m = release ? w.Manifest(Aurora) : w.Added("Sparkle");
+        var section = release ? EffectSection.Pickles : EffectSection.Untested;
+        EffectMergeResult Add(JsonObject local, string[]? kept) => EffectMerge.Install(local, w.Release, w.ReleaseFiles, m, Entry(m, section), w.Indexes, kept);
+        var r = Add(w.Slim, null);
+        var meta = w.Must(r);
+        string id = m.Helpers[0].Id;
+        w.Find(meta, id)["Name"] = "My helper";
+        var record = Hashed(w.Record(m, r), r);
+        var left = w.Must(EffectMerge.Uninstall(meta, w.Release, m.OptionId, record));
+
+        var again = Add(left, [id]);
+        var back = w.Find(w.Must(again), id);
+        Assert.Equal("My helper", (string?)back["Name"]);
+        Assert.Equal(Setting(m.OptionId).ToJsonString(), back["Condition"]!.ToJsonString());
+        // and it is still known as the player's: the next uninstall keeps it too
+        Assert.Single(EffectMerge.Uninstall(w.Must(again), w.Release, m.OptionId, Hashed(w.Record(m, again), again)).KeptHelpers);
+
+        ((JsonArray)w.Find(left, id)["Options"]!).Clear();   // no longer has what the effect switches
+        var refused = Add(left, [id]);
+        Assert.Equal((EffectRefusal.HelperKept, "My helper"), (refused.Refusal, refused.Detail));
     }
 
     private static string Id(string s) => UpdateFixtures.Id(s);

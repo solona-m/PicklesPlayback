@@ -27,7 +27,7 @@ public class SongSwitcherTests
         Assert.Equal(new[]
         {
             "Collection", "Read M", "Enable M", "Read M", "Read N",
-            "Set M/B=Off", "Set N/X=Off", "Set M/A=a1",
+            "Set M/B=Off", "Set M/A=a1", "Set N/X=Off",
         }, pen.Calls);
     }
 
@@ -71,8 +71,8 @@ public class SongSwitcherTests
         {
             new PenumbraWrite(PenumbraWriteKind.EnableMod, C, "M", null, null, IpcResult.Success),
             new PenumbraWrite(PenumbraWriteKind.SetOption, C, "M", "B", "Off", IpcResult.Success),
-            new PenumbraWrite(PenumbraWriteKind.SetOption, C, "N", "X", "Off", IpcResult.Success),
             new PenumbraWrite(PenumbraWriteKind.SetOption, C, "M", "A", "a1", IpcResult.Success),
+            new PenumbraWrite(PenumbraWriteKind.SetOption, C, "N", "X", "Off", IpcResult.Success),
         }, r.Writes);
         Assert.Equal(pen.WriteCalls, r.Writes.Count);
         Assert.Equal(new[] { ("M", "NoOff") }, r.NoOffGroups);
@@ -261,5 +261,36 @@ public class SongSwitcherTests
         Assert.False(new IpcResult(19).Ok);
         Assert.True(new IpcResult(5).IsEntryProblem);
         Assert.False(new IpcResult(17).IsEntryProblem);
+    }
+
+    [Fact] // [AC-cue-issues-15]
+    public void LockedSongMod_NoOtherModWritten()
+    {
+        foreach (bool enabled in new[] { true, false })
+        {
+            var pen = new FakePenumbra();
+            pen.Mods["M"] = new ModState(enabled, Sel(("A", "Off")));
+            pen.Mods["N"] = new ModState(true, Sel(("X", "x1")));
+            pen.FailEnable["M"] = 19;
+            pen.FailSetOption["a1"] = 19;
+            var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+            Assert.False(r.Ok);
+            Assert.False(r.EntryProblem);
+            Assert.Equal("x1", pen.Selected("N", "X"));   // still playing
+            Assert.DoesNotContain(pen.Calls, c => c.StartsWith("Set N", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact] // [EDGE-cue-issues-17]
+    public void OtherModOffFails_WarnsOnly()
+    {
+        var pen = new FakePenumbra();
+        pen.Mods["M"] = new ModState(true, Sel(("A", "Off")));
+        pen.Mods["N"] = new ModState(true, Sel(("X", "x1")));
+        pen.FailSetOption["Off"] = 19;
+        var r = new SongSwitcher(pen).Select(Song("M", "A", "a1"), Lib);
+        Assert.True(r.Ok);
+        Assert.Equal("a1", pen.Selected("M", "A"));
+        Assert.Contains("X", Assert.Single(r.Warnings));
     }
 }

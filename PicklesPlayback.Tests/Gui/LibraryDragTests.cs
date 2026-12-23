@@ -62,7 +62,7 @@ public class LibraryDragTests
             int table = src.IndexOf(t, StringComparison.Ordinal);
             Assert.Contains("ImGuiTableFlags.NoSavedSettings", src[src.LastIndexOf("var flags", table, StringComparison.Ordinal)..table]);
         }
-        foreach (var (t, call) in new[] { ("BeginTable(\"##songs\", 5", "library.SetSort("), ("BeginTable(\"##queue\", 6", "queue.Sort(") })
+        foreach (var (t, call) in new[] { ("BeginTable(\"##songs\", 5", "library.SetSort("), ("BeginTable(\"##queue\", 6", "queue.HeaderSort(") })
         {
             int table = src.IndexOf(t, StringComparison.Ordinal);
             int headers = src.IndexOf("TableHeadersRow()", table, StringComparison.Ordinal);

@@ -174,7 +174,7 @@ public class EnergyRangeSettingTests
     [Fact] // [AC-energy-range-setting-5][EDGE-energy-range-setting-4]
     public void Hint_UsesRange_SingleValueAtZero()
     {
-        Assert.Equal("Sets energy to 2-8 (1-9 if that shows fewer than 20 songs). Songs with no energy are hidden. BPM, keys, name and artist stay.",
+        Assert.Equal("Sets energy to 2-8 (1-9 if that shows fewer than 20 songs). This song has no BPM, so the BPM range is cleared. This song has no key, so the key filter is cleared. Songs with no energy are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(null, null, 5, 3));
         Assert.Equal("Sets BPM to 110-130, energy to 2-8 (1-9 if that shows fewer than 20 songs) and keys to 8B plus compatible keys. Songs with no BPM, key or energy are hidden. Name and artist stay.",
             LibraryViewModel.CompatibleHint(120, "8B", 5, 3));
@@ -185,7 +185,7 @@ public class EnergyRangeSettingTests
     [Fact] // [AC-energy-range-setting-5][EDGE-energy-range-setting-2][EDGE-energy-range-setting-3]
     public void Hint_NoBracket_WhenWideIsSame()
     {
-        Assert.Equal("Sets energy to 1-10. Songs with no energy are hidden. BPM, keys, name and artist stay.", LibraryViewModel.CompatibleHint(null, null, 5, 9));
+        Assert.Equal("Sets energy to 1-10. This song has no BPM, so the BPM range is cleared. This song has no key, so the key filter is cleared. Songs with no energy are hidden. Name and artist stay.", LibraryViewModel.CompatibleHint(null, null, 5, 9));
         Assert.StartsWith("Sets energy to 1-10.", LibraryViewModel.CompatibleHint(null, null, 5, 5));
         Assert.StartsWith("Sets energy to 1-9 (1-10 if that shows fewer than 20 songs).", LibraryViewModel.CompatibleHint(null, null, 5, 4));
     }

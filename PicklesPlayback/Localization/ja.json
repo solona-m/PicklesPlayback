@@ -440,7 +440,7 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "2回クリックすると、これから再生する曲を次の曲へつながるように並べ替えます。相性の良いキーを優先し、次にBPMの近さ、エネルギーは山のように盛り上げてから落ち着かせます。いくつかのジャンプは残ることがあります。再生中の曲とその上の行はそのままです。元に戻せません。今の順番を残すには先にキューを保存してください。",
+    "message": "2回クリックすると、これから再生する曲を次の曲へつながるように並べ替えます。相性の良いキーを優先し、次にBPMの近さ、エネルギーは山のように盛り上げてから落ち着かせます。いくつかのジャンプは残ることがあります。再生中の曲とその上の行はそのままです。すべての曲を再生し終えると、キュー全体を並べ替えます。元に戻せません。今の順番を残すには先にキューを保存してください。",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
@@ -591,24 +591,20 @@
     "message": "この曲にはエネルギーがないため、エネルギーの範囲はクリアされます。",
     "description": ""
   },
+  "Library.HintNoBpm": {
+    "message": "この曲にはBPMがないため、BPMの範囲はクリアされます。",
+    "description": ""
+  },
+  "Library.HintNoKey": {
+    "message": "この曲にはキーがないため、キーのフィルターはクリアされます。",
+    "description": ""
+  },
   "Library.HintHidden.Fmt": {
     "message": "{0}がない曲は非表示になります。",
     "description": ""
   },
   "Library.HintStay": {
     "message": "曲名とアーティストはそのままです。",
-    "description": ""
-  },
-  "Library.HintStayBpm": {
-    "message": "BPM、曲名、アーティストはそのままです。",
-    "description": ""
-  },
-  "Library.HintStayKeys": {
-    "message": "キー、曲名、アーティストはそのままです。",
-    "description": ""
-  },
-  "Library.HintStayBpmKeys": {
-    "message": "BPM、キー、曲名、アーティストはそのままです。",
     "description": ""
   },
   "Library.Preview.PlayTip": {
@@ -2139,6 +2135,10 @@
     "message": "試用中",
     "description": ""
   },
+  "Effects.StateLeftover": {
+    "message": "オプション削除済み",
+    "description": ""
+  },
   "Effects.SizeMb.Fmt": {
     "message": "{0} MB",
     "description": ""
@@ -2149,6 +2149,10 @@
   },
   "Effects.Kept.Fmt": {
     "message": "変更したファイルを残しました：{0}",
+    "description": ""
+  },
+  "Effects.KeptMenus.Fmt": {
+    "message": "変更したオプショングループを残しました：{0}",
     "description": ""
   },
   "Effects.Failed.Fmt": {
@@ -2193,6 +2197,10 @@
   },
   "Effects.RefusalHelperEdited": {
     "message": "このエフェクトが共有する隠しメニューがあなたのコピーで変更されているため、追加しませんでした。",
+    "description": ""
+  },
+  "Effects.RefusalHelperKept.Fmt": {
+    "message": "あなたが変更した隠しメニュー「{0}」は、このエフェクトに合わなくなっています。エフェクトを追加するには、Penumbraでそのメニューを削除してください。",
     "description": ""
   },
   "Effects.RefusalEventNotGated": {

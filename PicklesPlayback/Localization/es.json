@@ -440,7 +440,7 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "Haz clic dos veces para reordenar las canciones que quedan por sonar de modo que cada una enlace con la siguiente: primero tonalidades compatibles, luego BPM cercanos, con la energía subiendo hasta un pico y bajando después. Pueden quedar algunos saltos. La canción en curso y las filas de encima no se mueven. No se puede deshacer: guarda antes la cola para conservar este orden.",
+    "message": "Haz clic dos veces para reordenar las canciones que quedan por sonar de modo que cada una enlace con la siguiente: primero tonalidades compatibles, luego BPM cercanos, con la energía subiendo hasta un pico y bajando después. Pueden quedar algunos saltos. La canción en curso y las filas de encima no se mueven. Cuando ya han sonado todas las canciones, mezcla toda la cola. No se puede deshacer: guarda antes la cola para conservar este orden.",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
@@ -591,24 +591,20 @@
     "message": " Esta canción no tiene energía, así que se borra el rango de energía.",
     "description": ""
   },
+  "Library.HintNoBpm": {
+    "message": " Esta canción no tiene BPM, así que se borra el rango de BPM.",
+    "description": ""
+  },
+  "Library.HintNoKey": {
+    "message": " Esta canción no tiene tonalidad, así que se borra el filtro de tonalidad.",
+    "description": ""
+  },
   "Library.HintHidden.Fmt": {
     "message": " Se ocultan las canciones sin {0}.",
     "description": ""
   },
   "Library.HintStay": {
     "message": " Se mantienen el nombre y el artista.",
-    "description": ""
-  },
-  "Library.HintStayBpm": {
-    "message": " Se mantienen los BPM, el nombre y el artista.",
-    "description": ""
-  },
-  "Library.HintStayKeys": {
-    "message": " Se mantienen los tonos, el nombre y el artista.",
-    "description": ""
-  },
-  "Library.HintStayBpmKeys": {
-    "message": " Se mantienen los BPM, los tonos, el nombre y el artista.",
     "description": ""
   },
   "Library.Preview.PlayTip": {
@@ -2139,6 +2135,10 @@
     "message": "Probando",
     "description": ""
   },
+  "Effects.StateLeftover": {
+    "message": "Opción eliminada",
+    "description": ""
+  },
   "Effects.SizeMb.Fmt": {
     "message": "{0} MB",
     "description": ""
@@ -2149,6 +2149,10 @@
   },
   "Effects.Kept.Fmt": {
     "message": "Se conservaron tus archivos cambiados: {0}",
+    "description": ""
+  },
+  "Effects.KeptMenus.Fmt": {
+    "message": "Se conservaron los grupos de opciones que cambiaste: {0}",
     "description": ""
   },
   "Effects.Failed.Fmt": {
@@ -2193,6 +2197,10 @@
   },
   "Effects.RefusalHelperEdited": {
     "message": "Un menú oculto que comparte este efecto se cambió en tu copia, así que no se añadió.",
+    "description": ""
+  },
+  "Effects.RefusalHelperKept.Fmt": {
+    "message": "El menú oculto «{0}» que cambiaste ya no encaja con este efecto. Elimínalo en Penumbra para añadir el efecto.",
     "description": ""
   },
   "Effects.RefusalEventNotGated": {

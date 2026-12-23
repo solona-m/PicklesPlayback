@@ -31,16 +31,17 @@ internal sealed record ParsedSongName(string Base, IReadOnlyList<string> Segment
 
 /// <summary>
 /// Reads the suffixes the editor writes: " [E7]", " (128 BPM)", then " [8A Am]" (code and/or key), then " (hh:mm:ss)".
-/// Peeled in reverse order, as the editor's StatsNameParts does; a trailing [...] only counts when it reads as a key.
+/// Names written by hand have them in any order, so they are peeled from the end as they come, each kind once; the first
+/// ending that isn't one of them, or repeats one, stays in the base with everything before it. A trailing [...] only
+/// counts when it reads as an energy or a key.
 /// </summary>
 internal static class SongNameParser
 {
     private static readonly Regex TrailingLength = new(@" \((\d{2}):(\d{2}):(\d{2})\)$", RegexOptions.CultureInvariant);
     private static readonly Regex TrailingBracket = new(@" \[([^\[\]]+)\]$", RegexOptions.CultureInvariant);
     private static readonly Regex TrailingBpm = new(@" \((\d+) BPM\)$", RegexOptions.CultureInvariant);
-    private static readonly Regex CamelotCodePattern = new(@"^(1[0-2]|[1-9])[AB]$", RegexOptions.CultureInvariant);
+    private static readonly Regex CamelotCodePattern = new(@"^(1[0-2]|[1-9])[ABab]$", RegexOptions.CultureInvariant);
     private static readonly Regex TrailingEnergy = new(@" \[[Ee](10|[1-9])\]$", RegexOptions.CultureInvariant);
-    private static readonly Regex EnergyInner = new(@"^[Ee](10|[1-9])$", RegexOptions.CultureInvariant);
 
     public static ParsedSongName Parse(string? name)
     {
@@ -49,25 +50,25 @@ internal static class SongNameParser
         string? code = null, key = null;
         int? bpm = null, energy = null;
 
-        var m = TrailingLength.Match(s);
-        if (m.Success)
+        bool hadLength = false, hadBpm = false;
+        while (true)
         {
-            length = TryParseLength(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value);
-            s = s[..m.Index];
-        }
-        m = TrailingBracket.Match(s);
-        if (m.Success && !EnergyInner.IsMatch(m.Groups[1].Value) && TryReadKey(m.Groups[1].Value, out code, out key)) s = s[..m.Index];
-        m = TrailingBpm.Match(s);
-        if (m.Success)
-        {
-            if (int.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.None, null, out int b) && b is >= 1 and <= 999)
-                bpm = b;
-            s = s[..m.Index];
-        }
-        m = TrailingEnergy.Match(s);
-        if (m.Success)
-        {
-            energy = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            Match m;
+            if (!hadLength && (m = TrailingLength.Match(s)).Success)
+            {
+                hadLength = true;
+                length = TryParseLength(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value);
+            }
+            else if (!hadBpm && (m = TrailingBpm.Match(s)).Success)
+            {
+                hadBpm = true;
+                if (int.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.None, null, out int b) && b is >= 1 and <= 999)
+                    bpm = b;
+            }
+            else if (energy == null && (m = TrailingEnergy.Match(s)).Success)
+                energy = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            else if (code == null && (m = TrailingBracket.Match(s)).Success && TryReadKey(m.Groups[1].Value, out var c, out var k)) (code, key) = (c, k);
+            else break;
             s = s[..m.Index];
         }
 
@@ -101,7 +102,7 @@ internal static class SongNameParser
         string rest = t;
         if (CamelotCodePattern.IsMatch(first))
         {
-            code = first;
+            code = first.ToUpperInvariant();
             rest = space < 0 ? "" : t[(space + 1)..].Trim();
             if (rest.Length == 0) { keyName = Camelot.KeyName(code); return true; }
             if (Camelot.Code(rest) == null) { code = null; return false; }

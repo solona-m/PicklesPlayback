@@ -45,12 +45,10 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         if (reason != null) Warning($"{Prefix} change for \"{song.Key.OptionName}\" not made: {reason}. Trigger: {trigger}.");
     }
 
-    public void Silenced(ChangeCause cause, Song song, SwitchResult r)
+    public void Silenced(ChangeCause cause, SwitchResult r)
     {
         string trigger = cause.Describe();
         foreach (var w in r.Writes) Write(w, trigger);
-        if (r.FailedAt == SwitchStage.Collection)
-            Switched(cause, song, r with { Writes = [] }, new HashSet<(string, string)>());
     }
 
     /// <summary>A song's dances &amp; VFX writes, after its switch. <paramref name="noOffLogged"/>: as for songs, once per chain.</summary>

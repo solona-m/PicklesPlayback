@@ -61,6 +61,14 @@ internal sealed class SettingsWindow : Window
 
     public override void OnOpen() => vm.WindowOpened();
 
+    /// <summary>What "Open settings" and /pickles config do: opens it, or brings it to the front, on the Mods tab. Never closes it.</summary>
+    public void Open()
+    {
+        if (!IsOpen) { IsOpen = true; return; }   // OnOpen asks for the Mods tab
+        vm.ShowModsTab();
+        BringToFront();
+    }
+
     public override void OnClose()
     {
         vm.WindowClosed();

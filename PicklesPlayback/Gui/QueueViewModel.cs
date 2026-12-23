@@ -25,6 +25,10 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public static (CenterAction Action, bool Enabled) Center(ControllerSnapshot s) =>
         IsActive(s) && !s.Playback.Stopping ? (CenterAction.Stop, true) : (CenterAction.Play, s.TransportEnabled);
 
+    /// <summary>A Stop button of its own: nothing plays, yet a song was left on (the window was closed, or a loading screen).</summary>
+    public static bool ShowStop(ControllerSnapshot s) =>
+        s.Playback.SongLeftOn && !s.Playback.Stopping && Center(s).Action != CenterAction.Stop;
+
     public void PressCenter(ControllerSnapshot s)
     {
         var (action, enabled) = Center(s);
@@ -49,6 +53,22 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public void Move(Guid id, int delta) => postEdit(new EditCommand.MoveEntry(id, delta));
 
     public void Sort(SongSort by, bool descending) => postEdit(new EditCommand.SortQueue(by, descending));
+
+    private (SongSort By, bool Descending)? headerSort;
+
+    /// <summary>
+    /// The table says its sort changed. Dear ImGui says so again, for the same header, when the window comes back after about
+    /// a minute away: that isn't a click, and sorting again would undo what was moved by hand since.
+    /// </summary>
+    public void HeaderSort(SongSort by, bool descending)
+    {
+        if (headerSort == (by, descending)) return;
+        headerSort = (by, descending);
+        Sort(by, descending);
+    }
+
+    /// <summary>The third click on a header: no sort shown, and the queue stays as it is.</summary>
+    public void HeaderSortCleared() => headerSort = null;
 
     /// <summary>Sets (1..10) or clears the DJ's energy for a queued song.</summary>
     public void SetEnergy(QueueRow row, int? energy) => postEdit(new EditCommand.SetEnergyOverride(new[] { row.Key }, energy));
@@ -237,12 +257,16 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
 
     private TimeSpan? mixArmedAt;
 
-    /// <summary>Auto mix needs at least 2 playable songs still to play that have a key, BPM or energy.</summary>
+    /// <summary>
+    /// Auto mix needs at least 2 playable songs still to play that have a key, BPM or energy. Stopped with none left to play,
+    /// it mixes the whole queue, so every playable song counts.
+    /// </summary>
     public static bool CanAutoMix(ControllerSnapshot s)
     {
+        bool again = s.Playback.State == PlaybackState.Idle && !s.Queue.Any(r => !r.IsPlayed && r.Status == EntryStatus.Ok);
         int n = 0;
         foreach (var r in s.Queue)
-            if (!r.IsCurrent && !r.IsPlayed && r.Status == EntryStatus.Ok && (r.Code != null || r.Bpm != null || r.Energy != null) && ++n >= 2)
+            if (!r.IsCurrent && (again || !r.IsPlayed) && r.Status == EntryStatus.Ok && (r.Code != null || r.Bpm != null || r.Energy != null) && ++n >= 2)
                 return true;
         return false;
     }

@@ -276,6 +276,191 @@ public class EffectChangeEndToEndTests
         Assert.False(e.Records.ContainsKey(Nebula));
     }
 
+    private static void DeleteOption(EffectEnv e, string optionId)
+    {
+        var meta = e.Meta();
+        var options = (JsonArray)MetaIndexView.Group(meta, Venue)!["Options"]!;
+        options.Remove(options.First(o => (string?)o!["Id"] == optionId));
+        e.Env.WriteMeta(meta);
+    }
+
+    [Fact] // [AC-cue-issues-12]
+    public void OptionDeletedOutside_UninstallThenAddWorks_RepeatNotIgnored()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        DeleteOption(e, Aurora);
+        var target = e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!;
+        var info = InstalledEffects.Classify(e.Catalogue, e.Meta(), _ => true, target.Records, target.InstalledVersion, EventCopyState.Clean)[Aurora];
+        Assert.Equal((EffectState.OptionDeleted, false, true), (info.State, info.CanAdd, info.CanUninstall));
+        e.Updater.DismissEffect();
+        Assert.True(e.Remove(Aurora));
+        var s = e.Run();
+        Assert.True(s.Phase == EffectPhase.Applied, $"{s.Phase} {s.Refusal} {s.Problem}");
+        Assert.False(e.Env.Exists("venue/aurora.avfx") || e.Env.Exists("helpers/h_a.avfx") || e.Env.Exists("helpers/h_an.avfx"));
+        Assert.Empty(e.Records);
+
+        Assert.True(e.Add(Aurora));
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        Assert.False(e.Add(Aurora));   // a second click, before the tiles were read again
+        e.Updater.EffectShown(e.Updater.AppliedEffect);
+        DeleteOption(e, Aurora);
+        Assert.True(e.Add(Aurora));    // a new request now, without closing the status line
+    }
+
+    [Fact] // [AC-cue-issues-11][EDGE-cue-issues-42]
+    public void EditedHelper_KeptWithItsFile_ListedAndUsedAgain()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        var meta = e.Meta();
+        MetaIndexView.Group(meta, HA)!["Name"] = "My lights";
+        e.Env.WriteMeta(meta);
+        e.Updater.DismissEffect();
+        e.Remove(Aurora);
+        var s = e.Run();
+        Assert.Equal(EffectPhase.Applied, s.Phase);
+        Assert.Equal(["My lights"], s.KeptMenus!);
+        Assert.Equal(["helpers/h_a.avfx"], s.Kept!);
+        Assert.True(e.Env.Exists("helpers/h_a.avfx"));
+        Assert.False(e.Env.Exists("venue/aurora.avfx"));
+        var record = e.Records[Aurora];
+        Assert.True(record.IsLeftover);
+        Assert.Equal([HA], record.KeptHelpers);
+        // a leftover never counts as installed
+        var target = e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!;
+        Assert.Equal(EffectState.NotInstalled, InstalledEffects.Classify(e.Catalogue, e.Meta(), _ => true, target.Records, target.InstalledVersion, EventCopyState.Clean)[Aurora].State);
+
+        e.Updater.DismissEffect();
+        e.Add(Aurora);
+        s = e.Run();
+        Assert.True(s.Phase == EffectPhase.Applied, $"{s.Phase} {s.Refusal} {s.Problem}");
+        Assert.Equal("My lights", (string?)MetaIndexView.Group(e.Meta(), HA)!["Name"]);
+        Assert.True(e.Records[Aurora].IsAdded);
+        Assert.Empty(e.Records[Aurora].KeptHelpers);
+        Assert.Equal(3, e.Records[Aurora].Files.Count);   // the kept file is ours again
+    }
+
+    /// <summary>The mod says another version: one that is published (a reinstall), or the player's own text.</summary>
+    private static void SetVersion(EffectEnv e, string version)
+    {
+        var meta = e.Meta();
+        meta["Version"] = version;
+        e.Env.WriteMeta(meta);
+    }
+
+    private static void PublishNext(EffectEnv e, string version, string? description = null)
+    {
+        var next = (JsonObject)e.World.Release.DeepClone();
+        next["Version"] = version;
+        if (description != null) next["Description"] = description;
+        e.Env.Publisher.Publish(next, e.ReleaseFileBytes);
+    }
+
+    [Fact] // [AC-cue-issues-13]
+    public void OtherReleaseInstalled_AddRefused_UninstallWorks()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        e.Env.Config.ModUpdateAuto = false;
+        PublishNext(e, "6.587");
+        SetVersion(e, "6.587");   // another release than the one remembered
+        e.Env.BackgroundHook = null;
+        Assert.Null(e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!.InstalledVersion);
+        e.Updater.DismissEffect();
+        e.Add(Nebula);
+        var s = e.Run(1);
+        Assert.Equal((EffectPhase.Refused, EffectRefusal.NotMatched), (s.Phase, s.Refusal));
+        e.Updater.DismissEffect();
+        e.Remove(Aurora);
+        s = e.Run();
+        Assert.True(s.Phase == EffectPhase.Applied, $"{s.Phase} {s.Refusal} {s.Problem}");
+        Assert.False(Has(e.Meta(), Aurora));
+    }
+
+    [Fact] // [EDGE-cue-issues-16]
+    public void OwnVersionString_AddAfterCheck_UninstallAnyTime()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        SetVersion(e, "my own mix");
+        e.Env.Build();   // a restart: no check has run yet
+        Assert.Null(e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!.InstalledVersion);
+        e.Env.Check().GetAwaiter().GetResult();
+        Assert.Equal("6.586", e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!.InstalledVersion);
+        e.Add(Nebula);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+        e.Env.Build();
+        e.Remove(Aurora);
+        Assert.Equal(EffectPhase.Applied, e.Run().Phase);
+    }
+
+    [Fact] // [EDGE-cue-issues-43]
+    public void RightVersionReinstalled_CheckClearsNotMatched()
+    {
+        using var e = new EffectEnv();
+        e.Env.Config.ModUpdateAuto = false;
+        PublishNext(e, "6.587");
+        PublishNext(e, "6.588", "a new text");
+        SetVersion(e, "6.587");   // neither the release remembered nor the latest
+        e.Env.Check().GetAwaiter().GetResult();
+        Assert.Null(e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!.InstalledVersion);
+        int seen = e.Updater.MatchGeneration;
+        SetVersion(e, "6.586");
+        Assert.Equal("6.586", e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!.InstalledVersion);
+        e.Env.Check().GetAwaiter().GetResult();
+        Assert.NotEqual(seen, e.Updater.MatchGeneration);   // the tiles are read again
+    }
+
+    [Fact] // QA: the kept menu is named, and deleting it is the way out
+    public void HelperKeptByUninstall_OtherEffectSharingIt_RefusedByName()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        var meta = e.Meta();
+        MetaIndexView.Group(meta, HAN)!["Name"] = "Mine";
+        e.Env.WriteMeta(meta);
+        e.Updater.DismissEffect();
+        e.Remove(Aurora);
+        Assert.Equal("Mine", Assert.Single(e.Run().KeptMenus!));
+        e.Updater.DismissEffect();
+        e.Add(Nebula);
+        var s = e.Run();
+        Assert.Equal((EffectPhase.Refused, EffectRefusal.HelperKept, "Mine"), (s.Phase, s.Refusal, s.Detail));
+    }
+
+    [Fact] // QA: an older build's record, and nothing to compare its helpers with
+    public void OldRecord_NoReleaseRemembered_UninstallWaitsForACheck_ThenKeepsNothing()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        string dir = Path.Combine(e.Env.State, UpdateFixtures.Ident.ToLowerInvariant()), file = Path.Combine(dir, "effects.json");
+        var json = (JsonObject)JsonNode.Parse(File.ReadAllBytes(file))!;
+        foreach (var (_, recs) in (JsonObject)json["copies"]!)
+            foreach (var (_, rec) in (JsonObject)recs!)
+                foreach (var key in new[] { "copyId", "name", "helperHashes", "keptHelpers" }) ((JsonObject)rec!).Remove(key);
+        File.WriteAllText(file, json.ToJsonString());
+        foreach (var f in Directory.GetFiles(dir)) if (Path.GetFileName(f) != "effects.json") File.Delete(f);
+        e.Env.Config.ModUpdateAuto = false;
+        e.Env.Build();
+        e.Remove(Aurora);
+        var s = e.Run(1);
+        Assert.Equal((EffectPhase.Refused, EffectRefusal.NotMatched), (s.Phase, s.Refusal));
+        e.Env.Check().GetAwaiter().GetResult();
+        e.Updater.DismissEffect();
+        e.Remove(Aurora);
+        s = e.Run();
+        Assert.Equal(EffectPhase.Applied, s.Phase);
+        Assert.Empty(s.KeptMenus ?? []);
+        Assert.False(Has(e.Meta(), Aurora));
+    }
+
     [Fact] // [EDGE-effect-browser-41]
     public void UninstallNotRecorded_Refused()
     {

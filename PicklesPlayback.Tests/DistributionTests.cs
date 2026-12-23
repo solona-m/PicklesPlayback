@@ -54,8 +54,8 @@ public class PluginManifestTests
         Assert.Contains("###PicklesPlaybackMain", Repo.Read("PicklesPlayback/Gui/MainWindow.cs"));
     }
 
-    [Fact] // [AC-cue-cumber-main-channel-8]
-    public void BuildNumber_Is27() => Assert.Equal(27, Plugin.BuildNumber);
+    [Fact] // [AC-cue-cumber-main-channel-8][AC-cue-issues-28]
+    public void BuildNumber_Is28() => Assert.Equal(28, Plugin.BuildNumber);
 
     [Fact]
     public void Solution_ListsBothProjects()
@@ -145,7 +145,7 @@ public class ReadmeTests
                                   "Saved queues keep their songs' changes",
                                   "never turn a song mod on or off", "without an Off option", "stay in the queue but do nothing",
                                   "Older Cue-cumber builds drop the changes", "only checked among the mods ticked",
-                                  "replaces a temporary setting you or another plugin had on that mod", "isn't restored when you press Stop or Cue-cumber unloads", "once your character is back, Stop puts dances and VFX back as they were before Play, without a redraw", "Stop while the window waits for your character, dances and VFX stay as the last song set them", "whether dances and VFX go back at Stop's redraw", "Apply now does nothing",
+                                  "replaces a temporary setting you or another plugin had on that mod", "isn't restored when you press Stop or Cue-cumber unloads", "for songs, dances and VFX alike, and redraws you", "Pressed while your character is loading, the settings go at once", "whether dances and VFX go back at Stop's redraw", "Apply now does nothing",
                                   "Not yet checked in game", "people synced to you" })
             Assert.Contains(s, r);
         foreach (var s in new[] { "both can be turned off", "When the set stops, dances and VFX go back to how they were before Play" })

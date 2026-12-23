@@ -181,6 +181,8 @@ public class ScdCutterTests
         var r = ScdCutter.Cut(f.Data, S(seconds));
         Assert.Equal(ScdCutError.PastEnd, r.Error);
         Assert.Null(r.Data);
+        Assert.Equal(S(2.0), r.Length);   // where a jump this far lands is counted from it
+        Assert.Equal(S(2.0), ScdCutter.Cut(f.Data, S(0.5)).Length);
     }
 
     [Fact] // [EDGE-song-seek-3]

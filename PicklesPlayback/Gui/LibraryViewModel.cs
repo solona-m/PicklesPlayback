@@ -172,10 +172,11 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         if (key) { sets.Add(string.Format(h.HintSetsKeysFmt, code)); hidden.Add(h.HintHiddenKey); }
         if (e != null) hidden.Add(h.HintHiddenEnergy);
         string text = string.Format(h.HintSetsFmt, Join(sets, h.HintJoinAndFmt, h.HintListSeparator));
+        if (bpm == null) text += h.HintNoBpm;
+        if (!key) text += h.HintNoKey;
         if (e == null) text += h.HintNoEnergy;
         text += string.Format(h.HintHiddenFmt, Join(hidden, h.HintJoinOrFmt, h.HintListSeparator));
-        // Whole sentences per case, so no language has to capitalize a fragment.
-        return text + (bpm == null ? (key ? h.HintStayBpm : h.HintStayBpmKeys) : (key ? h.HintStay : h.HintStayKeys));
+        return text + h.HintStay;
     }
 
     // "a", "a and b", "a, b and c"
@@ -196,9 +197,10 @@ internal sealed class LibraryViewModel(Action<EditCommand> post)
         range = Configuration.ClampEnergyRange(range);
         if (CompatibleBlockedReason(bpm, code, energy) != null) return;
         if (bpm is { } b) (BpmMin, BpmMax) = (Math.Max(0, b - CompatibleBpmRange), Math.Min(999, b + CompatibleBpmRange));
+        else (BpmMin, BpmMax) = (0, 0);   // as for energy below: an old filter would hide this song
+        keys.Clear();
         if (ValidCode(code))
         {
-            keys.Clear();
             keys.Add(code!);
             Compatible = true;
         }

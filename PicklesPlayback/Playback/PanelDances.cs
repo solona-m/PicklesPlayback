@@ -6,7 +6,8 @@ using PicklesPlayback.Library;
 namespace PicklesPlayback.Playback;
 
 /// <summary>A dance picked from a mod whose groups aren't read yet: set once a scan has covered the mod.</summary>
-internal sealed record PendingPick(IReadOnlyList<Guid> EntryIds, CueChange Change, bool Replace);
+/// <param name="AddToCurrent">A Multi group's dance clicked on: added to what each song has on, as its checkbox would once read.</param>
+internal sealed record PendingPick(IReadOnlyList<Guid> EntryIds, CueChange Change, bool Replace, bool AddToCurrent = false);
 
 /// <summary>
 /// The decisions behind dances picked from the Dances &amp; VFX panel (docs/design/installed-dances.md): picks waiting for

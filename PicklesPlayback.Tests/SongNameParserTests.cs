@@ -70,6 +70,23 @@ public class SongNameParserTests
         Assert.Equal("Song", p.Base);
     }
 
+    [Theory] // [AC-cue-issues-26]
+    [InlineData("Song [8a]", "8A", null, null)]
+    [InlineData("Song [8A] (120 BPM)", "8A", 120, null)]
+    [InlineData("Song (120 BPM) [E5]", null, 120, 5)]
+    [InlineData("Song (00:03:00) [e5] [12b Db] (99 BPM)", "12B", 99, 5)]
+    public void LowercaseAndAnyOrder(string name, string? code, int? bpm, int? energy)
+    {
+        var p = SongNameParser.Parse(name);
+        Assert.Equal(("Song", code, bpm, energy), (p.Base, p.CamelotCode, p.Bpm, p.Energy));
+    }
+
+    [Theory] // [EDGE-cue-issues-29]
+    [InlineData("Song [8A] [9A]", "Song [8A]")]
+    [InlineData("Song (100 BPM) [8A] (120 BPM)", "Song (100 BPM)")]
+    [InlineData("Song [E5] [Remix] (120 BPM)", "Song [E5] [Remix]")]
+    public void RepeatedOrUnknownTag_StaysInBase(string name, string expected) => Assert.Equal(expected, SongNameParser.Parse(name).Base);
+
     [Fact]
     public void ExplicitCodeWinsOverDisagreeingName()
     {

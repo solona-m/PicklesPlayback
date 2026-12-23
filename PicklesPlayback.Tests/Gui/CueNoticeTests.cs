@@ -362,9 +362,32 @@ public class CueNoticeTests
         Assert.Contains("public override void OnOpen() => vm.WindowOpened();", Src("Gui", "SettingsWindow.cs"));
         string plugin = Src("Plugin.cs");
         Assert.Contains("OpenConfigUi += settingsWindow.Toggle", plugin);
-        Assert.Contains("case CommandKind.OpenSettings: settingsWindow.IsOpen = true;", plugin);
+        Assert.Contains("case CommandKind.OpenSettings: settingsWindow.Open();", plugin);
         Assert.Contains("new MainWindow(() => controller.Snapshot, controller.Post, controller.Post, settingsWindow.Toggle, waveforms, preview)", plugin);
         foreach (var file in new[] { "MainWindow.cs", "CuePanel.cs" }) Assert.DoesNotContain("settingsWindow", Src("Gui", file));
+    }
+
+    [Fact] // [AC-cue-issues-21]
+    public void OpenSettings_AlreadyOpen_RequestsModsTab_CogToggles()
+    {
+        var posts = new List<EditCommand>();
+        var vm = new SettingsViewModel(posts.Add);
+        vm.ShowModsTab();
+        Assert.True(vm.TakeModsTabRequest());
+        Assert.False(vm.TakeModsTabRequest());
+        Assert.Empty(posts);
+
+        string open = Method(Src("Gui", "SettingsWindow.cs"), "public void Open()");
+        Assert.Contains("if (!IsOpen) { IsOpen = true; return; }", open);
+        Assert.Contains("vm.ShowModsTab();", open);
+        Assert.Contains("BringToFront();", open);
+        string main = Src("Gui", "MainWindow.cs");
+        Assert.Contains("(FontAwesomeIcon.Cog, Strings.Main.Settings)) openSettings();", main);
+        foreach (var button in new[] { "new CuePanel(p, cue, ShowModSettings)", "new CueNoticeViewModel(postEdit, ShowModSettings)",
+                                       "if (ImGui.Button(Strings.Main.OpenSettingsButton)) ShowModSettings();" }) Assert.Contains(button, main);
+        string plugin = Src("Plugin.cs");
+        Assert.Contains("mainWindow.ShowSettings = settingsWindow.Open;", plugin);
+        Assert.Contains("new EffectBrowserWindow(effects, Textures, settingsWindow.Open)", plugin);
     }
 
     // ------------------------------------------------------------------ config

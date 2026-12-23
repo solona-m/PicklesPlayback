@@ -35,8 +35,14 @@ public interface IVfxSpawner : IDisposable
     /// </summary>
     (int Removed, int Forgotten) RemoveAll(PlayerStamp now);
 
-    /// <summary>Forgets every tracked effect without any call (zone change, redraw, Penumbra reload) and bumps the epoch.</summary>
+    /// <summary>Forgets every tracked effect without any call (another zone or character) and bumps the epoch.</summary>
     int ForgetAll();
+
+    /// <summary>
+    /// The character was redrawn, or Penumbra reloaded: forgets the effects whose removal by the game itself we might not
+    /// have seen. The others are still tracked rightly, because the game's own remove goes through our hook.
+    /// </summary>
+    int ForgetUnverified();
 }
 
 /// <summary>
@@ -47,21 +53,32 @@ public sealed class VfxTracker
 {
     private readonly object sync = new();
     private readonly Dictionary<nint, PlayerStamp> tracked = new();
+    private readonly HashSet<nint> unverified = new();   // of the tracked ones
     private int epoch;
 
     public int Epoch { get { lock (sync) return epoch; } }
 
     public int Count { get { lock (sync) return tracked.Count; } }
 
-    public void Add(nint vfx, PlayerStamp stamp)
+    /// <param name="verified">The object's own remove function is the hooked one, so <see cref="Removed"/> hears of it.</param>
+    public void Add(nint vfx, PlayerStamp stamp, bool verified = true)
     {
-        lock (sync) tracked[vfx] = stamp;
+        lock (sync)
+        {
+            tracked[vfx] = stamp;
+            if (verified) unverified.Remove(vfx);
+            else unverified.Add(vfx);
+        }
     }
 
     /// <summary>The game removed it (the detour, after the original ran).</summary>
     public void Removed(nint vfx)
     {
-        lock (sync) tracked.Remove(vfx);
+        lock (sync)
+        {
+            tracked.Remove(vfx);
+            unverified.Remove(vfx);
+        }
     }
 
     /// <summary>Empties the set: the effects still on <paramref name="now"/>, and how many others were forgotten.</summary>
@@ -75,6 +92,7 @@ public sealed class VfxTracker
                 if (stamp == now && stamp.Epoch == epoch) remove.Add(vfx);
                 else forgotten++;
             tracked.Clear();
+            unverified.Clear();
             return (remove, forgotten);
         }
     }
@@ -85,7 +103,19 @@ public sealed class VfxTracker
         {
             int n = tracked.Count;
             tracked.Clear();
+            unverified.Clear();
             epoch++;
+            return n;
+        }
+    }
+
+    public int ForgetUnverified()
+    {
+        lock (sync)
+        {
+            int n = unverified.Count;
+            foreach (var vfx in unverified) tracked.Remove(vfx);
+            unverified.Clear();
             return n;
         }
     }

@@ -58,6 +58,8 @@ internal sealed class MainWindow : Window
 
     /// <summary>Opens Effects; set by the plugin after construction.</summary>
     public Action? OpenEffects { get; set; }
+    /// <summary>The "Open settings" buttons: opens Settings on its Mods tab and never closes it. The cog toggles.</summary>
+    public Action? ShowSettings { get; set; }
     private float effectsButtonWidth = 80;   // measured last frame
     private readonly CueNoticeViewModel notice;
     private readonly PreviewViewModel previewVm;   // headphone mode: the library rows' play buttons and the line under the songs
@@ -79,15 +81,17 @@ internal sealed class MainWindow : Window
         library = new LibraryViewModel(postEdit);
         queue = new QueueViewModel(postEdit, postPlayback);
         cue = new CuePanelViewModel(postEdit, queue);
-        cuePanel = new CuePanel(p, cue, openSettings);
+        cuePanel = new CuePanel(p, cue, ShowModSettings);
         tour = new TourViewModel(postEdit);
-        notice = new CueNoticeViewModel(postEdit, openSettings);
+        notice = new CueNoticeViewModel(postEdit, ShowModSettings);
         wave = new WaveformViewModel(waveforms);
         previewVm = new PreviewViewModel(preview, postEdit);
         SizeConstraints = FullConstraints;
         Size = new Vector2(1100, 680);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
+
+    private void ShowModSettings() => (ShowSettings ?? openSettings)();
 
     public override void PreDraw()
     {
@@ -455,12 +459,22 @@ internal sealed class MainWindow : Window
     private void DrawTransport(ControllerSnapshot s, float orb)
     {
         var (center, centerEnabled) = QueueViewModel.Center(s);
+        var row = ImGui.GetCursorScreenPos();
         switch (Shiny.Transport(p, orb, QueueViewModel.TransportEnabled(s), center, centerEnabled))
         {
             case Shiny.TransportHit.Prev: queue.Previous(s); break;
             case Shiny.TransportHit.Next: queue.Next(s); break;
             case Shiny.TransportHit.Center: queue.PressCenter(s); break;
         }
+        if (!QueueViewModel.ShowStop(s)) return;
+        // stopped, but a song is still on: the big button is Play then, so Stop gets its own at the row's left end
+        var after = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(new Vector2(row.X, row.Y + orb + 3 - ImGui.GetFrameHeight() / 2));
+        ImGui.PushID("stop-left-on");
+        if (ImGuiComponents.IconButton(FontAwesomeIcon.Stop)) queue.Stop();
+        ImGui.PopID();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.NowPlaying.StopTip);
+        ImGui.SetCursorScreenPos(after);
     }
 
     private void EnterMini()
@@ -630,7 +644,7 @@ internal sealed class MainWindow : Window
             ImGui.TextWrapped(s.SongModsChosen || s.SongMods.Count > 0
                 ? Strings.Main.NoSongs
                 : Strings.Main.NoSongMod);
-            if (ImGui.Button(Strings.Main.OpenSettingsButton)) openSettings();
+            if (ImGui.Button(Strings.Main.OpenSettingsButton)) ShowModSettings();
             return;
         }
 
@@ -1041,7 +1055,8 @@ internal sealed class MainWindow : Window
             var qsort = ImGui.TableGetSortSpecs();
             if (qsort.SpecsDirty)
             {
-                if (qsort.SpecsCount > 0) queue.Sort((SongSort)qsort.Specs.ColumnUserID, qsort.Specs.SortDirection == ImGuiSortDirection.Descending);
+                if (qsort.SpecsCount > 0) queue.HeaderSort((SongSort)qsort.Specs.ColumnUserID, qsort.Specs.SortDirection == ImGuiSortDirection.Descending);
+                else queue.HeaderSortCleared();
                 qsort.SpecsDirty = false;
             }
             queue.BeginBlocks();

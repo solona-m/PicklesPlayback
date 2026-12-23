@@ -239,6 +239,7 @@ public class TitleVfxTests
         s.R.Update();
         Assert.Equal("TitleClear", s.Pen.TitleCalls.Last());
         Assert.Empty(s.Pen.TitleMods);
+        s.R.Wait(1);   // the redraw waits for the dance's effects to stop
         s.R.Update(3);
         Assert.Empty(s.Files());
     }
@@ -592,6 +593,112 @@ public class TitleVfxTests
         Assert.Equal("TitleRemove Cue-cumber title " + Scroller.Id(1), s.Pen.TitleCalls.Last());
         Assert.Equal("Cue-cumber title " + Scroller.Id(1), s.Tag);
         Assert.Equal(Scroller.FilesOf(1), s.Files());   // the new one's files discarded, the old kept with its mod
+    }
+
+    [Fact] // [AC-cue-issues-18]
+    public void SongRedraw_WaitsForTitle()
+    {
+        using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.Drawing);
+        s.R.Controller.Post(new Cmd.Play(s.Entry(0)));
+        s.R.Update();
+        int redraws = s.Pen.Redraws;
+        s.R.Update(2);
+        Assert.Equal(redraws, s.Pen.Redraws);   // held for the title
+        Assert.Empty(s.Pen.TitleCalls);
+        s.Textures.Status = TitleTextureStatus.Ready;
+        s.R.Update();
+        Assert.Equal(new[] { "TitleAdd Cue-cumber title " + Scroller.Id(1) }, s.Pen.TitleCalls);
+        s.R.Update();
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        Assert.Equal(PlaybackState.Playing, s.R.Snap.Playback.State);
+        s.R.Update();
+        Assert.Equal(new[] { "b" }, s.Textures.Prepared);   // the next one is drawn while this plays
+    }
+
+    [Fact] // [EDGE-cue-issues-21]
+    public void TitleLate_RedrawAfterHalfSecond_NoTitle()
+    {
+        using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.Drawing);
+        s.R.Controller.Post(new Cmd.Play(s.Entry(0)));
+        s.R.Update();
+        int redraws = s.Pen.Redraws;
+        s.R.Wait(0.3);
+        Assert.Equal(redraws, s.Pen.Redraws);
+        s.R.Wait(0.5);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        Assert.Equal(PlaybackState.Playing, s.R.Snap.Playback.State);
+        s.Textures.Status = TitleTextureStatus.Ready;
+        s.R.Update(5);
+        Assert.Empty(s.Pen.TitleCalls);   // this song plays without one
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update(2);
+        Assert.Single(s.Pen.TitleCalls);
+    }
+
+    [Fact] // [EDGE-cue-issues-21]
+    public void TitleLate_AfterAutoplayDelay_HalfSecondCountsFromTheRedraw()
+    {
+        using var s = new Scroller();
+        s.R.Config.SwitchDelaySeconds = 2;
+        s.Play();
+        s.Textures.Status = TitleTextureStatus.Drawing;
+        for (int i = 0; i < 700 && s.R.Snap.Playback.State != PlaybackState.Switching; i++) s.R.Wait(0.1);
+        Assert.Equal(PlaybackState.Switching, s.R.Snap.Playback.State);
+        int redraws = s.Pen.Redraws;
+        s.R.Wait(2.2);   // the redraw was due at 2 s
+        Assert.Equal(redraws, s.Pen.Redraws);
+        s.R.Wait(0.5);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+    }
+
+    [Fact] // [EDGE-cue-issues-22]
+    public void TurnedOffWhileDrawing_NextSongsDontWait()
+    {
+        using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.Drawing);
+        s.R.Controller.Post(new Cmd.Play(s.Entry(0)));
+        s.R.Update();
+        int redraws = s.Pen.Redraws;
+        s.R.Controller.Post(new Edit.SetTitleVfx(false));
+        s.R.Update(2);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update(2);
+        Assert.Equal(redraws + 2, s.Pen.Redraws);
+    }
+
+    [Fact] // [AC-cue-issues-18][AC-cue-issues-19]
+    public void CancelScan_WaitsForTheCutAndTheDrawing()
+    {
+        var cut = new TaskCompletionSource();
+        var title = new TaskCompletionSource();
+        using var s = new Scroller(setup: x => x.R.Seeks = new FakeSeekFiles { Running = cut.Task });
+        s.Textures.Running = title.Task;
+        var wait = s.R.Controller.CancelScan();
+        Assert.Equal(1, s.R.Seeks!.CancelAlls);
+        Assert.False(wait!.IsCompleted);
+        cut.SetResult();
+        Assert.False(wait.IsCompleted);
+        title.SetResult();
+        Assert.True(wait.Wait(5000));
+    }
+
+    [Fact] // [EDGE-cue-issues-46]
+    public void NewTitleDrawing_OldOneRemovedBeforeRedraw()
+    {
+        using var s = new Scroller();
+        s.Play();
+        Assert.NotNull(s.Map);
+        s.Textures.Status = TitleTextureStatus.Drawing;
+        int redraws = s.Pen.Redraws;
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update();
+        Assert.Null(s.Map);   // gone on the switch's frame
+        Assert.Equal(redraws, s.Pen.Redraws);
+        Assert.Equal(Scroller.FilesOf(1), s.Files());   // its files after the redraw
+        s.R.Wait(1);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        Assert.Null(s.Map);
+        Assert.Empty(s.Files());
     }
 
     [Fact] // [EDGE-title-scroller-30]

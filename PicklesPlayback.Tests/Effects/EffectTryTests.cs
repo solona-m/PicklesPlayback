@@ -82,6 +82,16 @@ internal sealed class FakeVfxSpawner(List<string> calls) : IVfxSpawner
     /// <summary>The signature scan fails at the first try (the spawner turns Unavailable then).</summary>
     public bool ScanFails { get; set; }
 
+    /// <summary>The spawned effects' own remove is the hooked one.</summary>
+    public bool Verified { get; set; } = true;
+
+    public int ForgetUnverified()
+    {
+        int n = tracker.ForgetUnverified();
+        if (n > 0) calls.Add("ForgetUnverified");
+        return n;
+    }
+
     public bool EnsureReady()
     {
         if (ScanFails) Unavailable = true;
@@ -97,7 +107,7 @@ internal sealed class FakeVfxSpawner(List<string> calls) : IVfxSpawner
         calls.Add("Spawn " + gamePath);
         var v = next++;
         Live.Add(v);
-        tracker.Add(v, stamp);
+        tracker.Add(v, stamp, Verified);
         return true;
     }
 
@@ -241,15 +251,16 @@ public sealed class EffectTryTests : IDisposable
         Assert.Equal(TryProblem.Playing, tryer.Status.Problem);
     }
 
-    [Fact] // [AC-cue-gates-try-effects-9] code review: an end outside Tick sees a redraw flagged since the last frame
-    public void RedrawThenEndOutsideTick_Forgets_ReloadStillHandledNextTick()
+    [Fact] // [AC-cue-gates-try-effects-9][AC-cue-issues-9] an end outside Tick, with a redraw flagged since the last frame
+    public void RedrawThenEndOutsideTick_Removes_ReloadStillHandledNextTick()
     {
         Trying();
         penumbra.Pending = TryPenumbraEvents.PlayerRedrawn | TryPenumbraEvents.Reloaded;
         calls.Clear();
         Assert.True(tryer.EndAndRemove(TryEnd.Applying));   // the apply gate, before this frame's Tick
-        Assert.DoesNotContain(calls, c => Is(c, "Remove"));
-        Assert.True(At("Forget") < At("RemoveTryMod"));
+        Assert.DoesNotContain(calls, c => Is(c, "Forget"));
+        Assert.Empty(spawner.Live);
+        Assert.True(LastAt("Remove") < At("RemoveTryMod"));
         calls.Clear();
         tryer.Tick();   // the reload taken by the end still counts: the leftover try mod is removed once Penumbra is back
         Assert.Contains("RemoveTryMod", calls);
@@ -494,7 +505,7 @@ public sealed class EffectTryTests : IDisposable
         Assert.Equal("RemoveTryMod", calls[^1]);
     }
 
-    [Fact] // [EDGE-cue-gates-try-effects-36]
+    [Fact] // [EDGE-cue-gates-try-effects-36][EDGE-cue-issues-8]
     public void GameRemovesOne_StopMakesNoCallForIt()
     {
         Trying();
@@ -529,26 +540,67 @@ public sealed class EffectTryTests : IDisposable
         Assert.Equal(TryEnd.ZoneChanged, tryer.Status.Ended);
     }
 
-    [Fact] // [EDGE-cue-gates-try-effects-56][EDGE-cue-gates-try-effects-58]
-    public void RedrawOrPenumbraReload_ForgottenWithoutCall()
+    [Fact] // [AC-cue-issues-9][EDGE-cue-gates-try-effects-56]
+    public void Redraw_EffectsKept_RemovedAtStop_ModLast()
     {
+        Trying();
+        int n = spawner.Tracked;
+        penumbra.Pending = TryPenumbraEvents.PlayerRedrawn;
+        calls.Clear();
+        tryer.Tick();
+        Assert.Empty(calls);
+        Assert.Equal(n, spawner.Tracked);
+        Assert.Equal(TryPhase.Trying, tryer.Status.Phase);
+        tryer.Stop(TryEnd.Stopped);
+        tryer.Tick();
+        Assert.Equal(Enumerable.Repeat("Remove", n).Append("RemoveTryMod"), calls);
+        Assert.Empty(spawner.Live);
+    }
+
+    [Fact] // [EDGE-cue-issues-44][EDGE-cue-gates-try-effects-58]
+    public void PenumbraReload_RemovesEffectsThenMod()
+    {
+        Trying();
+        int n = spawner.Tracked;
+        penumbra.Pending = TryPenumbraEvents.Reloaded;
+        calls.Clear();
+        tryer.Tick();
+        Assert.Equal(Enumerable.Repeat("Remove", n).Append("RemoveTryMod"), calls);
+        Assert.Equal(TryEnd.PenumbraReloaded, tryer.Status.Ended);
+    }
+
+    [Fact] // [EDGE-cue-issues-9]
+    public void Unverified_ForgottenOnRedraw()
+    {
+        spawner.Verified = false;
         Trying();
         penumbra.Pending = TryPenumbraEvents.PlayerRedrawn;
         calls.Clear();
         tryer.Tick();
-        Assert.Equal(new[] { "Forget" }, calls);
+        Assert.Equal(new[] { "ForgetUnverified" }, calls);
+        Assert.Equal(0, spawner.Tracked);
         Assert.Equal(TryPhase.Trying, tryer.Status.Phase);   // Play again works on the new draw
-
         tryer.PlayAgain();
         tryer.Tick();
-        penumbra.Pending = TryPenumbraEvents.Reloaded;
+        Assert.NotEqual(0, spawner.Tracked);
         calls.Clear();
-        tryer.Tick();
-        Assert.Equal(new[] { "Forget", "RemoveTryMod" }, calls);   // forgotten, then any leftover mod removed
-        Assert.Equal(TryEnd.PenumbraReloaded, tryer.Status.Ended);
+        tryer.EndAndRemove(TryEnd.Stopped);   // no redraw since: removed
+        Assert.Contains("Remove", calls);
     }
 
-    [Fact] // [EDGE-cue-gates-try-effects-57][EDGE-cue-gates-try-effects-69]
+    [Fact] // [EDGE-cue-issues-11]
+    public void SongStartAfterRedraw_EffectThenMod()
+    {
+        Trying();
+        penumbra.Pending = TryPenumbraEvents.PlayerRedrawn;
+        tryer.Tick();
+        calls.Clear();
+        Assert.True(tryer.EndAndRemove(TryEnd.SongStarted));
+        Assert.Empty(spawner.Live);
+        Assert.True(LastAt("Remove") >= 0 && LastAt("Remove") < At("RemoveTryMod"));
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-57][EDGE-cue-gates-try-effects-69][EDGE-cue-issues-10]
     public void EndDuringLoadingScreen_ForgetsNoRemove_ModStillRemoved()
     {
         Trying();

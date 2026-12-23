@@ -320,11 +320,11 @@ public class PenumbraChangeLogTests
         r.Frame(PlayCmd);
         var w = Writes(r.Log);
         Assert.Equal(2, w.Count);
-        Assert.Equal("Warning", w[0].Level);
-        Assert.Contains("mod \"N\" group \"X\" -> \"Off\"", w[0].Text);
-        Assert.Contains("failed (17 Penumbra shutting down)", w[0].Text);
-        Assert.Equal("Info", w[1].Level);
-        Assert.Contains($"-> \"{A}\"", w[1].Text);
+        Assert.Equal("Info", w[0].Level);   // the song's own mod first (#41)
+        Assert.Contains($"-> \"{A}\"", w[0].Text);
+        Assert.Equal("Warning", w[1].Level);
+        Assert.Contains("mod \"N\" group \"X\" -> \"Off\"", w[1].Text);
+        Assert.Contains("failed (17 Penumbra shutting down)", w[1].Text);
         Assert.Equal(PlaybackState.Switching, r.Engine.State);
     }
 
@@ -512,12 +512,12 @@ public class PenumbraChangeLogTests
         int warn = lines.FindIndex(l => l.Level == "Warning" && l.Text.Contains("not made: no character. Trigger: retry after a failed song (chain started by: song ended (autoplay))."));
         Assert.True(summary >= 0 && warn > summary, string.Join("\n", lines.Select(l => l.Text)));
 
-        // [EDGE-penumbra-change-log-2] Stop while Interrupted: no Penumbra call, no change line.
+        // [EDGE-penumbra-change-log-2] Stop while Interrupted: one removal, logged.
         int mark = r.Log.Lines.Count, calls = r.Pen.Calls.Count;
         r.Frame(StopCmd);
         r.Frame();
-        Assert.Empty(PenLines(r.Log, mark));
-        Assert.Equal(0, WriteCalls(r.Pen, calls));
+        Assert.Contains(PenLines(r.Log, mark), l => l.Text.Contains("remove Cue-cumber's temporary settings") && l.Text.Contains("Trigger: Stop button."));
+        Assert.Single(r.Pen.Calls.Skip(calls), c => c == "RestoreAll");
     }
 
     [Theory] // [AC-penumbra-change-log-6][EDGE-penumbra-change-log-6]
@@ -598,15 +598,15 @@ public class PenumbraChangeLogTests
     }
 
     [Fact] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-9]
-    public void SilenceCollectionFailure_WarnsNotMade()
+    public void SilenceWithoutCharacter_RemovalLogged()
     {
         var r = Playing(A, B);
         r.Pen.Lookup = CollectionLookup.NoCharacter;
         r.Frame(StopCmd);
         var line = Assert.Single(PenLines(r.Log));
-        Assert.Equal("Warning", line.Level);
-        Assert.Contains($"change for \"{A}\" not made: no character. Trigger: Stop button.", line.Text);
-        Assert.Empty(Writes(r.Log));
+        Assert.Equal("Info", line.Level);
+        Assert.Contains("remove Cue-cumber's temporary settings", line.Text);
+        Assert.Contains("Trigger: Stop button.", line.Text);
     }
 
     [Theory] // [AC-penumbra-change-log-4][EDGE-penumbra-change-log-16]

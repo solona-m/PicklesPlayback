@@ -74,6 +74,18 @@ public class PanelDancesTests
         Assert.Empty(p.Pending);
     }
 
+    [Fact] // [EDGE-cue-issues-26]
+    public void PendingMultiPick_MergesPerSong()
+    {
+        var p = new PanelDances();
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        p.Add(new PendingPick(ids, Set("M", "Poses", "Sit"), false, AddToCurrent: true));
+        p.Supersede(new[] { ids[0] });
+        var left = p.TakeCovered(_ => true).Single();
+        Assert.True(left.AddToCurrent);   // still merged into the other song when its mod is read
+        Assert.Equal(new[] { ids[1] }, left.EntryIds);
+    }
+
     [Fact] // [EDGE-cue-all-dances-38]
     public void Adoption_OnlyMarkedEntries_OnlyIndexDanceGroups_VfxOnlyIgnored_NullUntilIndexReady_LeftOutCounted_SetClearedAfterDrain()
     {

@@ -425,7 +425,7 @@ public class SilentSongWarningTests
 
     [Theory] // [EDGE-silent-song-warning-4]
     [InlineData("applied", false)]
-    [InlineData("cut-fails", false)]
+    [InlineData("cut-fails", true)]   // nothing changed: the song is still watched
     [InlineData("redirect-refused", false)]
     [InlineData("ignored", true)]
     [InlineData("collection-lookup-fails", true)]

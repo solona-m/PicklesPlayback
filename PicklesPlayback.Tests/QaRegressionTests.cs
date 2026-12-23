@@ -125,7 +125,7 @@ public class QaRegressionTests
         r.Update();
         r.Wait(5);   // past the silence redraw, the Stop emote's settle and its give-up
         Assert.Equal(new ushort[] { 101, 7 }, r.Emote.Played);   // one Bow, for the queue's end
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new ushort[] { 101 }, r.Emote.Stopped);   // the dance is ended once
         Assert.Single(r.Pen.Calls, c => c == "Restore");   // [EDGE-stop-removes-temp-14]
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
     }

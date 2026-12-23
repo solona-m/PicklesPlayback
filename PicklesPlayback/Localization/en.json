@@ -440,7 +440,7 @@
     "description": "Button label shown after the first click of Auto mix; a second click confirms. Keep it short."
   },
   "Main.AutoMixTip": {
-    "message": "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then close BPM, with energy building to a peak and easing off. A few jumps may remain. The playing song and the rows above it stay put. Can't be undone: save the queue first to keep this order.",
+    "message": "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then close BPM, with energy building to a peak and easing off. A few jumps may remain. The playing song and the rows above it stay put. Once every song has played, it mixes the whole queue. Can't be undone: save the queue first to keep this order.",
     "description": "Tooltip of the Auto mix button. 'Keys' are musical keys (Camelot wheel); BPM is beats per minute."
   },
   "Main.AutoMixNeedsSongs": {
@@ -591,6 +591,14 @@
     "message": " This song has no energy, so the energy range is cleared.",
     "description": "Sentence appended to the tooltip. Keep the leading space in languages that separate sentences with spaces."
   },
+  "Library.HintNoBpm": {
+    "message": " This song has no BPM, so the BPM range is cleared.",
+    "description": "Sentence appended to the tooltip. Keep the leading space in languages that separate sentences with spaces."
+  },
+  "Library.HintNoKey": {
+    "message": " This song has no key, so the key filter is cleared.",
+    "description": "Sentence appended to the tooltip; 'key' is the musical key. Keep the leading space in languages that separate sentences with spaces."
+  },
   "Library.HintHidden.Fmt": {
     "message": " Songs with no {0} are hidden.",
     "description": "Sentence appended to the tooltip. {0} = joined nouns. Keep the leading space in languages that use one."
@@ -598,18 +606,6 @@
   "Library.HintStay": {
     "message": " Name and artist stay.",
     "description": "Last sentence: these filters are kept. Keep the leading space in languages that use one."
-  },
-  "Library.HintStayBpm": {
-    "message": " BPM, name and artist stay.",
-    "description": "Last sentence. Keep the leading space in languages that use one."
-  },
-  "Library.HintStayKeys": {
-    "message": " Keys, name and artist stay.",
-    "description": "Last sentence. Keep the leading space in languages that use one."
-  },
-  "Library.HintStayBpmKeys": {
-    "message": " BPM, keys, name and artist stay.",
-    "description": "Last sentence. Keep the leading space in languages that use one."
   },
   "Library.Preview.PlayTip": {
     "message": "Headphone mode: play this song on your own computer. Other players don't hear it, and the queue keeps playing.",
@@ -2143,6 +2139,10 @@
     "message": "Trying",
     "description": "Effects window: badge on the effect being tried."
   },
+  "Effects.StateLeftover": {
+    "message": "Option deleted",
+    "description": "State on an effect's tile: the effect was added here, but its option was deleted outside Cue-cumber."
+  },
   "Effects.SizeMb.Fmt": {
     "message": "{0} MB",
     "description": "A download size in megabytes. {0} is the number."
@@ -2154,6 +2154,10 @@
   "Effects.Kept.Fmt": {
     "message": "Kept your changed files: {0}",
     "description": "After uninstalling: files the player edited were left in place. {0} is a list of file paths."
+  },
+  "Effects.KeptMenus.Fmt": {
+    "message": "Kept option groups you changed: {0}",
+    "description": "After uninstalling an effect. {0} = names of Penumbra option groups the player had changed, which were kept."
   },
   "Effects.Failed.Fmt": {
     "message": "{0} didn't go through: {1}",
@@ -2198,6 +2202,10 @@
   "Effects.RefusalHelperEdited": {
     "message": "A hidden menu this effect shares was changed in your copy, so it wasn't added.",
     "description": "Why an effect wasn't added: a hidden option group it shares was edited by the player."
+  },
+  "Effects.RefusalHelperKept.Fmt": {
+    "message": "The hidden menu \"{0}\" you changed no longer fits this effect. Delete it in Penumbra to add the effect.",
+    "description": "Why an effect wasn't added. {0} = name of a hidden option group the player changed."
   },
   "Effects.RefusalEventNotGated": {
     "message": "This event jar isn't built to stay off until chosen, so it wasn't added.",

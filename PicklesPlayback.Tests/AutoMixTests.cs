@@ -542,6 +542,59 @@ public class AutoMixTests
         Assert.Equal(r.Snap.Queue[2].EntryId, QueueViewModel.UpNext(r.Snap)?.EntryId);
     }
 
+    [Fact] // [AC-cue-issues-25]
+    public void AllPlayed_Stopped_MixesWholeQueue_PlayFromTop()
+    {
+        using var r = MixRig(Set);
+        r.Controller.Post(new Cmd.Play(r.Snap.Queue[^1].EntryId));
+        r.Wait(3);
+        r.Controller.Post(new Edit.AutoMixQueue());   // still playing the last song: nothing to mix
+        r.Update();
+        Assert.Equal(Set, r.Snap.Queue.Select(q => q.Key.OptionName));
+        r.Controller.Post(new Cmd.Stop());
+        r.Wait(3);
+        Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
+        r.Controller.Post(new Edit.AutoMixQueue());
+        r.Update();
+        Assert.Equal(ExpectedAfterWhole(Set), r.Snap.Queue.Select(q => q.Key.OptionName));
+        Assert.Null(r.Snap.Playback.LastPlayedEntryId);
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        Assert.True(r.Snap.Queue[0].IsCurrent);
+    }
+
+    [Fact] // [AC-cue-issues-24]
+    public void RemoveLastPlayed_MarkerMovesBack()
+    {
+        using var r = MixRig(Set);
+        r.Controller.Post(new Cmd.Play(r.Snap.Queue[2].EntryId));
+        r.Wait(3);
+        r.Controller.Post(new Cmd.Stop());
+        r.Wait(3);
+        var (above, next) = (r.Snap.Queue[1].EntryId, r.Snap.Queue[3].EntryId);
+        r.Controller.Post(new Edit.RemoveEntry(r.Snap.Queue[2].EntryId));
+        r.Update();
+        Assert.Equal(above, r.Snap.Playback.LastPlayedEntryId);
+        Assert.Equal(next, QueueViewModel.UpNext(r.Snap)?.EntryId);
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        Assert.Equal(next, r.Snap.Playback.CurrentEntryId);
+    }
+
+    [Fact] // [EDGE-cue-issues-27]
+    public void RemoveOnlyPlayed_MarkerCleared()
+    {
+        using var r = MixRig(Set);
+        r.Controller.Post(new Cmd.Play());
+        r.Wait(3);
+        r.Controller.Post(new Cmd.Stop());
+        r.Wait(3);
+        r.Controller.Post(new Edit.RemoveEntry(r.Snap.Queue[0].EntryId));
+        r.Update();
+        Assert.Null(r.Snap.Playback.LastPlayedEntryId);
+        Assert.Equal(r.Snap.Queue[0].EntryId, QueueViewModel.UpNext(r.Snap)?.EntryId);
+    }
+
     [Fact] // [EDGE-auto-mix-19]
     public void AutoMixQueue_WhileSwitching_TargetFixed()
     {

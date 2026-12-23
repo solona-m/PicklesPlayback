@@ -55,7 +55,8 @@ public sealed record PenumbraWrite(PenumbraWriteKind Kind, Guid Collection, stri
 
 public enum SwitchStage { None, Collection, SettingsRead, Write }
 
-/// <summary>Turns "play this song" into Penumbra calls, in the one order the plan fixes (Decision 6, steps 1-7).</summary>
+/// <summary>Turns "play this song" into Penumbra calls, in one fixed order: the song's own mod first, so a refused one
+/// (locked by another plugin, say) leaves every other mod, and the song still playing, as it was.</summary>
 internal sealed class SongSwitcher(IPenumbraControl penumbra)
 {
     public SwitchResult Select(Song song, SongLibrary library)
@@ -87,6 +88,7 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
         var warnings = new List<string>();
         var conflicts = library.ConflictingGroups(song, dir =>                                // 5
             dir == key.ModDirectory ? own : penumbra.CurrentSettings(coll.Id, dir, ModNameOf(library, dir)).State); // a failed read counts as no settings
+        var others = new List<Conflict>();
         foreach (var c in conflicts)                                                          // 6
         {
             if (c.OffOption == null)
@@ -96,11 +98,9 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
                 continue;
             }
             soundOnly &= IsSoundOnly(c.Group, c.Selected) && IsSoundOnly(c.Group, c.OffOption);
-            var off = penumbra.SetOption(coll.Id, c.Group.ModDirectory, ModNameOf(library, c.Group.ModDirectory), c.Group.Name, c.OffOption);
-            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOption, coll.Id, c.Group.ModDirectory, c.Group.Name, c.OffOption, off));
-            if (off.Ok) continue;
-            if (c.Group.ModDirectory == key.ModDirectory) return Done(SwitchResult.Fail(off.Message, off.IsEntryProblem), SwitchStage.Write, off);
-            warnings.Add(string.Format(Strings.Queue.TurnOffFailedFmt, c.Group.Name, off.Message));
+            if (c.Group.ModDirectory != key.ModDirectory) { others.Add(c); continue; }
+            var off = TurnOff(c);
+            if (!off.Ok) return Done(SwitchResult.Fail(off.Message, off.IsEntryProblem), SwitchStage.Write, off);
         }
 
         if (library.GroupOf(key) is { } group)
@@ -111,8 +111,22 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
         else soundOnly = false;
         var set = penumbra.SetOption(coll.Id, key.ModDirectory, song.ModName, key.GroupName, key.OptionName); // 7
         writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOption, coll.Id, key.ModDirectory, key.GroupName, key.OptionName, set));
-        return set.Ok ? Done(SwitchResult.Success(warnings)) with { SoundOnly = soundOnly }
-                      : Done(SwitchResult.Fail(set.Message, set.IsEntryProblem), SwitchStage.Write, set);
+        if (!set.Ok) return Done(SwitchResult.Fail(set.Message, set.IsEntryProblem), SwitchStage.Write, set);
+
+        foreach (var c in others)                                                             // 8: the song is on, so a refusal only warns
+        {
+            var off = TurnOff(c);
+            if (!off.Ok) warnings.Add(string.Format(Strings.Queue.TurnOffFailedFmt, c.Group.Name, off.Message));
+        }
+        return Done(SwitchResult.Success(warnings)) with { SoundOnly = soundOnly };
+
+        IpcResult TurnOff(Conflict c)
+        {
+            string dir = c.Group.ModDirectory, option = c.OffOption!;
+            var off = penumbra.SetOption(coll.Id, dir, ModNameOf(library, dir), c.Group.Name, option);
+            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetOption, coll.Id, dir, c.Group.Name, option, off));
+            return off;
+        }
     }
 
     // The first option with this name (Penumbra's first-match rule); an unknown name is not sound-only.
@@ -124,12 +138,12 @@ internal sealed class SongSwitcher(IPenumbraControl penumbra)
         return false;
     }
 
-    /// <summary>Removes Cue-cumber's temporary settings in the character's collection, so the saved settings apply at the next redraw.</summary>
+    /// <summary>Removes Cue-cumber's temporary settings in the character's collection, so the saved settings apply at the
+    /// next redraw. Without a character (a loading screen, a logout): in every collection it wrote to.</summary>
     public SwitchResult Silence()
     {
         var coll = penumbra.PlayerCollection();
-        if (!coll.Ok) return CollectionFailure(coll) with { FailedAt = SwitchStage.Collection };
-        var r = penumbra.RestoreSavedSettings(coll.Id);
+        var r = coll.Ok ? penumbra.RestoreSavedSettings(coll.Id) : penumbra.RestoreSavedSettingsEverywhere();
         PenumbraWrite[] writes = [new(PenumbraWriteKind.RemoveTemporary, coll.Id, "", null, null, r)];
         return r.Ok ? SwitchResult.Success(Array.Empty<string>()) with { Writes = writes }
                     : SwitchResult.Fail(r.Message, false) with { Writes = writes, FailedAt = SwitchStage.Write, FailedResult = r };

@@ -5,6 +5,7 @@ using PicklesPlayback.Logging;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Playback;
 using PicklesPlayback.TitleVfx;
+using Xunit;
 
 namespace PicklesPlayback.Tests.Support;
 
@@ -230,6 +231,14 @@ internal sealed class FakePenumbra : IPenumbraService
         return new IpcResult(any ? 0 : 1);
     }
 
+    /// <summary>Records "RestoreAll"; answers as <see cref="RestoreSavedSettings"/>.</summary>
+    public IpcResult RestoreSavedSettingsEverywhere()
+    {
+        var r = RestoreSavedSettings(Collection);
+        Calls[^1] = "RestoreAll";
+        return r;
+    }
+
     /// <summary>The saved layer back without a call: Penumbra dropping the temporary settings itself.</summary>
     public void DropTemporary()
     {
@@ -344,7 +353,7 @@ internal sealed class FakePenumbra : IPenumbraService
     public List<string> TitleCalls => Calls.Where(c => c.StartsWith("Title")).ToList();
 
     /// <summary>A call that changes Penumbra: every "no write" check counts these, so a stray removal can't slip by.</summary>
-    public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call == "Restore"
+    public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call is "Restore" or "RestoreAll"
                                                        || call.StartsWith("SetOptions ") || call.StartsWith("Remove ") || call.StartsWith("Seek")
                                                        || call.StartsWith("Title");
     public int WriteCalls => Calls.Count(IsPenumbraWrite);
@@ -383,8 +392,8 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool Throw { get; set; }
     public string? ThrowOn { get; set; }
     public List<ushort> Played { get; } = new();
-    public int UnlockCalls, CanPlayCalls, PlayCalls, IsDoingCalls, StopIfDoingCalls, RestartCalls;
-    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls + IsDoingCalls + StopIfDoingCalls + RestartCalls;
+    public int UnlockCalls, CanPlayCalls, PlayCalls, IsDoingCalls, StopIfDoingCalls, HasMovedOnCalls, RestartCalls;
+    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls + IsDoingCalls + StopIfDoingCalls + HasMovedOnCalls + RestartCalls;
     public List<ushort> UnlockIds { get; } = new();
     /// <summary>When set, IsUnlocked answers per id; otherwise <see cref="Unlocked"/>.</summary>
     public Func<ushort, bool>? UnlockedFor { get; set; }
@@ -403,7 +412,12 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public List<ushort> Stopped { get; } = new();
     public bool StillDoing { get; set; } = true;
     public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
-    public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); return true; }
+    public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); if (StopEndsDance) StillDoing = false; return true; }
+    /// <summary>As in the game: once stopped, the character is no longer dancing.</summary>
+    public bool StopEndsDance { get; set; }
+    /// <summary>The DJ walked off or did something else after the dance ended.</summary>
+    public bool MovedOn { get; set; }
+    public bool HasMovedOn(ushort id) { HasMovedOnCalls++; MaybeThrow(nameof(HasMovedOn)); return MovedOn; }
     /// <summary>Each loop restart that went through: (emote id, loop timeline id).</summary>
     public List<(ushort Emote, ushort Loop)> Restarted { get; } = new();
     public bool RestartResult { get; set; } = true;
@@ -423,7 +437,7 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
 
 /// <summary>
 /// Seek files in memory. Records, in order: "Cut &lt;option&gt;@&lt;seconds&gt;" (the resolved song's key), "Discard n", "KeepOnly n"
-/// (or "KeepOnly null") and "DeleteAll". A cut starts 0.1 s before the point asked for (its page start), at 0 under 0.1 s.
+/// (or "KeepOnly null") and "DeleteAll". A cut is ready at once unless <see cref="Hold"/>. It starts 0.1 s before the point asked for (its page start), at 0 under 0.1 s.
 /// </summary>
 internal sealed class FakeSeekFiles : ISeekFiles
 {
@@ -433,7 +447,39 @@ internal sealed class FakeSeekFiles : ISeekFiles
     private int next;
     public int Cuts => next;
 
-    public SeekCut Cut(Song resolved, TimeSpan position)
+    /// <summary>Cuts stay in the making until this is false again.</summary>
+    public bool Hold { get; set; }
+    public int CancelAlls { get; private set; }
+
+    public ISeekJob Begin(Song resolved, TimeSpan position) => new Job(this, Cut(resolved, position));
+
+    /// <summary>The cut the unload has to wait for.</summary>
+    public Task? Running { get; set; }
+
+    public Task? CancelAll()
+    {
+        CancelAlls++;
+        return Running;
+    }
+
+    private sealed class Job(FakeSeekFiles owner, SeekCut cut) : ISeekJob
+    {
+        private bool cancelled;
+
+        public bool TryTake(out SeekCut result)
+        {
+            result = cut;
+            return !owner.Hold && !cancelled;
+        }
+
+        public void Cancel()
+        {
+            cancelled = true;
+            owner.Ops.Add("Cancel " + Name(cut));
+        }
+    }
+
+    private SeekCut Cut(Song resolved, TimeSpan position)
     {
         Ops.Add($"Cut {resolved.Key.OptionName}@{position.TotalSeconds:0.##}");
         CutSongs.Add(resolved);
@@ -451,6 +497,19 @@ internal sealed class FakeSeekFiles : ISeekFiles
     public void SweepLeftovers(string modRoot) => Swept.Add(modRoot);
 
     private static string Name(SeekCut c) => c.Files.Values.FirstOrDefault()?.Replace("cut-", "") ?? "?";
+}
+
+internal static class SeekFileStoreExtensions
+{
+    /// <summary>Begins a cut and waits for the worker.</summary>
+    public static SeekCut Cut(this SeekFileStore store, Song resolved, TimeSpan position) => Finish(store.Begin(resolved, position));
+
+    public static SeekCut Finish(ISeekJob job)
+    {
+        SeekCut cut = SeekCut.Fail(SeekFailure.None);
+        Assert.True(SpinWait.SpinUntil(() => job.TryTake(out cut), TimeSpan.FromSeconds(20)));
+        return cut;
+    }
 }
 
 /// <summary>Honorific as Cue-cumber sees it: a status, events, and the local title (Set stores it, Clear removes it).</summary>
@@ -521,6 +580,19 @@ internal sealed class FakeTitleTextures : ITitleTextureFactory
         if (text.Length == 0 || EmptyFor.Contains(text)) return new TitleTexture(TitleTextureStatus.Empty, null);
         return Status == TitleTextureStatus.Ready ? TitleTexture.Of(System.Text.Encoding.UTF8.GetBytes("ATEX:" + text)) : new TitleTexture(Status, null);
     }
+
+    /// <summary>The titles drawn ahead, each once.</summary>
+    public List<string> Prepared { get; } = new();
+
+    public void Prepare(string text)
+    {
+        if (!Prepared.Contains(text)) Prepared.Add(text);
+    }
+
+    /// <summary>The drawing the unload has to wait for.</summary>
+    public Task? Running { get; set; }
+
+    public Task? CancelAll() => Running;
 
     public void Release() => Releases++;
 
