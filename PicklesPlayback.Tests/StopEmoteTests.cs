@@ -382,6 +382,36 @@ public class StopEmoteTests
     {
         int redraws = r.Pen.Redraws;
         r.Controller.Post(new Cmd.Stop());
+        r.Update();
+        for (int i = 0; i < 60 && r.Pen.Redraws == redraws; i++) { r.Clock.Advance(0.05); r.Update(); }   // held after a dance was ended
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+    }
+
+    [Theory] // [EDGE-cue-issues-49]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Controller_StopWhileDancing_RedrawWaitsForTheEffectsToStop(bool onStop)
+    {
+        using var r = Dancing(x => { x.Emote.StopEndsDance = true; x.Config.StopEmoteEnabled = onStop; });
+        int redraws = r.Pen.Redraws;
+        r.Controller.Post(new Cmd.Stop());
+        r.Update();
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
+        r.Clock.Advance(0.4);
+        r.Update();
+        Assert.Equal(redraws, r.Pen.Redraws);
+        r.Clock.Advance(0.15);
+        r.Update();
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+    }
+
+    [Fact] // [EDGE-cue-issues-49]
+    public void Controller_StopWhileNotDancing_RedrawNextFrame()
+    {
+        using var r = Dancing();
+        r.Emote.StillDoing = false;
+        int redraws = r.Pen.Redraws;
+        r.Controller.Post(new Cmd.Stop());
         r.Update(2);
         Assert.Equal(redraws + 1, r.Pen.Redraws);
     }
@@ -398,6 +428,7 @@ public class StopEmoteTests
         Assert.Equal(isDoing + 1, r.Emote.IsDoingCalls);   // checked at Stop, before the redraw
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);   // in the Stop frame, so the redraw clears its last effects
         int redraws = r.Pen.Redraws;
+        r.Clock.Advance(StopEmote.EffectStop.TotalSeconds);
         r.Update();
         Assert.Equal(redraws + 1, r.Pen.Redraws);
         r.Wait(0.75);

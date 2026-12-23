@@ -613,6 +613,12 @@ internal sealed class PlaybackEngine
         StartSilence(message, auto: false, cause);
     }
 
+    /// <summary>The dance was just ended: a pending switch redraw waits at least this long, so the dance's effects can stop first.</summary>
+    public void HoldRedraw(TimeSpan wait)
+    {
+        if (State == PlaybackState.Switching && redrawAt < clock.Now + wait) redrawAt = clock.Now + wait;
+    }
+
     private void StartSilence(string? message, bool auto, ChangeCause cause)
     {
         var song = CurrentSong;

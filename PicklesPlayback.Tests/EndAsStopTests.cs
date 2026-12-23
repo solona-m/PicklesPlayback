@@ -1,3 +1,4 @@
+using PicklesPlayback.Emotes;
 using PicklesPlayback.Playback;
 using PicklesPlayback.Tests.Support;
 using Xunit;
@@ -242,8 +243,9 @@ public class EndAsStopTests
         UntilQueueEnd(r);
         Assert.Equal(isDoing + 1, r.Emote.IsDoingCalls);   // checked at the queue's end, before the redraw
         Assert.Equal(redraws, r.Pen.Redraws);
+        r.Clock.Advance(StopEmote.EffectStop.TotalSeconds);
         r.Update();
-        Assert.Equal(redraws + 1, r.Pen.Redraws);   // the silence redraw, next frame
+        Assert.Equal(redraws + 1, r.Pen.Redraws);   // the silence redraw, once the dance's effects could stop
         r.Wait(0.75);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
         r.Wait(0.5);

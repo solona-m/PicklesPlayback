@@ -284,6 +284,7 @@ internal sealed class PlaybackController : IDisposable
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);
         playEmote.Tick(Engine.State == PlaybackState.Playing);
         stopEmote.Tick(Engine.Stopping, Engine.IsActive && !Engine.Stopping);
+        if (stopEmote.TakeDanceEnded()) Engine.HoldRedraw(StopEmote.EffectStop);   // the frame it ended in: before any redraw
         if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
         titles.Update(new TitleFrame(config.HonorificTitleEnabled, config.HonorificTitleAbove, Engine.State, Engine.Stopping, Engine.CurrentSong,
                                      songStart, songStart || cueRedraw || seekRedraw, game.PlayerPresent, game.LoggedIn));

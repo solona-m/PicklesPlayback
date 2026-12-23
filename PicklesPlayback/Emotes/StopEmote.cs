@@ -7,8 +7,9 @@ namespace PicklesPlayback.Emotes;
 /// <summary>
 /// The emote done when Stop is pressed, or the queue runs out (which acts as Stop), while the character is still in the On Play emote Cue-cumber started. It runs
 /// through the game, so people synced to the DJ see the dance end too; ending the loop locally only changes the DJ's own
-/// screen. The loop is ended locally right before the Stop redraw: left running, it can start its effects again after the
-/// redraw, on the saved settings, and nothing clears those (a player's effect stayed until they restarted the game).
+/// screen. The loop is ended locally before the Stop redraw, which then waits <see cref="EffectStop"/>: when a dance ends, the
+/// game signals its effects (trigger 0, which runs the effect's own kill clip), partly on later frames. A redraw
+/// on the very next frame likely loses that signal, and an effect that never got it stays on the character.
 /// The emote waits 1 s after the Stop redraw and gives up 2 s after it. Outcomes are logged at Info, for saved logs.
 /// None of its methods throw.
 /// </summary>
@@ -16,6 +17,9 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 {
     public static readonly TimeSpan Settle = PlayEmote.Settle;
     public static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long the Stop redraw waits after the dance was ended, for its effects to get the game's stop signal.</summary>
+    public static readonly TimeSpan EffectStop = TimeSpan.FromSeconds(0.5);
 
     // Skip reasons: fixed text, emote ids only.
     internal const string NoCharacter = "no character";
@@ -31,11 +35,20 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     private (ushort Loop, ushort Emote)? pending;
     private TimeSpan? anchor;   // the first frame after the switch to silence (the Stop redraw)
     private bool ended;         // the dance was ended locally before the Stop redraw
+    private bool danceEnded;    // a local stop went through since the last TakeDanceEnded
     private bool unlockStale = true;
     private bool? unlocked;
     private ushort? unlockFor;
 
     public bool Pending => pending != null;
+
+    /// <summary>True once after the dance was ended locally, for the caller to hold the redraw.</summary>
+    public bool TakeDanceEnded()
+    {
+        bool was = danceEnded;
+        danceEnded = false;
+        return was;
+    }
 
     /// <summary>The DJ pressed Stop, or the queue ran out; <paramref name="loopId"/> is the On Play emote we started, or null.</summary>
     public void OnStop(ushort? loopId, Configuration config)
@@ -141,7 +154,7 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         if (ended || !game.PlayerPresent) return;
         if (!Call(() => player.StopIfDoing(p.Loop), out bool stopped)) return;
         if (!stopped) { Drop(p.Emote, EndedBeforeRun); return; }
-        ended = true;
+        ended = danceEnded = true;
         log.Debug($"[Pickles] Emote {p.Loop} stopped.");
     }
 
@@ -170,6 +183,8 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     // Today's stop: ends the loop on the DJ's own screen only.
     private void LocalStop(ushort loop)
     {
-        if (guard.Try(() => player.StopIfDoing(loop), out bool stopped) && stopped) log.Info($"[Pickles] Emote {loop} stopped.");
+        if (!guard.Try(() => player.StopIfDoing(loop), out bool stopped) || !stopped) return;
+        danceEnded = true;
+        log.Info($"[Pickles] Emote {loop} stopped.");
     }
 }
