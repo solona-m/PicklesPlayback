@@ -138,9 +138,12 @@ internal sealed class SettingsViewModel(Action<EditCommand> post)
         modsTabRequest = true;
     }
 
+    /// <summary>An "Open settings" button while the window is already open: the Mods tab comes to the front.</summary>
+    public void ShowModsTab() => modsTabRequest = true;
+
     private bool modsTabRequest;
 
-    /// <summary>True once after each <see cref="WindowOpened"/>: the frame the Mods tab is brought to the front.</summary>
+    /// <summary>True once after each <see cref="WindowOpened"/> or <see cref="ShowModsTab"/>: the frame the Mods tab is brought to the front.</summary>
     public bool TakeModsTabRequest()
     {
         bool r = modsTabRequest;

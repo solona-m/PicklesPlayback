@@ -177,21 +177,24 @@ public class PlayerSyncTokenRefreshTests
     public async Task Opened_DoesNotBlockCaller_RunsOnThreadPool()
     {
         var release = new TaskCompletionSource<RenewalResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var entered = new TaskCompletionSource<(bool Pool, int Thread)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource<(bool Pool, bool Inside)>(TaskCreationOptions.RunContinuationsAsynchronously);
         var log = new FakeLog();
+        // This test's own thread is a pool thread too, and may pick the work up later: only running inside the call counts.
+        var inside = new ThreadLocal<bool>();
         var refresh = new PlayerSyncTokenRefresh(() => false, _ =>
         {
-            entered.TrySetResult((Thread.CurrentThread.IsThreadPoolThread, Environment.CurrentManagedThreadId));
+            entered.TrySetResult((Thread.CurrentThread.IsThreadPoolThread, inside.Value));
             return release.Task;
         }, log, runtime: V10);
 
-        int caller = Environment.CurrentManagedThreadId;
         var sw = System.Diagnostics.Stopwatch.StartNew();
+        inside.Value = true;
         refresh.OnWindowOpened();
+        inside.Value = false;
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(1));
-        var (pool, thread) = await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var (pool, ranInside) = await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(pool);
-        Assert.NotEqual(caller, thread);
+        Assert.False(ranInside);
         release.SetResult(R(RenewalOutcome.Renewed));
         refresh.Dispose();
     }

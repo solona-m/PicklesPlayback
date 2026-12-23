@@ -30,6 +30,16 @@ public class AutoMixButtonTests
         Assert.False(QueueViewModel.CanAutoMix(Snap(Row(code: null), Row())));   // two playable, one with data
     }
 
+    [Fact] // [AC-cue-issues-25]
+    public void CanAutoMix_AllPlayedAndStopped_CountsTheWholeQueue()
+    {
+        var all = Snap(Row(played: true), Row(played: true), Row(status: EntryStatus.Stale));
+        Assert.True(QueueViewModel.CanAutoMix(all));
+        Assert.False(QueueViewModel.CanAutoMix(all with { Playback = all.Playback with { State = PlaybackState.Playing } }));
+        Assert.False(QueueViewModel.CanAutoMix(Snap(Row(played: true), Row(played: true), Row())));   // one is left: only those to play
+        Assert.False(QueueViewModel.CanAutoMix(Snap(Row(played: true), Row(played: true, code: null))));
+    }
+
     [Fact] // [AC-auto-mix-2][EDGE-auto-mix-17]
     public void AutoMixButton_TwoClicksWithinWindowPosts_OtherwiseRearms_DisabledIgnored()
     {
