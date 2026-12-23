@@ -20,7 +20,7 @@ as the local player's, with their file name. The sound thread may free an entry 
 
 ## When a line comes
 
-After the accepted redraw of a song start (`SongStartCheck`, ten reads a second):
+After the accepted redraw of a song start (`SongStartCheck`, ten reads a second, and every frame until the redraw is seen, for up to a second):
 
 - **Plays:** heard for 1 s, and any On Play emote or loop restart of this start is over for 1 s. Information.
 - **Ended early:** another switch, a jump, Apply now, Stop or an interruption came first. Information, with the time and cause.
@@ -62,9 +62,9 @@ several times a set, VFX missing as well.
 Tried here without a silent start (2026-12-22): 117 song starts without a dance change, then 40 autoplay switches with a new dance
 each and 0 s delay, the camera toward and away.
 
-The lines' first run in game showed that the restart does stop the song: on 3 of 6 dance changes the sound ran from 0.7 s, ended at 1.1 s
-with the restart, and began again at once (`seen: 0.7-1.1 s, 1.1 s on`). Here it always came back. A start where it doesn't would be
-the first idea caught in the act.
+The lines' first run in game: on 3 of 6 dance changes the restart started the song's sound again, as a new sound (`seen: 0.7-1.1 s, 1.1 s
+on`). Whether the old one ended first isn't known: a stopped sound keeps its id for a moment. Here the new one always played. A start where
+it doesn't would be the first idea caught in the act.
 
 ## Limits
 
