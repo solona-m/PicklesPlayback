@@ -405,6 +405,24 @@ public class StopEmoteTests
         Assert.Equal(redraws + 1, r.Pen.Redraws);
     }
 
+    [Theory] // [EDGE-cue-issues-50]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Controller_PlayOrNextDuringTheWait_RedrawStillWaits(bool play)
+    {
+        using var r = Dancing(x => x.Emote.StopEndsDance = true);
+        int redraws = r.Pen.Redraws;
+        r.Controller.Post(new Cmd.Stop());
+        r.Update();
+        r.Clock.Advance(0.2);
+        r.Controller.Post(play ? PlayCmd : new Cmd.Next());
+        r.Update(3);
+        Assert.Equal(redraws, r.Pen.Redraws);
+        r.Clock.Advance(0.35);
+        r.Update();
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+    }
+
     [Fact] // [EDGE-cue-issues-49]
     public void Controller_StopWhileNotDancing_RedrawNextFrame()
     {

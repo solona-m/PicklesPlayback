@@ -126,6 +126,7 @@ internal sealed class PlaybackEngine
 
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
+    private TimeSpan redrawHeldUntil;     // no switch redraw before this, whichever song or silence is pending
     private bool attemptedThisFrame;
     private bool playArmed, playStarted;   // a Play from stop, until its redraw (for the emote)
     private bool songStarted;              // any song start's redraw (for the expression), not silence
@@ -613,11 +614,11 @@ internal sealed class PlaybackEngine
         StartSilence(message, auto: false, cause);
     }
 
-    /// <summary>The dance was just ended: a pending switch redraw waits at least this long, so the dance's effects can stop first.</summary>
-    public void HoldRedraw(TimeSpan wait)
-    {
-        if (State == PlaybackState.Switching && redrawAt < clock.Now + wait) redrawAt = clock.Now + wait;
-    }
+    /// <summary>The dance was just ended: no switch redraw for this long, so the dance's effects can stop first. A new
+    /// command during the wait (Stop, then Play) keeps it.</summary>
+    public void HoldRedraw(TimeSpan wait) => redrawHeldUntil = clock.Now + wait;
+
+    private TimeSpan RedrawDue => redrawAt > redrawHeldUntil ? redrawAt : redrawHeldUntil;
 
     private void StartSilence(string? message, bool auto, ChangeCause cause)
     {
@@ -956,7 +957,7 @@ internal sealed class PlaybackEngine
             else if (!watching) return;
         }
 
-        if (State == PlaybackState.Switching && !switchedThisFrame && clock.Now >= redrawAt)
+        if (State == PlaybackState.Switching && !switchedThisFrame && clock.Now >= RedrawDue)
         {
             if (!game.PlayerPresent) return; // held until the character is back
             if (!stopping && CurrentSong is { } next)
@@ -1333,8 +1334,8 @@ internal sealed class PlaybackEngine
         bool seekSwap = swapper != null && (swapper.Watching || (swapper.Active && swapKind == SwapKind.Seek));
         if (seekSwap && State == PlaybackState.Playing) elapsed = MappedStart;   // the bar shows where the song carries on
         bool swapping = swapper?.Active == true && swapKind == SwapKind.Switch && State == PlaybackState.Switching;
-        TimeSpan? redrawIn = State == PlaybackState.Switching ? (redrawAt > now ? redrawAt - now : TimeSpan.Zero) : null;
-        bool waiting = State == PlaybackState.Switching && redrawAt <= now && !game.PlayerPresent;
+        TimeSpan? redrawIn = State == PlaybackState.Switching ? (RedrawDue > now ? RedrawDue - now : TimeSpan.Zero) : null;
+        bool waiting = State == PlaybackState.Switching && RedrawDue <= now && !game.PlayerPresent;
         return new PlaybackSnapshot(State, CurrentEntryId, LastPlayedEntryId, stopping ? null : CurrentSong, stopping,
                                     elapsed, stopping ? null : CurrentSong?.Parsed.Length, redrawIn, waiting,
                                     waiting ? Messages.WaitingForCharacter : Message, warnings, swapping);
