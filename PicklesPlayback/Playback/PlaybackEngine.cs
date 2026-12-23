@@ -692,6 +692,7 @@ internal sealed class PlaybackEngine
         if (r.Ok) switchCause = cause;
         if (!r.Ok)
         {
+            if (stopping) silenceLost = true;   // an earlier Stop's Bow is still to run, and the song may be on
             GoIdle(r.Error);
             warnings = restoreWarnings;
             ClearSeek(cause, redrawComing: false);   // no redraw follows a refused silence
@@ -1015,7 +1016,7 @@ internal sealed class PlaybackEngine
             // A held redraw must not start a song later on its own: after a logout, or an automatic switch with the window closed.
             if (stopping && !game.LoggedIn)
             {
-                leftOn = null;   // removed already; the next login draws the character without the song
+                if (!silenceSpoiled) leftOn = null;   // removed already; the next login draws the character without the song
                 Interrupt(Message);
                 return;
             }
