@@ -22,12 +22,14 @@ public sealed record EffectRequest(EffectAction Action, string OptionId, string 
 public sealed record EffectStatus(EffectPhase Phase, EffectAction Action = EffectAction.Add, string OptionId = "", string Name = "",
                                   WaitReason Wait = WaitReason.None, string WaitSource = "", EffectRefusal Refusal = EffectRefusal.None,
                                   UpdateProblem Problem = UpdateProblem.None, bool OverrideAvailable = false, long NeedBytes = 0,
-                                  IReadOnlyList<string>? Kept = null)
+                                  IReadOnlyList<string>? Kept = null, IReadOnlyList<string>? KeptMenus = null, string? Detail = null)
 {
     public bool Busy => Phase is EffectPhase.Queued or EffectPhase.Preparing or EffectPhase.Ready or EffectPhase.Waiting;
 }
 
-/// <summary>The DJ mod copy effects go into, and what Cue-cumber added to it.</summary>
+/// <summary>
+/// The DJ mod copy effects go into, and what Cue-cumber added to it. No InstalledVersion: not matched to a release (yet).
+/// </summary>
 public sealed record EffectTarget(string Folder, string Directory, string Name, string Identifier, string? InstalledVersion,
                                   IReadOnlyDictionary<string, EffectRecord> Records);
 
@@ -50,6 +52,7 @@ public sealed partial class ModUpdater
         public EffectRequest Request { get; } = request;
         public CancellationTokenSource Cts { get; init; } = new();
         public EffectPhase Phase;
+        public bool Shown;   // the tiles were read again since it went in
         public bool DroppedUpdate;
         public bool OverrideAccepted;
         public DateTimeOffset? OtherTempSince;
@@ -63,7 +66,21 @@ public sealed partial class ModUpdater
         public byte[]? Merged;
         public EffectRecord? Record;
         public EffectRecord? Previous;
+        public IReadOnlyList<string> KeptMenus = [];
     }
+
+    /// <summary>The change that went in last and is still on the status line; null when there is none. For <see cref="EffectShown"/>.</summary>
+    public object? AppliedEffect { get { lock (sync) return effect is { Phase: EffectPhase.Applied } op ? op : null; } }
+
+    /// <summary>The tiles were read again after this change: the same request is a new one from now on, not a repeated click.</summary>
+    public void EffectShown(object? applied)
+    {
+        lock (sync) if (applied is EffectOp op && ReferenceEquals(effect, op)) op.Shown = true;
+    }
+
+    /// <summary>The recorded options, without what an uninstall left behind.</summary>
+    internal static HashSet<string> Accounted(IReadOnlyDictionary<string, EffectRecord> records) =>
+        records.Where(kv => !kv.Value.IsLeftover).Select(kv => kv.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public EffectStatus Effect { get { lock (sync) return effectStatus; } }
 
@@ -80,7 +97,7 @@ public sealed partial class ModUpdater
         {
             if (effect != null && effectStatus.Busy) return false;
             // the same change again, clicked before the tiles caught up with the one that just went in
-            if (effect is { Phase: EffectPhase.Applied } done && done.Request.Action == request.Action
+            if (effect is { Phase: EffectPhase.Applied, Shown: false } done && done.Request.Action == request.Action
                 && string.Equals(done.Request.OptionId, request.OptionId, StringComparison.OrdinalIgnoreCase)) return false;
             // linked to the updater's own token: unloading the plugin stops a download or stage in progress
             effect = new EffectOp(request) { Phase = EffectPhase.Queued, Cts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token) };
@@ -173,14 +190,19 @@ public sealed partial class ModUpdater
         var mod = Pick(Candidates(root, mods, CancellationToken.None), out refusal);
         if (mod == null) return null;
         var installed = store.Installed(mod.Identifier);
-        string? version = installed != null && SameFolder(installed.Folder, mod.Folder) ? installed.Version : null;
+        string? version = null;
+        if (installed != null && SameFolder(installed.Folder, mod.Folder) && store.BaseMeta(mod.Identifier) is { } baseMeta)
+        {
+            var local = MetaFormat.Parse(File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile)));
+            if (Matched(mod.Identifier, mod.Folder, VersionOf(local), installed, baseMeta)) version = installed.Version;
+        }
         return new EffectTarget(mod.Folder, mod.Directory, mod.Name, mod.Identifier, version, effects.For(mod.Identifier, mod.Folder));
     }
 
-    /// <summary>The release the copy was last matched to: its meta.json and files. Null before the first check.</summary>
+    /// <summary>The release the copy is matched to: its meta.json and files. Null while it isn't.</summary>
     public (JsonObject Meta, IReadOnlyDictionary<string, string> Files)? ReleaseFor(EffectTarget target)
     {
-        var installed = store.Installed(target.Identifier);
+        var installed = target.InstalledVersion == null ? null : store.Installed(target.Identifier);
         if (installed == null || !SameFolder(installed.Folder, target.Folder) || store.BaseMeta(target.Identifier) is not { } meta) return null;
         return (MetaFormat.Parse(meta), installed.Files);
     }
@@ -271,7 +293,7 @@ public sealed partial class ModUpdater
     private void Refuse(EffectOp op, EffectRefusal refusal, string? detail = null)
     {
         host.Log.Info($"[Pickles] Effects: {op.Request.Action} refused: {refusal}" + (detail != null ? $" ({detail})" : "") + ".");
-        Finish(op, Base(op, EffectPhase.Refused) with { Refusal = refusal });
+        Finish(op, Base(op, EffectPhase.Refused) with { Refusal = refusal, Detail = refusal == EffectRefusal.HelperKept ? detail : null });
     }
 
     private void Fail(EffectOp op, UpdateProblem problem, string? detail = null)
@@ -293,20 +315,27 @@ public sealed partial class ModUpdater
 
             var installed = store.Installed(mod.Identifier);
             var baseMetaBytes = installed != null ? store.BaseMeta(mod.Identifier) : null;
-            if (installed == null || baseMetaBytes == null || !SameFolder(installed.Folder, mod.Folder))
-            {   // the updater hasn't matched this copy to a release yet
-                lock (sync) checkRequested = true;
+            if (installed != null && !SameFolder(installed.Folder, mod.Folder)) installed = null;
+            byte[] localMeta = File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile));
+            var local = MetaFormat.Parse(localMeta);
+            bool matched = installed != null && baseMetaBytes != null
+                           && Matched(mod.Identifier, mod.Folder, VersionOf(local), installed, baseMetaBytes);
+            if (!matched) lock (sync) checkRequested = true;
+            if (!matched && r.Action == EffectAction.Add)
+            {   // the updater hasn't matched this copy to a release yet, or it was installed again from another one
                 Refuse(op, EffectRefusal.NotMatched);
                 return;
             }
-            byte[] localMeta = File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile));
-            var local = MetaFormat.Parse(localMeta);
-            var releaseBase = MetaFormat.Parse(baseMetaBytes);
-            var releaseFiles = installed.Files;
+            // taking an effect out never waits for that: its record says what was put in
+            var releaseBase = installed != null && baseMetaBytes != null ? MetaFormat.Parse(baseMetaBytes) : new JsonObject();
+            IReadOnlyDictionary<string, string> releaseFiles = installed?.Files ?? new Dictionary<string, string>();
             var records = effects.For(mod.Identifier, mod.Folder);
             JsonObject? merged;
             UpdatePlan plan;
             EffectRecord record;
+            records.TryGetValue(r.OptionId, out var previous);
+            op.Previous = previous;
+            op.KeptMenus = [];
             string? diskSha(string path)
             {
                 var full = ModPaths.ResolveInside(mod.Folder, path);
@@ -317,7 +346,7 @@ public sealed partial class ModUpdater
             {
                 var e = r.Entry!;
                 var catalogue = r.Catalogue!;
-                bool otherRelease = !string.Equals(catalogue.Version, installed.Version, StringComparison.Ordinal);
+                bool otherRelease = !string.Equals(catalogue.Version, installed!.Version, StringComparison.Ordinal);
                 if (otherRelease && !e.AnyRelease) { Refuse(op, EffectRefusal.VersionMismatch, "catalogue"); return; }
                 var source = host.EffectSource?.Invoke() ?? throw new UpdateException(UpdateProblem.NotFound, "no effect site");
                 var m = await EffectPackages.Manifest(source, e, ct).ConfigureAwait(false);
@@ -328,7 +357,7 @@ public sealed partial class ModUpdater
                 { Refuse(op, EffectRefusal.ManualEventCopy); return; }
                 var indexes = catalogue.Effects.GroupBy(x => x.OptionId).ToDictionary(g => g.Key, g => g.First().OptionIndex, StringComparer.OrdinalIgnoreCase);
                 // placeholders are absent groups to the merge: an Add that brings one back replaces it
-                var result = EffectMerge.Install(GroupPlaceholders.Strip(local), releaseBase, releaseFiles, m, e, indexes);
+                var result = EffectMerge.Install(GroupPlaceholders.Strip(local), releaseBase, releaseFiles, m, e, indexes, previous?.KeptHelpers);
                 if (result.Problem != UpdateProblem.None) { Fail(op, result.Problem, result.Detail); return; }
                 if (!result.Ok) { Refuse(op, result.Refusal, result.Detail); return; }
                 merged = result.Meta!;
@@ -337,10 +366,18 @@ public sealed partial class ModUpdater
                 var (filePlan, recorded) = EffectFilePlanner.Install(m.Files, diskSha,
                     (key, sha) => releaseFiles.TryGetValue(key, out var b) && b == sha || recordedShas[key].Contains(sha));
                 plan = filePlan;
+                // files an earlier uninstall left (its kept helper used them), or an effect whose option was deleted: still ours
+                foreach (var f in m.Files)
+                    if (previous != null && previous.Files.TryGetValue(f.Key, out var was) && was == f.Sha256 && diskSha(f.Path) == was) recorded[f.Key] = was;
                 bool release = MetaIndex.AllOptionIds(releaseBase).Contains(m.OptionId);
                 record = new EffectRecord(EffectRecord.Pending, EffectRecord.Add,
                                           e.IsJar ? EffectRecord.KindEvent : e.Section == EffectSection.Untested ? EffectRecord.KindGame : EffectRecord.KindEffect,
-                                          release, m.GroupId, catalogue.Version, release ? result.InsertedHelpers : m.AllHelpers.Select(h => h.Id).ToList(), recorded);
+                                          release, m.GroupId, catalogue.Version, release ? result.InsertedHelpers : m.AllHelpers.Select(h => h.Id).ToList(), recorded)
+                {
+                    Name = e.OptionName,
+                    HelperHashes = result.HelperHashes,
+                    KeptHelpers = previous?.KeptHelpers ?? [],   // until it is in: undone, the leftover is one again
+                };
 
                 long written = plan.Writes.Sum(w => w.Size);
                 long replaced = plan.Writes.Where(w => w.DiskSha != null).Sum(w => SizeOf(mod.Folder, w.Path));
@@ -351,9 +388,9 @@ public sealed partial class ModUpdater
             }
             else
             {
-                if (!records.TryGetValue(r.OptionId, out var rec) || rec.State != EffectRecord.Done || rec.Action != EffectRecord.Add)
+                if (previous is not { IsAdded: true } rec)
                 { Refuse(op, EffectRefusal.NotRecorded); return; }
-                if (r.Catalogue != null && host.EffectSource?.Invoke() is { } source
+                if (matched && r.Catalogue != null && host.EffectSource?.Invoke() is { } source
                     && await ManualEventCopy(source, r.Catalogue, local, releaseBase, releaseFiles, records, mod, ct).ConfigureAwait(false))
                 { Refuse(op, EffectRefusal.ManualEventCopy); return; }
                 var result = EffectMerge.Uninstall(local, releaseBase, r.OptionId, rec);
@@ -370,8 +407,8 @@ public sealed partial class ModUpdater
                 // only the recorded files are hashed, never the whole mod
                 plan = EffectFilePlanner.Uninstall(rec.Files, key => ModPaths.SafeRelative(key) && diskSha(key) is { } sha ? (key, sha) : (key, null),
                                                    referenced, releaseFiles);
-                record = rec with { State = EffectRecord.Pending, Action = EffectRecord.Remove };
-                op.Previous = rec;
+                record = rec with { State = EffectRecord.Pending, Action = EffectRecord.Remove, KeptHelpers = result.KeptHelpers.Select(k => k.Id).ToList() };
+                op.KeptMenus = result.KeptHelpers.Select(k => k.Name).ToList();
                 if (!SpaceFor(op, mod.Folder, plan.Deletes.Sum(d => SizeOf(mod.Folder, d.Path)), 0)) return;
             }
 
@@ -383,7 +420,7 @@ public sealed partial class ModUpdater
             {
                 if (op.Phase == EffectPhase.Cancelled) { applier.CleanStrays(mod.Folder); return; }
                 op.Mod = mod;
-                op.ToSeq = installed.Seq;
+                op.ToSeq = installed?.Seq ?? 0;
                 op.Plan = plan;
                 op.LocalMeta = localMeta;
                 op.LocalMetaSha = UpdateFormats.Sha256(localMeta);
@@ -480,13 +517,13 @@ public sealed partial class ModUpdater
         var menu = MetaIndex.Find(local, JarRules.JarMenuGroupId);
         if (menu == null) return false;
         var releaseOptions = MetaIndex.AllOptionIds(releaseBase);
-        var unaccounted = MetaIndex.OptionIds(menu).Where(id => !releaseOptions.Contains(id) && !records.ContainsKey(id)).ToList();
+        var recorded = Accounted(records);
+        var unaccounted = MetaIndex.OptionIds(menu).Where(id => !releaseOptions.Contains(id) && !recorded.Contains(id)).ToList();
         if (unaccounted.Count == 0) return false;
         var jars = new Dictionary<string, EffectManifest>(StringComparer.OrdinalIgnoreCase);
         foreach (var id in unaccounted)
             if (catalogue.Find(id) is { IsJar: true } e)
                 jars[id] = await EffectPackages.Manifest(source, e, ct).ConfigureAwait(false);
-        var recorded = records.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         return EventCopy.Classify(local, releaseBase, releaseFiles, recorded, jars, p => File.Exists(ModPaths.ResolveInside(mod.Folder, p))).Manual;
     }
 
@@ -565,6 +602,7 @@ public sealed partial class ModUpdater
         var r = op.Request;
         string metaPath = Path.Combine(mod.Folder, UpdateApplier.MetaFile);
         if (applier.JournalExists) throw new UpdateException(UpdateProblem.Locked, "unfinished journal");
+        if (r.Action == EffectAction.Add) op.Record = op.Record! with { CopyId = CopyMarker.Ensure(mod.Folder) };
         effects.Put(mod.Identifier, mod.Folder, r.OptionId, op.Record!);   // pending: settled at start if the game stops mid-swap
         try { applier.Swap(mod.Identifier, mod.Folder, op.ToSeq, op.Plan!, op.LocalMetaSha, UpdateFormats.Sha256(op.Merged!)); }
         catch
@@ -597,7 +635,8 @@ public sealed partial class ModUpdater
         // the same: the record stays pending and is settled against meta.json at the next start.
         try
         {
-            if (r.Action == EffectAction.Add) effects.Put(mod.Identifier, mod.Folder, r.OptionId, op.Record! with { State = EffectRecord.Done });
+            if (r.Action == EffectAction.Add) effects.Put(mod.Identifier, mod.Folder, r.OptionId, op.Record! with { State = EffectRecord.Done, KeptHelpers = [] });
+            else if (op.Record!.KeptHelpers.Count > 0) effects.Put(mod.Identifier, mod.Folder, r.OptionId, op.Record with { State = EffectRecord.Done });
             else effects.Remove(mod.Identifier, mod.Folder, r.OptionId);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -636,9 +675,10 @@ public sealed partial class ModUpdater
                                            new HashSet<string>([r.OptionId], StringComparer.OrdinalIgnoreCase));
         objects.Clear();
         host.Rescan();
-        Finish(op, Base(op, EffectPhase.Applied) with { Kept = op.Plan!.Kept.Select(k => k.Path).ToList() });
+        Finish(op, Base(op, EffectPhase.Applied) with { Kept = op.Plan!.Kept.Select(k => k.Path).ToList(), KeptMenus = op.KeptMenus });
         host.Chat(string.Format(r.Action == EffectAction.Add ? Localization.Strings.Effects.AddedFmt : Localization.Strings.Effects.RemovedFmt, r.Name));
-        host.Log.Info($"[Pickles] Effects: {r.Action} applied ({op.Plan.Writes.Count} written, {op.Plan.Deletes.Count} removed, {op.Plan.Kept.Count} kept).");
+        host.Log.Info($"[Pickles] Effects: {r.Action} applied ({op.Plan.Writes.Count} written, {op.Plan.Deletes.Count} removed, {op.Plan.Kept.Count} kept"
+                      + (op.KeptMenus.Count > 0 ? $"; {op.KeptMenus.Count} option group(s) you changed kept" : "") + ").");
     }
 
     /// <summary>The never-on check after an Add, once the carried choices are written (<see cref="SettingsCarry.UnselectInserted"/>).</summary>
@@ -680,8 +720,16 @@ public sealed partial class ModUpdater
     private void RevertRecord(EffectOp op)
     {
         var mod = op.Mod!;
-        if (op.Request.Action == EffectAction.Add) effects.Remove(mod.Identifier, mod.Folder, op.Request.OptionId);
-        else if (op.Previous != null) effects.Put(mod.Identifier, mod.Folder, op.Request.OptionId, op.Previous);
+        if (op.Previous != null) effects.Put(mod.Identifier, mod.Folder, op.Request.OptionId, op.Previous);
+        else if (op.Request.Action == EffectAction.Add) effects.Remove(mod.Identifier, mod.Folder, op.Request.OptionId);
+    }
+
+    /// <summary>At start, once nothing is pending: records from before copies had a marker get this copy's.</summary>
+    private void StampEffectRecords()
+    {
+        if (!Directory.Exists(host.StateDirectory)) return;
+        foreach (var dir in Directory.GetDirectories(host.StateDirectory))
+            if (Path.GetFileName(dir) is var id && UpdateFormats.IsGuid(id)) effects.Stamp(id);
     }
 
     /// <summary>At start, after journal recovery: a record left pending by a crash is settled against meta.json.</summary>
@@ -695,18 +743,25 @@ public sealed partial class ModUpdater
             foreach (var (folder, optionId, rec) in effects.All(id).ToList())
             {
                 if (rec.State != EffectRecord.Pending) continue;
-                bool present;
+                bool present, named = false;
                 try
                 {
                     var metaPath = Path.Combine(folder, UpdateApplier.MetaFile);
-                    present = File.Exists(metaPath) && MetaIndex.AllOptionIds(MetaFormat.Parse(File.ReadAllBytes(metaPath))).Contains(optionId);
+                    var meta = File.Exists(metaPath) ? MetaFormat.Parse(File.ReadAllBytes(metaPath)) : new JsonObject();
+                    present = MetaIndex.AllOptionIds(meta).Contains(optionId);
+                    // an option deleted elsewhere was gone before the uninstall: it went in when nothing names the option any more
+                    named = MetaIndex.Groups(meta).Any(g => Conditions.Refs(g["Condition"]).Contains(optionId, StringComparer.OrdinalIgnoreCase));
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or System.Text.Json.JsonException) { continue; }
-                bool done = rec.Action == EffectRecord.Add ? present : !present;
-                if (rec.Action == EffectRecord.Add && done) effects.Put(id, folder, optionId, rec with { State = EffectRecord.Done });
-                else if (rec.Action == EffectRecord.Add) effects.Remove(id, folder, optionId);
-                else if (done) effects.Remove(id, folder, optionId);
-                else effects.Put(id, folder, optionId, rec with { State = EffectRecord.Done, Action = EffectRecord.Add });
+                bool done = rec.Action == EffectRecord.Add ? present : !present && !named;
+                bool leftover = rec.KeptHelpers.Count > 0;   // groups an uninstall left: the record stays, only for them
+                if (rec.Action == EffectRecord.Add && done) effects.Put(id, folder, optionId, rec with { State = EffectRecord.Done, KeptHelpers = [] });
+                else if (rec.Action == EffectRecord.Add || done)
+                {
+                    if (leftover) effects.Put(id, folder, optionId, rec with { State = EffectRecord.Done, Action = EffectRecord.Remove });
+                    else effects.Remove(id, folder, optionId);
+                }
+                else effects.Put(id, folder, optionId, rec with { State = EffectRecord.Done, Action = EffectRecord.Add, KeptHelpers = [] });
                 host.Log.Info($"[Pickles] Effects: settled an interrupted {rec.Action} ({(done ? "it went in" : "it was undone")}).");
             }
         }

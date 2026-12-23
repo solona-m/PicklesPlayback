@@ -122,7 +122,7 @@ public sealed partial class ModUpdater : IDisposable
     {
         this.host = host;
         store = new UpdateStateStore(host.StateDirectory);
-        effects = new Effects.EffectStore(host.StateDirectory, m => host.Log.Warning(m));
+        effects = new Effects.EffectStore(host.StateDirectory, m => host.Log.Warning(m), m => host.Log.Info(m));
         objects = new ObjectStore(Path.Combine(host.StateDirectory, "objects")) { BeforeClear = host.ClearEffectTry };
         applier = new UpdateApplier(host.StateDirectory);
     }
@@ -145,6 +145,7 @@ public sealed partial class ModUpdater : IDisposable
         {
             RecoverLeftover();
             SettlePendingEffects();
+            StampEffectRecords();
             foreach (var folder in InstalledFolders()) applier.CleanStrays(folder);
             if (File.Exists(StagingFile))
             {
@@ -310,6 +311,8 @@ public sealed partial class ModUpdater : IDisposable
                 host.Log.Info($"[Pickles] DJ mod update: release {installed.Version} was installed, but the mod is {localVersion} now; matching it again.");
                 installed = null;
             }
+            // whether what is remembered is this copy's release: an effect is only added while it is (Matched)
+            Verdict(mod.Identifier, mod.Folder, localVersion, installed != null && baseMeta != null && SameFolder(installed.Folder, mod.Folder));
             Dictionary<string, string> baseFiles;
             if (installed != null && baseMeta != null) baseFiles = installed.Files;
             else
@@ -339,7 +342,10 @@ public sealed partial class ModUpdater : IDisposable
             // The release itself is in: recorded before any booth repair, which may wait or fail (effects need the record).
             bool upToDate = plan.Empty && !metaChanged;
             if (upToDate && (installed == null || installed.Seq != upstream.Seq))
+            {
                 store.Save(mod.Identifier, Installed(mod, upstream), upMeta);
+                Verdict(mod.Identifier, mod.Folder, localVersion, true);
+            }
 
             var editor = new EditorBoothState(host.EditorTexturesRoot, mod.Directory);
             var step = new BoothStep(host, mod.Folder, mod.Identifier, objects, editor);
@@ -452,6 +458,30 @@ public sealed partial class ModUpdater : IDisposable
     private static bool OtherRelease(string? localVersion, byte[] baseMeta, InstalledState installed, IEnumerable<Manifest> releases) =>
         localVersion != null && localVersion != installed.Version && releases.Any(m => m.Version == localVersion)
         && localVersion != VersionOf(MetaFormat.Parse(baseMeta));
+
+    // The last check's answer for each mod: whether the remembered release is the one in the folder. In memory only, for a
+    // version nobody published (the player's own text); a check answers it again after a restart.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string Folder, string? Version, bool Matched)> verdicts = new(StringComparer.OrdinalIgnoreCase);
+    private int matchGeneration;
+
+    /// <summary>Goes up whenever a check's answer to "is this copy matched to a release" changes.</summary>
+    public int MatchGeneration => Volatile.Read(ref matchGeneration);
+
+    private void Verdict(string identifier, string folder, string? version, bool matched)
+    {
+        var now = (folder, version, matched);
+        if (verdicts.TryGetValue(identifier, out var was) && was == now) return;
+        verdicts[identifier] = now;
+        Interlocked.Increment(ref matchGeneration);
+    }
+
+    /// <summary>
+    /// Whether the remembered release is the one the copy has: its meta.json has that release's version, or the last check
+    /// said so for the version it has. A copy without a version is taken as matched.
+    /// </summary>
+    private bool Matched(string identifier, string folder, string? localVersion, InstalledState installed, byte[] baseMeta) =>
+        localVersion == null || localVersion == installed.Version || localVersion == VersionOf(MetaFormat.Parse(baseMeta))
+        || verdicts.TryGetValue(identifier, out var v) && v.Matched && v.Version == localVersion && SameFolder(v.Folder, folder);
 
     private static InstalledState Installed(Candidate mod, Manifest m) =>
         new(mod.Folder, m.Seq, m.Version, m.Files.ToDictionary(f => f.Key, f => f.Sha256, StringComparer.Ordinal));
@@ -748,6 +778,7 @@ public sealed partial class ModUpdater : IDisposable
         writesName = mod.Name;
 
         store.Save(mod.Identifier, Installed(mod, p.Upstream), p.UpstreamMeta);
+        Verdict(mod.Identifier, mod.Folder, VersionOf(newMeta), true);
         objects.Clear();
         host.Rescan();
 

@@ -32,15 +32,40 @@ public enum EffectRefusal
     PartOfMod,
     /// <summary>The updater hasn't matched the copy to a release yet (no check has run, or none matched).</summary>
     NotMatched,
+    /// <summary>A helper group kept at an uninstall because the player changed it no longer fits the effect.</summary>
+    HelperKept,
 }
 
 /// <summary>The option and groups a package leaves in meta.json, as <see cref="EffectMerge.Install"/> writes them.</summary>
 public sealed record ExpectedPackage(JsonObject Option, IReadOnlyList<JsonObject> Groups);
 
+/// <summary>A helper group as Cue-cumber wrote it: its canonical hash, and the one without Condition and ParentSetting.</summary>
+public readonly record struct HelperHash(string Whole, string Bare)
+{
+    public static HelperHash Of(JsonObject group)
+    {
+        var bare = (JsonObject)group.DeepClone();
+        bare.Remove("Condition");
+        bare.Remove("ParentSetting");
+        return new HelperHash(Sha(group), Sha(bare));
+    }
+
+    private static string Sha(JsonObject o) => UpdateFormats.Sha256(System.Text.Encoding.UTF8.GetBytes(MetaNormalizer.Canon(o)));
+}
+
+/// <summary>A helper group the player changed, left in the mod (hidden) when its effect was uninstalled.</summary>
+public sealed record KeptHelper(string Id, string Name);
+
 /// <summary>The merged meta.json, or why there is none.</summary>
 public sealed record EffectMergeResult(JsonObject? Meta, EffectRefusal Refusal, IReadOnlyList<string> InsertedHelpers, bool InsertedOption,
                                        UpdateProblem Problem = UpdateProblem.None, string? Detail = null)
 {
+    /// <summary>Install: the package's helpers as Pickles has them, for telling the player's changes later.</summary>
+    public IReadOnlyDictionary<string, HelperHash> HelperHashes { get; init; } = new Dictionary<string, HelperHash>();
+
+    /// <summary>Uninstall: the helper groups that stayed because the player changed them.</summary>
+    public IReadOnlyList<KeptHelper> KeptHelpers { get; init; } = [];
+
     public static EffectMergeResult Refused(EffectRefusal r, string? detail = null) => new(null, r, [], false, UpdateProblem.None, detail);
 
     public static EffectMergeResult Failed(UpdateProblem p, string? detail = null) => new(null, EffectRefusal.None, [], false, p, detail);
@@ -53,6 +78,23 @@ public sealed record EffectRecord(string State, string Action, string Kind, bool
                                   IReadOnlyList<string> Helpers, IReadOnlyDictionary<string, string> Files)
 {
     public const string Pending = "pending", Done = "done", Add = "add", Remove = "remove";
+    /// <summary>The copy it was added to (<see cref="CopyMarker"/>); null when unknown: trusted.</summary>
+    public string? CopyId { get; init; }
+    /// <summary>The effect's name when it was added; null in older records.</summary>
+    public string? Name { get; init; }
+    /// <summary>The package's helpers as they were written; empty in older records.</summary>
+    public IReadOnlyDictionary<string, HelperHash> HelperHashes { get; init; } = new Dictionary<string, HelperHash>();
+    /// <summary>
+    /// The helper groups an uninstall left because the player changed them. A record with some stays as done/remove, only
+    /// so that adding the effect again finds them.
+    /// </summary>
+    public IReadOnlyList<string> KeptHelpers { get; init; } = [];
+
+    /// <summary>The effect is in the mod because Cue-cumber added it (never a leftover of an uninstall).</summary>
+    public bool IsAdded => State == Done && Action == Add;
+
+    public bool IsLeftover => State == Done && Action == Remove;
+
     public const string KindEffect = "effect", KindEvent = "event", KindGame = "game";
 }
 
@@ -69,12 +111,14 @@ public sealed record EffectRecord(string State, string Action, string Kind, bool
 /// </summary>
 public static class EffectMerge
 {
+    /// <param name="kept">Ids of helper groups an earlier uninstall left because the player changed them: used again as they are.</param>
     /// <param name="releaseFiles">The player's release files: path key → sha256.</param>
     /// <param name="catalogueIndexes">Option Id → its position in the full pack's menu, for placing options added out of order.</param>
     public static EffectMergeResult Install(JsonObject local, JsonObject releaseBase, IReadOnlyDictionary<string, string> releaseFiles,
-                                            EffectManifest m, CatalogueEffect e, IReadOnlyDictionary<string, int> catalogueIndexes)
+                                            EffectManifest m, CatalogueEffect e, IReadOnlyDictionary<string, int> catalogueIndexes,
+                                            IReadOnlyCollection<string>? kept = null)
     {
-        try { return Merge(local, releaseBase, releaseFiles, m, e.IsJar, catalogueIndexes); }
+        try { return Merge(local, releaseBase, releaseFiles, m, e.IsJar, catalogueIndexes, kept); }
         catch (UpdateException x) { return EffectMergeResult.Failed(x.Problem, x.Detail); }
     }
 
@@ -92,14 +136,23 @@ public static class EffectMerge
     }
 
     private static EffectMergeResult Merge(JsonObject local, JsonObject releaseBase, IReadOnlyDictionary<string, string> releaseFiles,
-                                           EffectManifest m, bool jar, IReadOnlyDictionary<string, int> catalogueIndexes)
+                                           EffectManifest m, bool jar, IReadOnlyDictionary<string, int> catalogueIndexes,
+                                           IReadOnlyCollection<string>? kept = null)
     {
+        var keptIds = (kept ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // what the package is checked against: the groups its own earlier uninstall left aren't somebody else's
+        var others = local;
+        if (MetaIndex.Groups(local).Any(g => keptIds.Contains(MetaIndex.Id(g))))
+        {
+            others = (JsonObject)local.DeepClone();
+            RemoveGroups((JsonArray)others["Groups"]!, g => keptIds.Contains(MetaIndex.Id(g)));
+        }
         var releaseOptions = MetaIndex.AllOptionIds(releaseBase);
         bool release = !jar && releaseOptions.Contains(m.OptionId);
 
         if (jar)
         {
-            var (refusal, problem, rule) = JarRules.Check(local, releaseBase, releaseFiles.Keys.ToList(), m);
+            var (refusal, problem, rule) = JarRules.Check(others, releaseBase, releaseFiles.Keys.ToList(), m);
             if (problem != UpdateProblem.None) return EffectMergeResult.Failed(problem, rule);
             if (refusal != EffectRefusal.None) return EffectMergeResult.Refused(refusal, rule);
         }
@@ -134,7 +187,7 @@ public static class EffectMerge
         else
         {
             option = (JsonObject)m.Option.DeepClone();
-            var existing = MetaIndex.AllIds(local).Concat(MetaIndex.AllIds(releaseBase)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var existing = MetaIndex.AllIds(others).Concat(MetaIndex.AllIds(releaseBase)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (existing.Contains(m.OptionId)) return EffectMergeResult.Refused(EffectRefusal.ChangesBase, "option Id");
             foreach (var h in helpers)
             {
@@ -142,7 +195,7 @@ public static class EffectMerge
                     return EffectMergeResult.Refused(EffectRefusal.ChangesBase, "helper Id");
                 helperValues.Add((h, h.Value));
             }
-            var localFiles = MetaMerge.FilesValues(local).Select(ModPaths.Norm).ToHashSet(StringComparer.Ordinal);
+            var localFiles = MetaMerge.FilesValues(others).Select(ModPaths.Norm).ToHashSet(StringComparer.Ordinal);
             foreach (var f in m.Files)
                 if (releaseFiles.ContainsKey(f.Key) || localFiles.Contains(f.Key)) return EffectMergeResult.Refused(EffectRefusal.ChangesBase, "file path");
         }
@@ -150,7 +203,7 @@ public static class EffectMerge
         if (MetaIndex.Options(target).Any(o => string.Equals(MetaIndex.Text(o["Name"]), name, StringComparison.OrdinalIgnoreCase)))
             return EffectMergeResult.Refused(EffectRefusal.NameClash);
 
-        var before = jar || !release ? Snapshot(meta, m.GroupId) : null;
+        var before = jar || !release ? Snapshot(others, m.GroupId) : null;
 
         // the option, at its place in the full pack's menu (a jar goes last), switched off
         string? defaultId = DefaultId(target);
@@ -167,7 +220,13 @@ public static class EffectMerge
         foreach (var (h, value) in helperValues)
         {
             int pos = IndexOf(groups, h.Id);
-            if (pos >= 0)
+            if (pos >= 0 && keptIds.Contains(h.Id))
+            {
+                var mine = (JsonObject)groups[pos]!;
+                if (Reuse(mine, value) is not { } again) return EffectMergeResult.Refused(EffectRefusal.HelperKept, MetaIndex.Text(mine["Name"]));
+                groups[pos] = again;
+            }
+            else if (pos >= 0)
             {
                 var present = (JsonObject)groups[pos]!;
                 var absentBefore = Conditions.Refs(value["Condition"]).Where(r => releaseOptions.Contains(r) && !localOptionIds.Contains(r))
@@ -207,13 +266,43 @@ public static class EffectMerge
 
         // added content may not change anything that was there
         if (before != null && !Unchanged(before, meta, m.GroupId)) return EffectMergeResult.Refused(EffectRefusal.ChangesBase, "existing group changed");
-        return new EffectMergeResult(meta, EffectRefusal.None, inserted, true);
+        var hashes = new Dictionary<string, HelperHash>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (h, value) in helperValues)   // Pickles' value, not the group in the mod: one used again stays the player's
+            if (Conditions.PruneGroup(value, absent) is { } written) hashes[h.Id] = HelperHash.Of(written);
+        return new EffectMergeResult(meta, EffectRefusal.None, inserted, true) { HelperHashes = hashes };
+    }
+
+    /// <summary>
+    /// A helper group the player changed, switched by its effect again: the package's Condition and ParentSetting, the rest
+    /// the player's. Null when it doesn't fit any more: another type, or an option the package's group has is gone.
+    /// </summary>
+    private static JsonObject? Reuse(JsonObject mine, JsonObject package)
+    {
+        if (MetaIndex.Text(mine["Type"]) != MetaIndex.Text(package["Type"])) return null;
+        var have = MetaIndex.OptionIds(mine).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!MetaIndex.OptionIds(package).All(have.Contains)) return null;
+        var g = (JsonObject)mine.DeepClone();
+        foreach (var key in new[] { "Condition", "ParentSetting" })
+            if (package[key] is { } v) g[key] = v.DeepClone();
+            else g.Remove(key);
+        foreach (var o in MetaIndex.Options(package))
+            if (o["Condition"] is { } c && MetaIndex.Options(g).FirstOrDefault(x => MetaIndex.SameId(x, MetaIndex.Id(o))) is { } to && to["Condition"] == null)
+                to["Condition"] = c.DeepClone();
+        return g;
+    }
+
+    private static void RemoveGroups(JsonArray groups, Func<JsonObject, bool> which)
+    {
+        for (int i = groups.Count - 1; i >= 0; i--)
+            if (groups[i] is JsonObject g && which(g)) groups.RemoveAt(i);
     }
 
     /// <summary>
     /// Takes out what <see cref="Install"/> put in, from the record: the option (the menu's default stays the same
     /// option, or goes to the first when it was this one) and, for added content, every group it brought. A release
     /// effect's helpers are pruned as the splitter would without it, so one another effect still needs stays.
+    /// <para>A helper that would go but that the player changed stays, never shown (<see cref="EffectMergeResult.KeptHelpers"/>).
+    /// When the option was already deleted elsewhere, the rest of the package still comes out.</para>
     /// </summary>
     public static EffectMergeResult Uninstall(JsonObject local, JsonObject releaseBase, string optionId, EffectRecord record)
     {
@@ -223,21 +312,80 @@ public static class EffectMerge
         var target = MetaIndex.Find(meta, record.GroupId);
         var options = target?["Options"] as JsonArray;
         int idx = options == null ? -1 : options.Select((o, i) => (o, i)).FirstOrDefault(x => x.o is JsonObject jo && MetaIndex.SameId(jo, optionId), (null, -1)).Item2;
-        if (target == null || options == null || idx < 0) return EffectMergeResult.Refused(EffectRefusal.NotRecorded);
-        string? defaultId = DefaultId(target);
-        options.RemoveAt(idx);
-        if (defaultId != null && string.Equals(defaultId, optionId, StringComparison.OrdinalIgnoreCase)) target["DefaultSettings"] = 0;
-        else PinDefault(target, defaultId);
-
-        if (!record.Release)
+        bool missing = target == null || options == null || idx < 0;   // deleted elsewhere: Penumbra may have changed its helpers' Conditions
+        if (!missing)
         {
-            var ids = record.Helpers.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            for (int i = groups.Count - 1; i >= 0; i--)
-                if (groups[i] is JsonObject g && ids.Contains(MetaIndex.Id(g))) groups.RemoveAt(i);
+            string? defaultId = DefaultId(target!);
+            options!.RemoveAt(idx);
+            if (defaultId != null && string.Equals(defaultId, optionId, StringComparison.OrdinalIgnoreCase)) target!["DefaultSettings"] = 0;
+            else PinDefault(target!, defaultId);
         }
-        else PruneGroups(groups, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { optionId }, null);
-        return new EffectMergeResult(meta, EffectRefusal.None, [], false);
+
+        var gone = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { optionId };
+        var had = MetaIndex.AllOptionIds(local);
+        had.Add(optionId);
+        var releaseOptions = MetaIndex.AllOptionIds(releaseBase);
+        var ours = record.Helpers.Concat(record.HelperHashes.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var kept = new List<JsonObject>();
+        for (int i = groups.Count - 1; i >= 0; i--)
+        {
+            if (groups[i] is not JsonObject g || GroupPlaceholders.Is(g)) continue;
+            string id = MetaIndex.Id(g);
+            bool unedited;
+            if (record.Release)
+            {
+                var release = MetaIndex.Find(releaseBase, id);
+                // the release's group as it was with the effect in, and without it
+                var with = release == null ? null : Conditions.PruneGroup(release, AbsentRefs(release, releaseOptions, had, null));
+                var pruned = Conditions.PruneGroup(g, gone);
+                bool drop = pruned == null
+                            || missing && ours.Contains(id) && with != null
+                               && Conditions.PruneGroup(release!, AbsentRefs(release!, releaseOptions, had, optionId)) == null;
+                if (!drop)
+                {
+                    if (!ReferenceEquals(pruned, g)) groups[i] = pruned!.Parent == null ? pruned : pruned.DeepClone();
+                    continue;
+                }
+                unedited = with != null && (MetaNormalizer.Same(g, with) || missing && HelperHash.Of(g).Bare == HelperHash.Of(with).Bare)
+                           || record.HelperHashes.TryGetValue(id, out var h) && Matches(g, h, missing);
+            }
+            else
+            {
+                if (!ours.Contains(id)) continue;
+                unedited = !record.HelperHashes.TryGetValue(id, out var h) || Matches(g, h, missing);   // an older record can't tell
+            }
+            if (unedited) groups.RemoveAt(i);
+            else kept.Add(g);
+        }
+
+        // what stays is never shown, and names nothing that isn't there: Penumbra must be able to load the mod
+        var optionsNow = MetaIndex.AllOptionIds(meta);
+        var idsNow = MetaIndex.AllIds(meta).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in kept)
+        {
+            g["Condition"] = new JsonObject { ["Type"] = "False" };
+            if (g["ParentSetting"] != null && !idsNow.Contains(MetaIndex.Text(g["ParentSetting"]))) g.Remove("ParentSetting");
+            foreach (var o in MetaIndex.Options(g))
+                if (Conditions.Refs(o["Condition"]).Any(r => !optionsNow.Contains(r))) o.Remove("Condition");
+        }
+        kept.Reverse();   // the mod's order
+        return new EffectMergeResult(meta, EffectRefusal.None, [], false)
+        {
+            KeptHelpers = kept.Select(g => new KeptHelper(MetaIndex.Id(g), MetaIndex.Text(g["Name"]))).ToList(),
+        };
     }
+
+    private static bool Matches(JsonObject g, HelperHash written, bool ignoreCondition)
+    {
+        var now = HelperHash.Of(g);
+        return now.Whole == written.Whole || ignoreCondition && now.Bare == written.Bare;
+    }
+
+    /// <summary>The release options a release group names that the copy doesn't have (or, with <paramref name="without"/>, wouldn't).</summary>
+    private static HashSet<string> AbsentRefs(JsonObject release, IReadOnlySet<string> releaseOptions, IReadOnlySet<string> present, string? without) =>
+        Conditions.Refs(release["Condition"])
+                  .Where(r => releaseOptions.Contains(r) && (!present.Contains(r) || string.Equals(r, without, StringComparison.OrdinalIgnoreCase)))
+                  .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Helpers of other packages that name the new option (the 336 "Clear solo" helpers that switch off under five rock

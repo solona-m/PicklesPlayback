@@ -19,7 +19,8 @@ internal sealed class FakeEffectControl : IEffectControl
     public void Load() => Calls.Add("load");
     public void Refresh() => Calls.Add("refresh");
     public bool Add(CatalogueEffect e) { Calls.Add("add " + e.OptionId); return true; }
-    public bool Uninstall(string optionId, string name) { Calls.Add("uninstall " + optionId); return true; }
+    public bool Uninstall(string optionId, string name) { Calls.Add("uninstall " + optionId); UninstalledName = name; return true; }
+    public string? UninstalledName { get; private set; }
     public void Cancel() => Calls.Add("cancel");
     public void Retry() => Calls.Add("retry");
     public void ApplyAnyway() => Calls.Add("anyway");
@@ -124,6 +125,32 @@ public class EffectBrowserViewModelTests
         vm.AskUninstall(tiles["A"]);
         vm.Confirm();
         Assert.Equal(["uninstall " + a.OptionId], control.Calls.Where(c => c.StartsWith("uninstall")));
+    }
+
+    [Fact] // [AC-cue-issues-14][EDGE-cue-issues-14]
+    public void AddedBefore_ShowsName_TileConfirmChat()
+    {
+        const string id = "e6183464-954e-5233-a444-1c7c60a9961a";
+        var info = new Dictionary<string, EffectInfo> { [id] = new(EffectState.OptionDeleted, false, true, EffectRefusal.None, "Aurora") };
+        var control = new FakeEffectControl { State = State([Fx("A", "m")], Target((id, "effect")), info) };
+        var vm = new EffectBrowserViewModel(control);
+        var tile = vm.Sections().Single(s => s.Title == Strings.Effects.SectionAdded).Tiles.Single();
+        Assert.Equal(("Aurora", Strings.Effects.StateLeftover, true), (tile.Name, tile.StateText, tile.CanUninstall));
+        vm.AskUninstall(tile);
+        Assert.Contains("Aurora", vm.ConfirmText);
+        vm.Confirm();
+        Assert.Equal("Aurora", control.UninstalledName);   // the name the chat line uses
+    }
+
+    [Fact] // [AC-cue-issues-11][EDGE-cue-issues-42]
+    public void KeptMenus_Listed_KeptHelperRefusalNamesIt()
+    {
+        var control = new FakeEffectControl { State = State([Fx("A", "m")], Target()) };
+        var vm = new EffectBrowserViewModel(control);
+        control.Change = new EffectStatus(EffectPhase.Applied, EffectAction.Remove, "x", "A", Kept: ["a.avfx"], KeptMenus: ["My lights"]);
+        Assert.Equal(string.Format(Strings.Effects.KeptMenusFmt, "My lights") + "\n" + string.Format(Strings.Effects.KeptFmt, "a.avfx"), vm.KeptLine);
+        control.Change = new EffectStatus(EffectPhase.Refused, EffectAction.Add, "x", "A", Refusal: EffectRefusal.HelperKept, Detail: "My lights");
+        Assert.Contains("My lights", vm.ChangeLine);
     }
 
     [Fact] // [AC-effect-browser-5]

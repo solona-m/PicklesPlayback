@@ -15,15 +15,49 @@ namespace PicklesPlayback.Effects;
 /// written as pending before the swap and confirmed after the reload check (or dropped on rollback); one still pending at
 /// start is settled against meta.json.
 /// </summary>
-public sealed class EffectStore(string stateDirectory, Action<string>? warn = null)
+public sealed class EffectStore(string stateDirectory, Action<string>? warn = null, Action<string>? info = null)
 {
     public const int MaxBytes = 16 * 1024 * 1024;
 
     private string PathFor(string identifier) => Path.Combine(stateDirectory, identifier.ToLowerInvariant(), "effects.json");
 
-    /// <summary>The records for one folder (full path, case ignored). Empty when there are none or the file is unreadable.</summary>
-    public Dictionary<string, EffectRecord> For(string identifier, string folder) =>
-        Load(identifier).TryGetValue(Key(folder), out var r) ? r : new Dictionary<string, EffectRecord>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> ignoredLogged = new(StringComparer.Ordinal);   // folder + the copy it is now
+
+    /// <summary>
+    /// The records for one folder (full path, case ignored) that are about the copy in it now (<see cref="CopyMarker"/>):
+    /// one the mod was installed over is only kept in the file. Empty when there are none or the file is unreadable.
+    /// </summary>
+    public Dictionary<string, EffectRecord> For(string identifier, string folder)
+    {
+        if (!Load(identifier).TryGetValue(Key(folder), out var all)) return new Dictionary<string, EffectRecord>(StringComparer.OrdinalIgnoreCase);
+        if (all.Values.All(r => r.CopyId == null)) return all;
+        var (id, known) = CopyMarker.Read(folder);
+        if (!known) return all;
+        var ours = all.Where(kv => kv.Value.CopyId == null || kv.Value.CopyId == id)
+                      .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        if (ours.Count < all.Count)
+        {
+            bool first;
+            lock (ignoredLogged) first = ignoredLogged.Add(Key(folder) + "|" + id);
+            if (first) info?.Invoke($"[Pickles] Effects: {all.Count - ours.Count} effect(s) were added to an earlier copy of the DJ mod in this folder; ignored for the one there now.");
+        }
+        return ours;
+    }
+
+    /// <summary>At start: records from before there were markers are tied to the copy that is in their folder now.</summary>
+    public void Stamp(string identifier)
+    {
+        var all = Load(identifier);
+        bool changed = false;
+        foreach (var (folder, records) in all)
+        {
+            if (records.Values.All(r => r.CopyId != null) || !File.Exists(Path.Combine(folder, UpdateApplier.MetaFile))) continue;
+            if (CopyMarker.Ensure(folder) is not { } id) continue;
+            foreach (var (option, r) in records.Where(kv => kv.Value.CopyId == null).ToList()) records[option] = r with { CopyId = id };
+            changed = true;
+        }
+        if (changed) Save(identifier, all);
+    }
 
     public void Put(string identifier, string folder, string optionId, EffectRecord record) =>
         Change(identifier, folder, records => records[optionId.ToLowerInvariant()] = record);
@@ -91,9 +125,19 @@ public sealed class EffectStore(string stateDirectory, Action<string>? warn = nu
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (k, v) in o["files"] as JsonObject ?? [])
             if (v is JsonValue sv && sv.TryGetValue(out string? sha) && UpdateFormats.IsSha(sha) && ModPaths.SafeRelative(k, upstream: true)) files[ModPaths.Norm(k)] = sha;
+        var hashes = new Dictionary<string, HelperHash>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (k, v) in o["helperHashes"] as JsonObject ?? [])
+            if (UpdateFormats.IsGuid(k) && v is JsonArray { Count: 2 } a && MetaIndex.Text(a[0]) is var whole && MetaIndex.Text(a[1]) is var bare
+                && UpdateFormats.IsSha(whole) && UpdateFormats.IsSha(bare)) hashes[k.ToLowerInvariant()] = new HelperHash(whole, bare);
         bool release = o["release"] is JsonValue rv && rv.TryGetValue(out bool b) && b;
         return new EffectRecord(Str("state")!, Str("action")!, Str("kind") ?? EffectRecord.KindEffect, release, Str("groupId")!.ToLowerInvariant(),
-                                Str("catalogueVersion") ?? "", helpers, files);
+                                Str("catalogueVersion") ?? "", helpers, files)
+        {
+            CopyId = Str("copyId") is { } copy && UpdateFormats.IsGuid(copy) ? copy.ToLowerInvariant() : null,
+            Name = Str("name") is { Length: > 0 } name ? name : null,
+            HelperHashes = hashes,
+            KeptHelpers = (o["keptHelpers"] as JsonArray ?? []).Select(MetaIndex.Text).Where(UpdateFormats.IsGuid).Select(s => s.ToLowerInvariant()).ToList(),
+        };
     }
 
     private void Save(string identifier, Dictionary<string, Dictionary<string, EffectRecord>> all)
@@ -103,13 +147,21 @@ public sealed class EffectStore(string stateDirectory, Action<string>? warn = nu
         {
             var ro = new JsonObject();
             foreach (var (id, r) in recs)
-                ro[id] = new JsonObject
+            {
+                var o = new JsonObject
                 {
                     ["state"] = r.State, ["action"] = r.Action, ["kind"] = r.Kind, ["release"] = r.Release, ["groupId"] = r.GroupId,
                     ["catalogueVersion"] = r.CatalogueVersion,
                     ["helpers"] = new JsonArray(r.Helpers.Select(h => (JsonNode)h).ToArray()),
                     ["files"] = new JsonObject(r.Files.Select(kv => new KeyValuePair<string, JsonNode?>(kv.Key, kv.Value))),
                 };
+                if (r.CopyId != null) o["copyId"] = r.CopyId;
+                if (r.Name != null) o["name"] = r.Name;
+                if (r.HelperHashes.Count > 0)
+                    o["helperHashes"] = new JsonObject(r.HelperHashes.Select(kv => new KeyValuePair<string, JsonNode?>(kv.Key, new JsonArray(kv.Value.Whole, kv.Value.Bare))));
+                if (r.KeptHelpers.Count > 0) o["keptHelpers"] = new JsonArray(r.KeptHelpers.Select(h => (JsonNode)h).ToArray());
+                ro[id] = o;
+            }
             copies[folder] = ro;
         }
         var path = PathFor(identifier);

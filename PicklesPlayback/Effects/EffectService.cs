@@ -70,6 +70,7 @@ public sealed class EffectService : IEffectControl, IDisposable
     private DateTime lastForced = DateTime.MinValue;
     private string? refetchedFor;   // the installed version a cached catalogue of another release was fetched again for
     private EffectPhase lastPhase = EffectPhase.Idle;
+    private int lastMatch;
     private string? previewVersion;
     internal TimeSpan PreviewRetry { get; set; } = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(10);
@@ -81,6 +82,7 @@ public sealed class EffectService : IEffectControl, IDisposable
         this.log = log;
         catalogue = new CatalogueClient(Path.Combine(stateDirectory, "effects"));
         previews = new PreviewCache(Path.Combine(stateDirectory, "effects", "previews"));
+        lastMatch = updater.MatchGeneration;
     }
 
     public EffectBrowserState State
@@ -93,6 +95,15 @@ public sealed class EffectService : IEffectControl, IDisposable
             {
                 lastPhase = phase;
                 if (phase is EffectPhase.Applied or EffectPhase.Failed or EffectPhase.Refused) Refresh(fetch: false);
+            }
+            // a check matched the copy to a release, or found that it is another one: what can be added changes with it
+            int match = updater.MatchGeneration;
+            if (match != lastMatch)
+            {
+                lastMatch = match;
+                bool loaded;
+                lock (sync) loaded = state.Catalogue != null;
+                if (loaded) Refresh(fetch: false);
             }
             RunAgain();
             lock (sync) return state;
@@ -153,6 +164,7 @@ public sealed class EffectService : IEffectControl, IDisposable
         {
             CatalogueResult result;
             lock (sync) result = new CatalogueResult(state.Catalogue, state.Offline, state.Problem);
+            var applied = updater.AppliedEffect;   // before the mod is read: the tiles then show this change
             var target = updater.Target(root, mods, out var targetProblem);
             if (fetch || result.Catalogue == null) result = await catalogue.Load(site(), ct, force).ConfigureAwait(false);
             // a cached catalogue of another release (the DJ mod was just updated): ask the site, however fresh the copy
@@ -171,6 +183,7 @@ public sealed class EffectService : IEffectControl, IDisposable
             if (result.Catalogue != null && target != null)
                 info = await Classify(result.Catalogue, target, ct).ConfigureAwait(false);
             lock (sync) state = new EffectBrowserState(false, result.Catalogue, result.Offline, result.Problem, target, targetProblem, info);
+            updater.EffectShown(applied);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception e)
@@ -189,13 +202,13 @@ public sealed class EffectService : IEffectControl, IDisposable
         {
             var releaseOptions = MetaIndex.AllOptionIds(release.Meta);
             var jars = new Dictionary<string, EffectManifest>(StringComparer.OrdinalIgnoreCase);
-            foreach (var id in MetaIndex.OptionIds(menu).Where(id => !releaseOptions.Contains(id) && !target.Records.ContainsKey(id)))
+            foreach (var id in MetaIndex.OptionIds(menu).Where(id => !releaseOptions.Contains(id) && !ModUpdater.Accounted(target.Records).Contains(id)))
                 if (c.Find(id) is { IsJar: true } jar)
                 {
                     try { jars[id] = await EffectPackages.Manifest(site(), jar, ct).ConfigureAwait(false); }
                     catch (UpdateException) { }
                 }
-            events = EventCopy.Classify(meta, release.Meta, release.Files, target.Records.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase), jars,
+            events = EventCopy.Classify(meta, release.Meta, release.Files, ModUpdater.Accounted(target.Records), jars,
                                         p => File.Exists(ModPaths.ResolveInside(target.Folder, p)));
         }
         return InstalledEffects.Classify(c, meta, p => File.Exists(ModPaths.ResolveInside(target.Folder, p)), target.Records, target.InstalledVersion, events);
