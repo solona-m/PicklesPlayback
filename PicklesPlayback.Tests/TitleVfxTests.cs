@@ -239,6 +239,7 @@ public class TitleVfxTests
         s.R.Update();
         Assert.Equal("TitleClear", s.Pen.TitleCalls.Last());
         Assert.Empty(s.Pen.TitleMods);
+        s.R.Wait(1);   // the redraw waits for the dance's effects to stop
         s.R.Update(3);
         Assert.Empty(s.Files());
     }

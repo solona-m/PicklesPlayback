@@ -230,6 +230,14 @@ internal sealed class FakePenumbra : IPenumbraService
         return new IpcResult(any ? 0 : 1);
     }
 
+    /// <summary>Records "RestoreAll"; answers as <see cref="RestoreSavedSettings"/>.</summary>
+    public IpcResult RestoreSavedSettingsEverywhere()
+    {
+        var r = RestoreSavedSettings(Collection);
+        Calls[^1] = "RestoreAll";
+        return r;
+    }
+
     /// <summary>The saved layer back without a call: Penumbra dropping the temporary settings itself.</summary>
     public void DropTemporary()
     {
@@ -344,7 +352,7 @@ internal sealed class FakePenumbra : IPenumbraService
     public List<string> TitleCalls => Calls.Where(c => c.StartsWith("Title")).ToList();
 
     /// <summary>A call that changes Penumbra: every "no write" check counts these, so a stray removal can't slip by.</summary>
-    public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call == "Restore"
+    public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call is "Restore" or "RestoreAll"
                                                        || call.StartsWith("SetOptions ") || call.StartsWith("Remove ") || call.StartsWith("Seek")
                                                        || call.StartsWith("Title");
     public int WriteCalls => Calls.Count(IsPenumbraWrite);

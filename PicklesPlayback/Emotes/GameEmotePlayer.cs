@@ -79,6 +79,7 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTa
         {
             var chara = (Character*)me.Address;
             if (chara->Mode != CharacterModes.Normal && !Looping(chara, id)) return true;
+            if (chara->EmoteController.EmoteId is var doing && doing != 0 && doing != id) return true;
             var map = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
             return map != null && map->IsPlayerMoving;
         }

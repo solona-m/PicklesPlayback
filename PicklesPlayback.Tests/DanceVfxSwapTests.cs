@@ -825,7 +825,7 @@ public class DanceVfxSwapTests
         x.Emote.StillDoing = false;
         x.Do(new Cmd.Stop(), 3);
         x.Wait(2);
-        Assert.Contains(x.Log.Lines, l => l.Level == "Debug" && l.Text.Contains(StopEmote.NotDancingAtStop));
+        Assert.Contains(x.Log.Lines, l => l.Level == "Info" && l.Text.Contains(StopEmote.NotDancingAtStop));
     }
 
     [Fact] // [EDGE-dance-vfx-swap-27]
@@ -901,6 +901,7 @@ public class DanceVfxSwapTests
         Assert.Single(x.Ran);
         Assert.Equal(redraws, x.Redraws);
         x.Do(new Cmd.Stop(), 3);
+        x.Wait(1);
         Assert.Equal(redraws + 1, x.Redraws);   // only Stop's silence redraw shows it
     }
 

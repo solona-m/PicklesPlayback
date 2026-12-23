@@ -328,7 +328,7 @@ public class ClosedWindowTests
     }
 
     [Fact] // [EDGE-closed-no-switch-17]
-    public void Engine_IdleAfterClosedStop_StopIsNoOp_PlayPicksNext()
+    public void Engine_IdleAfterClosedStop_StopTurnsTheSongOff_PlayPicksNext()
     {
         var r = Playing(A, B);
         r.WindowOpen = false;
@@ -336,7 +336,7 @@ public class ClosedWindowTests
         int mark = r.Pen.Calls.Count;
         r.Frame(StopCmd);
         r.Wait(3);
-        Assert.Empty(Writes(r.Pen, mark));
+        Assert.Equal(new[] { "Collection", "Restore", "Redraw" }, r.Pen.Calls.Skip(mark));
         r.Frame(PlayCmd);
         Assert.Equal(B, r.Selected);
     }

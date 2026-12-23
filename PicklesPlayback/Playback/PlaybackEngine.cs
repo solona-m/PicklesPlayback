@@ -31,7 +31,8 @@ public enum PlaybackState { Idle, Switching, Playing, Interrupted }
 internal sealed record PlaybackSnapshot(
     PlaybackState State, Guid? CurrentEntryId, Guid? LastPlayedEntryId, Song? Song, bool Stopping,
     TimeSpan Elapsed, TimeSpan? Length, TimeSpan? RedrawIn, bool WaitingForCharacter,
-    string? Message, IReadOnlyList<string> Warnings, bool Swapping = false)
+    string? Message, IReadOnlyList<string> Warnings, bool Swapping = false,
+    bool SongLeftOn = false)
 {
     public static readonly PlaybackSnapshot Initial =
         new(PlaybackState.Idle, null, null, null, false, TimeSpan.Zero, null, null, false, null, Array.Empty<string>());
@@ -133,6 +134,9 @@ internal sealed class PlaybackEngine
     private bool songSwitched;             // a switch to a song wrote Penumbra this frame; its redraw comes later (title scroller)
     private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
     private int failureStreak;
+    private Song? leftOn;                // Cue-cumber's settings for a song are in Penumbra, until a silence's redraw goes through
+    private TimeSpan? interruptedEnd;    // when the song a zone change interrupted would have ended
+    private bool silenceStarted, silenceLost;
     private bool queueEnded;             // autoplay ran out of songs this frame: the controller treats it as Stop
     private bool chainFromCommand;       // the current attempt chain began with a command (its retries run even with the window closed)
     private IReadOnlyList<string> warnings = Array.Empty<string>();
@@ -184,6 +188,10 @@ internal sealed class PlaybackEngine
 
     /// <summary>Switching towards silence (Stop, or the queue ran out).</summary>
     public bool Stopping => stopping;
+
+    /// <summary>Playback isn't running, but a song's settings are still in Penumbra (the window closed at its end, a zone
+    /// change, a refused removal): Stop still has something to turn off.</summary>
+    public bool SongLeftOn => leftOn != null && !IsActive;
 
     private abstract record Target
     {
@@ -317,6 +325,22 @@ internal sealed class PlaybackEngine
         return ended;
     }
 
+    /// <summary>True once, on the frame Penumbra accepted a silence (Stop, the queue's end, a command past it).</summary>
+    public bool TakeSilenceStarted()
+    {
+        bool started = silenceStarted;
+        silenceStarted = false;
+        return started;
+    }
+
+    /// <summary>True once, when an accepted silence ended with no successful redraw. Not when a new command replaced it.</summary>
+    public bool TakeSilenceLost()
+    {
+        bool lost = silenceLost;
+        silenceLost = false;
+        return lost;
+    }
+
     private bool ArmableNow => (State == PlaybackState.Switching && !stopping) || retryAfter != null;
 
     // Every way out of a pending start drops the arm, without listing them.
@@ -382,14 +406,14 @@ internal sealed class PlaybackEngine
                     break;
                 case (VState.Interrupted, PlaybackCommand.Next):
                     if (queue.NextPlayable(pos) is { } n2) { pos = n2.EntryId; target = new Target.Entry(pos.Value); vs = VState.Active; }
-                    else { last = pos; pos = null; vs = VState.Idle; target = new Target.IdleNoIpc(); }
+                    else { last = pos; pos = null; vs = VState.Idle; target = Off(); }
                     break;
                 case (VState.Interrupted, PlaybackCommand.Previous):
                     pos = (pos is { } cur2 ? queue.PreviousPlayable(cur2)?.EntryId : null) ?? pos;
                     if (pos is { } id3) { target = new Target.Entry(id3); vs = VState.Active; }
                     break;
                 case (VState.Interrupted, PlaybackCommand.Stop):
-                    last = pos; pos = null; vs = VState.Idle; target = new Target.IdleNoIpc();
+                    last = pos; pos = null; vs = VState.Idle; target = Off();
                     break;
 
                 case (VState.Idle, PlaybackCommand.Play p):
@@ -406,6 +430,7 @@ internal sealed class PlaybackEngine
                     if (last is { } l && queue.Find(l) is { Playable: true }) { pos = l; target = new Target.Entry(l); vs = VState.Active; }
                     break;
                 case (VState.Idle, PlaybackCommand.Stop):
+                    if (SongLeftOn) target = new Target.Silence();
                     break;
             }
             if (!ReferenceEquals(target, before)) targetCause = ChangeCause.Of(cmd);
@@ -418,6 +443,9 @@ internal sealed class PlaybackEngine
         else if (seek != null) ApplySeek(seek);
         if (playFromStopped && ArmableNow) playArmed = true;
     }
+
+    // Out of an interruption: a song left on is turned off as Stop does; otherwise there is nothing to undo.
+    private Target Off() => leftOn != null ? new Target.Silence() : new Target.IdleNoIpc();
 
     private Guid? AfterOrFirst(Guid? last, bool wrap)
     {
@@ -443,7 +471,11 @@ internal sealed class PlaybackEngine
                 break;
             case Target.Silence:
                 if (State == PlaybackState.Switching && stopping) return; // unchanged target
-                if (!RequireAvailable()) return;
+                if (!RequireAvailable())
+                {
+                    if (!IsActive) GoIdle(Message);   // the song stays marked as left on: a later Stop can still turn it off
+                    return;
+                }
                 StartSilence(null, auto: false, cause);
                 break;
             case Target.Entry e:
@@ -501,8 +533,10 @@ internal sealed class PlaybackEngine
         var writesFrom = clock.Now;
         switchCueWritten = false;
         var result = switcher.Select(song!, lib);
+        if (result.Writes.Any(w => w.Result.Ok)) leftOn = result.Ok ? song : leftOn ?? song;   // a failed switch can still have changed something
         if (result.Ok)
         {
+            interruptedEnd = null;
             FlushHeld();
             changeLog.Switched(cause, song!, result, chainNoOffLogged);
             switchCause = cause;
@@ -622,8 +656,8 @@ internal sealed class PlaybackEngine
 
     private void StartSilence(string? message, bool auto, ChangeCause cause)
     {
-        var song = CurrentSong;
-        if (song == null)
+        interruptedEnd = null;
+        if ((CurrentSong ?? leftOn) == null)
         {
             GoIdle(message);
             if (penumbra.Status == PenumbraStatus.Available) ClearSeek(cause, redrawComing: false);   // e.g. a seek left on after the window-closed song end
@@ -636,7 +670,7 @@ internal sealed class PlaybackEngine
         DropSeekRedraw();
         FlushHeld();
         var r = switcher.Silence();
-        changeLog.Silenced(cause, song, r);
+        changeLog.Silenced(cause, r);
         IReadOnlyList<string> restoreWarnings;
         if (r.Ok) { cues?.SavedSettingsBack(); restoreWarnings = Array.Empty<string>(); }   // the silence removed every Cue-cumber temporary setting
         else restoreWarnings = RestoreCues(cause);   // refused: put back what can be, mod by mod
@@ -649,6 +683,7 @@ internal sealed class PlaybackEngine
             return;
         }
         stopping = true;
+        silenceStarted = true;
         State = PlaybackState.Switching;
         redrawAt = clock.Now + (auto ? delay() : TimeSpan.Zero);
         warnings = restoreWarnings;
@@ -861,6 +896,7 @@ internal sealed class PlaybackEngine
         CurrentEntryId = null;
         CurrentSong = null;
         stopping = false;
+        interruptedEnd = null;
         retryAfter = null;
         State = PlaybackState.Idle;
         warnings = Array.Empty<string>();
@@ -874,6 +910,7 @@ internal sealed class PlaybackEngine
         CurrentEntryId = null;
         CurrentSong = null;
         LastPlayedEntryId = null;
+        interruptedEnd = null;
         State = PlaybackState.Idle;
         Message = null;
     }
@@ -896,8 +933,33 @@ internal sealed class PlaybackEngine
         bool seekAppliedNow = seekAppliedThisFrame;   // a seek's redraw waits for the frame after its Penumbra write
         seekAppliedThisFrame = false;
 
-        if (IsActive && penumbra.Status != PenumbraStatus.Available) { Interrupt(Messages.PenumbraStopped); return; }
-        if (State == PlaybackState.Playing && !game.PlayerPresent) { Interrupt(Messages.ZoneChange); return; }
+        if (IsActive && penumbra.Status != PenumbraStatus.Available) { Interrupt(stopping ? Messages.PenumbraNotAvailable : Messages.PenumbraStopped); return; }
+        if (State == PlaybackState.Playing && !game.PlayerPresent)
+        {
+            TimeSpan? end = CurrentSong?.Parsed.Length is { } left ? startedAt + left : null;
+            Interrupt(Messages.ZoneChange);
+            interruptedEnd = end;
+            return;
+        }
+        if (State == PlaybackState.Switching && !game.PlayerPresent)
+        {
+            // A held redraw must not start a song later on its own: after a logout, or an automatic switch with the window closed.
+            if (stopping && !game.LoggedIn)
+            {
+                leftOn = null;   // removed already; the next login draws the character without the song
+                Interrupt(Message);
+                return;
+            }
+            if (!stopping && (!game.LoggedIn || (!chainFromCommand && !windowOpen())))
+            {
+                var cause = new ChangeCause(ChangeReason.Interrupted);
+                var removed = switcher.Silence();
+                changeLog.Silenced(cause, removed);
+                if (removed.Ok) { cues?.SavedSettingsBack(); leftOn = null; }
+                Interrupt(Messages.ZoneChange);   // the entry is kept: Play carries on with this song
+                return;
+            }
+        }
 
         if (retryAfter != null && penumbra.Status != PenumbraStatus.Available) retryAfter = null;   // never resume on its own later
 
@@ -986,13 +1048,30 @@ internal sealed class PlaybackEngine
             AfterRedraw(redrawn);
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
             if (trimAfterRedraw) Trim();   // the game is off the old cut now
-            if (stopping) { var kept = warnings; GoIdle(Message); warnings = kept; return; }   // a refused restore stays shown
+            if (stopping)
+            {
+                if (redrawn) leftOn = null; else silenceLost = true;
+                var kept = warnings; GoIdle(Message); warnings = kept;   // a refused restore stays shown
+                return;
+            }
             bool fromStop = playArmed;   // CompleteSongStart clears it
             CompleteSongStart();
             if (redrawn && look != null && CurrentSong is { } begun)
                 startCheck!.Begin(look, begun, switchCause, new SongSwitchFacts(switchDelay, switchWrites, switchCueWritten, danceChanged, fromStop));
             // After AfterRedraw: its DropRunWatch would drop a check armed before it.
             if (redrawn && checkSong != null) ArmSongSoundCheck(checkSong, switchCause, soundMark, liveBefore, fromStop);
+            return;
+        }
+
+        if (State == PlaybackState.Interrupted && interruptedEnd is { } over && clock.Now >= over && penumbra.Status == PenumbraStatus.Available)
+        {
+            // The song a zone change interrupted would be over by now. Nothing left to play: the queue ran out, as Stop.
+            interruptedEnd = null;
+            if (windowOpen() && queue.NextPlayable(CurrentEntryId) == null)
+            {
+                chainFromCommand = false;
+                EndOfQueue(null, new ChangeCause(ChangeReason.QueueEnded));
+            }
             return;
         }
 
@@ -1313,14 +1392,20 @@ internal sealed class PlaybackEngine
         else swapper.Release();
     }
 
-    private void Interrupt(string message)
+    private void Interrupt(string? message)
     {
         DropRuns("character or Penumbra gone");
         swapper?.Release();
         DropSeekRedraw();
         if (penumbra.Status == PenumbraStatus.Available) ClearSeek(new ChangeCause(ChangeReason.Interrupted), redrawComing: false);
         if (trimAfterRedraw) Trim();   // no redraw is coming
-        if (stopping) { var kept = warnings; GoIdle(message); warnings = kept; return; } // it was going silent anyway
+        if (stopping)   // it was going silent anyway
+        {
+            silenceLost = true;
+            var kept = warnings; GoIdle(message); warnings = kept;
+            return;
+        }
+        interruptedEnd = null;
         State = PlaybackState.Interrupted;
         stopping = false;
         retryAfter = null;
@@ -1338,6 +1423,6 @@ internal sealed class PlaybackEngine
         bool waiting = State == PlaybackState.Switching && RedrawDue <= now && !game.PlayerPresent;
         return new PlaybackSnapshot(State, CurrentEntryId, LastPlayedEntryId, stopping ? null : CurrentSong, stopping,
                                     elapsed, stopping ? null : CurrentSong?.Parsed.Length, redrawIn, waiting,
-                                    waiting ? Messages.WaitingForCharacter : Message, warnings, swapping);
+                                    waiting ? Messages.WaitingForCharacter : Message, warnings, swapping, SongLeftOn);
     }
 }

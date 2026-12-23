@@ -607,7 +607,7 @@ public class PlaybackEngineTests
     }
 
     [Fact] // [AC-playback-plugin-8][EDGE-playback-plugin-55]
-    public void InterruptedNext_NoNextPlayable_IdleNoIpc()
+    public void InterruptedNext_NoNextPlayable_TurnsTheSongOff()
     {
         var r = EngineRig.Abc();
         r.AddAll("a (00:01:00)");
@@ -618,8 +618,10 @@ public class PlaybackEngineTests
         int calls = r.Pen.Calls.Count;
         r.Game.PlayerPresent = true;
         r.Frame(NextCmd);
+        Assert.True(r.Engine.Stopping);
+        r.Wait(3);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
-        Assert.Equal(calls, r.Pen.Calls.Count);
+        Assert.Equal(new[] { "Collection", "Restore", "Redraw" }, r.Pen.Calls.Skip(calls));
     }
 
     [Fact] // [AC-playback-plugin-8][EDGE-playback-plugin-55]
@@ -709,7 +711,7 @@ public class PlaybackEngineTests
     [InlineData("Interrupted", "Play", "Switching", 1)]
     [InlineData("Interrupted", "Next", "Switching", 2)]
     [InlineData("Interrupted", "Previous", "Switching", 0)]
-    [InlineData("Interrupted", "Stop", "Idle", -1)]
+    [InlineData("Interrupted", "Stop", "Switching", -1)]
     public void TransitionTable(string start, string command, string expectedState, int expectedIndex)
     {
         var r = EngineRig.Abc();
@@ -731,7 +733,7 @@ public class PlaybackEngineTests
         r.Engine.ApplyFrame(new[] { cmd });
         Assert.Equal(expectedState, r.Engine.State.ToString());
         if (expectedIndex >= 0) Assert.Equal(ids[expectedIndex], r.Engine.CurrentEntryId);
-        if (start == "Interrupted" && command == "Stop") Assert.Equal(callsBefore, r.Pen.Calls.Count);   // [EDGE-stop-removes-temp-10] no Restore either
+        if (start == "Interrupted" && command == "Stop") Assert.Equal(new[] { "Collection", "Restore" }, r.Pen.Calls.Skip(callsBefore));   // [AC-cue-issues-3] the song was left on
     }
 
     [Fact] // [AC-playback-plugin-12][AC-song-seek-1]

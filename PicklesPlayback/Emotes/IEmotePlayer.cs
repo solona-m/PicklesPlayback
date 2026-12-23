@@ -12,7 +12,7 @@ internal interface IEmotePlayer
     bool IsDoing(ushort id);
     /// <summary>Ends the character's emote loop, only while it is still this emote. True when it was stopped.</summary>
     bool StopIfDoing(ushort id);
-    /// <summary>True when the character is walking, or in a mode other than standing or this emote's loop. Read only.</summary>
+    /// <summary>True when the character is walking, in another emote, or in a mode other than standing or this emote's loop. Read only.</summary>
     bool HasMovedOn(ushort id);
     /// <summary>Plays this emote's loop animation again on the local character only (no intro, nothing sent to the server),
     /// only while the character is drawn and still in this emote's loop. True when it was restarted.</summary>

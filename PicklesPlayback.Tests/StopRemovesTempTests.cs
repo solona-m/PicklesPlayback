@@ -216,6 +216,36 @@ public class StopRemovesTempTests
         Assert.Contains(sim.Log.Lines, l => l.Text.Contains("1 of 1 OK"));
     }
 
+    [Fact] // [EDGE-cue-issues-1]
+    public void Ipc_RestoreEverywhere_AllTracked_RefusedKept()
+    {
+        var sim = new PenumbraTempSim();
+        sim.Save("M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        Assert.Equal(1, ipc.RestoreSavedSettingsEverywhere().Code);   // nothing tracked
+        Assert.Empty(sim.Gate.Invocations.Where(i => i.Label == PenumbraIpc.LabelRemoveAllTemporaryModSettings));
+        Assert.True(new SongSwitcher(ipc).Select(Song("M", "A", "a1"), Lib).Ok);
+        sim.Codes[PenumbraIpc.LabelRemoveAllTemporaryModSettings] = 19;
+        Assert.Equal(19, ipc.RestoreSavedSettingsEverywhere().Code);
+        Assert.True(sim.Temps.ContainsKey((C1, "M")));
+        sim.Codes.Clear();
+        Assert.True(ipc.RestoreSavedSettingsEverywhere().Ok);   // still tracked, so this one reaches it
+        Assert.False(sim.Temps.ContainsKey((C1, "M")));
+        Assert.Equal(1, ipc.RestoreSavedSettingsEverywhere().Code);
+    }
+
+    [Fact] // [EDGE-cue-issues-36]
+    public void Ipc_RestoreEverywhere_CollectionMissing_CountsAsGone()
+    {
+        var sim = new PenumbraTempSim();
+        sim.Save("M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        Assert.True(new SongSwitcher(ipc).Select(Song("M", "A", "a1"), Lib).Ok);
+        sim.Codes[PenumbraIpc.LabelRemoveAllTemporaryModSettings] = 2;
+        Assert.True(ipc.RestoreSavedSettingsEverywhere().Ok);
+        Assert.Equal(1, ipc.RestoreSavedSettingsEverywhere().Code);   // untracked
+    }
+
     [Fact] // [AC-stop-removes-temp-7][EDGE-stop-removes-temp-4] a refused removal keeps every collection for unload
     public void Ipc_RestoreFails_AfterCollectionChange_UnloadStillRemovesOld()
     {
@@ -367,29 +397,31 @@ public class StopRemovesTempTests
     }
 
     [Fact] // [EDGE-stop-removes-temp-3]
-    public void Engine_Stop_NoCharacter_NoRestore()
+    public void Engine_Stop_NoCharacter_RestoresEverywhere()
     {
         var r = Playing(A, B);
         r.Pen.Lookup = CollectionLookup.NoCharacter;
         r.Frame(StopCmd);
-        Assert.DoesNotContain("Restore", r.Pen.Calls);
-        Assert.Equal(PlaybackState.Idle, r.Engine.State);
-        Assert.Contains(r.Log.Lines, l => l.Level == "Warning" && l.Text.Contains("not made: no character. Trigger: Stop button."));
+        Assert.Single(r.Pen.Calls, c => c == "RestoreAll");
+        Assert.True(r.Engine.Stopping);
+        Assert.Empty(r.Pen.TemporaryMods);
+        Assert.DoesNotContain(r.Log.Lines, l => l.Level == "Warning");
     }
 
     [Fact] // [EDGE-stop-removes-temp-9][EDGE-stop-removes-temp-10]
-    public void Engine_ClosedWindowSongEnd_ThenStop_NoCalls()
+    public void Engine_ClosedWindowSongEnd_ThenStop_RemovesAndRedraws()
     {
         var r = Playing(A, B);
         r.WindowOpen = false;
         r.Wait(62);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
-        Assert.Contains("M", r.Pen.TemporaryMods);   // the bar stays: the decided gap
+        Assert.Contains("M", r.Pen.TemporaryMods);   // the song is left on
         int calls = r.Pen.Calls.Count;
         r.WindowOpen = true;
         r.Frame(StopCmd);
         r.Wait(3);
-        Assert.Equal(calls, r.Pen.Calls.Count);
+        Assert.Equal(new[] { "Collection", "Restore", "Redraw" }, r.Pen.Calls.Skip(calls));
+        Assert.Empty(r.Pen.TemporaryMods);
     }
 
     [Fact] // [EDGE-stop-removes-temp-12]
@@ -420,6 +452,7 @@ public class StopRemovesTempTests
         Assert.Contains("Restore", after);
         Assert.DoesNotContain("Redraw", after);   // next frame
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
+        r.Clock.Advance(PicklesPlayback.Emotes.StopEmote.EffectStop.TotalSeconds);
         r.Update();
         Assert.True(r.Pen.Calls.Skip(mark).ToList().IndexOf("Redraw") > after.IndexOf("Restore"));
         r.Wait(1.25);
@@ -434,6 +467,7 @@ public class StopRemovesTempTests
         int restore = r.Pen.Calls.LastIndexOf("Restore");
         Assert.True(restore >= 0);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
+        r.Clock.Advance(PicklesPlayback.Emotes.StopEmote.EffectStop.TotalSeconds);
         r.Update();
         Assert.True(r.Pen.Calls.LastIndexOf("Redraw") > restore);
         r.Wait(1.25);

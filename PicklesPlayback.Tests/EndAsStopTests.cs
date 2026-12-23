@@ -273,9 +273,9 @@ public class EndAsStopTests
     {
         using var r = Dancing(setup: x => x.Emote.UnlockedFor = id => id != Bow);
         UntilQueueEnd(r);
-        r.Update();   // the silence redraw
+        r.Update();
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
-        r.Wait(1.25);
+        r.Wait(1.75);
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
         Assert.Contains(Line(Bow, "not unlocked"), Debug(r));
@@ -288,7 +288,7 @@ public class EndAsStopTests
         r.Pen.FailSetOption[B] = 5;
         UntilQueueEnd(r);
         r.Update();
-        r.Wait(1.25);
+        r.Wait(1.75);   // the dance's effects stop (0.5 s), the redraw, then the settle
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
         Assert.Equal((PlaybackState.Idle, Messages.AllFailed), (r.Snap.Playback.State, r.Snap.Playback.Message));
     }
@@ -307,14 +307,14 @@ public class EndAsStopTests
         Assert.Empty(r.Emote.Stopped);
         Assert.Equal(isDoing, r.Emote.IsDoingCalls);
         r.WindowOpen = true;
-        r.Controller.Post(StopCmd);
+        r.Controller.Post(StopCmd);   // the song was left on, so this Stop is a real one
         r.Wait(4);
-        Assert.Equal(new[] { StepDance }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
     }
 
     [Fact] // [EDGE-end-as-stop-2]
-    public void Controller_QueueEnd_HeldSilenceRedraw_BowOneSecondAfterItHappens()
+    public void Controller_QueueEnd_HeldSilenceRedraw_StillHappens_NoBow()
     {
         using var r = Dancing();
         UntilQueueEnd(r);
@@ -323,14 +323,12 @@ public class EndAsStopTests
         r.Wait(3);
         Assert.Equal(redraws, r.Pen.Redraws);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
-        Assert.DoesNotContain(Line(Bow, "no character"), Debug(r));
+        Assert.Contains(Line(Bow, "no character"), Debug(r));   // back from a loading screen, nobody is dancing
         r.Game.PlayerPresent = true;
         r.Update();
         Assert.Equal(redraws + 1, r.Pen.Redraws);
-        r.Wait(0.75);
+        r.Wait(3);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
-        r.Wait(0.5);
-        Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
     }
 
     [Fact] // [EDGE-end-as-stop-3][AC-stop-removes-temp-3]
@@ -433,6 +431,7 @@ public class EndAsStopTests
         UntilQueueEnd(r);
         r.WindowOpen = false;
         int redraws = r.Pen.Redraws;
+        r.Clock.Advance(StopEmote.EffectStop.TotalSeconds);
         r.Update();
         Assert.Equal(redraws + 1, r.Pen.Redraws);
         r.Wait(1.25);
@@ -456,6 +455,7 @@ public class EndAsStopTests
     }
 
     [Fact] // [EDGE-end-as-stop-10][AC-stop-removes-temp-2] the On Stop emote is for Stop and the queue running out only
+    // [EDGE-cue-issues-31]
     public void Controller_CommandChainAllFailed_NoBow()
     {
         using var r = Dancing(new[] { A, B, C });
@@ -466,18 +466,25 @@ public class EndAsStopTests
         r.Wait(5);
         Assert.Equal((PlaybackState.Idle, Messages.AllFailed), (r.Snap.Playback.State, r.Snap.Playback.Message));
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
     }
 
     [Fact] // [EDGE-end-as-stop-11]
+    // [EDGE-cue-issues-31]
     public void Controller_NextOnLast_NoBow()
     {
         using var r = Dancing();
+        int redraws = r.Pen.Redraws;
         r.Controller.Post(NextCmd);
+        r.Update();
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);   // our loop ends, on this screen only
+        r.Wait(0.25);
+        Assert.Equal(redraws, r.Pen.Redraws);   // its effects get the stop signal first
         r.Wait(5);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
     }
 
     // ------------------------------------------------------------------ README

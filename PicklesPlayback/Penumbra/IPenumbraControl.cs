@@ -24,6 +24,7 @@ public readonly record struct CollectionLookup(Guid Id, CollectionProblem Proble
 public readonly record struct IpcResult(int Code)
 {
     public const int CallFailed = -1;
+    public const int CollectionMissing = 2;
 
     public bool Ok => Code is 0 or 1;
 
@@ -34,7 +35,7 @@ public readonly record struct IpcResult(int Code)
     {
         0 or 1 => "",
         CallFailed => Strings.Penumbra.NoAnswer,
-        2 => Strings.Penumbra.NoCollection,
+        CollectionMissing => Strings.Penumbra.NoCollection,
         3 => Strings.Penumbra.NoMod,
         4 => Strings.Penumbra.NoPlaylist,
         5 => Strings.Penumbra.NoOption,
@@ -152,6 +153,13 @@ public interface IPenumbraControl
     /// settings stay. The saved settings apply again at the next redraw. Code 1: there were none.
     /// </summary>
     IpcResult RestoreSavedSettings(Guid collection);
+
+    /// <summary>
+    /// As <see cref="RestoreSavedSettings"/>, for every collection Cue-cumber wrote to, so it needs no character. Code 1
+    /// when there is none; otherwise the first failure (that collection stays tracked), or Success. A collection that no
+    /// longer exists counts as done.
+    /// </summary>
+    IpcResult RestoreSavedSettingsEverywhere();
 
     /// <summary>RedrawObject(0, Redraw). False if the call failed.</summary>
     bool Redraw();

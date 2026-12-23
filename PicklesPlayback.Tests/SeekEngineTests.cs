@@ -556,7 +556,7 @@ public class SeekEngineTests
         Assert.Empty(r.Engine.Snapshot().Warnings);
         r.Pen.Status = PenumbraStatus.Available;
         r.Frame(StopCmd);
-        Assert.Equal(new[] { "SeekClear" }, Since(r, m));
+        Assert.Equal(new[] { "Collection", "Restore", "SeekClear" }, Since(r, m));
     }
 
     [Fact] // [EDGE-song-seek-46]
@@ -639,10 +639,11 @@ public class SeekEngineTests
         Assert.Empty(s.Ops);             // the mod may still point at the cut
         Assert.NotEmpty(r.Pen.SeekMods);
         r.Pen.Status = PenumbraStatus.Available;
-        r.Frame(StopCmd);                // Stop from Interrupted (IdleNoIpc): the seek goes now
+        r.Frame(StopCmd);                // Stop from Interrupted: the song and the seek go now
         Assert.Contains("SeekClear", Since(r, m));
-        Assert.DoesNotContain("Redraw", Since(r, m));
         Assert.Empty(r.Pen.SeekMods);
+        r.Wait(1);
+        Assert.Contains("Redraw", Since(r, m));
         Assert.Equal(new[] { "KeepOnly null" }, s.Ops);
     }
 

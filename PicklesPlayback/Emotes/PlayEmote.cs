@@ -94,8 +94,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     private void Ran(string what) => Latest = new EmoteRun(Latest.For, false, clock.Now, $"{what} at +{After}");
     private string After => (clock.Now - Latest.For).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
 
-    /// <summary>Playback went idle or silent without a Stop (the window closed at a song's end, or a command ran past the
-    /// queue's end): a later Stop must not end the DJ's own emote.</summary>
+    /// <summary>Playback is over and no song is left on: a later Stop must not end the DJ's own emote.</summary>
     public void ForgetPlayed() => playedId = null;
 
     /// <summary>

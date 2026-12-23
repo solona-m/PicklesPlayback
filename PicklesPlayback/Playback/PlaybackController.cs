@@ -266,12 +266,9 @@ internal sealed class PlaybackController : IDisposable
         StartDanceIndexIfDue();
         StartScanIfPending();
         DrainEdits();
-        DrainCommands();
+        bool stopPressed = DrainCommands();
         Engine.Tick();
-        // The queue ran out: as for Stop, hand the On Play emote to the On Stop emote before the silence redraw.
-        // Keep this right after Engine.Tick(), before the emote ticks and ForgetPlayed below: run after ForgetPlayed,
-        // the dance would already be forgotten and the queue's end would neither bow nor end it.
-        if (Engine.TakeQueueEnd()) stopEmote.OnStop(playEmote.OnStop(), config);
+        HandOverDance(stopPressed);
         bool songStart = Engine.TakeSongStart();
         bool cueRedraw = Engine.TakeCueRedraw();
         bool seekRedraw = Engine.TakeSeekRedraw();
@@ -285,7 +282,7 @@ internal sealed class PlaybackController : IDisposable
         playEmote.Tick(Engine.State == PlaybackState.Playing);
         stopEmote.Tick(Engine.Stopping, Engine.IsActive && !Engine.Stopping);
         if (stopEmote.TakeDanceEnded()) Engine.HoldRedraw(StopEmote.EffectStop);   // the frame it ended in: before any redraw
-        if (Engine.State == PlaybackState.Idle || Engine.Stopping) playEmote.ForgetPlayed();
+        if (Engine.State == PlaybackState.Idle && !Engine.SongLeftOn) playEmote.ForgetPlayed();
         titles.Update(new TitleFrame(config.HonorificTitleEnabled, config.HonorificTitleAbove, Engine.State, Engine.Stopping, Engine.CurrentSong,
                                      songStart, songStart || cueRedraw || seekRedraw, game.PlayerPresent, game.LoggedIn));
         bool songSwitch = Engine.TakeSongSwitch();   // taken every frame, so a stale switch never applies later
@@ -1199,20 +1196,33 @@ internal sealed class PlaybackController : IDisposable
 
     // ------------------------------------------------------------------ playback
 
-    private void DrainCommands()
+    /// <summary>
+    /// Hands the On Play emote to the On Stop emote once Penumbra accepted the silence. Keep it right after Engine.Tick(),
+    /// before the emote ticks and ForgetPlayed: a silence never redraws in the frame it starts, so the dance still ends
+    /// before that redraw. A refused Stop hands nothing over: the song is still on, and so is its dance.
+    /// </summary>
+    private void HandOverDance(bool stopPressed)
+    {
+        bool queueEnd = Engine.TakeQueueEnd();
+        if (Engine.TakeSilenceStarted()) stopEmote.OnStop(playEmote.OnStop(), config, bow: stopPressed || queueEnd);
+        else if (stopPressed && Engine.IsActive && !Engine.Stopping) stopEmote.OnStop(playEmote.OnStop(), config);   // Stop, then Play or Next in one frame: ends as resumed
+        if (Engine.TakeSilenceLost()) stopEmote.Abandon();
+    }
+
+    /// <returns>Whether Stop was among them.</returns>
+    private bool DrainCommands()
     {
         var list = new List<PlaybackCommand>();
         while (commands.TryDequeue(out var c)) list.Add(c);
         if (list.Count > 0 && (penumbra.Status != PenumbraStatus.Available || collection != CollectionState.Ok))
         {
-            // Without Penumbra or a character only Stop goes through (it needs no Penumbra call when interrupted).
+            // Without Penumbra or a character only Stop goes through (it can remove Cue-cumber's settings without a character).
             int dropped = list.RemoveAll(c => c is not PlaybackCommand.Stop);
             if (dropped > 0) log.Debug($"[Pickles] Ignored {dropped} transport command(s): Penumbra or the character isn't ready.");
         }
         if (list.Count > 0) editMessage = null;   // a stale "Saved …" mustn't hide what playback says next
-        // Before the engine applies Stop, so the Stop emote checks the dance before the redraw.
-        if (list.Any(c => c is PlaybackCommand.Stop)) stopEmote.OnStop(playEmote.OnStop(), config);
         Engine.ApplyFrame(list);
+        return list.Any(c => c is PlaybackCommand.Stop);
     }
 
     // ------------------------------------------------------------------ snapshot
