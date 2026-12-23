@@ -310,6 +310,19 @@ public sealed class UpdateApplierTests : IDisposable
         AssertAllOriginal();
     }
 
+    [Fact] // [EDGE-booth-realign-35]
+    public void CommittedWithOnlyTheMetaLeftIsFinished()
+    {
+        SwapWithRecords();
+        foreach (var f in new[] { "a.avfx", "b/b.avfx", "gone.avfx" }) File.Delete(Path.Combine(Mod, f + ".cu-old"));   // moved before the game stopped
+        Assert.True(new UpdateApplier(State).Recover(Backup).RolledForward);
+        Assert.Equal("{\"old\":1}", File.ReadAllText(Path.Combine(Backup, Ident, "2", "meta.json")));
+        Assert.Equal("a2", Read("a.avfx"));
+        Assert.Equal(NewState, File.ReadAllBytes(StateJson));
+        Assert.Empty(Directory.GetFiles(temp, "*.cu-*", SearchOption.AllDirectories));
+        Assert.False(applier.JournalExists);
+    }
+
     [Fact] // [EDGE-booth-realign-30]
     public void OldJournalStillRecovers()
     {
