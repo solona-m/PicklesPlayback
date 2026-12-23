@@ -228,6 +228,11 @@ you edited a picture whose panel changed, the notice tells you to redo it in the
 Settings → Mods → **DJ mod updates** shows the status, has **Check now**, and lets you turn automatic updates off (then
 **Update now** applies a downloaded update). Pickles' V6 mod is found by itself; a copy from before V6.54 needs the V6.54 pack installed once.
 
+An animated picture you put on the booth with the Playlist Editor moves along when Pickles moves the booth, and booths
+that were left behind by an earlier update are put right at the next check. If one can't be moved, Settings says so.
+Not using Cue-cumber for updates, or the booth looks out of place? Install the full DJ mod again, then add the picture again in
+the Playlist Editor: adding it again on its own keeps the old place.
+
 ### Effects
 
 **Add Effects** on the main window (or `/pickles effects`) shows every DJ Pickles effect with a preview. **Add** puts one
