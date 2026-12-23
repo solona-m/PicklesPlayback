@@ -158,7 +158,11 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
         var now = r.Now = probe.Read();
         var at = clock.Now - r.StartedAt;
         r.NextRead = clock.Now + Every;
-        if (at - r.LastRead > Freeze && r.Frozen < Deadline) r.Frozen += at - r.LastRead;
+        if (at - r.LastRead is var gap && gap > Freeze)
+        {
+            if (r.Frozen < Deadline) r.Frozen += gap;
+            r.DancingSince += gap;   // nor does it count as dancing
+        }
         r.LastRead = at;
 
         nint body = now.Dance?.Body ?? 0, before = r.Before.Sample.Dance?.Body ?? 0;
@@ -171,7 +175,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
 
         bool looping = now.Dance?.Looping == true;
         // Another emote starts its own dance: its sound needs its own time to load.
-        if (now.Dance is { } dance && dance.Emote != r.Emote) { r.Emote = dance.Emote; r.DancingSince = null; }
+        if (looping && now.Dance is { } dance && dance.Emote != r.Emote) { r.Emote = dance.Emote; r.DancingSince = null; }
         if (looping) { r.DanceEnded = null; if (body != 0) r.DancingSince ??= at; else r.DancingSince = null; }
         else
         {

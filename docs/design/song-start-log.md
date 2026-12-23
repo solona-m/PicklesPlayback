@@ -66,7 +66,6 @@ each and 0 s delay, the camera toward and away.
 
 - Dalamud stops writing `dalamud.log` at 100 MB until the game restarts: the lines, and the log the DJ saves, are then empty.
 - The dance file and its VFX can't be read safely, so the line doesn't name them.
-
 - It never redraws, retries or changes anything.
 - Playing isn't audible: a sound mixed out by something else counts as playing.
 - Missing VFX aren't looked for; the song is started by them, so both usually go together.

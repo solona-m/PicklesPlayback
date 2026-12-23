@@ -278,6 +278,40 @@ public class SongStartCheckTests
         Assert.DoesNotContain("dance ended", r.Line.Text);
     }
 
+    [Theory] // [EDGE-song-start-log-4]
+    [InlineData(Dance)]
+    [InlineData(0)]     // the game may clear the emote as it stops
+    [InlineData(16)]    // a wave ends the dance
+    public void DanceBegunAfterTheRedraw_ThenEnded_SaysWhen(int after)
+    {
+        var r = new Rig().Prove();
+        var dancing = r.P.Body!;
+        r.P.Body = dancing with { Mode = "Normal", Looping = false, Emote = 0 };
+        r.Begin();
+        r.Run(1);
+        r.P.Body = dancing;
+        r.Run(3);
+        r.P.Body = dancing with { Mode = "Normal", Looping = false, Emote = (ushort)after };
+        r.Run(8);
+        r.Info("not judged: not dancing");
+        Assert.Contains("dance ended at +4.1 s", r.Line.Text);
+    }
+
+    [Fact] // [EDGE-song-start-log-4]
+    public void FreezeWhileDancing_IsNotDancing()
+    {
+        var r = new Rig().Prove();
+        var dancing = r.P.Body!;
+        r.P.Body = dancing with { Mode = "Normal", Looping = false };
+        r.Begin();
+        r.Run(8);
+        r.P.Body = dancing;
+        r.Run(1);
+        r.Clock.Advance(6);
+        r.Run(3);
+        r.Info("not judged: the dance only just began");
+    }
+
     [Theory] // [AC-song-start-log-2][EDGE-song-start-log-4]
     [InlineData(Dance, 5, "this dance hasn't played a song yet this session")]   // away from the one that has: a long time ago
     [InlineData(5, Dance, "the dance only just began")]                          // to the one that has, too late to judge
