@@ -2200,7 +2200,7 @@
     "description": "Why an effect wasn't added: an option with the same name exists in that menu."
   },
   "Effects.RefusalVersionMismatch": {
-    "message": "The effect list is for another version of your DJ mod. Update the DJ mod first.",
+    "message": "The effect list is for another version of the DJ mod than yours. Update the DJ mod; if it is already up to date, Pickles hasn't published the list for it yet.",
     "description": "Why effects can't be added: the list is for a different DJ mod version."
   },
   "Effects.RefusalManualEventCopy": {

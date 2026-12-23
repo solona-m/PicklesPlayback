@@ -2196,7 +2196,7 @@
     "description": ""
   },
   "Effects.RefusalVersionMismatch": {
-    "message": "La lista de efectos es para otra versión de tu mod DJ. Actualiza primero el mod DJ.",
+    "message": "La lista de efectos es para otra versión del mod DJ distinta de la tuya. Actualiza el mod DJ; si ya está al día, Pickles aún no ha publicado la lista para él.",
     "description": ""
   },
   "Effects.RefusalManualEventCopy": {
