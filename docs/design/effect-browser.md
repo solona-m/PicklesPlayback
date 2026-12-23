@@ -65,7 +65,7 @@ it isn't available with this game version.
   paths changes on your screen.
 - **Playing.** Each served .avfx (at most 16) is played on the player with the game's ActorVfxCreate once Penumbra
   resolves its path to the try's own file (30 frames at most; then the ones that resolved play, and "couldn't be loaded
-safely" only when none did). The game's
+  safely" only when none did). The game's
   ActorVfxRemove is hooked only to learn which effects the game removed; the hook calls the original first, is enabled
   before the first effect and stays until unload.
 - **Ending.** Stop trying, the same picture again, closing the window, a song start, a zone change or logout, Penumbra

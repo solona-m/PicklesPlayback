@@ -274,7 +274,7 @@ public class EffectBrowserViewModelTests
 
     // ------------------------------------------------------------------ trying an effect
 
-    [Theory] // [AC-cue-gates-try-effects-10][EDGE-cue-gates-try-effects-71][EDGE-cue-gates-try-effects-52]
+    [Theory] // [AC-cue-gates-try-effects-10][EDGE-cue-gates-try-effects-52]
     [InlineData(TryBlock.Playing)]
     [InlineData(TryBlock.Penumbra)]
     [InlineData(TryBlock.GameVersion)]

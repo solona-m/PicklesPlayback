@@ -70,7 +70,7 @@ public class ActorVfxSpawnerSourceTests
         Assert.True(Needle.At(remove, "tracker.Take(now)") < Needle.At(remove, "foreach"));
     }
 
-    [Fact] // [EDGE-cue-gates-try-effects-60] regression, in game 2026-12-22: "not available with this game version" on every try
+    [Fact] // [EDGE-cue-gates-try-effects-35] regression, in game 2026-12-22: "not available with this game version" on every try
     public void InGameText_UsesTheModuleNotTheScannersCopy()
     {
         // Dalamud's scanner searches a copy: ScanText answers with the game's own addresses, TextSectionBase with the copy's.

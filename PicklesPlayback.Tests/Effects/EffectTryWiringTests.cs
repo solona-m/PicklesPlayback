@@ -38,7 +38,7 @@ public class EffectTryWiringTests
         Assert.Contains("BeforeClear = host.ClearEffectTry", Src("ModUpdate", "ModUpdater.cs"));
     }
 
-    [Fact] // [AC-cue-gates-try-effects-14][EDGE-cue-gates-try-effects-63]
+    [Fact] // [AC-cue-gates-try-effects-14][EDGE-cue-gates-try-effects-60][EDGE-cue-gates-try-effects-63]
     public void Plugin_TicksTheTry_AlwaysOn_ReadmeNote()
     {
         var plugin = Src("Plugin.cs");
