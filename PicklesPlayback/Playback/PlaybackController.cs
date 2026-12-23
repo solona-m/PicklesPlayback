@@ -136,6 +136,7 @@ internal sealed class PlaybackController : IDisposable
     private bool started;
     private TimeSpan lastRefresh;
     private bool lastPlayerPresent;
+    private bool wentAway;   // interrupted, and the character was in a loading screen since
     private Task<ScanResult>? scan;
     private CancellationTokenSource? scanCts;
     private bool scanPending;
@@ -301,6 +302,7 @@ internal sealed class PlaybackController : IDisposable
         stopEmote.Tick(Engine.Stopping, Engine.IsActive && !Engine.Stopping);
         if (stopEmote.TakeDanceEnded()) Engine.HoldRedraw(StopEmote.EffectStop);   // the frame it ended in: before any redraw
         if (Engine.State == PlaybackState.Idle && !Engine.SongLeftOn) playEmote.ForgetPlayed();
+        wentAway = Engine.State == PlaybackState.Interrupted && (wentAway || !game.PlayerPresent);
         titles.Update(new TitleFrame(config.HonorificTitleEnabled, config.HonorificTitleAbove, Engine.State, Engine.Stopping, Engine.CurrentSong,
                                      songStart, songStart || cueRedraw || seekRedraw, game.PlayerPresent, game.LoggedIn));
         bool songSwitch = Engine.TakeSongSwitch();   // taken every frame, so a stale switch never applies later
@@ -633,7 +635,11 @@ internal sealed class PlaybackController : IDisposable
                 // Stopped with nothing left to play: the whole queue is mixed, and Play starts from its top.
                 bool again = Engine.State == PlaybackState.Idle && Engine.LastPlayedEntryId is { } end && Queue.NextPlayable(end) == null;
                 var mix = Queue.MixAfter(again ? null : Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides);
-                if (again && mix != null) Engine.MoveLastPlayed(null);
+                if (again && mix != null)
+                {
+                    Engine.MoveLastPlayed(null);
+                    cues.ForgetHistory();   // a new set: its songs start from what was on at Play
+                }
                 return mix == null ? null : string.Format(Strings.Queue.MixedFmt, mix.Mixed, mix.Jumps);
             case EditCommand.RemoveEntry r:
                 var above = r.EntryId == Engine.LastPlayedEntryId ? Queue.PreviousPlayable(r.EntryId)?.EntryId : null;
@@ -645,6 +651,11 @@ internal sealed class PlaybackController : IDisposable
                 return (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
             case EditCommand.ClearQueue:
                 Queue.Clear(protectedId);
+                if (Queue.Count == 0)   // what is added next is a new set
+                {
+                    Engine.MoveLastPlayed(null);
+                    cues.ForgetHistory();
+                }
                 return null;
             case EditCommand.SaveQueueAs s:
                 var saveErr = store.Save(s.Name, Queue.ToData(), s.Overwrite);
@@ -1251,7 +1262,12 @@ internal sealed class PlaybackController : IDisposable
     private void HandOverDance(bool stopPressed)
     {
         bool queueEnd = Engine.TakeQueueEnd();
-        if (Engine.TakeSilenceStarted()) stopEmote.OnStop(playEmote.OnStop(), config, bow: stopPressed || queueEnd);
+        if (Engine.TakeSilenceStarted())
+        {
+            var dance = playEmote.OnStop();
+            if (wentAway && !stopPressed) dance = null;   // the loading screen ended ours: one started by hand since is the DJ's own
+            stopEmote.OnStop(dance, config, bow: stopPressed || queueEnd);
+        }
         else if (stopPressed && Engine.IsActive && !Engine.Stopping) stopEmote.OnStop(playEmote.OnStop(), config);   // Stop, then Play or Next in one frame: ends as resumed
         if (Engine.TakeSilenceLost()) stopEmote.Abandon();
     }

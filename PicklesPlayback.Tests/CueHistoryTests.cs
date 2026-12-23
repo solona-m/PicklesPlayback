@@ -87,6 +87,37 @@ public class CueHistoryTests
         Assert.Empty(r.Snap.Cues.Played);
     }
 
+    [Theory] // QA: a new set after the last one ended with the window closed
+    [InlineData("mix")]
+    [InlineData("clear")]
+    public void NewSetAfterClosedEnd_StartsWithoutTheOldCues(string how)
+    {
+        using var r = new CueRig();
+        int[] energies = [9, 5, 1];
+        for (int i = 0; i < 3; i++) r.C.Post(new Edit.SetEnergyOverride(new[] { r.R.Key(CueRig.Songs[i]) }, energies[i]));
+        r.Cue(0, Red.Changes[0]);
+        r.Play(0);
+        r.Do(new Cmd.Next());
+        r.Do(new Cmd.Next());
+        Assert.Equal("Red", r.Sel("Pickles", "Flamethrower"));
+        r.R.WindowOpen = false;
+        r.R.Wait(62, 1);
+        r.R.WindowOpen = true;
+        r.R.Update(2);
+        if (how == "mix") r.C.Post(new Edit.AutoMixQueue());
+        else
+        {
+            r.C.Post(new Edit.ClearQueue());
+            r.R.Add(CueRig.Songs[1], CueRig.Songs[2]);
+        }
+        r.R.Update();
+        Assert.Empty(r.Snap.Cues.Played);
+        Assert.NotEqual(CueRig.Songs[0], r.C.Queue.Entries[0].Key.OptionName);
+        r.Do(new Cmd.Play());
+        Assert.Equal(r.Id(0), r.C.Engine.CurrentEntryId);
+        Assert.Equal("Off", r.Sel("Pickles", "Flamethrower"));
+    }
+
     [Fact] // [EDGE-cue-issues-18]
     public void EditPlayedCue_StillCounts()
     {

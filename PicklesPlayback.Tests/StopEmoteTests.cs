@@ -409,6 +409,54 @@ public class StopEmoteTests
         Assert.Equal(redraws + 1, r.Pen.Redraws);
     }
 
+    [Theory] // QA: a refused Play while Stop's redraw waits
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Controller_RefusedPlayDuringTheWait_NothingLeftOn_OrStopStillWorks(bool undoRefused)
+    {
+        using var r = new CueRig(setup: x => x.Emote.StopEndsDance = true);
+        r.Pen.Mods["Muzik"] = new PicklesPlayback.Library.ModState(false, SongLibraryTests.Sel(("Love", "c (00:01:00)")));   // off, with a song as the saved choice
+        r.Play(0);
+        r.R.Wait(2);
+        r.Do(new Cmd.Stop());
+        int bows = r.R.Emote.Played.Count(id => id == Bow);
+        r.Pen.FailSetOption["b (00:01:00)"] = 5;
+        r.R.Wait(0.2, 0.1);
+        if (undoRefused) r.Pen.FailRestore = 19;
+        r.C.Post(new Cmd.Play(r.Id(1)));
+        r.R.Update();
+        r.Pen.FailRestore = null;
+        r.R.Wait(3);
+        Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
+        Assert.Equal(undoRefused, r.Snap.Playback.SongLeftOn);
+        Assert.Equal(undoRefused, r.Pen.Mods["Muzik"].Enabled);
+        if (!undoRefused) return;
+        Assert.Equal(bows, r.R.Emote.Played.Count(id => id == Bow));   // the song is still on
+        r.Do(new Cmd.Stop());
+        r.R.Wait(2);
+        Assert.False(r.Snap.Playback.SongLeftOn);
+        Assert.False(r.Pen.Mods["Muzik"].Enabled);
+    }
+
+    [Fact] // QA: the last song ends while away, but the dance after the loading screen is the DJ's own
+    public void Controller_ZoneChange_DanceStartedByHand_NotEnded()
+    {
+        using var r = Dancing(x => x.Emote.StopEndsDance = true);
+        r.Controller.Post(new Cmd.Play(r.Controller.Queue.Entries[^1].EntryId));
+        r.Update();
+        r.Wait(5);
+        r.Game.PlayerPresent = false;
+        r.Update();
+        r.Wait(5);
+        r.Game.PlayerPresent = true;
+        r.Emote.StillDoing = true;
+        int stopped = r.Emote.Stopped.Count;
+        r.Wait(65);
+        Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
+        Assert.Equal(stopped, r.Emote.Stopped.Count);
+        Assert.DoesNotContain(Bow, r.Emote.Played);
+    }
+
     [Fact] // [EDGE-cue-issues-49]
     public void Controller_StopWhileNotDancing_RedrawNextFrame()
     {

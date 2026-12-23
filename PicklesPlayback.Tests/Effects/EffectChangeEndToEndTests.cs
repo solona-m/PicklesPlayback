@@ -416,6 +416,51 @@ public class EffectChangeEndToEndTests
         Assert.NotEqual(seen, e.Updater.MatchGeneration);   // the tiles are read again
     }
 
+    [Fact] // QA: the kept menu is named, and deleting it is the way out
+    public void HelperKeptByUninstall_OtherEffectSharingIt_RefusedByName()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        var meta = e.Meta();
+        MetaIndexView.Group(meta, HAN)!["Name"] = "Mine";
+        e.Env.WriteMeta(meta);
+        e.Updater.DismissEffect();
+        e.Remove(Aurora);
+        Assert.Equal("Mine", Assert.Single(e.Run().KeptMenus!));
+        e.Updater.DismissEffect();
+        e.Add(Nebula);
+        var s = e.Run();
+        Assert.Equal((EffectPhase.Refused, EffectRefusal.HelperKept, "Mine"), (s.Phase, s.Refusal, s.Detail));
+    }
+
+    [Fact] // QA: an older build's record, and nothing to compare its helpers with
+    public void OldRecord_NoReleaseRemembered_UninstallWaitsForACheck_ThenKeepsNothing()
+    {
+        using var e = new EffectEnv();
+        e.Add(Aurora);
+        e.Run();
+        string dir = Path.Combine(e.Env.State, UpdateFixtures.Ident.ToLowerInvariant()), file = Path.Combine(dir, "effects.json");
+        var json = (JsonObject)JsonNode.Parse(File.ReadAllBytes(file))!;
+        foreach (var (_, recs) in (JsonObject)json["copies"]!)
+            foreach (var (_, rec) in (JsonObject)recs!)
+                foreach (var key in new[] { "copyId", "name", "helperHashes", "keptHelpers" }) ((JsonObject)rec!).Remove(key);
+        File.WriteAllText(file, json.ToJsonString());
+        foreach (var f in Directory.GetFiles(dir)) if (Path.GetFileName(f) != "effects.json") File.Delete(f);
+        e.Env.Config.ModUpdateAuto = false;
+        e.Env.Build();
+        e.Remove(Aurora);
+        var s = e.Run(1);
+        Assert.Equal((EffectPhase.Refused, EffectRefusal.NotMatched), (s.Phase, s.Refusal));
+        e.Env.Check().GetAwaiter().GetResult();
+        e.Updater.DismissEffect();
+        e.Remove(Aurora);
+        s = e.Run();
+        Assert.Equal(EffectPhase.Applied, s.Phase);
+        Assert.Empty(s.KeptMenus ?? []);
+        Assert.False(Has(e.Meta(), Aurora));
+    }
+
     [Fact] // [EDGE-effect-browser-41]
     public void UninstallNotRecorded_Refused()
     {

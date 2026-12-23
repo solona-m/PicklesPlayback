@@ -390,6 +390,9 @@ public sealed partial class ModUpdater
             {
                 if (previous is not { IsAdded: true } rec)
                 { Refuse(op, EffectRefusal.NotRecorded); return; }
+                // An older build's record can't tell an edited helper, and there is no release to compare with: the check asked for above helps.
+                if (rec.Release && rec.Helpers.Count > 0 && rec.HelperHashes.Count == 0 && (installed == null || baseMetaBytes == null))
+                { Refuse(op, EffectRefusal.NotMatched); return; }
                 if (matched && r.Catalogue != null && host.EffectSource?.Invoke() is { } source
                     && await ManualEventCopy(source, r.Catalogue, local, releaseBase, releaseFiles, records, mod, ct).ConfigureAwait(false))
                 { Refuse(op, EffectRefusal.ManualEventCopy); return; }

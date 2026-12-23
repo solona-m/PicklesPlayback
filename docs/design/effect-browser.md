@@ -41,7 +41,8 @@ Penumbra's clamp shifted onto the added option (one retry, then a warning and on
 The DJ mod folder holds `cue-cumber-copy.json` with a random id, and every record carries the id of the copy it was made
 in. A reinstalled mod has no marker, so records of the old copy no longer offer Uninstall for effects that came with
 the new one. Records from before the marker are stamped with the copy they are found in. Add waits until the
-copy has been matched to a release (after a reinstall it could otherwise merge against the old one); Uninstall doesn't.
+copy has been matched to a release (after a reinstall it could otherwise merge against the old one); Uninstall doesn't,
+unless an older build's record has no helper hashes and no release is remembered to compare them with.
 
 ## Files (`EffectFilePlanner`)
 

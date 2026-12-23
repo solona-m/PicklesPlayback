@@ -135,6 +135,7 @@ internal sealed class PlaybackEngine
     private bool songSwitched;             // a switch to a song wrote Penumbra this frame; its redraw comes later (title scroller)
     private Guid? retryAfter;            // a failed attempt: try the next playable after this entry next frame
     private int failureStreak;
+    private bool silenceSpoiled;         // a failed Play during the silence changed Penumbra again, and it couldn't be undone
     private Song? leftOn;                // Cue-cumber's settings for a song are in Penumbra, until a silence's redraw goes through
     private TimeSpan? interruptedEnd;    // when the song a zone change interrupted would have ended
     private bool silenceStarted, silenceLost;
@@ -577,7 +578,14 @@ internal sealed class PlaybackEngine
             Owe(!result.SoundOnly, "the song's option changes more than its sound");
             return;
         }
-        Owe(result.Writes.Any(w => w.Result.Ok), "a failed switch still changed Penumbra");   // its accepted writes (a mod enabled, a group Off)
+        bool changed = result.Writes.Any(w => w.Result.Ok);   // its accepted writes (a mod enabled, a group Off)
+        Owe(changed, "a failed switch still changed Penumbra");
+        if (changed && stopping)
+        {   // Stop had removed the settings and its redraw is still to come: that redraw must stay silent
+            var undo = switcher.Silence();
+            changeLog.Silenced(cause, undo);
+            silenceSpoiled = !undo.Ok;
+        }
         if (!result.EntryProblem)
         {
             FlushHeld();   // the summary comes before the line that ends the chain
@@ -690,6 +698,7 @@ internal sealed class PlaybackEngine
             return;
         }
         stopping = true;
+        silenceSpoiled = false;
         silenceStarted = true;
         State = PlaybackState.Switching;
         redrawAt = clock.Now + (auto ? delay() : TimeSpan.Zero);
@@ -1111,7 +1120,7 @@ internal sealed class PlaybackEngine
             if (trimAfterRedraw) Trim();   // the game is off the old cut now
             if (stopping)
             {
-                if (redrawn) leftOn = null; else silenceLost = true;
+                if (redrawn && !silenceSpoiled) leftOn = null; else silenceLost = true;   // spoiled: Stop can still turn it off, and no Bow
                 var kept = warnings; GoIdle(Message); warnings = kept;   // a refused restore stays shown
                 return;
             }

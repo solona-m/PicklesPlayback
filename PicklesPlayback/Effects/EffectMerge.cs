@@ -233,7 +233,9 @@ public static class EffectMerge
                                              .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var expected = Conditions.PruneGroup(value, absentBefore);
                 if (!MetaNormalizer.Same(present, value) && (expected == null || !MetaNormalizer.Same(present, expected)))
-                    return EffectMergeResult.Refused(EffectRefusal.HelperEdited, MetaIndex.Text(present["Name"]));
+                    // one an uninstall kept, hidden: the message says which, and that deleting it helps
+                    return EffectMergeResult.Refused(MetaIndex.Text(present["Condition"]?["Type"]) == "False" ? EffectRefusal.HelperKept : EffectRefusal.HelperEdited,
+                                                     MetaIndex.Text(present["Name"]));
                 groups[pos] = value.DeepClone();
             }
             else
