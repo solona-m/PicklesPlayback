@@ -397,8 +397,8 @@ public sealed partial class ModUpdater : IDisposable
     /// player's edits and stay. A version no release has is the player's own and changes nothing.
     /// </summary>
     private static bool OtherRelease(string? localVersion, byte[] baseMeta, InstalledState installed, IEnumerable<Manifest> releases) =>
-        localVersion != null && localVersion != installed.Version && localVersion != VersionOf(MetaFormat.Parse(baseMeta))
-        && releases.Any(m => m.Version == localVersion);
+        localVersion != null && localVersion != installed.Version && releases.Any(m => m.Version == localVersion)
+        && localVersion != VersionOf(MetaFormat.Parse(baseMeta));
 
     private static InstalledState Installed(Candidate mod, Manifest m) =>
         new(mod.Folder, m.Seq, m.Version, m.Files.ToDictionary(f => f.Key, f => f.Sha256, StringComparer.Ordinal));
