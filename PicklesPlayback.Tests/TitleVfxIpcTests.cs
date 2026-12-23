@@ -125,7 +125,7 @@ public class TitleVfxIpcTests
             && l.Text == "[Pickles] Penumbra change: remove Cue-cumber's title temporary mod in 1 collection(s). Trigger: unload. Result: 1 of 1 OK.");
         int calls = rig.Gate.Invocations.Count;
         ipc.RemoveTemporarySettings();
-        Assert.All(rig.Gate.Invocations.Skip(calls), i => Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, i.Label));   // only the try mod's unconditional removal
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(rig.Gate.Invocations.Skip(calls)).Label);   // only the try mod's unconditional removal
     }
 
     [Fact] // [AC-title-scroller-5]

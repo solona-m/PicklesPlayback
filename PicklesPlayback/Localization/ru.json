@@ -2107,6 +2107,10 @@
     "message": "Этот эффект меняет только текстуры; он виден на вашей DJ-сцене, когда вы играете.",
     "description": ""
   },
+  "Effects.TryBlockedNotListed": {
+    "message": "Этого эффекта больше нет в списке Pickles, поэтому его нельзя попробовать.",
+    "description": ""
+  },
   "Effects.TryConfirm.Fmt": {
     "message": "Скачать {0}, чтобы попробовать {1}?",
     "description": ""

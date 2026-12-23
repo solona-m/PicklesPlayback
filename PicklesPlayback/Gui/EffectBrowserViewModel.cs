@@ -241,8 +241,8 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
 
     // ------------------------------------------------------------------ trying an effect on your character
 
-    /// <summary>Downloads above this ask first.</summary>
-    public const long ConfirmTryAbove = 50L * 1024 * 1024;
+    /// <summary>Downloads above this ask first (decimal megabytes, as Pickles' site counts them).</summary>
+    public const long ConfirmTryAbove = 50_000_000;
 
     public TryStatus Try => control.Try;
 
@@ -254,9 +254,9 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
     public bool IsTrying(string optionId) => control.Try is { Phase: TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying } s && s.OptionId == optionId;
 
     public static string Size(long bytes) =>
-        bytes >= 10L << 20 ? string.Format(Strings.Effects.SizeMbFmt, bytes / (1024 * 1024))
-        : bytes >= 1L << 20 ? string.Format(Strings.Effects.SizeMbFmt, (bytes / (1024.0 * 1024)).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture))
-        : string.Format(Strings.Effects.SizeKbFmt, Math.Max(1, bytes / 1024));
+        bytes >= 10_000_000 ? string.Format(Strings.Effects.SizeMbFmt, Math.Round(bytes / 1e6, MidpointRounding.AwayFromZero))
+        : bytes >= 1_000_000 ? string.Format(Strings.Effects.SizeMbFmt, (bytes / 1e6).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture))
+        : string.Format(Strings.Effects.SizeKbFmt, Math.Max(1, (long)Math.Round(bytes / 1e3, MidpointRounding.AwayFromZero)));
 
     public static string? BlockText(TryBlock b) => b switch
     {
@@ -265,6 +265,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         TryBlock.GameVersion => Strings.Effects.TryUnavailableGame,
         TryBlock.NoCharacter => Strings.Effects.TryBlockedNoCharacter,
         TryBlock.TexturesOnly => Strings.Effects.TryBlockedTextures,
+        TryBlock.NotListed => Strings.Effects.TryBlockedNotListed,
         _ => null,
     };
 

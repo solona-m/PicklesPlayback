@@ -2107,6 +2107,10 @@
     "message": "이 이펙트는 텍스처만 바꿉니다. 연주할 때 DJ 무대에 보입니다.",
     "description": ""
   },
+  "Effects.TryBlockedNotListed": {
+    "message": "이 이펙트는 더 이상 Pickles의 목록에 없어 시험할 수 없습니다.",
+    "description": ""
+  },
   "Effects.TryConfirm.Fmt": {
     "message": "{1}을(를) 시험하려고 {0}을(를) 다운로드할까요?",
     "description": ""

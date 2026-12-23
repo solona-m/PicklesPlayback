@@ -24,9 +24,11 @@ internal sealed class FakeTryPenumbra(List<string> calls) : IEffectTryPenumbra
     public int ResolveAfter;
     public int Resolves;
     public TryPenumbraEvents Pending;
+    public HashSet<string> NeverResolves { get; } = new();
     public Dictionary<string, IReadOnlyList<string>>? Settings;
 
-    public CollectionLookup PlayerCollection() { calls.Add("Collection"); return CollectionLookup.Found(Guid.Empty); }
+    public Guid CollectionId = Guid.Empty;
+    public CollectionLookup PlayerCollection() { calls.Add("Collection"); return CollectionLookup.Found(CollectionId); }
 
     public SettingsRead CurrentSettings(Guid collection, string modDirectory, string modName)
     {
@@ -54,7 +56,7 @@ internal sealed class FakeTryPenumbra(List<string> calls) : IEffectTryPenumbra
     public string? ResolvePlayerPath(string gamePath)
     {
         Resolves++;
-        return Served.TryGetValue(gamePath, out var f) && Resolves > ResolveAfter ? f : @"E:\mods\DJ\" + gamePath.Replace('/', '\\');
+        return Served.TryGetValue(gamePath, out var f) && Resolves > ResolveAfter && !NeverResolves.Contains(gamePath) ? f : @"E:\mods\DJ\" + gamePath.Replace('/', '\\');
     }
 
     public TryPenumbraEvents TakeTryEvents()
@@ -209,6 +211,65 @@ public sealed class EffectTryTests : IDisposable
     private static bool Is(string c, string call) => c == call || c.StartsWith(call + " ", StringComparison.Ordinal);
     private int At(string call) => calls.FindIndex(c => Is(c, call));
     private int LastAt(string call) => calls.FindLastIndex(c => Is(c, call));
+
+    [Fact] // [AC-cue-gates-try-effects-9] code review: an end outside Tick sees a redraw flagged since the last frame
+    public void RedrawThenEndOutsideTick_Forgets_ReloadStillHandledNextTick()
+    {
+        Trying();
+        penumbra.Pending = TryPenumbraEvents.PlayerRedrawn | TryPenumbraEvents.Reloaded;
+        calls.Clear();
+        Assert.True(tryer.EndAndRemove(TryEnd.Applying));   // the apply gate, before this frame's Tick
+        Assert.DoesNotContain(calls, c => Is(c, "Remove"));
+        Assert.True(At("Forget") < At("RemoveTryMod"));
+        calls.Clear();
+        tryer.Tick();   // the reload taken by the end still counts: the leftover try mod is removed once Penumbra is back
+        Assert.Contains("RemoveTryMod", calls);
+    }
+
+    [Fact] // [AC-cue-gates-try-effects-9] another try is ready: the old effects go before the files under them change
+    public void AnotherTryReady_DespawnsOldFirst_OnlyNewLive()
+    {
+        Trying();
+        var before = spawner.Live.ToList();
+        calls.Clear();
+        tryer.Request(Other());
+        Ticks(3);
+        Assert.Equal(TryPhase.Trying, tryer.Status.Phase);
+        Assert.True(LastAt("Remove") < At("AddTryMod"));
+        Assert.True(LastAt("Remove") < At("Spawn"));
+        Assert.Empty(spawner.Live.Intersect(before));
+        Assert.NotEmpty(spawner.Live);
+        Assert.Contains(log.Lines, l => l.Text.Contains("end trying") && l.Text.Contains("(Another)"));
+    }
+
+    [Fact] // [AC-cue-gates-try-effects-8] code review: after 30 frames, only the paths Penumbra resolved to the try's own files play
+    public void ResolveTimeout_SpawnsOnlyResolvedPaths()
+    {
+        inline = true;
+        var e = Effect();   // Jar 1: several .avfx routed by the slim base
+        penumbra.ResolveAfter = int.MaxValue;   // nothing resolves until the test says which path never will
+        tryer.Request(e);
+        tryer.Tick();   // prepared and applied: Resolving
+        var paths = penumbra.Served.Keys.Where(k => k.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+        Assert.True(paths.Count >= 2, string.Join(",", paths));
+        penumbra.NeverResolves.Add(paths[0]);
+        penumbra.ResolveAfter = 0;
+        Ticks(EffectTry.ResolveTicks + 2);
+        Assert.Equal(TryPhase.Trying, tryer.Status.Phase);
+        Assert.DoesNotContain(calls, c => c == "Spawn " + paths[0]);
+        Assert.Contains(calls, c => Is(c, "Spawn") && c != "Spawn " + paths[0]);
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-48]
+    public void CollectionChangeMidTry_NoEffect()
+    {
+        Trying();
+        calls.Clear();
+        penumbra.CollectionId = Guid.NewGuid();   // the player's collection changes under a running try
+        Ticks(5);
+        Assert.Equal(TryPhase.Trying, tryer.Status.Phase);
+        Assert.DoesNotContain(calls, c => c is "AddTryMod" or "RemoveTryMod" || Is(c, "Remove") || Is(c, "Forget"));
+    }
 
     [Fact] // [AC-cue-gates-try-effects-9][EDGE-cue-gates-try-effects-65]
     public void Startup_RemovesLeftoverTryModAll_AgainAfterPenumbraInitializes()

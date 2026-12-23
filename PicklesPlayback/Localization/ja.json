@@ -2107,6 +2107,10 @@
     "message": "このエフェクトはテクスチャのみを変更します。演奏中に DJ ステージに表示されます。",
     "description": ""
   },
+  "Effects.TryBlockedNotListed": {
+    "message": "このエフェクトは Pickles のリストにもうないため、試せません。",
+    "description": ""
+  },
   "Effects.TryConfirm.Fmt": {
     "message": "{1} を試すために {0} をダウンロードしますか？",
     "description": ""

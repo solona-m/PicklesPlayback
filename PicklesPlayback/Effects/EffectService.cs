@@ -223,7 +223,7 @@ public sealed class EffectService : IEffectControl, IDisposable
         if (Tryer == null) return TryBlock.GameVersion;   // not wired (tests): nothing can play
         Catalogue? c;
         lock (sync) c = state.Catalogue;
-        return c?.Find(optionId) is { } e ? Tryer.Blocked(e) : TryBlock.Penumbra;
+        return c?.Find(optionId) is { } e ? Tryer.Blocked(e) : TryBlock.NotListed;   // e.g. gone after a catalogue refresh
     }
 
     public long TryDownloadSize(string optionId)

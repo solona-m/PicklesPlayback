@@ -166,7 +166,7 @@ public class TemporarySettingsTests
         Assert.Equal(saved, sim.SavedState());
         int calls = sim.Gate.Invocations.Count;
         ipc.RemoveTemporarySettings();
-        Assert.All(sim.Gate.Invocations.Skip(calls), i => Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, i.Label));   // only the try mod's unconditional removal
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations.Skip(calls)).Label);   // only the try mod's unconditional removal
     }
 
     [Fact] // [AC-penumbra-temp-settings-7]
@@ -308,7 +308,7 @@ public class TemporarySettingsTests
         Assert.DoesNotContain(sim.Log.Lines, l => l.Text.Contains(C1.ToString("D"), StringComparison.OrdinalIgnoreCase));
         int calls = sim.Gate.Invocations.Count;
         ipc.RemoveTemporarySettings();
-        Assert.All(sim.Gate.Invocations.Skip(calls), i => Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, i.Label));   // only the try mod's unconditional removal
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations.Skip(calls)).Label);   // only the try mod's unconditional removal
     }
 
     [Fact] // [EDGE-penumbra-temp-settings-10]
@@ -546,7 +546,7 @@ public class TemporarySettingsTests
         Assert.Contains(sim.Log.Lines, l => l.Text.Contains("Trigger: collection changed. Result: OK."));
         int calls = sim.Gate.Invocations.Count;
         ipc.RemoveTemporarySettings();   // nothing left anywhere
-        Assert.All(sim.Gate.Invocations.Skip(calls), i => Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, i.Label));   // only the try mod's unconditional removal
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations.Skip(calls)).Label);   // only the try mod's unconditional removal
     }
 
     [Fact] // [EDGE-penumbra-temp-settings-18]

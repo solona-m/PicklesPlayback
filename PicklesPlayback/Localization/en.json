@@ -2111,6 +2111,10 @@
     "message": "This effect changes textures only; it shows on your DJ stage when you play.",
     "description": "Effects window: why an effect can't be tried."
   },
+  "Effects.TryBlockedNotListed": {
+    "message": "This effect isn't in Pickles' list any more, so it can't be tried.",
+    "description": "Effects window: why an effect can't be tried: Pickles' list no longer has it."
+  },
   "Effects.TryConfirm.Fmt": {
     "message": "Download {0} to try {1}?",
     "description": "Effects window: confirm before a big download. {0} is the size, {1} the effect."

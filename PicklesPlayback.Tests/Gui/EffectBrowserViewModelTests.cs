@@ -280,6 +280,7 @@ public class EffectBrowserViewModelTests
     [InlineData(TryBlock.GameVersion)]
     [InlineData(TryBlock.NoCharacter)]
     [InlineData(TryBlock.TexturesOnly)]
+    [InlineData(TryBlock.NotListed)]
     public void Vm_TryBlocked_Reasons(TryBlock block)
     {
         var fx = Fx("Back Red", "v6 Back");
@@ -298,10 +299,10 @@ public class EffectBrowserViewModelTests
         var control = new FakeEffectControl { State = State([jar], Target()), DownloadSize = 97_474_454 };
         var vm = new EffectBrowserViewModel(control);
         var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
-        Assert.Contains("92 MB", vm.TryTip(tile));
+        Assert.Contains("97 MB", vm.TryTip(tile));
         vm.ClickPreview(tile);
         Assert.Equal(jar.OptionId, vm.ConfirmTry);
-        Assert.Contains("92 MB", vm.ConfirmTryText);
+        Assert.Contains("97 MB", vm.ConfirmTryText);
         Assert.DoesNotContain(control.Calls, c => c.StartsWith("try "));
         vm.ConfirmTryNo();   // declining starts nothing
         Assert.Null(vm.ConfirmTry);
@@ -310,7 +311,7 @@ public class EffectBrowserViewModelTests
         vm.ConfirmTryYes();
         Assert.Contains("try " + jar.OptionId, control.Calls);
 
-        control.DownloadSize = 3 << 20;   // small: no question
+        control.DownloadSize = 50_000_000;   // at the line: no question (only above it asks)
         control.Calls.Clear();
         vm.ClickPreview(tile);
         Assert.Null(vm.ConfirmTry);

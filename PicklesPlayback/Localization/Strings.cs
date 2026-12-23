@@ -810,6 +810,7 @@ internal sealed class EffectsStrings
     public readonly string TryUnavailableGame = PicklesLoc.Localize("Effects.TryUnavailableGame", "Trying isn't available with this game version.");
     public readonly string TryBlockedNoCharacter = PicklesLoc.Localize("Effects.TryBlockedNoCharacter", "Your character isn't available.");
     public readonly string TryBlockedTextures = PicklesLoc.Localize("Effects.TryBlockedTextures", "This effect changes textures only; it shows on your DJ stage when you play.");
+    public readonly string TryBlockedNotListed = PicklesLoc.Localize("Effects.TryBlockedNotListed", "This effect isn't in Pickles' list any more, so it can't be tried.");
     public readonly string TryConfirmFmt = PicklesLoc.Localize("Effects.TryConfirm.Fmt", "Download {0} to try {1}?");
     public readonly string TryConfirmButtonText = PicklesLoc.Localize("Effects.TryConfirmButton", "Download and try");
     public readonly string StateTrying = PicklesLoc.Localize("Effects.StateTrying", "Trying");

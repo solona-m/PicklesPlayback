@@ -474,7 +474,6 @@ public sealed partial class ModUpdater : IDisposable
         if (host.SongActive()) return WaitReason.Song;
         if (host.Editor.Running()) return WaitReason.Editor;
         if (host.Penumbra.Status != PenumbraStatus.Available || !host.LoggedIn()) return WaitReason.Penumbra;
-        if (!host.ClearEffectTry()) return WaitReason.TryMod;   // a try's files may be what this apply replaces
         var collections = host.Penumbra.Collections();
         if (collections == null) return WaitReason.Penumbra;
         foreach (var c in collections.Keys)
@@ -486,6 +485,9 @@ public sealed partial class ModUpdater : IDisposable
             if (!ok) return WaitReason.Penumbra;
             if (own != null) before[c] = own;
         }
+        // last, once everything else lets the apply start: a try's files may be what it replaces (a wait on another
+        // check leaves the try playing)
+        if (!host.ClearEffectTry()) return WaitReason.TryMod;
         return WaitReason.None;
     }
 

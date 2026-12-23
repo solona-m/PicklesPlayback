@@ -185,19 +185,27 @@ public class ModUpdaterTests
     }
 
     [Fact] // [EDGE-cue-gates-try-effects-30]
-    public void ApplyGate_EndsTheTryBeforeSongAndOtherChecksPass_NotBefore()
+    public void ApplyGate_EndsTheTryOnlyWhenTheApplyStarts()
     {
         using var env = Nebula2();
         env.Song = true;
         env.Run();
         Assert.Equal(0, env.ClearTryCalls);   // a song blocks first: a try stays (and can't run during a song anyway)
         env.Song = false;
+        var c = Guid.NewGuid();
+        env.Penumbra.Own[c] = null;
+        env.Penumbra.Temp[c] = new TempHolder(true, false, "Glamourer");
+        env.Run();
+        Assert.Equal(WaitReason.OtherTemp, env.Updater.Status.Wait);
+        Assert.Equal(0, env.ClearTryCalls);   // code review: waiting on another plugin leaves the try playing
+        env.Penumbra.Temp.Remove(c);
         env.Run();
         Assert.True(env.ClearTryCalls > 0);
         Assert.Equal("nebula v2", Nebula(env));
         var src = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "ModUpdate", "ModUpdater.cs"));
         int gate = Needle.At(src, "private WaitReason Gate(");
-        Assert.True(Needle.At(src, "if (!host.ClearEffectTry()) return WaitReason.TryMod;", gate) < Needle.At(src, "var collections = host.Penumbra.Collections();", gate));
+        int loop = Needle.At(src, "if (own != null) before[c] = own;", gate);
+        Assert.True(Needle.At(src, "if (!host.ClearEffectTry()) return WaitReason.TryMod;", gate) > loop);
     }
 
     [Fact] // [AC-dj-mod-autoupdate-4] [EDGE-dj-mod-autoupdate-23]

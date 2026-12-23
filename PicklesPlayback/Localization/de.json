@@ -2107,6 +2107,10 @@
     "message": "Dieser Effekt ändert nur Texturen; er erscheint auf deiner DJ-Bühne, wenn du spielst.",
     "description": ""
   },
+  "Effects.TryBlockedNotListed": {
+    "message": "Dieser Effekt steht nicht mehr in Pickles' Liste und kann nicht ausprobiert werden.",
+    "description": ""
+  },
   "Effects.TryConfirm.Fmt": {
     "message": "{0} herunterladen, um {1} auszuprobieren?",
     "description": ""

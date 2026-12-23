@@ -2107,6 +2107,10 @@
     "message": "此特效只改变贴图；演奏时会显示在你的 DJ 舞台上。",
     "description": ""
   },
+  "Effects.TryBlockedNotListed": {
+    "message": "此特效已不在 Pickles 的列表中，因此无法试用。",
+    "description": ""
+  },
   "Effects.TryConfirm.Fmt": {
     "message": "要下载 {0} 来试用 {1} 吗？",
     "description": ""

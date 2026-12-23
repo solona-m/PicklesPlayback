@@ -21,7 +21,7 @@ public enum TryPhase { Idle, Preparing, Resolving, Trying, Failed, Ended }
 public enum TryProblem { None, Download, DiskFull, Nothing, Unsafe, Penumbra, Unavailable, NoCharacter }
 
 /// <summary>Why a tile can't be tried right now.</summary>
-public enum TryBlock { None, Playing, Penumbra, GameVersion, NoCharacter, TexturesOnly }
+public enum TryBlock { None, Playing, Penumbra, GameVersion, NoCharacter, TexturesOnly, NotListed }
 
 /// <summary>A try that can't go on: nothing in the effect can be played, or not enough room for its download.</summary>
 public sealed class EffectTryException(TryProblem problem, long needBytes = 0) : Exception(problem.ToString())
@@ -164,7 +164,8 @@ public sealed class EffectTry : IDisposable
     public void Tick()
     {
         if (disposed || !host.OnFrameworkThread()) return;
-        var events = host.Penumbra.TakeTryEvents();
+        TryPenumbraEvents events;
+        lock (sync) { events = pendingEvents | host.Penumbra.TakeTryEvents(); pendingEvents = TryPenumbraEvents.None; }
         // 1. the forget checks: anything that may have moved under a spawned effect forgets it, without a call
         if (MustForget(events) && host.Spawner.Tracked > 0) Forget();
         if ((events & TryPenumbraEvents.Reloaded) != 0)
@@ -215,6 +216,15 @@ public sealed class EffectTry : IDisposable
     }
 
     private PlayerStamp? current;   // the player the tracked effects were played on
+
+    // Penumbra's redraw and reload events, taken by an end that doesn't come from Tick (a song start, the apply gate, a
+    // clear, unload) and kept for Tick, which still handles a reload on its next frame.
+    private TryPenumbraEvents pendingEvents;
+
+    private TryPenumbraEvents PeekEvents()
+    {
+        lock (sync) return pendingEvents |= host.Penumbra.TakeTryEvents();
+    }
 
     private void Forget()
     {
@@ -333,7 +343,11 @@ public sealed class EffectTry : IDisposable
             host.Log.Info($"[Pickles] Effect try: \"{p.Effect.OptionName}\" couldn't be tried ({(p.Problem == TryProblem.Download ? p.Download : p.Problem)}).");
             return;
         }
-        if (active != null) Despawn();   // the old try's effects go before the files under them change
+        if (active is { } old)   // the old try's effects go before the files under them change
+        {
+            var (removed, forgotten) = Despawn();
+            host.Log.Info($"[Pickles] Penumbra change: end trying \"{old.Effect.OptionName}\" ({TryEnd.Another}): {removed} effects removed, {forgotten} forgotten.");
+        }
         modMaybeSet = true;
         var r = host.Penumbra.SetEffectTry(p.Map.Serve);
         if (!r.Ok)
@@ -399,7 +413,7 @@ public sealed class EffectTry : IDisposable
     {
         if (host.Spawner.Tracked == 0) return (0, 0);
         // the forget checks first: never a call on a player, zone or Penumbra that may have changed, nor off the framework thread
-        if (MustForget(TryPenumbraEvents.None) || current is not { } stamp) { int n = host.Spawner.ForgetAll(); current = null; return (0, n); }
+        if (MustForget(PeekEvents()) || current is not { } stamp) { int n = host.Spawner.ForgetAll(); current = null; return (0, n); }
         var r = host.Spawner.RemoveAll(stamp);
         current = null;
         return r;

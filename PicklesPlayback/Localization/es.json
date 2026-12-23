@@ -2107,6 +2107,10 @@
     "message": "Este efecto solo cambia texturas; se ve en tu escenario de DJ cuando tocas.",
     "description": ""
   },
+  "Effects.TryBlockedNotListed": {
+    "message": "Este efecto ya no está en la lista de Pickles, así que no se puede probar.",
+    "description": ""
+  },
   "Effects.TryConfirm.Fmt": {
     "message": "¿Descargar {0} para probar {1}?",
     "description": ""
