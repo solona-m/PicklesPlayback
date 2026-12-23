@@ -52,7 +52,8 @@ another plugin's temporary setting). Rows off screen aren't drawn; textures come
 ## Trying an effect (`EffectTry`, `ActorVfxSpawner`)
 
 Clicking a tile's picture plays the effect on your character, as VFXEditor does, with no dance and nothing added to the
-DJ mod. Off until Settings → Mods → Try effects on your character (it calls game functions).
+DJ mod. Always on (a setting was dropped on 2026-12-22); if a game update moves the functions it calls, trying says
+it isn't available with this game version.
 
 - **Files.** The option and the helpers that apply to it (`EffectTryPlan`: the player's settings for the DJ mod's
   groups, else defaults; conditions evaluated; a path in two groups goes to the higher priority, then the lower index).
@@ -67,7 +68,7 @@ DJ mod. Off until Settings → Mods → Try effects on your character (it calls 
   ActorVfxRemove is hooked only to learn which effects the game removed; the hook calls the original first, is enabled
   before the first effect and stays until unload.
 - **Ending.** Stop trying, the same picture again, closing the window, a song start, a zone change or logout, Penumbra
-  reloading, the setting going off, any Add, Uninstall or update apply, and unload. The effects go first, then the
+  reloading, any Add, Uninstall or update apply, and unload. The effects go first, then the
   temporary mod, so nothing playing loses its files. A leak is better than a call: when the player, the zone or
   Penumbra may have changed (loading screen, redraw, another character, off the framework thread), effects are
   forgotten, not removed. A leftover try mod (a crash) is removed at start, when Penumbra initializes, and at unload.

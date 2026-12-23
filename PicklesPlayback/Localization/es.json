@@ -931,10 +931,6 @@
     "message": "Cambiar canciones sin volver a dibujarme",
     "description": ""
   },
-  "Settings.TryEffects": {
-    "message": "Probar efectos en tu personaje (usa funciones del juego; una actualización del juego puede desactivarlo)",
-    "description": ""
-  },
   "Settings.SongSwapHelp": {
     "message": "Cuando solo cambia la canción, se cambia sin redibujarte, así que tu baile sigue. Se engancha a funciones del juego y está desactivado mientras el título desplazable está activo. Quienes están sincronizados contigo oyen la nueva canción solo si su plugin de sincronización reenvía tus archivos; PlayerSync aún no lo hace. Basado en el código de música de Suterusu para PlayerSync y el gancho de sonido de Penumbra de Ottermandias.",
     "description": ""
@@ -2093,14 +2089,6 @@
   },
   "Effects.TryBlockedPlaying": {
     "message": "Detén la música para probar un efecto.",
-    "description": ""
-  },
-  "Effects.TryBlockedSetting": {
-    "message": "Activa Ajustes → Mods → Probar efectos en tu personaje para probar efectos.",
-    "description": ""
-  },
-  "Effects.TryOffHint": {
-    "message": "Probar efectos en tu personaje está desactivado. Actívalo en Ajustes → Mods.",
     "description": ""
   },
   "Effects.TryBlockedPenumbra": {

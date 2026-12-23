@@ -275,7 +275,6 @@ public class EffectBrowserViewModelTests
     // ------------------------------------------------------------------ trying an effect
 
     [Theory] // [AC-cue-gates-try-effects-10][EDGE-cue-gates-try-effects-71][EDGE-cue-gates-try-effects-52]
-    [InlineData(TryBlock.SettingOff)]
     [InlineData(TryBlock.Playing)]
     [InlineData(TryBlock.Penumbra)]
     [InlineData(TryBlock.GameVersion)]
@@ -290,11 +289,6 @@ public class EffectBrowserViewModelTests
         Assert.Equal(EffectBrowserViewModel.BlockText(block), vm.TryTip(tile));
         vm.ClickPreview(tile);
         Assert.DoesNotContain(control.Calls, c => c.StartsWith("try "));
-        if (block == TryBlock.SettingOff)
-        {
-            Assert.Contains("Settings", vm.TryTip(tile));
-            Assert.Equal(Strings.Effects.TryOffHint, vm.TryLine!.Value.Text);
-        }
     }
 
     [Fact] // [AC-cue-gates-try-effects-13][EDGE-cue-gates-try-effects-47]

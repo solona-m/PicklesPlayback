@@ -39,16 +39,17 @@ public class EffectTryWiringTests
     }
 
     [Fact] // [AC-cue-gates-try-effects-14][EDGE-cue-gates-try-effects-63]
-    public void Plugin_TicksTheTry_SettingCheckbox_ReadmeNote()
+    public void Plugin_TicksTheTry_AlwaysOn_ReadmeNote()
     {
         var plugin = Src("Plugin.cs");
         Assert.Contains("try { effectTry.Tick(); }", plugin);
-        Assert.Contains("Enabled = () => config.TryEffects,", plugin);
+        Assert.DoesNotContain("TryEffects", plugin);   // always on: no setting
         Assert.Contains("OnFrameworkThread = () => Framework.IsInFrameworkUpdateThread,", plugin);
         Assert.Contains("ClientState.TerritoryChanged -= OnTerritoryChanged;", plugin);
-        Assert.Contains("ImGui.Checkbox(Strings.Settings.TryEffectsCheck, ref tryOn)", Src("Gui", "SettingsWindow.cs"));
+        Assert.DoesNotContain("TryEffects", Src("Gui", "SettingsWindow.cs"));
         Assert.Contains("public override void OnClose() => vm.WindowClosed();", Src("Gui", "EffectBrowserWindow.cs"));
         var readme = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "..", "README.md"));
-        Assert.Contains("Try effects on your character** (off by default)", readme);
+        Assert.Contains("Click an effect's picture to play it on your character", readme);
+        Assert.DoesNotContain("Try effects on your character", readme);
     }
 }

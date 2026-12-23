@@ -89,7 +89,7 @@ public class SeekBarSourceTests
         Assert.Contains("ImGui.SetCursorScreenPos(start);", bar);
         var src = Src("MainWindow.cs");
         Assert.Contains("float height = lines * (2 + warnLines) + 10 + 2 * orb + 8 + ImGui.GetStyle().WindowPadding.Y * 2 + 8\n                       + ImGui.GetStyle().FramePadding.Y * 2   // the title line is a frame tall: the minimize button sits on it\n                       + WaveformViewModel.CardExtra(strip, 10);", src);   // unchanged but for the strip (0 without one)
-        Assert.Contains("RightText(dance, p.Highlight);", NowPlaying);
+        Assert.Contains("RightText(dance, p.Highlight, reserve);", NowPlaying);   // beside the minimize button at the top right
         Assert.Contains("RightText(upNext, p.TextDim);", Between(src, "private void DrawNowPlaying(", "DrawTransport(s, orb);"));
     }
 }

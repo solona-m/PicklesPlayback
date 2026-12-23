@@ -94,8 +94,6 @@ internal sealed class SettingsWindow : Window
         foreach (var copy in m.Copies)
             if (ImGui.Selectable(copy + "##modupdate-copy-" + copy)) m.ChooseCopy(copy);
         if (m.Copies.Count > 0) Wrapped(p.TextDim, t.CopyPrompt);
-        bool tryOn = m.TryEffects;
-        if (ImGui.Checkbox(Strings.Settings.TryEffectsCheck, ref tryOn)) m.ToggleTryEffects();
     }
 
     // Help and warning lines wrap at the window edge.

@@ -931,10 +931,6 @@
     "message": "Changer de chanson sans me redessiner",
     "description": ""
   },
-  "Settings.TryEffects": {
-    "message": "Essayer les effets sur ton personnage (utilise des fonctions du jeu ; une mise à jour du jeu peut le désactiver)",
-    "description": ""
-  },
   "Settings.SongSwapHelp": {
     "message": "Quand seul le morceau change, il change sans redessin, donc ta danse continue. Il s'accroche à des fonctions du jeu et reste inactif tant que le défilement du titre est activé. Les personnes synchronisées avec toi n'entendent le nouveau morceau que si leur plugin de synchro renvoie tes fichiers ; PlayerSync ne le fait pas encore. Basé sur le code musical de Suterusu pour PlayerSync et le hook sonore de Penumbra d'Ottermandias.",
     "description": ""
@@ -2093,14 +2089,6 @@
   },
   "Effects.TryBlockedPlaying": {
     "message": "Arrête la musique pour essayer un effet.",
-    "description": ""
-  },
-  "Effects.TryBlockedSetting": {
-    "message": "Active Paramètres → Mods → Essayer les effets sur ton personnage pour essayer des effets.",
-    "description": ""
-  },
-  "Effects.TryOffHint": {
-    "message": "L'essai des effets sur ton personnage est désactivé. Active-le dans Paramètres → Mods.",
     "description": ""
   },
   "Effects.TryBlockedPenumbra": {

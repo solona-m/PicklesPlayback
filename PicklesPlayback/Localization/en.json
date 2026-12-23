@@ -931,10 +931,6 @@
     "message": "Switch songs without redrawing me",
     "description": "Checkbox: when only the song changes, switch it without redrawing the character."
   },
-  "Settings.TryEffects": {
-    "message": "Try effects on your character (uses game functions; a game update can turn it off)",
-    "description": "Settings, Mods tab: checkbox that lets the Effects window play effects on the character."
-  },
   "Settings.SongSwapHelp": {
     "message": "When only the song changes, it switches without a redraw, so your dance keeps going. It hooks game functions, and is off while the title scroller is on. People synced to you hear the new song only if their sync plugin re-sends your files; PlayerSync doesn't yet. Based on Suterusu's PlayerSync music code and Ottermandias' Penumbra sound hook.",
     "description": "Tooltip of the (?) beside the song swap checkbox. Keep Suterusu, PlayerSync, Penumbra and Ottermandias untranslated, in Latin letters."
@@ -2098,14 +2094,6 @@
   "Effects.TryBlockedPlaying": {
     "message": "Stop the music to try an effect.",
     "description": "Effects window: why an effect can't be tried now."
-  },
-  "Effects.TryBlockedSetting": {
-    "message": "Turn on Settings → Mods → Try effects on your character to try effects.",
-    "description": "Effects window: why an effect can't be tried now."
-  },
-  "Effects.TryOffHint": {
-    "message": "Trying effects on your character is off. Turn it on in Settings → Mods.",
-    "description": "Effects window: dim line while trying effects is turned off."
   },
   "Effects.TryBlockedPenumbra": {
     "message": "Penumbra isn't available.",

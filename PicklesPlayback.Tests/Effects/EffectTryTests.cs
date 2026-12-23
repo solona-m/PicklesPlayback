@@ -140,7 +140,7 @@ public sealed class EffectTryTests : IDisposable
     private readonly FakeVfxSpawner spawner;
     private readonly List<Func<Task>> background = new();
     private readonly FakeLog log = new();
-    private bool inline = true, enabled = true, song, loading, onThread = true;
+    private bool inline = true, song, loading, onThread = true;
     private (nint, ulong)? player = (0x5000, 77);
     private int fetches;
     private Exception? fetchFails;
@@ -160,7 +160,7 @@ public sealed class EffectTryTests : IDisposable
         tryer = new EffectTry(new EffectTryHost
         {
             Penumbra = penumbra, Spawner = spawner, Log = log,
-            Enabled = () => enabled, SongActive = () => song, BetweenAreas = () => loading, Player = () => player,
+            SongActive = () => song, BetweenAreas = () => loading, Player = () => player,
             OnFrameworkThread = () => onThread, Target = () => target,
             Fetch = (e, ct) =>
             {
@@ -497,21 +497,7 @@ public sealed class EffectTryTests : IDisposable
         Assert.Empty(calls);   // known gone: no call
     }
 
-    [Fact] // [EDGE-cue-gates-try-effects-60][AC-cue-gates-try-effects-14]
-    public void SettingOff_EndsRunningTry_HookKept()
-    {
-        Trying();
-        enabled = false;
-        calls.Clear();
-        tryer.Tick();
-        Assert.Equal(TryEnd.SettingOff, tryer.Status.Ended);
-        Assert.True(LastAt("Remove") < At("RemoveTryMod"));
-        Assert.DoesNotContain("DisposeHook", calls);
-        Assert.Equal(TryBlock.SettingOff, tryer.Blocked(Effect()));
-    }
-
     [Theory] // [AC-cue-gates-try-effects-10][EDGE-cue-gates-try-effects-39][EDGE-cue-gates-try-effects-59]
-    [InlineData("setting", TryBlock.SettingOff)]
     [InlineData("song", TryBlock.Playing)]
     [InlineData("penumbra", TryBlock.Penumbra)]
     [InlineData("game", TryBlock.GameVersion)]
@@ -523,7 +509,6 @@ public sealed class EffectTryTests : IDisposable
         var e = Effect();
         switch (what)
         {
-            case "setting": enabled = false; break;
             case "song": song = true; break;
             case "penumbra": penumbra.Status = PenumbraStatus.Missing; break;
             case "game": spawner.Unavailable = true; break;

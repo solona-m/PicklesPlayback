@@ -43,6 +43,7 @@ internal sealed class MainWindow : Window
     private int tourCardStep = -1;
     private int titleGeneration = -1;
     private readonly MiniMode mini = new();
+    private float miniWidth;   // the minimize button's width last frame, to place it at the card's top right
     private Vector2 windowSize;          // the whole window's, captured at the top of Draw (inside a child it'd be the child's)
     private float miniHeight;            // measured after drawing; 0 until the mini player first draws
     private float miniEstimate;
@@ -358,12 +359,19 @@ internal sealed class MainWindow : Window
         Shiny.Equalizer(p, ImGui.GetTime(), vm.Bpm, s.Playback.State == PlaybackState.Playing);
         Shiny.PanelGlow(p);
 
-        // minimize, top left of the card
+        // minimize, top right of the card (asked for on 2026-12-22); the title line stops short of it
+        var lineStart = ImGui.GetCursorScreenPos();
+        float lineWidth = ImGui.GetContentRegionAvail().X;
+        if (miniWidth <= 0) miniWidth = ImGui.GetFrameHeight();   // first frame: about square; measured from then on
+        ImGui.SetCursorScreenPos(new Vector2(lineStart.X + lineWidth - miniWidth, lineStart.Y));
         ImGui.PushID("mini-button");
         if (ImGuiComponents.IconButton(FontAwesomeIcon.WindowMinimize)) EnterMini();
         ImGui.PopID();
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.MiniTip);
-        ImGui.SameLine();
+        miniWidth = ImGui.GetItemRectSize().X;
+        float reserve = miniWidth + ImGui.GetStyle().ItemSpacing.X;
+        ImGui.SetCursorScreenPos(lineStart);
+        ImGui.PushClipRect(lineStart, new Vector2(lineStart.X + lineWidth - reserve, lineStart.Y + ImGui.GetFrameHeight()), true);
         ImGui.AlignTextToFramePadding();
         ImGui.TextColored(p.Highlight, vm.Title);
         if (vm.KeyCode != null || vm.Bpm != null)
@@ -374,7 +382,8 @@ internal sealed class MainWindow : Window
         }
         if (vm.Rest.Length > 0) { ImGui.SameLine(); ImGui.TextColored(p.TextDim, "  " + vm.Rest); }
         if (s.Cue is { } cv && QueueViewModel.IsActive(s) && CueText.NowPlaying(cv.Catalog, cv.Live) is { } dance)
-            RightText(dance, p.Highlight);
+            RightText(dance, p.Highlight, reserve);
+        ImGui.PopClipRect();
 
         double time = ImGui.GetTime();
         if (vm.CanSeek && s.Playback.CurrentEntryId is { } playing && s.Playback.Length is { } length)
@@ -430,13 +439,14 @@ internal sealed class MainWindow : Window
     }
 
     /// <summary>Text at the right end of the current line, cut to the room left; the whole text on hover.</summary>
-    private static void RightText(string text, Vector4 color)
+    /// <summary>Text at the right of the current line, cut to fit; <paramref name="reserve"/> keeps that much free at the right edge.</summary>
+    private static void RightText(string text, Vector4 color, float reserve = 0)
     {
         ImGui.SameLine();
-        float room = ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X * 2;
+        float room = ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X * 2 - reserve;
         if (room < ImGui.GetFontSize() * 3) { ImGui.NewLine(); return; }
         var (shown, cut) = MiniMode.Ellipsize(text, room, t => ImGui.CalcTextSize(t).X);
-        RightAlign(ImGui.CalcTextSize(shown).X);
+        RightAlign(ImGui.CalcTextSize(shown).X + reserve);
         ImGui.TextColored(color, shown);
         if (cut && ImGui.IsItemHovered()) ImGui.SetTooltip(text);
     }

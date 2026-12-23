@@ -260,7 +260,6 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
 
     public static string? BlockText(TryBlock b) => b switch
     {
-        TryBlock.SettingOff => Strings.Effects.TryBlockedSetting,
         TryBlock.Playing => Strings.Effects.TryBlockedPlaying,
         TryBlock.Penumbra => Strings.Effects.TryBlockedPenumbra,
         TryBlock.GameVersion => Strings.Effects.TryUnavailableGame,
@@ -318,7 +317,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         {
             var s = control.Try;
             var t = Strings.Effects;
-            if (s.Phase == TryPhase.Idle) return control.TryBlocked("") == TryBlock.SettingOff ? (t.TryOffHint, false) : null;
+            if (s.Phase == TryPhase.Idle) return null;
             return s.Phase switch
             {
                 TryPhase.Preparing or TryPhase.Resolving => (string.Format(t.TryPreparingFmt, s.Name), false),

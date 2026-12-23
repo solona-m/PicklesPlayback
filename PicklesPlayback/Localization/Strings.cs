@@ -385,7 +385,6 @@ internal sealed class SettingsStrings
     public readonly string TitleVfxNotApplied = PicklesLoc.Localize("Settings.TitleVfxNotApplied", "The scroller's mod is set, but your character doesn't use it. Check that Penumbra gives your character the collection Cue-cumber plays songs in.");
     public readonly string HeadExperimental = PicklesLoc.Localize("Settings.HeadExperimental", "Experimental");
     public readonly string SongSwap = PicklesLoc.Localize("Settings.SongSwap", "Switch songs without redrawing me");
-    public readonly string TryEffects = PicklesLoc.Localize("Settings.TryEffects", "Try effects on your character (uses game functions; a game update can turn it off)");
     public readonly string SongSwapHelp = PicklesLoc.Localize("Settings.SongSwapHelp", "When only the song changes, it switches without a redraw, so your dance keeps going. It hooks game functions, and is off while the title scroller is on. People synced to you hear the new song only if their sync plugin re-sends your files; PlayerSync doesn't yet. Based on Suterusu's PlayerSync music code and Ottermandias' Penumbra sound hook.");
     public readonly string SongSwapUnavailable = PicklesLoc.Localize("Settings.SongSwapUnavailable", "The song swap is off for this session: the game functions it needs weren't found or stopped working (a game update may have moved them). Songs switch with a redraw; restarting the game tries again.");
     public readonly string HeadPlayerSync = PicklesLoc.Localize("Settings.HeadPlayerSync", "PlayerSync reconnects");
@@ -455,7 +454,6 @@ internal sealed class SettingsStrings
     public readonly string HonorificAboveCheck;
     public readonly string TitleVfxCheck;
     public readonly string SongSwapCheck;
-    public readonly string TryEffectsCheck;
     public readonly string RenewPlayerSyncCheck;
     public readonly string CueSwapCheck;
     public readonly string CueSwapLoopRadio;
@@ -487,7 +485,6 @@ internal sealed class SettingsStrings
         HonorificAboveCheck = HonorificAbove + "###honorificabove";
         TitleVfxCheck = TitleVfx + "###titlevfx";
         SongSwapCheck = SongSwap + "###songswap";
-        TryEffectsCheck = TryEffects + "###tryeffects";
         RenewPlayerSyncCheck = RenewPlayerSync + "###renewplayersync";
         CueSwapCheck = CueSwap + "###cueswap";
         CueSwapLoopRadio = CueSwapLoop + "###cueswaploop";
@@ -809,8 +806,6 @@ internal sealed class EffectsStrings
     public readonly string TryEndedZoneFmt = PicklesLoc.Localize("Effects.TryEndedZone.Fmt", "Stopped trying {0}: you changed zones.");
     public readonly string TryEndedPenumbraFmt = PicklesLoc.Localize("Effects.TryEndedPenumbra.Fmt", "Stopped trying {0}: Penumbra reloaded.");
     public readonly string TryBlockedPlaying = PicklesLoc.Localize("Effects.TryBlockedPlaying", "Stop the music to try an effect.");
-    public readonly string TryBlockedSetting = PicklesLoc.Localize("Effects.TryBlockedSetting", "Turn on Settings → Mods → Try effects on your character to try effects.");
-    public readonly string TryOffHint = PicklesLoc.Localize("Effects.TryOffHint", "Trying effects on your character is off. Turn it on in Settings → Mods.");
     public readonly string TryBlockedPenumbra = PicklesLoc.Localize("Effects.TryBlockedPenumbra", "Penumbra isn't available.");
     public readonly string TryUnavailableGame = PicklesLoc.Localize("Effects.TryUnavailableGame", "Trying isn't available with this game version.");
     public readonly string TryBlockedNoCharacter = PicklesLoc.Localize("Effects.TryBlockedNoCharacter", "Your character isn't available.");

@@ -13,7 +13,7 @@ using PicklesPlayback.Penumbra;
 namespace PicklesPlayback.Effects;
 
 /// <summary>Why a try ended.</summary>
-public enum TryEnd { Stopped, Another, WindowClosed, SongStarted, ChangeRequested, Applying, ZoneChanged, PenumbraReloaded, SettingOff, Unload }
+public enum TryEnd { Stopped, Another, WindowClosed, SongStarted, ChangeRequested, Applying, ZoneChanged, PenumbraReloaded, Unload }
 
 public enum TryPhase { Idle, Preparing, Resolving, Trying, Failed, Ended }
 
@@ -21,7 +21,7 @@ public enum TryPhase { Idle, Preparing, Resolving, Trying, Failed, Ended }
 public enum TryProblem { None, Download, DiskFull, Nothing, Unsafe, Penumbra, Unavailable, NoCharacter }
 
 /// <summary>Why a tile can't be tried right now.</summary>
-public enum TryBlock { None, SettingOff, Playing, Penumbra, GameVersion, NoCharacter, TexturesOnly }
+public enum TryBlock { None, Playing, Penumbra, GameVersion, NoCharacter, TexturesOnly }
 
 /// <summary>A try that can't go on: nothing in the effect can be played, or not enough room for its download.</summary>
 public sealed class EffectTryException(TryProblem problem, long needBytes = 0) : Exception(problem.ToString())
@@ -44,8 +44,6 @@ public sealed class EffectTryHost
     public required IEffectTryPenumbra Penumbra { get; init; }
     public required IVfxSpawner Spawner { get; init; }
     public required ILogSink Log { get; init; }
-    /// <summary>Settings → Mods → Try effects on your character.</summary>
-    public Func<bool> Enabled { get; init; } = () => false;
     public Func<bool> SongActive { get; init; } = () => false;
     /// <summary>A loading screen (BetweenAreas or BetweenAreas51).</summary>
     public Func<bool> BetweenAreas { get; init; } = () => false;
@@ -101,9 +99,6 @@ public sealed class EffectTry : IDisposable
 
     public TryStatus Status { get { lock (sync) return status; } }
 
-    /// <summary>Settings → Mods → Try effects on your character.</summary>
-    public bool Enabled => host.Enabled();
-
     /// <summary>True while a try is being prepared, resolved or played.</summary>
     public bool Busy => Status.Phase is TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying;
 
@@ -156,7 +151,6 @@ public sealed class EffectTry : IDisposable
 
     public TryBlock Blocked(CatalogueEffect e)
     {
-        if (!host.Enabled()) return TryBlock.SettingOff;
         if (CatalogueFormat.TextureOnlyMenuIds.Contains(e.GroupId)) return TryBlock.TexturesOnly;
         if (host.SongActive()) return TryBlock.Playing;
         if (host.Penumbra.Status != PenumbraStatus.Available) return TryBlock.Penumbra;
@@ -187,10 +181,6 @@ public sealed class EffectTry : IDisposable
         if (host.Player() == null)   // logged out, or between zones: the try ends with the character
         {
             lock (sync) if (active != null) endRequest ??= TryEnd.ZoneChanged;
-        }
-        if (!host.Enabled())
-        {
-            lock (sync) if (active != null || status.Phase == TryPhase.Preparing) endRequest ??= TryEnd.SettingOff;
         }
 
         // 2. a pending end: despawn, then remove the mod

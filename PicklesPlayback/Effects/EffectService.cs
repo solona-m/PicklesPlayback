@@ -220,7 +220,7 @@ public sealed class EffectService : IEffectControl, IDisposable
 
     public TryBlock TryBlocked(string optionId)
     {
-        if (Tryer == null || !Tryer.Enabled) return TryBlock.SettingOff;
+        if (Tryer == null) return TryBlock.GameVersion;   // not wired (tests): nothing can play
         Catalogue? c;
         lock (sync) c = state.Catalogue;
         return c?.Find(optionId) is { } e ? Tryer.Blocked(e) : TryBlock.Penumbra;

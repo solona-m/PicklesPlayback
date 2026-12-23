@@ -37,15 +37,6 @@ internal sealed class ModUpdateViewModel(IModUpdateControl control, Configuratio
         save();
     }
 
-    /// <summary>Settings → Mods → Try effects on your character (off by default: it calls game functions).</summary>
-    public bool TryEffects => config.TryEffects;
-
-    public void ToggleTryEffects()
-    {
-        config.TryEffects = !config.TryEffects;
-        save();
-    }
-
     public bool CheckNowEnabled => control.Status.Phase is not (UpdatePhase.Checking or UpdatePhase.Downloading);
 
     public void CheckNow() => control.CheckNow();

@@ -73,10 +73,15 @@ internal sealed unsafe class ActorVfxSpawner : IVfxSpawner
         }
     }
 
-    private bool InText(nint a)
+    // ScanText answers with the game's own addresses, but TextSectionBase is the start of the *search area*: a copy of the
+    // game when the scanner searches one, as Dalamud's does. So the game's code range comes from the module's base.
+    private bool InText(nint a) => InGameText(a, scanner.Module.BaseAddress, scanner.TextSectionOffset, scanner.TextSectionSize);
+
+    /// <summary>Whether <paramref name="a"/> lies in the game's own .text section (never the scanner's copy of it).</summary>
+    internal static bool InGameText(nint a, nint moduleBase, long textOffset, int textSize)
     {
-        nint start = scanner.TextSectionBase;
-        return a != 0 && a >= start && a < start + scanner.TextSectionSize;
+        nint start = (nint)(moduleBase + textOffset);
+        return a != 0 && a >= start && a < start + textSize;
     }
 
     public bool Spawn(string gamePath, PlayerStamp stamp)

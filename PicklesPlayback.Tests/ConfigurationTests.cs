@@ -309,15 +309,14 @@ public class ConfigurationTests
         Assert.False(old.CueMods.Single().AutoTicked);
     }
 
-    [Theory] // [AC-cue-gates-try-effects-14][EDGE-cue-gates-try-effects-61]
-    [InlineData("{}", false)]
-    [InlineData("""{ "TryEffects": "yes" }""", false)]
-    [InlineData("""{ "TryEffects": 1 }""", false)]
-    [InlineData("""{ "TryEffects": true }""", true)]
-    public void TryEffects_DefaultsOff_ReadTolerantly(string json, bool expected)
+    [Theory] // [AC-cue-gates-try-effects-14][EDGE-cue-gates-try-effects-61] trying is always on now (asked for on 2026-12-22):
+    // a config saved by a build that had the setting still loads, and the old key is dropped on the next save
+    [InlineData("""{ "TryEffects": true, "PreviewVolume": 40 }""")]
+    [InlineData("""{ "TryEffects": "yes", "PreviewVolume": 40 }""")]
+    public void OldTryEffectsSetting_LoadsAndIsDropped(string json)
     {
-        Assert.False(new Configuration().TryEffects);
-        Assert.Equal(expected, JsonConvert.DeserializeObject<Configuration>(json, Dalamud)!.TryEffects);
-        Assert.True(RoundTrip(new Configuration { TryEffects = true }).TryEffects);
+        var c = JsonConvert.DeserializeObject<Configuration>(json, Dalamud)!;
+        Assert.Equal(40, c.PreviewVolume);
+        Assert.DoesNotContain("TryEffects", JsonConvert.SerializeObject(c, Dalamud));
     }
 }

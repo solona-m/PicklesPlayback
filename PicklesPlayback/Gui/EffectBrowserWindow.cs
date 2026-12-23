@@ -96,7 +96,7 @@ internal sealed class EffectBrowserWindow : Window
     {
         var t = Strings.Effects;
         if (vm.TryLine is not { } line) return;
-        ImGui.TextColored(line.Warn ? p.Warn : line.Text == t.TryOffHint ? p.TextDim : p.Text, EffectText.Safe(line.Text));
+        ImGui.TextColored(line.Warn ? p.Warn : p.Text, EffectText.Safe(line.Text));
         if (vm.ShowPlayAgain) { ImGui.SameLine(); if (ImGui.SmallButton(t.PlayAgainButton)) vm.PlayAgain(); }
         if (vm.ShowStopTrying) { ImGui.SameLine(); if (ImGui.SmallButton(t.StopTryingButton)) vm.StopTrying(); }
     }

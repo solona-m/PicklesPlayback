@@ -931,10 +931,6 @@
     "message": "Songs wechseln, ohne mich neu zu zeichnen",
     "description": ""
   },
-  "Settings.TryEffects": {
-    "message": "Effekte an deinem Charakter ausprobieren (nutzt Spielfunktionen; ein Spielupdate kann es abschalten)",
-    "description": ""
-  },
   "Settings.SongSwapHelp": {
     "message": "Wenn sich nur der Song ändert, wechselt er ohne Neuzeichnen, sodass dein Tanz weiterläuft. Hakt sich in Spielfunktionen ein und ist aus, solange die Songtitel-Laufschrift an ist. Mit dir synchronisierte Spieler hören den neuen Song nur, wenn ihr Sync-Plugin deine Dateien neu sendet; PlayerSync tut das noch nicht. Basiert auf dem PlayerSync-Musikcode von Suterusu und dem Penumbra-Sound-Hook von Ottermandias.",
     "description": ""
@@ -2093,14 +2089,6 @@
   },
   "Effects.TryBlockedPlaying": {
     "message": "Halte die Musik an, um einen Effekt auszuprobieren.",
-    "description": ""
-  },
-  "Effects.TryBlockedSetting": {
-    "message": "Schalte Einstellungen → Mods → Effekte an deinem Charakter ausprobieren ein, um Effekte auszuprobieren.",
-    "description": ""
-  },
-  "Effects.TryOffHint": {
-    "message": "Effekte an deinem Charakter ausprobieren ist aus. Schalte es unter Einstellungen → Mods ein.",
     "description": ""
   },
   "Effects.TryBlockedPenumbra": {

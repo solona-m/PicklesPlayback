@@ -931,10 +931,6 @@
     "message": "再描画せずに曲を切り替える",
     "description": ""
   },
-  "Settings.TryEffects": {
-    "message": "キャラクターでエフェクトを試す（ゲームの機能を使います。ゲームの更新で使えなくなることがあります）",
-    "description": ""
-  },
   "Settings.SongSwapHelp": {
     "message": "曲だけが変わるときは再描画せずに切り替えるので、ダンスが続きます。ゲームの関数をフックし、曲名スクローラーがオンの間は使われません。同期している人に新しい曲が聞こえるのは、相手の同期プラグインがあなたのファイルを再送したときだけです。PlayerSync はまだ対応していません。Suterusu による PlayerSync の音楽コードと、Ottermandias による Penumbra のサウンドフックが元になっています。",
     "description": ""
@@ -2093,14 +2089,6 @@
   },
   "Effects.TryBlockedPlaying": {
     "message": "エフェクトを試すには音楽を止めてください。",
-    "description": ""
-  },
-  "Effects.TryBlockedSetting": {
-    "message": "エフェクトを試すには、設定 → Mod → キャラクターでエフェクトを試す をオンにしてください。",
-    "description": ""
-  },
-  "Effects.TryOffHint": {
-    "message": "キャラクターでエフェクトを試す機能はオフです。設定 → Mod でオンにできます。",
     "description": ""
   },
   "Effects.TryBlockedPenumbra": {

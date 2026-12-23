@@ -177,14 +177,12 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.ModUpdateNotice = new ModUpdateNoticeViewModel(updateControl);
         // Effects (docs/design/effect-browser.md): Pickles' catalogue, added and removed through the updater.
         effects = new Effects.EffectService(modUpdater, () => effectSite, updateState, log);
-        // Trying an effect on your character, as VFXEditor does: off until Settings → Mods turns it on; nothing native
-        // happens before the first try.
+        // Trying an effect on your character, as VFXEditor does: always on; nothing native happens before the first try.
         effectTry = new Effects.EffectTry(new Effects.EffectTryHost
         {
             Penumbra = penumbra,
             Spawner = new ActorVfxSpawner(SigScanner, GameInterop, ObjectTable, log),
             Log = log,
-            Enabled = () => config.TryEffects,
             SongActive = songActive,
             BetweenAreas = () => Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas]
                                  || Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas51],

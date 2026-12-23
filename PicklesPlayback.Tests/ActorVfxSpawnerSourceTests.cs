@@ -48,8 +48,8 @@ public class ActorVfxSpawnerSourceTests
         Assert.Contains("if (!InText(c) || !InText(r)) throw", ready);
         Assert.Contains("catch (Exception e)", ready);
         Assert.Contains("Unavailable = true;", ready);
-        Assert.Contains("scanner.TextSectionBase", src);
-        Assert.Contains("scanner.TextSectionSize", src);
+        Assert.Contains("InGameText(a, scanner.Module.BaseAddress, scanner.TextSectionOffset, scanner.TextSectionSize)", src);
+        Assert.DoesNotContain("TextSectionBase", src.Replace("// ScanText answers with the game's own addresses, but TextSectionBase", ""));
     }
 
     [Fact] // [EDGE-cue-gates-try-effects-55][EDGE-cue-gates-try-effects-64]
@@ -68,5 +68,20 @@ public class ActorVfxSpawnerSourceTests
         Assert.Contains("catch (Exception) { }", detour);
         var remove = Body(src, "public (int Removed, int Forgotten) RemoveAll(", "public int ForgetAll()");
         Assert.True(Needle.At(remove, "tracker.Take(now)") < Needle.At(remove, "foreach"));
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-60] regression, in game 2026-12-22: "not available with this game version" on every try
+    public void InGameText_UsesTheModuleNotTheScannersCopy()
+    {
+        // Dalamud's scanner searches a copy: ScanText answers with the game's own addresses, TextSectionBase with the copy's.
+        nint module = unchecked((nint)0x7FF6_0000_0000L), copy = unchecked((nint)0x1F0_0000_0000L);
+        const long textOffset = 0x1000;
+        const int textSize = 0x2000000;
+        nint found = (nint)(module + textOffset + 0x8592B0 - 0x1000);   // ActorVfxCreate, as ScanText returns it
+        Assert.True(ActorVfxSpawner.InGameText(found, module, textOffset, textSize));
+        Assert.False(ActorVfxSpawner.InGameText((nint)(copy + textOffset + 0x10), module, textOffset, textSize));   // inside the copy only
+        Assert.False(ActorVfxSpawner.InGameText(0, module, textOffset, textSize));
+        Assert.False(ActorVfxSpawner.InGameText((nint)(module + textOffset + textSize), module, textOffset, textSize));   // one past the end
+        Assert.True(ActorVfxSpawner.InGameText((nint)(module + textOffset), module, textOffset, textSize));
     }
 }

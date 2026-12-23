@@ -65,7 +65,7 @@ public class PenumbraIpcLabelTests
         Assert.Equal("Object,Guid,String,Boolean,Object", Sig(PenumbraIpc.LabelModSettingChanged));
         Assert.Equal("String,String,Object", Sig(PenumbraIpc.LabelModMoved));
         Assert.Equal("String,String", Sig(PenumbraIpc.LabelResolvePlayerPath));   // [AC-title-scroller-6]
-        Assert.Equal("String,Dictionary`2,String,Int32,Int32", Sig(PenumbraIpc.LabelAddTemporaryModAll));   // the effect try [AC-cue-gates-try-effects-5]
+        Assert.Equal("String,Dictionary`2,String,Int32,Int32", Sig(PenumbraIpc.LabelAddTemporaryModAll));   // the effect try [AC-cue-gates-try-effects-8]
         Assert.Equal("String,Int32,Int32", Sig(PenumbraIpc.LabelRemoveTemporaryModAll));
         Assert.Equal("IntPtr,Int32,Object", Sig(PenumbraIpc.LabelGameObjectRedrawn));
         Assert.Equal(30, pi.Gates.Count);   // + AddTemporaryModAll, RemoveTemporaryModAll, GameObjectRedrawn for the effect try; + Query and Remove for dances & VFX [AC-dances-vfx-13]; + Add/RemoveTemporaryMod for seek [AC-song-seek-4]; + ResolvePlayerPath for the title scroller; + ReloadMod, GetCollections, GetCurrentModSettings, TrySetModSettings for DJ mod updates [AC-dj-mod-autoupdate-8]

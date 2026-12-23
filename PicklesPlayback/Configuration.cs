@@ -342,13 +342,6 @@ public sealed class Configuration : IPluginConfiguration
     [JsonProperty(nameof(TitleVfxEnabled))]
     private JToken? TitleVfxEnabledJson { get => TitleVfxEnabled; set => TitleVfxEnabled = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
 
-    /// <summary>Try effects from the Effects window on your character (docs/design/effect-browser.md, "Trying an effect").
-    /// Off by default: it calls game functions, which a game update can break.</summary>
-    [JsonIgnore]
-    public bool TryEffects { get; set; }
-
-    [JsonProperty(nameof(TryEffects))]
-    private JToken? TryEffectsJson { get => TryEffects; set => TryEffects = value?.Type == JTokenType.Boolean && value.Value<bool>(); }
 
     /// <summary>Experimental: switch songs without a redraw when only the song changes (docs/design/song-swap.md). Off by
     /// default: it hooks game functions.</summary>
