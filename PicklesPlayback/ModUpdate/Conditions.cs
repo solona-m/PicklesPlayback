@@ -26,6 +26,9 @@ public static class Conditions
             case "Setting":
                 if (absent.Contains(Str(o["Setting"]))) { constant = false; return null; }
                 return o;
+            case "True":
+            case "False":
+                return o;   // a constant written as such stays as written (a placeholder's False, say)
             case "Not":
             {
                 var inner = o["Condition"] ?? throw new UpdateException(UpdateProblem.BadManifest, "Not without a Condition");

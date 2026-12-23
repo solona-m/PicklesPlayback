@@ -832,7 +832,7 @@ internal sealed class EffectsStrings
     public readonly string RefusalHelperEdited = PicklesLoc.Localize("Effects.RefusalHelperEdited", "A hidden menu this effect shares was changed in your copy, so it wasn't added.");
     public readonly string RefusalEventNotGated = PicklesLoc.Localize("Effects.RefusalEventNotGated", "This event jar isn't built to stay off until chosen, so it wasn't added.");
     public readonly string RefusalNameClash = PicklesLoc.Localize("Effects.RefusalNameClash", "That menu already has an option with this name.");
-    public readonly string RefusalVersionMismatch = PicklesLoc.Localize("Effects.RefusalVersionMismatch", "The effect list is for another version of your DJ mod. Update the DJ mod first.");
+    public readonly string RefusalVersionMismatch = PicklesLoc.Localize("Effects.RefusalVersionMismatch", "The effect list is for another version of the DJ mod than yours. Update the DJ mod; if it is already up to date, Pickles hasn't published the list for it yet.");
     public readonly string RefusalManualEventCopy = PicklesLoc.Localize("Effects.RefusalManualEventCopy", "Your DJ mod has an event added by hand. Reinstall the DJ mod to add or remove effects here.");
     public readonly string RefusalNotRecorded = PicklesLoc.Localize("Effects.RefusalNotRecorded", "Only effects added here can be uninstalled here.");
     public readonly string RefusalPartOfMod = PicklesLoc.Localize("Effects.RefusalPartOfMod", "This is part of your DJ mod now.");

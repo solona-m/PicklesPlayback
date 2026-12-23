@@ -327,10 +327,12 @@ public sealed partial class ModUpdater
                 if (await ManualEventCopy(source, catalogue, local, releaseBase, releaseFiles, records, mod, ct).ConfigureAwait(false))
                 { Refuse(op, EffectRefusal.ManualEventCopy); return; }
                 var indexes = catalogue.Effects.GroupBy(x => x.OptionId).ToDictionary(g => g.Key, g => g.First().OptionIndex, StringComparer.OrdinalIgnoreCase);
-                var result = EffectMerge.Install(local, releaseBase, releaseFiles, m, e, indexes);
+                // placeholders are absent groups to the merge: an Add that brings one back replaces it
+                var result = EffectMerge.Install(GroupPlaceholders.Strip(local), releaseBase, releaseFiles, m, e, indexes);
                 if (result.Problem != UpdateProblem.None) { Fail(op, result.Problem, result.Detail); return; }
                 if (!result.Ok) { Refuse(op, result.Refusal, result.Detail); return; }
                 merged = result.Meta!;
+                GroupPlaceholders.Keep(local, merged);
                 var recordedShas = effects.All(mod.Identifier).SelectMany(x => x.Record.Files).ToLookup(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
                 var (filePlan, recorded) = EffectFilePlanner.Install(m.Files, diskSha,
                     (key, sha) => releaseFiles.TryGetValue(key, out var b) && b == sha || recordedShas[key].Contains(sha));
@@ -363,6 +365,7 @@ public sealed partial class ModUpdater
                 }
                 if (!result.Ok) { Refuse(op, result.Refusal, result.Detail); return; }
                 merged = result.Meta!;
+                GroupPlaceholders.Keep(local, merged);   // Penumbra can't reload a mod that loses groups
                 var referenced = MetaMerge.FilesValues(merged).Where(v => ModPaths.SafeRelative(v)).Select(ModPaths.Norm).ToHashSet(StringComparer.Ordinal);
                 // only the recorded files are hashed, never the whole mod
                 plan = EffectFilePlanner.Uninstall(rec.Files, key => ModPaths.SafeRelative(key) && diskSha(key) is { } sha ? (key, sha) : (key, null),

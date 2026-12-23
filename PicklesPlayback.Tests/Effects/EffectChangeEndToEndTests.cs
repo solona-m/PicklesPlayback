@@ -32,7 +32,10 @@ public class EffectChangeEndToEndTests
         e.Updater.DismissEffect();
         Assert.True(e.Remove(Aurora));
         Assert.Equal(EffectPhase.Applied, e.Run().Phase);
-        Assert.Equal(before, MetaNormalizer.Canon(e.Meta()));
+        // as before, but for the hidden placeholders where the effect's helpers were (Penumbra can't reload fewer groups)
+        Assert.Equal(before, MetaNormalizer.Canon(GroupPlaceholders.Strip(e.Meta())));
+        Assert.True(GroupPlaceholders.Is(MetaIndexView.Group(e.Meta(), HA)!));
+        Assert.True(GroupPlaceholders.Is(MetaIndexView.Group(e.Meta(), HAN)!));
         Assert.False(e.Env.Exists("venue/aurora.avfx") || e.Env.Exists("helpers/h_a.avfx") || e.Env.Exists("helpers/h_an.avfx"));
         Assert.True(e.Env.Exists("venue/off.avfx"));
         Assert.Empty(e.Records);
@@ -58,7 +61,7 @@ public class EffectChangeEndToEndTests
         e.Env.Check().GetAwaiter().GetResult();
         e.Env.Run(4);
         Assert.False(Has(e.Meta(), Aurora));
-        Assert.Null(MetaIndexView.Group(e.Meta(), HAN));
+        Assert.True(GroupPlaceholders.Is(MetaIndexView.Group(e.Meta(), HAN)!));   // still a placeholder, not Pickles' new value
         Assert.False(e.Env.Exists("venue/aurora.avfx"));
         Assert.DoesNotContain(e.Env.Source.Requests, r => r.Contains(UpdateFixtures.Sha(UpdateFixtures.B("aurora v2"))));
         // the release changed the helper the uninstall removed: the notice says it stayed removed, and nothing else

@@ -2196,7 +2196,7 @@
     "description": ""
   },
   "Effects.RefusalVersionMismatch": {
-    "message": "特效列表对应的是你 DJ Mod 的另一个版本。请先更新 DJ Mod。",
+    "message": "特效列表对应的 DJ Mod 版本与你的不同。请更新 DJ Mod；如果已是最新，说明 Pickles 还没有发布该版本的列表。",
     "description": ""
   },
   "Effects.RefusalManualEventCopy": {

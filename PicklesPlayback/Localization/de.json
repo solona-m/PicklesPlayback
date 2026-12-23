@@ -2196,7 +2196,7 @@
     "description": ""
   },
   "Effects.RefusalVersionMismatch": {
-    "message": "Die Effektliste gehört zu einer anderen Version deiner DJ-Mod. Aktualisiere zuerst die DJ-Mod.",
+    "message": "Die Effektliste gehört zu einer anderen Version der DJ-Mod als deiner. Aktualisiere die DJ-Mod; ist sie schon aktuell, hat Pickles die Liste dafür noch nicht veröffentlicht.",
     "description": ""
   },
   "Effects.RefusalManualEventCopy": {

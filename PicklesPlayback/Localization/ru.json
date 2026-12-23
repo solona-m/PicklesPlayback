@@ -2196,7 +2196,7 @@
     "description": ""
   },
   "Effects.RefusalVersionMismatch": {
-    "message": "Список эффектов для другой версии твоего DJ-мода. Сначала обнови DJ-мод.",
+    "message": "Список эффектов для другой версии DJ-мода, не твоей. Обнови DJ-мод; если он уже новейший, Pickles ещё не опубликовала список для него.",
     "description": ""
   },
   "Effects.RefusalManualEventCopy": {

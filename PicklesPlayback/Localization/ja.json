@@ -2196,7 +2196,7 @@
     "description": ""
   },
   "Effects.RefusalVersionMismatch": {
-    "message": "エフェクト一覧は別のバージョンのDJ Mod用です。先にDJ Modを更新してください。",
+    "message": "エフェクト一覧はあなたのDJ Modとは別のバージョン用です。DJ Modを更新してください。すでに最新なら、Picklesがまだその一覧を公開していません。",
     "description": ""
   },
   "Effects.RefusalManualEventCopy": {
