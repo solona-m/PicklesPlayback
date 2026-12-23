@@ -2087,6 +2087,10 @@
     "message": "Ausprobieren von {0} beendet: Penumbra wurde neu geladen.",
     "description": ""
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "Ausprobieren von {0} beendet: Cue-cumber ändert deinen DJ-Mod.",
+    "description": ""
+  },
   "Effects.TryBlockedPlaying": {
     "message": "Halte die Musik an, um einen Effekt auszuprobieren.",
     "description": ""

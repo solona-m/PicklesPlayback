@@ -18,7 +18,7 @@ public enum TryEnd { Stopped, Another, WindowClosed, SongStarted, ChangeRequeste
 public enum TryPhase { Idle, Preparing, Resolving, Trying, Failed, Ended }
 
 /// <summary>Why a try failed.</summary>
-public enum TryProblem { None, Download, DiskFull, Nothing, Unsafe, Penumbra, Unavailable, NoCharacter }
+public enum TryProblem { None, Download, DiskFull, Nothing, Unsafe, Penumbra, Unavailable, NoCharacter, Playing }
 
 /// <summary>Why a tile can't be tried right now.</summary>
 public enum TryBlock { None, Playing, Penumbra, GameVersion, NoCharacter, TexturesOnly, NotListed }
@@ -242,7 +242,8 @@ public sealed class EffectTry : IDisposable
             lock (sync) status = new TryStatus(TryPhase.Failed, e.OptionId, e.OptionName,
                                                 Problem: block == TryBlock.NoCharacter ? TryProblem.NoCharacter
                                                        : block == TryBlock.GameVersion ? TryProblem.Unavailable
-                                                       : block == TryBlock.TexturesOnly ? TryProblem.Nothing : TryProblem.Penumbra);
+                                                       : block == TryBlock.TexturesOnly ? TryProblem.Nothing
+                                                       : block == TryBlock.Playing ? TryProblem.Playing : TryProblem.Penumbra);
             return;
         }
         var target = host.Target();
@@ -297,12 +298,17 @@ public sealed class EffectTry : IDisposable
             {
                 var option = MetaIndex.Options(groups[i]).FirstOrDefault(o => MetaIndex.SameId(o, e.OptionId));
                 if (option == null) continue;
+                string root = target!.Folder;
+                // an effect whose own .avfx is gone from the mod (Files missing) comes from its package, as its size said;
+                // a missing texture alone is skipped and the rest plays from the mod
+                if (MetaIndex.FilesValues(option).Any(rel => rel.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)
+                                                             && (LocalFile(root, rel) is not { } path || !File.Exists(path))))
+                    break;
                 var related = groups.Select((g, at) => new TryGroup(at, g))
                                     .Where(g => g.Index != i && Conditions.Refs(g.Value["Condition"])
                                                     .Concat(MetaIndex.Options(g.Value).SelectMany(o => Conditions.Refs(o["Condition"])))
                                                     .Contains(e.OptionId, StringComparer.OrdinalIgnoreCase))
                                     .ToList();
-                string root = target!.Folder;
                 return (new TrySource(MetaIndex.Id(option), MetaIndex.Id(groups[i]), option, related, rel => LocalFile(root, rel), i), local);
             }
         }

@@ -2091,6 +2091,10 @@
     "message": "Stopped trying {0}: Penumbra reloaded.",
     "description": "Effects window: a try ended. {0} is the effect."
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "Stopped trying {0}: Cue-cumber is changing your DJ mod.",
+    "description": "Effects window: a try ended because Cue-cumber is changing the DJ mod (an update, Add or Uninstall). {0} is the effect."
+  },
   "Effects.TryBlockedPlaying": {
     "message": "Stop the music to try an effect.",
     "description": "Effects window: why an effect can't be tried now."

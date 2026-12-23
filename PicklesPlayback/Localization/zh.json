@@ -2087,6 +2087,10 @@
     "message": "已停止试用 {0}：Penumbra 已重新加载。",
     "description": ""
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "已停止试用 {0}：Cue-cumber 正在更改你的 DJ 模组。",
+    "description": ""
+  },
   "Effects.TryBlockedPlaying": {
     "message": "停止音乐即可试用特效。",
     "description": ""

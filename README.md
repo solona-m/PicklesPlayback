@@ -239,7 +239,7 @@ later). The game's own effects are listed too, marked untested. Changes wait for
 your DJ mod and without a dance.
 Cue-cumber downloads it if your DJ mod doesn't have it (asking first above 50 MB) and serves its files through a hidden
 Penumbra temporary mod, which is never saved. **Play again** replays it; **Stop trying**, clicking the picture again,
-closing the window, starting a song or changing zones ends it. Trying a game effect changes it for every character on
+closing the window, starting a song or changing zones ends it. Trying an effect changes it for every character on
 your screen while you try. It calls game functions: if a game update moves them, trying turns itself off.
 
 ### Languages

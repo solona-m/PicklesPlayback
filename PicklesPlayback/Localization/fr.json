@@ -2087,6 +2087,10 @@
     "message": "Essai de {0} arrêté : Penumbra a été rechargé.",
     "description": ""
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "Essai de {0} arrêté : Cue-cumber modifie ton mod DJ.",
+    "description": ""
+  },
   "Effects.TryBlockedPlaying": {
     "message": "Arrête la musique pour essayer un effet.",
     "description": ""

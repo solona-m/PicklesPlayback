@@ -2087,6 +2087,10 @@
     "message": "{0} の試用を終了しました: Penumbra が再読み込みされました。",
     "description": ""
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "{0} の試用を終了しました: Cue-cumber が DJ Mod を変更しています。",
+    "description": ""
+  },
   "Effects.TryBlockedPlaying": {
     "message": "エフェクトを試すには音楽を止めてください。",
     "description": ""

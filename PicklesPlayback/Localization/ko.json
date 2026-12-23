@@ -2087,6 +2087,10 @@
     "message": "{0} 시험을 멈췄습니다: Penumbra가 다시 로드되었습니다.",
     "description": ""
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "{0} 시험을 멈췄습니다: Cue-cumber가 DJ 모드를 바꾸는 중입니다.",
+    "description": ""
+  },
   "Effects.TryBlockedPlaying": {
     "message": "이펙트를 시험하려면 음악을 멈추세요.",
     "description": ""

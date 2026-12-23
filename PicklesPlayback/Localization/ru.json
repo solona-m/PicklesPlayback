@@ -2087,6 +2087,10 @@
     "message": "Пробу {0} остановили: Penumbra перезагрузилась.",
     "description": ""
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "Пробу {0} остановили: Cue-cumber изменяет ваш DJ-мод.",
+    "description": ""
+  },
   "Effects.TryBlockedPlaying": {
     "message": "Остановите музыку, чтобы попробовать эффект.",
     "description": ""

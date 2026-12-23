@@ -805,6 +805,7 @@ internal sealed class EffectsStrings
     public readonly string TryEndedSongFmt = PicklesLoc.Localize("Effects.TryEndedSong.Fmt", "Stopped trying {0}: a song started.");
     public readonly string TryEndedZoneFmt = PicklesLoc.Localize("Effects.TryEndedZone.Fmt", "Stopped trying {0}: you changed zones.");
     public readonly string TryEndedPenumbraFmt = PicklesLoc.Localize("Effects.TryEndedPenumbra.Fmt", "Stopped trying {0}: Penumbra reloaded.");
+    public readonly string TryEndedApplyingFmt = PicklesLoc.Localize("Effects.TryEndedApplying.Fmt", "Stopped trying {0}: Cue-cumber is changing your DJ mod.");
     public readonly string TryBlockedPlaying = PicklesLoc.Localize("Effects.TryBlockedPlaying", "Stop the music to try an effect.");
     public readonly string TryBlockedPenumbra = PicklesLoc.Localize("Effects.TryBlockedPenumbra", "Penumbra isn't available.");
     public readonly string TryUnavailableGame = PicklesLoc.Localize("Effects.TryUnavailableGame", "Trying isn't available with this game version.");

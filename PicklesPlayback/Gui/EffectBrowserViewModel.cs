@@ -254,8 +254,9 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
     public bool IsTrying(string optionId) => control.Try is { Phase: TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying } s && s.OptionId == optionId;
 
     public static string Size(long bytes) =>
-        bytes >= 10_000_000 ? string.Format(Strings.Effects.SizeMbFmt, Math.Round(bytes / 1e6, MidpointRounding.AwayFromZero))
-        : bytes >= 1_000_000 ? string.Format(Strings.Effects.SizeMbFmt, (bytes / 1e6).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture))
+        // the unit edges go by what is shown: 9.95 MB shows as 10 MB, 999.5 KB as 1.0 MB
+        bytes >= 9_950_000 ? string.Format(Strings.Effects.SizeMbFmt, Math.Round(bytes / 1e6, MidpointRounding.AwayFromZero))
+        : bytes >= 999_500 ? string.Format(Strings.Effects.SizeMbFmt, (bytes / 1e6).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture))
         : string.Format(Strings.Effects.SizeKbFmt, Math.Max(1, (long)Math.Round(bytes / 1e3, MidpointRounding.AwayFromZero)));
 
     public static string? BlockText(TryBlock b) => b switch
@@ -274,14 +275,15 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
     {
         if (tile.Entry == null) return null;
         string tip;
-        if (IsTrying(tile.OptionId)) tip = Strings.Effects.TryStopTip;
-        else if (BlockText(control.TryBlocked(tile.OptionId)) is { } why) return why;
+        if (IsTrying(tile.OptionId)) return Strings.Effects.TryStopTip;   // stopping changes nothing more: no note
+        if (BlockText(control.TryBlocked(tile.OptionId)) is { } why) return why;
         else
         {
             long size = control.TryDownloadSize(tile.OptionId);
             tip = size > 0 ? string.Format(Strings.Effects.TryTipFmt, Size(size)) : Strings.Effects.TryLocalTip;
         }
-        return tile.Section == EffectSection.Untested ? tip + "\n" + Strings.Effects.TryGameEffectNote : tip;
+        // every try's files go into every collection: on any tile, not only the game's own effects
+        return tip + "\n" + Strings.Effects.TryGameEffectNote;
     }
 
     /// <summary>A click on the picture: try it (a big download asks first), or stop trying it.</summary>
@@ -305,7 +307,8 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
 
     public void ConfirmTryYes()
     {
-        if (ConfirmTry is { } id) control.TryEffect(id);
+        // what blocked a try may have changed while the question was open (a song started): nothing starts then
+        if (ConfirmTry is { } id && control.TryBlocked(id) == TryBlock.None) control.TryEffect(id);
         ConfirmTry = null;
     }
 
@@ -329,6 +332,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
                     TryEnd.SongStarted => (string.Format(t.TryEndedSongFmt, s.Name), false),
                     TryEnd.ZoneChanged => (string.Format(t.TryEndedZoneFmt, s.Name), false),
                     TryEnd.PenumbraReloaded => (string.Format(t.TryEndedPenumbraFmt, s.Name), false),
+                    TryEnd.Applying => (string.Format(t.TryEndedApplyingFmt, s.Name), false),
                     _ => null,
                 },
                 _ => null,
@@ -343,6 +347,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         TryProblem.Penumbra => Strings.Effects.TryPenumbraRefused,
         TryProblem.Unavailable => Strings.Effects.TryUnavailableGame,
         TryProblem.NoCharacter => Strings.Effects.TryBlockedNoCharacter,
+        TryProblem.Playing => Strings.Effects.TryBlockedPlaying,
         TryProblem.DiskFull => ProblemText(UpdateProblem.DiskFull, s.NeedBytes),
         _ => ProblemText(s.Download, s.NeedBytes),
     };
@@ -351,7 +356,11 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
     public bool ShowStopTrying => control.Try.Phase is TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying;
     public void PlayAgain() => control.PlayAgain();
     public void StopTrying() => control.StopTrying(TryEnd.Stopped);
-    public void WindowClosed() => control.StopTrying(TryEnd.WindowClosed);
+    public void WindowClosed()
+    {
+        ConfirmTry = null;   // a question left open doesn't come back with the window
+        control.StopTrying(TryEnd.WindowClosed);
+    }
 
     public string? Preview(EffectTile tile, bool clip)
     {

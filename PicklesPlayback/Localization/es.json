@@ -2087,6 +2087,10 @@
     "message": "Se dejó de probar {0}: Penumbra se recargó.",
     "description": ""
   },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "Se dejó de probar {0}: Cue-cumber está cambiando tu mod de DJ.",
+    "description": ""
+  },
   "Effects.TryBlockedPlaying": {
     "message": "Detén la música para probar un efecto.",
     "description": ""

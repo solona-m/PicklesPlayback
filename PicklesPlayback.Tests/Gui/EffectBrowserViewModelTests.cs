@@ -317,16 +317,56 @@ public class EffectBrowserViewModelTests
         Assert.Null(vm.ConfirmTry);
         Assert.Contains("try " + jar.OptionId, control.Calls);
         control.DownloadSize = 0;
-        Assert.Equal(Strings.Effects.TryLocalTip, vm.TryTip(tile));
+        Assert.StartsWith(Strings.Effects.TryLocalTip, vm.TryTip(tile));
     }
 
-    [Fact] // [AC-cue-gates-try-effects-11][EDGE-cue-gates-try-effects-40]
-    public void Vm_GameEffectTooltip_EveryCharacterNote()
+    [Theory] // [AC-cue-gates-try-effects-11][EDGE-cue-gates-try-effects-40] adversarial QA: Pickles' own effects share paths too
+    [InlineData(EffectSection.Untested)]
+    [InlineData(EffectSection.Pickles)]
+    [InlineData(EffectSection.Event)]
+    public void Vm_EveryTileTooltip_EveryCharacterNote(EffectSection section)
     {
-        var fx = Fx("Ifrit flame", "V5 VFX", EffectSection.Untested);
+        var fx = Fx("Some effect", "v6 Back", section);
         var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([fx], Target()) });
         var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
         Assert.EndsWith(Strings.Effects.TryGameEffectNote, vm.TryTip(tile));
+    }
+
+    [Fact] // adversarial QA: a song started while the big-download question was open; closing the window drops the question
+    public void Vm_ConfirmYesAfterSongStarted_StartsNothing_WindowCloseClearsQuestion()
+    {
+        var jar = Fx("Jar 1 - New Year's", "v6 Event Jars", EffectSection.Event);
+        var control = new FakeEffectControl { State = State([jar], Target()), DownloadSize = 97_474_454 };
+        var vm = new EffectBrowserViewModel(control);
+        var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
+        vm.ClickPreview(tile);
+        control.Block = TryBlock.Playing;
+        vm.ConfirmTryYes();
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("try "));
+        Assert.Null(vm.ConfirmTry);
+        control.Block = TryBlock.None;
+        vm.ClickPreview(tile);
+        vm.WindowClosed();
+        Assert.Null(vm.ConfirmTry);
+        control.Try = new TryStatus(TryPhase.Failed, jar.OptionId, jar.OptionName, Problem: TryProblem.Playing);
+        Assert.Contains(Strings.Effects.TryBlockedPlaying, vm.TryLine!.Value.Text);
+        control.Try = new TryStatus(TryPhase.Ended, jar.OptionId, jar.OptionName, Ended: TryEnd.Applying);
+        Assert.Equal(string.Format(Strings.Effects.TryEndedApplyingFmt, jar.OptionName), vm.TryLine!.Value.Text);
+    }
+
+    [Theory] // adversarial QA: the unit edges go by what is shown
+    [InlineData(9_949_999L, "9.9 MB")]
+    [InlineData(9_950_000L, "10 MB")]
+    [InlineData(10_000_000L, "10 MB")]
+    [InlineData(999_499L, "999 KB")]
+    [InlineData(999_500L, "1.0 MB")]
+    [InlineData(97_474_454L, "97 MB")]
+    public void Size_UnitEdges(long bytes, string shown)
+    {
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+        try { Assert.Equal(shown, EffectBrowserViewModel.Size(bytes)); }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved; }
     }
 
     [Fact] // [EDGE-cue-gates-try-effects-62][EDGE-cue-gates-try-effects-43]

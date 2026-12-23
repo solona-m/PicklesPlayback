@@ -212,6 +212,35 @@ public sealed class EffectTryTests : IDisposable
     private int At(string call) => calls.FindIndex(c => Is(c, call));
     private int LastAt(string call) => calls.FindLastIndex(c => Is(c, call));
 
+    [Fact] // [AC-cue-gates-try-effects-12] adversarial QA: an effect in the mod whose .avfx is gone is downloaded, not "nothing to play"
+    public void Try_LocalOptionAvfxMissing_Downloads()
+    {
+        var meta = EffectFixtures.Release;
+        var inMod = MetaIndex.AllOptionIds(meta);
+        var e = EffectFixtures.Catalogue.Effects
+            .Where(x => inMod.Contains(x.OptionId) && !CatalogueFormat.TextureOnlyMenuIds.Contains(x.GroupId))
+            .First(x => MetaIndex.FilesValues(MetaIndex.Groups(meta).SelectMany(MetaIndex.Options).First(o => MetaIndex.SameId(o, x.OptionId)))
+                                 .Any(v => v.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)));
+        string mod = Path.Combine(dir, "FilesMissing");
+        Directory.CreateDirectory(mod);
+        System.IO.File.WriteAllBytes(Path.Combine(mod, "meta.json"), UpdateFixtures.Compact(meta));   // listed, but no files on disk
+        target = target! with { Folder = mod };
+        tryer.Request(e);
+        Ticks(3);
+        Assert.Equal(1, fetches);
+        Assert.NotEqual(TryProblem.Nothing, tryer.Status.Problem);
+    }
+
+    [Fact] // [AC-cue-gates-try-effects-10] adversarial QA: a try that finds a song playing says so, not "Penumbra didn't take its files"
+    public void Request_WhileSongPlays_FailsAsPlaying()
+    {
+        song = true;
+        tryer.Request(Effect());
+        tryer.Tick();
+        Assert.Equal(TryPhase.Failed, tryer.Status.Phase);
+        Assert.Equal(TryProblem.Playing, tryer.Status.Problem);
+    }
+
     [Fact] // [AC-cue-gates-try-effects-9] code review: an end outside Tick sees a redraw flagged since the last frame
     public void RedrawThenEndOutsideTick_Forgets_ReloadStillHandledNextTick()
     {
