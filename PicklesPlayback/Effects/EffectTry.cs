@@ -267,7 +267,7 @@ public sealed class EffectTry : IDisposable
             {
                 var (src, local) = await Source(e, target, ct).ConfigureAwait(false);
                 var map = Usable(EffectTryPlan.Build(src, local, settings));
-                result = map.Spawn.Count == 0 ? new Prepared(gen, e, null, TryProblem.Nothing, UpdateProblem.None, 0)
+                result = map.Spawn.Count == 0 && map.Game.Count == 0 ? new Prepared(gen, e, null, TryProblem.Nothing, UpdateProblem.None, 0)
                                               : new Prepared(gen, e, map, TryProblem.None, UpdateProblem.None, 0);
             }
             catch (OperationCanceledException) { return; }
@@ -336,8 +336,14 @@ public sealed class EffectTry : IDisposable
             if (ok) serve[k] = v;
             else dropped++;
         }
-        return map with { Serve = serve, Spawn = map.Spawn.Where(serve.ContainsKey).ToList(), Skipped = map.Skipped + dropped };
+        return map with { Serve = serve, Spawn = map.Spawn.Where(serve.ContainsKey).ToList(), Skipped = map.Skipped + dropped,
+                          Game = map.Game.Where(GamePath).ToList() };
     }
+
+    /// <summary>A game .avfx a swap points at: a plain relative game path, nothing rooted or climbing.</summary>
+    internal static bool GamePath(string path) =>
+        path.Length < MaxPath && path.EndsWith(".avfx", StringComparison.Ordinal) && path == ModPaths.Norm(path)
+        && !path.StartsWith('/') && !path.Contains("..", StringComparison.Ordinal) && !path.Contains(':');
 
     private void Apply(Prepared p)
     {
@@ -374,6 +380,7 @@ public sealed class EffectTry : IDisposable
         a.ResolveTicks++;
         if (ok.Count < a.Map.Spawn.Count && a.ResolveTicks < ResolveTicks) return;
         a.Resolving = false;
+        ok.AddRange(a.Map.Game);   // the game's own files: nothing of ours to wait for
         if (ok.Count == 0) { Fail(a, TryProblem.Unsafe); return; }
         if (!host.Spawner.EnsureReady()) { Fail(a, TryProblem.Unavailable); return; }
         Play(a, ok);
@@ -402,7 +409,7 @@ public sealed class EffectTry : IDisposable
     private void Replay(Active a)
     {
         Despawn();
-        var ok = a.Map.Spawn.Where(path => CanSpawn(path, a.Map.Serve[path])).ToList();
+        var ok = a.Map.Spawn.Where(path => CanSpawn(path, a.Map.Serve[path])).Concat(a.Map.Game).ToList();
         if (ok.Count == 0) { Fail(a, TryProblem.Unsafe); return; }
         Play(a, ok);
     }

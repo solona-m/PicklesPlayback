@@ -168,7 +168,7 @@ public sealed class EffectTryTests : IDisposable
             {
                 fetches++;
                 if (fetchFails != null) throw fetchFails;
-                var m = EffectFixtures.Manifest(e.OptionId);
+                var m = e.OptionId == EffectFixtures.Meditate ? EffectFixtures.MeditateParsed() : EffectFixtures.Manifest(e.OptionId);
                 return Task.FromResult<(EffectManifest, Func<string, string?>)>((m, rel => File(rel)));
             },
             Background = work => { if (inline) work().GetAwaiter().GetResult(); else background.Add(work); },
@@ -315,6 +315,22 @@ public sealed class EffectTryTests : IDisposable
         tryer.Tick();
         Assert.Equal(new[] { "RemoveTryMod", "RemoveTryMod" }, calls);
         Assert.Contains(log.Lines, l => l.Text.Contains("(Penumbra initialized)"));
+    }
+
+    [Fact]
+    public void Try_GameEffect_PlaysTheGamesOwnAvfx()
+    {
+        // was "nothing in it can be played on its own": a game effect is only a swap to the game's .avfx
+        tryer.Request(EffectFixtures.MeditateEntry());
+        Ticks(3);
+        var s = tryer.Status;
+        Assert.True(s.Phase == TryPhase.Trying, s.ToString());
+        Assert.Equal(1, s.Spawned);
+        Assert.Contains("Spawn vfx/action/ab_2kt008/eff/ab_2kt008c1t.avfx", calls);
+        Assert.Empty(penumbra.Served);
+        tryer.Stop(TryEnd.Stopped);
+        tryer.Tick();
+        Assert.Equal(0, spawner.Tracked);
     }
 
     [Fact] // [AC-cue-gates-try-effects-8]
