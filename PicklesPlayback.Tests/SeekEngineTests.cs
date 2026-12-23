@@ -262,7 +262,7 @@ public class SeekEngineTests
     }
 
     [Fact] // [AC-song-seek-4][EDGE-song-seek-41][EDGE-song-seek-30]
-    public void SeekEngine_ChatStopWhileIdleAfterClosedWindowEnd_ClearsSeek_NoRedraw()
+    public void SeekEngine_ChatStopWhileIdleAfterClosedWindowEnd_ClearsSeek_RedrawsOnce()
     {
         var (r, s, ids) = Playing();
         SeekAndRedraw(r, ids[0], 58);
@@ -273,13 +273,16 @@ public class SeekEngineTests
         s.Ops.Clear();
         int m = Mark(r);
         var stop = CommandParser.Parse("stop").Command!;
-        r.Frame(stop);
-        Assert.Equal(new[] { "SeekClear" }, Since(r, m));
+        r.Frame(stop);   // the song was left on: a real Stop (#34)
+        Assert.Equal(new[] { "Collection", "Restore", "SeekClear" }, Since(r, m));
+        Assert.Empty(s.Ops);   // the cut goes after the redraw
+        r.Wait(1);
         Assert.Equal(new[] { "KeepOnly null" }, s.Ops);
         Assert.Equal(PlaybackState.Idle, r.Engine.State);
+        int done = Mark(r);
         Assert.Contains(r.Log.Lines, l => l.Text.Contains("seek temporary mod. Trigger: /pickles stop. Result: OK"));
         r.Frame(stop);   // nothing left: no call
-        Assert.Equal(new[] { "SeekClear" }, Since(r, m));
+        Assert.Empty(Since(r, done));
     }
 
     [Fact] // [EDGE-song-seek-30]
@@ -759,6 +762,7 @@ public class SeekEngineTests
         s.Ops.Clear();
         r.Frame(new Cmd.Play(), StopCmd);
         Assert.Empty(r.Pen.SeekMods);
+        r.Wait(1);   // the left-on song's silence redraws, then the cut goes
         Assert.Equal("KeepOnly null", s.Ops[^1]);
     }
 
@@ -793,6 +797,7 @@ public class SeekEngineTests
         r.Frame(StopCmd);
         Assert.Contains(r.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));
         r.Pen.FailSeekClear = null;
+        r.Wait(1);   // that Stop's redraw
         r.Frame(StopCmd);
         Assert.Empty(r.Pen.SeekMods);
         Assert.DoesNotContain(r.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod"));

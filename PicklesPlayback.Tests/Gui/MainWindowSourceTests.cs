@@ -167,7 +167,9 @@ public class MainWindowSourceTests
         Assert.Contains("Math.Min(vm.Warnings.Count, 2)", now);
         var shared = Method(src, "private void DrawTransport(");
         foreach (var call in new[] { "Shiny.Transport(", "queue.Previous(s)", "queue.Next(s)", "queue.PressCenter(s)" }) Assert.Contains(call, shared);
-        foreach (var icon in new[] { "StepBackward", "StepForward", "FontAwesomeIcon.Stop" }) Assert.DoesNotContain(icon, src);
+        foreach (var icon in new[] { "StepBackward", "StepForward" }) Assert.DoesNotContain(icon, src);
+        Assert.Single(Regex.Matches(src, @"FontAwesomeIcon\.Stop\b"));   // only while a stopped queue left a song on [AC-cue-issues-2]
+        Assert.True(Needle.At(shared, "if (!QueueViewModel.ShowStop(s)) return;") < Needle.At(shared, "FontAwesomeIcon.Stop"));
         Assert.DoesNotContain("FontAwesomeIcon.Play", now);
     }
 

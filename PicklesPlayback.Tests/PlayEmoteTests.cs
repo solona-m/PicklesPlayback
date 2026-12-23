@@ -1276,8 +1276,8 @@ public class PlayEmoteTests
         Assert.Contains("clientState.IsLoggedIn", text);
         Assert.Contains("e.GetType().Name", text);   // the warning names the exception type only
         Assert.Contains("public bool Available => !unavailable;", text);
-        Assert.Equal(6, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);   // [EDGE-dance-loops-11]
-        Assert.Equal(6, Regex.Matches(text, @"if \(unavailable").Count);
+        Assert.Equal(7, Regex.Matches(text, @"catch \(Exception e\) \{ return Fail\(e\); \}").Count);   // [EDGE-dance-loops-11]
+        Assert.Equal(7, Regex.Matches(text, @"if \(unavailable").Count);
         Assert.Contains("chara->EmoteController.EmoteId == id", text);   // only our own emote is ended or reported
     }
 }

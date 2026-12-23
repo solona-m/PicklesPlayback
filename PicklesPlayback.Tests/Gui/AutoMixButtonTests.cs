@@ -40,6 +40,14 @@ public class AutoMixButtonTests
         Assert.False(QueueViewModel.CanAutoMix(Snap(Row(played: true), Row(played: true, code: null))));
     }
 
+    [Fact] // [EDGE-cue-issues-28]
+    public void LastSongPlaying_Disabled()
+    {
+        var s = Snap(Row(played: true), Row(played: true), Row(current: true));
+        Assert.False(QueueViewModel.CanAutoMix(s with { Playback = s.Playback with { State = PlaybackState.Playing } }));
+        Assert.False(QueueViewModel.CanAutoMix(s with { Playback = s.Playback with { State = PlaybackState.Switching } }));
+    }
+
     [Fact] // [AC-auto-mix-2][EDGE-auto-mix-17]
     public void AutoMixButton_TwoClicksWithinWindowPosts_OtherwiseRearms_DisabledIgnored()
     {

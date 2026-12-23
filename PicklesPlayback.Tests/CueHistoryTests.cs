@@ -52,6 +52,14 @@ public class CueHistoryTests
     public void RemoveMoveSortPlayed_ChangesCarry_PanelAgrees(string how)
     {
         using var r = new CueRig();
+        string target = CueRig.Songs[2];
+        if (how == "sort")   // c, a, b: sorted by name, the played c ends up after the next song, b
+        {
+            r.C.Post(new Edit.MoveEntryTo(r.Id(2), 0));
+            r.R.Update();
+            target = CueRig.Songs[1];
+            Assert.Equal(target, r.C.Queue.Entries[2].Key.OptionName);
+        }
         r.Cue(0, Red.Changes[0]);
         r.Cue(2, Set("Pickles", "Snow", "Heavy"));
         r.Play(0);
@@ -60,10 +68,10 @@ public class CueHistoryTests
         {
             "remove" => new Edit.RemoveEntry(r.Id(0)),
             "move" => new Edit.MoveEntryTo(r.Id(0), 2),
-            _ => new Edit.SortQueue(PicklesPlayback.Library.SongSort.Name, true),
+            _ => new Edit.SortQueue(PicklesPlayback.Library.SongSort.Name, false),
         });
         r.R.Update();
-        var c = r.C.Queue.Entries.Single(e => e.Key.OptionName == CueRig.Songs[2]).EntryId;
+        var c = r.C.Queue.Entries.Single(e => e.Key.OptionName == target).EntryId;
         var queue = new QueueViewModel(_ => { }, _ => { });
         queue.SelectOnly(c);
         var before = new CuePanelViewModel(_ => { }, queue).Targets(r.Snap).Single().Before;

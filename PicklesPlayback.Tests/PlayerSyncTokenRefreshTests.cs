@@ -173,7 +173,7 @@ public class PlayerSyncTokenRefreshTests
         Assert.Empty(rig.Log.Lines);
     }
 
-    [Fact] // [AC-psync-token-refresh-5]
+    [Fact] // [AC-psync-token-refresh-5][AC-cue-issues-27]
     public async Task Opened_DoesNotBlockCaller_RunsOnThreadPool()
     {
         var release = new TaskCompletionSource<RenewalResult>(TaskCreationOptions.RunContinuationsAsynchronously);

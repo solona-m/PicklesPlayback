@@ -351,10 +351,11 @@ public class EffectChangeEndToEndTests
         e.Env.WriteMeta(meta);
     }
 
-    private static void PublishNext(EffectEnv e, string version)
+    private static void PublishNext(EffectEnv e, string version, string? description = null)
     {
         var next = (JsonObject)e.World.Release.DeepClone();
         next["Version"] = version;
+        if (description != null) next["Description"] = description;
         e.Env.Publisher.Publish(next, e.ReleaseFileBytes);
     }
 
@@ -404,8 +405,10 @@ public class EffectChangeEndToEndTests
         using var e = new EffectEnv();
         e.Env.Config.ModUpdateAuto = false;
         PublishNext(e, "6.587");
-        SetVersion(e, "6.587");
+        PublishNext(e, "6.588", "a new text");
+        SetVersion(e, "6.587");   // neither the release remembered nor the latest
         e.Env.Check().GetAwaiter().GetResult();
+        Assert.Null(e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!.InstalledVersion);
         int seen = e.Updater.MatchGeneration;
         SetVersion(e, "6.586");
         Assert.Equal("6.586", e.Updater.Target(e.Env.Root, e.Env.Penumbra.Mods, out _)!.InstalledVersion);

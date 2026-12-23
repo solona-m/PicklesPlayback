@@ -505,7 +505,7 @@ public sealed class EffectTryTests : IDisposable
         Assert.Equal("RemoveTryMod", calls[^1]);
     }
 
-    [Fact] // [EDGE-cue-gates-try-effects-36]
+    [Fact] // [EDGE-cue-gates-try-effects-36][EDGE-cue-issues-8]
     public void GameRemovesOne_StopMakesNoCallForIt()
     {
         Trying();
@@ -600,7 +600,7 @@ public sealed class EffectTryTests : IDisposable
         Assert.True(LastAt("Remove") >= 0 && LastAt("Remove") < At("RemoveTryMod"));
     }
 
-    [Fact] // [EDGE-cue-gates-try-effects-57][EDGE-cue-gates-try-effects-69]
+    [Fact] // [EDGE-cue-gates-try-effects-57][EDGE-cue-gates-try-effects-69][EDGE-cue-issues-10]
     public void EndDuringLoadingScreen_ForgetsNoRemove_ModStillRemoved()
     {
         Trying();

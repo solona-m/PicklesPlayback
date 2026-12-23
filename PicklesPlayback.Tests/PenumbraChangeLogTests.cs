@@ -320,11 +320,11 @@ public class PenumbraChangeLogTests
         r.Frame(PlayCmd);
         var w = Writes(r.Log);
         Assert.Equal(2, w.Count);
-        Assert.Equal("Warning", w[0].Level);
-        Assert.Contains("mod \"N\" group \"X\" -> \"Off\"", w[0].Text);
-        Assert.Contains("failed (17 Penumbra shutting down)", w[0].Text);
-        Assert.Equal("Info", w[1].Level);
-        Assert.Contains($"-> \"{A}\"", w[1].Text);
+        Assert.Equal("Info", w[0].Level);   // the song's own mod first (#41)
+        Assert.Contains($"-> \"{A}\"", w[0].Text);
+        Assert.Equal("Warning", w[1].Level);
+        Assert.Contains("mod \"N\" group \"X\" -> \"Off\"", w[1].Text);
+        Assert.Contains("failed (17 Penumbra shutting down)", w[1].Text);
         Assert.Equal(PlaybackState.Switching, r.Engine.State);
     }
 
