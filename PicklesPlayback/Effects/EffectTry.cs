@@ -62,8 +62,9 @@ public sealed class EffectTryHost
 /// Trying an effect on your character (docs/design/effect-browser.md, "Trying an effect"): the effect's files served by
 /// a hidden Penumbra temporary mod in every collection, then its .avfx played on the player as VFXEditor does. Nothing is
 /// added to the DJ mod and nothing is saved. UI calls only post intents; every Penumbra and game call happens in
-/// <see cref="Tick"/> or <see cref="EndNow"/>, on the framework thread. A leak is better than a call: whenever the player,
-/// the zone or Penumbra may have changed, tracked effects are forgotten, never removed.
+/// <see cref="Tick"/> or <see cref="EndNow"/>, on the framework thread. A leak is better than a call: whenever the player or
+/// the zone may have changed, tracked effects are forgotten, never removed. A redraw or a Penumbra reload keeps them: the
+/// character's game object stays, and an effect the game took off itself is no longer tracked (the hooked remove).
 /// </summary>
 public sealed class EffectTry : IDisposable
 {
@@ -167,7 +168,8 @@ public sealed class EffectTry : IDisposable
         TryPenumbraEvents events;
         lock (sync) { events = pendingEvents | host.Penumbra.TakeTryEvents(); pendingEvents = TryPenumbraEvents.None; }
         // 1. the forget checks: anything that may have moved under a spawned effect forgets it, without a call
-        if (MustForget(events) && host.Spawner.Tracked > 0) Forget();
+        if (MustForget() && host.Spawner.Tracked > 0) Forget();
+        ForgetUnverified(events);
         if ((events & TryPenumbraEvents.Reloaded) != 0)
         {   // Penumbra's temporary mods went with it; the plugin removes any leftover once it is back (RemoveLeftover)
             modMaybeSet = true;
@@ -208,9 +210,17 @@ public sealed class EffectTry : IDisposable
         if (again && active is { Resolving: false } b) Replay(b);
     }
 
-    private bool MustForget(TryPenumbraEvents events)
+    // A redraw or a Penumbra reload: only the effects whose removal we couldn't see for sure are forgotten.
+    private void ForgetUnverified(TryPenumbraEvents events)
     {
-        if (events != TryPenumbraEvents.None || host.BetweenAreas() || !host.OnFrameworkThread()) return true;
+        if (events == TryPenumbraEvents.None) return;
+        int n = host.Spawner.ForgetUnverified();
+        if (n > 0) host.Log.Info($"[Pickles] Effect try: forgot {n} effect(s) without removing them (the character was redrawn, or Penumbra reloaded).");
+    }
+
+    private bool MustForget()
+    {
+        if (host.BetweenAreas() || !host.OnFrameworkThread()) return true;
         if (host.Player() is not { } p) return true;
         return host.Spawner.Tracked > 0 && current is { } s && (s.Address != p.Address || s.EntityId != p.EntityId);
     }
@@ -231,7 +241,7 @@ public sealed class EffectTry : IDisposable
         int n = host.Spawner.ForgetAll();
         current = null;
         if (active != null) active.Spawned = 0;
-        if (n > 0) host.Log.Debug($"[Pickles] Effect try: forgot {n} effect(s) without removing them (the player, zone or Penumbra changed).");
+        if (n > 0) host.Log.Debug($"[Pickles] Effect try: forgot {n} effect(s) without removing them (the player or zone changed).");
     }
 
     private void Start(CatalogueEffect e)
@@ -426,7 +436,8 @@ public sealed class EffectTry : IDisposable
     {
         if (host.Spawner.Tracked == 0) return (0, 0);
         // the forget checks first: never a call on a player, zone or Penumbra that may have changed, nor off the framework thread
-        if (MustForget(PeekEvents()) || current is not { } stamp) { int n = host.Spawner.ForgetAll(); current = null; return (0, n); }
+        ForgetUnverified(PeekEvents());
+        if (MustForget() || current is not { } stamp) { int n = host.Spawner.ForgetAll(); current = null; return (0, n); }
         var r = host.Spawner.RemoveAll(stamp);
         current = null;
         return r;

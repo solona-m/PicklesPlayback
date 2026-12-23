@@ -9,7 +9,8 @@ namespace PicklesPlayback.Interop;
 
 // The game functions VFXEditor plays effects with (github.com/0ceal0t/Dalamud-VFXEditor, VFXEditor/Interop/Constants.cs
 // and Spawn/VfxSpawn.cs): ActorVfxCreate(path, caster, target, -1, 0, 0, 0) returns the effect; ActorVfxRemove(effect, 1)
-// takes it off. The remove is hooked only to learn when the game removed one itself; the hook calls the original first and
+// takes it off. That remove is the first entry of the effect's vtable, so the game's own removals go through it too (checked
+// for each effect at spawn). It is hooked only to learn when the game removed one itself; the hook calls the original first and
 // is never turned off until unload.
 internal sealed unsafe class ActorVfxSpawner : IVfxSpawner
 {
@@ -95,7 +96,9 @@ internal sealed unsafe class ActorVfxSpawner : IVfxSpawner
             nint vfx;
             fixed (byte* p = bytes) vfx = create(p, me.Address, me.Address, -1f, 0, 0, 0);
             if (vfx == 0) return false;
-            tracker.Add(vfx, stamp);
+            bool verified = **(nint**)vfx == removeAddress;
+            tracker.Add(vfx, stamp, verified);
+            if (!verified) log.Info("[Pickles] Effect try: this effect's remove isn't the hooked one; it will be forgotten at a redraw.");
             return true;
         }
         catch (Exception e)
@@ -123,6 +126,8 @@ internal sealed unsafe class ActorVfxSpawner : IVfxSpawner
     }
 
     public int ForgetAll() => tracker.Forget();
+
+    public int ForgetUnverified() => tracker.ForgetUnverified();
 
     // The game removed an effect (any effect: most aren't ours). Original first, so the game's removal always happens.
     private nint OnRemove(nint vfx, byte a2)
