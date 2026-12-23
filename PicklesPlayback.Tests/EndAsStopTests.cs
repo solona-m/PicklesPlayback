@@ -16,7 +16,7 @@ public class EndAsStopTests
 
     private static bool IsWrite(string call) => FakePenumbra.IsPenumbraWrite(call) || call == "Redraw";
     private static List<string> Writes(FakePenumbra pen, int mark) => pen.Calls.Skip(mark).Where(IsWrite).ToList();
-    private static IEnumerable<string> Debug(ControllerRig r) => r.Log.Lines.Where(l => l.Level == "Debug").Select(l => l.Text);
+    private static IEnumerable<string> Debug(ControllerRig r) => r.Log.Lines.Where(l => l.Level is "Debug" or "Info").Select(l => l.Text);
     private static string Line(ushort id, string reason) => $"[Pickles] Stop emote {id} skipped: {reason}.";
 
     // ------------------------------------------------------------------ engine helpers (times assume startedAt = 0)
@@ -233,7 +233,7 @@ public class EndAsStopTests
     // ------------------------------------------------------------------ controller
 
     [Fact] // [AC-end-as-stop-2]
-    public void Controller_QueueRunsOutWhileDancing_BowOneSecondAfterSilenceRedraw_NoLocalStop()
+    public void Controller_QueueRunsOutWhileDancing_DanceEnded_BowOneSecondAfterSilenceRedraw()
     {
         using var r = Dancing();
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
@@ -248,7 +248,7 @@ public class EndAsStopTests
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
         r.Wait(0.5);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         r.Wait(10);
         Assert.Equal(2, r.Emote.Played.Count);
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
@@ -267,12 +267,12 @@ public class EndAsStopTests
     }
 
     [Fact] // [AC-end-as-stop-3]
-    public void Controller_QueueRunsOut_BowNotUnlocked_FallsBackToLocalStop()
+    public void Controller_QueueRunsOut_BowNotUnlocked_DanceStillEnded()
     {
         using var r = Dancing(setup: x => x.Emote.UnlockedFor = id => id != Bow);
         UntilQueueEnd(r);
         r.Update();   // the silence redraw
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         r.Wait(1.25);
         Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
@@ -354,7 +354,7 @@ public class EndAsStopTests
         r.Wait(5);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
         Assert.Single(r.Pen.Calls, c => c == "Restore");   // [EDGE-stop-removes-temp-13]
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
     }
 
     [Fact] // [EDGE-end-as-stop-5]
@@ -368,7 +368,7 @@ public class EndAsStopTests
         r.Controller.Post(StopCmd);
         r.Wait(4);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         Assert.Empty(Writes(r.Pen, mark));
     }
 

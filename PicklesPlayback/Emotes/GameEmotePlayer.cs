@@ -72,6 +72,19 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTa
         catch (Exception e) { return Fail(e); }
     }
 
+    public bool HasMovedOn(ushort id)
+    {
+        if (unavailable || !clientState.IsLoggedIn || objects.LocalPlayer is not { } me) return false;
+        try
+        {
+            var chara = (Character*)me.Address;
+            if (chara->Mode != CharacterModes.Normal && !Looping(chara, id)) return true;
+            var map = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance();
+            return map != null && map->IsPlayerMoving;
+        }
+        catch (Exception e) { return Fail(e); }
+    }
+
     public string? RestartRefusal { get; private set; }
 
     public bool RestartLoop(ushort emoteId, ushort loopTimelineId)

@@ -55,11 +55,11 @@ public class StopEmoteTests
             }
         }
 
-        public IEnumerable<string> Debug => Log.Lines.Where(l => l.Level == "Debug").Select(l => l.Text);
+        public IEnumerable<string> Debug => Log.Lines.Where(l => l.Level is "Debug" or "Info").Select(l => l.Text);
     }
 
     [Fact] // [AC-stop-emote-1]
-    public void StopEmote_RunsAtSettle_Once_NoLocalStop()
+    public void StopEmote_RunsAtSettle_Once_DanceEndedBeforeRedraw()
     {
         var s = new Sched();
         s.StopAndRedraw();
@@ -70,7 +70,7 @@ public class StopEmoteTests
         Assert.Equal(new[] { Bow }, s.Player.Played);
         s.Run(5);
         Assert.Single(s.Player.Played);
-        Assert.Empty(s.Player.Stopped);
+        Assert.Equal(new[] { StepDance }, s.Player.Stopped);
         Assert.False(s.Emote.Pending);
     }
 
@@ -89,7 +89,7 @@ public class StopEmoteTests
         if (cause == "blocked")
         {
             s.Run(0.8);   // 1.85 s after the redraw: still waiting
-            Assert.Empty(s.Player.Stopped);
+            Assert.DoesNotContain(Line(Bow, StopEmote.Blocked), s.Debug);
             s.Run(0.2);
         }
         Assert.Equal(new[] { StepDance }, s.Player.Stopped);
@@ -124,7 +124,7 @@ public class StopEmoteTests
         s.Player.CanRun = true;
         s.Run(0.2);
         Assert.Equal(new[] { Bow }, s.Player.Played);
-        Assert.Empty(s.Player.Stopped);
+        Assert.Equal(new[] { StepDance }, s.Player.Stopped);
     }
 
     [Fact] // [EDGE-stop-emote-8]
@@ -134,7 +134,7 @@ public class StopEmoteTests
         s.Player.CanRun = false;
         s.StopAndRedraw();
         s.Run(1.9);
-        Assert.Empty(s.Player.Stopped);
+        Assert.DoesNotContain(Line(Bow, "couldn't run within 2 s"), s.Debug);
         s.Run(0.15);
         Assert.Equal(new[] { StepDance }, s.Player.Stopped);
         Assert.Single(s.Debug, l => l == Line(Bow, "couldn't run within 2 s"));
@@ -281,6 +281,51 @@ public class StopEmoteTests
         Assert.Equal("[Pickles] Emotes are off until the plugin reloads: InvalidOperationException", log.Lines[0].Text);
     }
 
+    // ---- the dance ends before the Stop redraw, so it can't start effects after it ----
+
+    [Fact] // [EDGE-cue-issues-30]
+    public void StopEmote_DanceEndedWhileSwitching_BowStillRuns_LoggedAtInfo()
+    {
+        var s = new Sched();
+        s.Player.StopEndsDance = true;   // as in the game: no longer dancing when the Bow is due
+        s.Emote.OnStop(StepDance, s.Config);
+        Assert.Empty(s.Player.Stopped);   // not before playback took the Stop
+        s.Emote.Tick(stopSwitching: true, playbackResumed: false);
+        Assert.Equal(new[] { StepDance }, s.Player.Stopped);
+        s.Emote.Tick(false, false);   // the redraw frame
+        s.Run(1.1);
+        Assert.Equal(new[] { Bow }, s.Player.Played);
+        Assert.Single(s.Player.Stopped);
+        Assert.Contains(("Info", "[Pickles] Stop emote 7 ran; the dance was ended before the redraw."), s.Log.Lines);
+    }
+
+    [Fact] // [EDGE-cue-issues-30]
+    public void StopEmote_CharacterAwayWhileSwitching_DanceEndedOnceItIsBack()
+    {
+        var s = new Sched();
+        s.Emote.OnStop(StepDance, s.Config);
+        s.Game.PlayerPresent = false;
+        s.Emote.Tick(true, false);
+        Assert.Equal(0, s.Player.StopIfDoingCalls);
+        s.Game.PlayerPresent = true;
+        s.Emote.Tick(true, false);
+        s.Emote.Tick(true, false);
+        Assert.Equal(1, s.Player.StopIfDoingCalls);
+    }
+
+    [Fact] // [EDGE-cue-issues-30]
+    public void StopEmote_DjMovedBeforeTheDanceWasEnded_NoBow()
+    {
+        var s = new Sched();
+        s.Emote.OnStop(StepDance, s.Config);
+        s.Player.StillDoing = false;
+        s.Emote.Tick(true, false);
+        Assert.False(s.Emote.Pending);
+        s.Run(3);
+        Assert.Empty(s.Player.Played);
+        Assert.Contains(Line(Bow, StopEmote.EndedBeforeRun), s.Debug);
+    }
+
     // ---------------------------------------------------------------- catalog
 
     private static (uint, IReadOnlyList<string>) En(uint id, params string[] commands) => (id, commands);
@@ -341,16 +386,17 @@ public class StopEmoteTests
         Assert.Equal(redraws + 1, r.Pen.Redraws);
     }
 
-    private static IEnumerable<string> Debug(ControllerRig r) => r.Log.Lines.Where(l => l.Level == "Debug").Select(l => l.Text);
+    private static IEnumerable<string> Debug(ControllerRig r) => r.Log.Lines.Where(l => l.Level is "Debug" or "Info").Select(l => l.Text);
 
     [Fact] // [AC-stop-emote-1]
-    public void Controller_StopWhileDancing_BowOneSecondAfterStopRedraw_NoLocalStop()
+    public void Controller_StopWhileDancing_DanceEndedBeforeRedraw_BowOneSecondAfterIt()
     {
         using var r = Dancing();
         int isDoing = r.Emote.IsDoingCalls;
         r.Controller.Post(new Cmd.Stop());
         r.Update();
         Assert.Equal(isDoing + 1, r.Emote.IsDoingCalls);   // checked at Stop, before the redraw
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);   // in the Stop frame, so the redraw clears its last effects
         int redraws = r.Pen.Redraws;
         r.Update();
         Assert.Equal(redraws + 1, r.Pen.Redraws);
@@ -358,7 +404,7 @@ public class StopEmoteTests
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
         r.Wait(0.5);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         r.Wait(10);
         Assert.Equal(2, r.Emote.Played.Count);
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
@@ -477,12 +523,12 @@ public class StopEmoteTests
         r.Wait(65);   // the queue runs out: acts as Stop, so the Bow ends the dance
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         int calls = r.Emote.IsDoingCalls + r.Emote.StopIfDoingCalls + r.Emote.PlayCalls;
         r.Controller.Post(new Cmd.Stop());
         r.Wait(4);
         Assert.Equal(new[] { StepDance, Bow }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         Assert.Equal(calls, r.Emote.IsDoingCalls + r.Emote.StopIfDoingCalls + r.Emote.PlayCalls);
     }
 
@@ -648,6 +694,7 @@ public class StopEmoteTests
         public bool Play(ushort id) { PlayCalls++; return Answer(nameof(Play), true); }
         public bool IsDoing(ushort id) => Answer(nameof(IsDoing), true);
         public bool StopIfDoing(ushort id) { StopCalls++; return Answer(nameof(StopIfDoing), false); }
+        public bool HasMovedOn(ushort id) => Answer(nameof(HasMovedOn), false);
         public int RestartCalls;
         public bool RestartLoop(ushort emoteId, ushort loopTimelineId) { RestartCalls++; return Answer(nameof(RestartLoop), true); }
     }
@@ -755,7 +802,7 @@ public class StopEmoteTests
         r.Controller.Post(new Edit.SetStopEmoteEnabled(false));
         r.Update();
         Assert.Equal(calls, r.Emote.Calls);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         r.Wait(3);
         Assert.Equal(calls, r.Emote.Calls);
         Assert.DoesNotContain(Bow, r.Emote.Played);
@@ -908,7 +955,7 @@ public class StopEmoteTests
         StopAndRedraw(r);
         r.Wait(4);
         Assert.Equal(2, r.Emote.Played.Count);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);   // the first Stop only
         Assert.Equal(calls, r.Emote.IsDoingCalls + r.Emote.StopIfDoingCalls);
     }
 
@@ -935,6 +982,7 @@ public class StopEmoteTests
         var ended = new Sched();   // dancing at Stop, not at fire time
         ended.StopAndRedraw();
         ended.Player.StillDoing = false;
+        ended.Player.MovedOn = true;
         ended.Run(3);
         lines.AddRange(ended.Debug);
         var u = new Sched();
@@ -944,7 +992,7 @@ public class StopEmoteTests
         p.StopAndRedraw();
         p.Emote.Tick(false, playbackResumed: true);
         lines.AddRange(u.Debug.Concat(p.Debug));
-        var pattern = new Regex(@"^\[Pickles\] (Stop emote \d+ skipped: (" + string.Join("|", reasons.Select(Regex.Escape)) + @")|Emote \d+ stopped)\.$");
+        var pattern = new Regex(@"^\[Pickles\] (Stop emote \d+ skipped: (" + string.Join("|", reasons.Select(Regex.Escape)) + @")|Stop emote \d+ ran; the dance was [a-z ]+|Emote \d+ stopped)\.$");
         Assert.NotEmpty(lines);
         Assert.All(lines, l => Assert.Matches(pattern, l));
         Assert.All(lines, l => Assert.DoesNotContain("Bow", l));
@@ -991,9 +1039,10 @@ public class StopEmoteTests
         using var r = Dancing();
         StopAndRedraw(r);
         r.Emote.StillDoing = false;
+        r.Emote.MovedOn = true;   // the DJ walked off or did something else
         r.Wait(3);
         Assert.DoesNotContain(Bow, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
         Assert.Contains("[Pickles] Stop emote 7 skipped: the On Play emote ended before it could run.", Debug(r));
     }
 }

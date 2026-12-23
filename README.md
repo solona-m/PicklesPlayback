@@ -328,6 +328,8 @@ language, which is when Dalamud loads those glyphs.
   and VFX stay as the last song set them. Either way, press Play and then Stop, or unload Cue-cumber, to clear them.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
+  On your own screen the dance ends as soon as you press Stop, about a second before the On Stop emote, so its effects
+  can't start again after the redraw.
   Emotes are skipped when they can't run (not
   unlocked, mounted, in combat, in a cutscene).
 - The Expression shows on your own screen; people synced to you may lose it when they redraw you.

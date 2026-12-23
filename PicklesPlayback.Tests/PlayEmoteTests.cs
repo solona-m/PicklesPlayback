@@ -806,7 +806,7 @@ public class PlayEmoteTests
         Assert.Equal(PlaybackState.Idle, r.Snap.Playback.State);
         r.Controller.Post(new Cmd.Stop());   // the DJ now does /stepdance themselves, then presses Stop
         r.Update();
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Single(r.Emote.Stopped);   // our own dance, at the queue's end; not the DJ's
     }
 
     [Fact] // [EDGE-playback-plugin-34]

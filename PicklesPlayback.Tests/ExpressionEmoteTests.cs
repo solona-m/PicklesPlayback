@@ -61,7 +61,7 @@ public class ExpressionEmoteTests
             }
         }
 
-        public IEnumerable<string> Debug => Log.Lines.Where(l => l.Level == "Debug").Select(l => l.Text);
+        public IEnumerable<string> Debug => Log.Lines.Where(l => l.Level is "Debug" or "Info").Select(l => l.Text);
     }
 
     [Fact] // [AC-expression-emote-1]
@@ -224,6 +224,7 @@ public class ExpressionEmoteTests
         public bool Play(ushort id) => Answer(nameof(Play), true);
         public bool IsDoing(ushort id) => Answer(nameof(IsDoing), true);
         public bool StopIfDoing(ushort id) => Answer(nameof(StopIfDoing), false);
+        public bool HasMovedOn(ushort id) => Answer(nameof(HasMovedOn), false);
         public bool RestartLoop(ushort emoteId, ushort loopTimelineId) => Answer(nameof(RestartLoop), true);
     }
 
@@ -326,7 +327,7 @@ public class ExpressionEmoteTests
     }
 
     private static int Smiles(ControllerRig r) => r.Emote.Played.Count(id => id == Smile);
-    private static IEnumerable<string> Debug(ControllerRig r) => r.Log.Lines.Where(l => l.Level == "Debug").Select(l => l.Text);
+    private static IEnumerable<string> Debug(ControllerRig r) => r.Log.Lines.Where(l => l.Level is "Debug" or "Info").Select(l => l.Text);
 
     /// <summary>Posts a song switch, runs to its redraw, then checks no Smile at +0.9 s and one more by +1.1 s.</summary>
     private static void SwitchAndExpectSmile(ControllerRig r, Cmd cmd)
@@ -532,7 +533,7 @@ public class ExpressionEmoteTests
         r.Controller.Post(new Cmd.Stop());
         r.Wait(3);
         Assert.Equal(new[] { StepDance, Smile, Smile, Bow }, r.Emote.Played);
-        Assert.Empty(r.Emote.Stopped);
+        Assert.Equal(new[] { StepDance }, r.Emote.Stopped);
     }
 
     [Fact] // [AC-expression-emote-5][EDGE-expression-emote-1]

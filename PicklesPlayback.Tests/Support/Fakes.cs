@@ -383,8 +383,8 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool Throw { get; set; }
     public string? ThrowOn { get; set; }
     public List<ushort> Played { get; } = new();
-    public int UnlockCalls, CanPlayCalls, PlayCalls, IsDoingCalls, StopIfDoingCalls, RestartCalls;
-    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls + IsDoingCalls + StopIfDoingCalls + RestartCalls;
+    public int UnlockCalls, CanPlayCalls, PlayCalls, IsDoingCalls, StopIfDoingCalls, HasMovedOnCalls, RestartCalls;
+    public int Calls => UnlockCalls + CanPlayCalls + PlayCalls + IsDoingCalls + StopIfDoingCalls + HasMovedOnCalls + RestartCalls;
     public List<ushort> UnlockIds { get; } = new();
     /// <summary>When set, IsUnlocked answers per id; otherwise <see cref="Unlocked"/>.</summary>
     public Func<ushort, bool>? UnlockedFor { get; set; }
@@ -403,7 +403,12 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public List<ushort> Stopped { get; } = new();
     public bool StillDoing { get; set; } = true;
     public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
-    public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); return true; }
+    public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); if (StopEndsDance) StillDoing = false; return true; }
+    /// <summary>As in the game: once stopped, the character is no longer dancing.</summary>
+    public bool StopEndsDance { get; set; }
+    /// <summary>The DJ walked off or did something else after the dance ended.</summary>
+    public bool MovedOn { get; set; }
+    public bool HasMovedOn(ushort id) { HasMovedOnCalls++; MaybeThrow(nameof(HasMovedOn)); return MovedOn; }
     /// <summary>Each loop restart that went through: (emote id, loop timeline id).</summary>
     public List<(ushort Emote, ushort Loop)> Restarted { get; } = new();
     public bool RestartResult { get; set; } = true;
