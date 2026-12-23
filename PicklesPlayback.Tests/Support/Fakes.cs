@@ -405,6 +405,7 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     /// <summary>Each loop restart that went through: (emote id, loop timeline id).</summary>
     public List<(ushort Emote, ushort Loop)> Restarted { get; } = new();
     public bool RestartResult { get; set; } = true;
+    public string? RestartRefusal { get; set; }
     /// <summary>Runs after each accepted loop restart.</summary>
     public Action<ushort>? AfterRestart { get; set; }
     public bool RestartLoop(ushort emoteId, ushort loopTimelineId)

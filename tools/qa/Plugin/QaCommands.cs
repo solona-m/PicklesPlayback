@@ -286,8 +286,8 @@ internal sealed class QaCommands
             throw new QaException(QaError.PreviewPlaying, "Headphone mode is playing a song and holds the game's music mute");
         Note(r);
         await ChangeAsync(name, _ => [value ? 1 : 0]);
-        // The song seems to be a sound effect to the game, and those have their own "while the window is inactive" setting.
-        if (name == QaGameState.BackgroundSound) await ChangeAsync(QaGameState.BackgroundEffects, _ => [value ? 1 : 0]);
+        // The song plays as the game's music, which has its own "while the window is inactive" setting.
+        if (name == QaGameState.BackgroundSound) await ChangeAsync(QaGameState.BackgroundMusic, _ => [value ? 1 : 0]);
         return await StateAsync(2);
     }
 

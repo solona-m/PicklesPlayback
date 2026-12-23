@@ -167,6 +167,10 @@
     "message": "曲MODは最大{0}個まで選べます。",
     "description": ""
   },
+  "Messages.SongSilent.Fmt": {
+    "message": "Cue-cumber: あなたの画面では曲やダンスのエフェクトが再生されていない可能性があります（ほかの人には届いているかもしれません）。修正のため、1時間以内にCue-cumberの{0} > {1}を開いて「{2}」を押し、そのファイルをSolonaに送ってください。",
+    "description": "Game chat line, shown only to the DJ, when their song makes no sound on their own PC. {0} = Settings, {1} = Help, {2} = Save the last hour of logs. Solona is a name."
+  },
   "Messages.TooManyEnergyOverrides.Fmt": {
     "message": "自分でエネルギーを設定できるのは最大{0}曲です。先に{1}曲以上クリアしてください。",
     "description": ""

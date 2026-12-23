@@ -76,7 +76,7 @@ public class QaCommandsTests
         Assert.True((bool)(await q.Do("window", new() { ["open"] = true }))["windowOpen"]!);
     }
 
-    [Fact] // [EDGE-song-start-log-18]
+    [Fact] // [AC-song-start-log-11]
     public async Task DanceAndDelay_SetOnTheQueuedSong_OnlyFromTheTickedMods()
     {
         using var q = new QaRig();
@@ -203,7 +203,17 @@ public class QaCommandsTests
         Assert.Equal("user-playing", await q.Refused("next"));
     }
 
-    [Fact] // [AC-qa-harness-6][EDGE-qa-harness-6]
+    [Fact] // [EDGE-song-start-log-17]
+    public void OldBackgroundEffectsItem_StillRestored()
+    {
+        using var q = new QaRig();
+        q.Values.Values[QaGameState.BackgroundEffects] = [1];
+        new QaGameState(q.Dir, q.Values).Record("game-background-effects", [0], [1]);   // what an older build left
+        Assert.Equal("restored", new QaGameState(q.Dir, q.Values).Restore()["game-background-effects"]);
+        Assert.Equal(0f, q.Values.Values[QaGameState.BackgroundEffects][0]);
+    }
+
+    [Fact] // [AC-qa-harness-6][EDGE-qa-harness-6][AC-song-start-log-10]
     public async Task GameSettings_RecordedBeforeTheWrite_PutBackUnlessChangedSince()
     {
         using var q = new QaRig();
@@ -215,7 +225,7 @@ public class QaCommandsTests
         await q.Do("set", new() { ["name"] = "game-bgm-muted", ["value"] = false });
         await q.Do("set", new() { ["name"] = "game-bgm-muted", ["value"] = true });
         await q.Do("set", new() { ["name"] = "game-background-sound", ["value"] = true });
-        Assert.Equal(1f, q.Values.Values[QaGameState.BackgroundEffects][0]);
+        Assert.Equal((1f, 0f), (q.Values.Values[QaGameState.BackgroundMusic][0], q.Values.Values[QaGameState.BackgroundEffects][0]));
         q.Values.Values[QaGameState.BackgroundSound] = [0];   // the user turned it off again
 
         // A new load of the plugin reads the same file.
@@ -227,7 +237,7 @@ public class QaCommandsTests
         q.Values.Readable = true;
         var done = next.Restore();
         Assert.Equal(("restored", "left-as-changed"), (done[QaGameState.BgmMuted], done[QaGameState.BackgroundSound]));
-        Assert.Equal("restored", done[QaGameState.BackgroundEffects]);
+        Assert.Equal("restored", done[QaGameState.BackgroundMusic]);
         Assert.Equal((0f, 0f), (q.Values.Values[QaGameState.BgmMuted][0], q.Values.Values[QaGameState.BackgroundSound][0]));
         Assert.False(next.Pending);
     }

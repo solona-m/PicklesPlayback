@@ -78,6 +78,9 @@ public class LocalizationSwitchTests
         In("ja", () =>
         {
             Assert.Equal(Msg("ja", "Messages.Ready"), Messages.Ready);
+            // [AC-song-start-log-4]: the chat line names the labels the DJ sees
+            foreach (var label in new[] { Msg("ja", "Main.Settings"), Msg("ja", "Tour.HelpHeading"), Msg("ja", "Settings.SaveLogs"), "Solona" }) Assert.Contains(label, Messages.SongSilent);
+            Assert.DoesNotContain("##", Messages.SongSilent);
             var notInGame = Messages.EmoteNotInGame(5);
             Assert.Equal(string.Format(Msg("ja", "Messages.EmoteNotInGame.Fmt"), 5), notInGame);
             Assert.Contains("5", notInGame);

@@ -15,6 +15,8 @@ internal interface IEmotePlayer
     /// <summary>Plays this emote's loop animation again on the local character only (no intro, nothing sent to the server),
     /// only while the character is drawn and still in this emote's loop. True when it was restarted.</summary>
     bool RestartLoop(ushort emoteId, ushort loopTimelineId);
+    /// <summary>Why the last <see cref="RestartLoop"/> didn't restart it, for the log; null when it did or isn't known.</summary>
+    string? RestartRefusal => null;
 }
 
 internal sealed class NullEmotePlayer : IEmotePlayer

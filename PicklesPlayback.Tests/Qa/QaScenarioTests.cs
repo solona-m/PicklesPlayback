@@ -96,7 +96,7 @@ public class QaScenarioTests
 
     private static SilenceOptions Next(int n = 3, string? camera = null) => new(n, false, false, camera, []);
 
-    [Fact] // [EDGE-song-start-log-18]
+    [Fact] // [AC-song-start-log-11]
     public async Task Dances_EverySongGetsAnotherDanceForTheSameEmote()
     {
         var g = new FakeGame();
