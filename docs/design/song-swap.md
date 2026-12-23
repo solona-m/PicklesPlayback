@@ -76,6 +76,8 @@ A DJ reported autoplay switching songs with the Penumbra change and the redraw b
 partners hearing the song, while their own client stayed silent with the zone music playing; a second redraw fixed it.
 Cue-cumber can only see the DJ's own song sound through this feature's hooks, so the check runs only while they are in.
 
+The check in `song-start-log.md` does the same for everyone, without hooks; this one stays for its finer view of the emitters.
+
 - **Armed by** an accepted switch redraw to a song: Play (from Stop or Interrupted), Next, Prev, a row's Play, autoplay,
   a retry, and a swap that fell back to its redraw. Not by the silence redraw (Stop, queue end), Apply now's or a seek's
   redraw, a swap's start (no redraw; the swap confirms its own start) or a refused redraw.

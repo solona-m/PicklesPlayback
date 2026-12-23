@@ -118,6 +118,12 @@ internal sealed class PlaybackEngine
     private ChangeCause? songSoundCause;
     private TimeSpan songSoundWindow;
 
+    // Song start line (docs/design/song-start-log.md): for every user, no hooks, logging only.
+    private readonly SongStartCheck? startCheck;
+    private TimeSpan switchDelay;
+    private TimeSpan switchWrites;           // how long the switch's Penumbra writes took
+    private bool switchCueWritten;
+
     private bool stopping;               // Switching towards silence rather than a song
     private TimeSpan redrawAt, startedAt;
     private bool attemptedThisFrame;
@@ -147,8 +153,10 @@ internal sealed class PlaybackEngine
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
                           IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null,
                           CueApplier? cues = null, ISeekFiles? seeks = null, SongSwapper? swapper = null,
-                          Func<string?>? modRoot = null, IDanceRerunner? rerunner = null, Func<DanceRerun?>? rerun = null)
+                          Func<string?>? modRoot = null, IDanceRerunner? rerunner = null, Func<DanceRerun?>? rerun = null,
+                          SongStartCheck? startCheck = null)
     {
+        this.startCheck = startCheck;
         this.rerunner = rerunner;
         this.rerun = rerun ?? (() => null);
         this.swapper = swapper;
@@ -268,6 +276,7 @@ internal sealed class PlaybackEngine
         var r = cues.Apply(queue, entryId);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
+        if (r.Wrote) startCheck?.End(cause.Describe());
         if (!r.Wrote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
         if (r.Refreshable && RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false }
@@ -461,7 +470,7 @@ internal sealed class PlaybackEngine
         Owe(cueRedrawPending, "a dance or VFX cue was applied");   // Apply now's writes never got their redraw
         Owe(cueRefreshPending || switchRefreshPending, "a dance or VFX change wasn't shown yet");
         cueRefreshPending = switchRefreshPending = false;
-        DropRunWatch();
+        DropRunWatch(cause.Describe());
         CancelSwap();
         bool wasLive = State == PlaybackState.Playing || (State == PlaybackState.Switching && !stopping);
         cueRedrawPending = false;
@@ -484,6 +493,8 @@ internal sealed class PlaybackEngine
             return;
         }
 
+        var writesFrom = clock.Now;
+        switchCueWritten = false;
         var result = switcher.Select(song!, lib);
         if (result.Ok)
         {
@@ -496,7 +507,8 @@ internal sealed class PlaybackEngine
             CurrentEntryId = entryId;
             CurrentSong = song;
             State = PlaybackState.Switching;
-            redrawAt = clock.Now + (kind == AttemptKind.Auto ? delay() : TimeSpan.Zero); // only autoplay waits
+            switchDelay = kind == AttemptKind.Auto ? delay() : TimeSpan.Zero; // only autoplay waits
+            redrawAt = clock.Now + switchDelay;
             songSwitched = true;
             warnings = result.Warnings;
             Message = null;
@@ -509,9 +521,11 @@ internal sealed class PlaybackEngine
                 changeLog.Cued(cause, song!, cr, chainNoOffLogged);
                 if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
                 pendingDanceChange = cr.DanceChanged;
+                switchCueWritten = cr.Wrote;
                 if (cr.Wrote && cr.Refreshable && wasLive && RerunOn) switchRefreshPending = true;   // a dance emote run, not a redraw
                 else Owe(cr.Wrote, "the song's dance or VFX cue changed");
             }
+            switchWrites = clock.Now - writesFrom;
             // Play from stop keeps its redraw (the On Play emote is timed to it); so does anything beyond sounds.
             Owe(!wasLive, "nothing was playing (Play from stop always redraws)");
             Owe(!result.SoundOnly, "the song's option changes more than its sound");
@@ -607,7 +621,7 @@ internal sealed class PlaybackEngine
         attemptedThisFrame = true;
         CancelSwap();
         cueRedrawPending = false;
-        DropRuns();
+        DropRuns(cause.Describe());
         DropSeekRedraw();
         FlushHeld();
         var r = switcher.Silence();
@@ -649,9 +663,9 @@ internal sealed class PlaybackEngine
     private void ApplySeek(PlaybackCommand.Seek cmd)
     {
         if (seeks == null || SeekTarget(cmd) is not var (song, resolved, at, collection)) return;
-        DropRunWatch();   // the jump times the song from its own start
-        CancelSwap();   // a second jump during a jump's swap: the new one swaps (or redraws) on its own
         var cause = ChangeCause.Of(cmd);
+        DropRunWatch(cause.Describe());   // the jump times the song from its own start
+        CancelSwap();   // a second jump during a jump's swap: the new one swaps (or redraws) on its own
         if (at < TimeSpan.FromSeconds(1))
         {
             // From the start: the song's own file, so the seek mod goes (its files after the redraw).
@@ -828,7 +842,7 @@ internal sealed class PlaybackEngine
 
     private void GoIdle(string? message)
     {
-        DropRuns();
+        DropRuns("playback stopped");
         swapper?.Release();
         if (trimAfterRedraw) Trim();   // the redraw it waited for isn't coming
         DropSeekRedraw();
@@ -858,6 +872,7 @@ internal sealed class PlaybackEngine
     public void Tick()
     {
         TickCore();
+        startCheck?.Tick(State == PlaybackState.Playing ? CurrentSong : null);
         KeepArm();
         KeepHold();
         if (retryAfter == null) FlushHeld();
@@ -955,6 +970,7 @@ internal sealed class PlaybackEngine
             Song? checkSong = !stopping && swapper is { Status: SongEmitterStatus.Ready } ? CurrentSong : null;
             int soundMark = checkSong != null ? swapper!.Recorded(checkSong.GamePaths) : 0;
             bool liveBefore = checkSong != null && swapper!.Covers(checkSong.GamePaths);
+            var look = !stopping && CurrentSong != null ? startCheck?.BeforeRedraw() : null;
             bool redrawn = penumbra.Redraw();
             AfterRedraw(redrawn);
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
@@ -962,6 +978,8 @@ internal sealed class PlaybackEngine
             if (stopping) { var kept = warnings; GoIdle(Message); warnings = kept; return; }   // a refused restore stays shown
             bool fromStop = playArmed;   // CompleteSongStart clears it
             CompleteSongStart();
+            if (redrawn && look != null && CurrentSong is { } begun)
+                startCheck!.Begin(look, begun, switchCause, new SongSwitchFacts(switchDelay, switchWrites, switchCueWritten, danceChanged, fromStop));
             // After AfterRedraw: its DropRunWatch would drop a check armed before it.
             if (redrawn && checkSong != null) ArmSongSoundCheck(checkSong, switchCause, soundMark, liveBefore, fromStop);
             return;
@@ -1155,8 +1173,10 @@ internal sealed class PlaybackEngine
     }
 
     /// <summary>Drops every post-start watch: the run's restart watch and post-check, and the silent song check.</summary>
-    private void DropRunWatch()
+    /// <param name="why">What ends the song start check early, for its line.</param>
+    private void DropRunWatch(string? why = null)
     {
+        startCheck?.End(why);
         restartWatchUntil = null;
         postCheckAt = null;
         DropSongSoundCheck();
@@ -1200,12 +1220,12 @@ internal sealed class PlaybackEngine
     }
 
     /// <summary>Stop, an interruption or idle: no run comes. A change not yet shown is owed a redraw.</summary>
-    private void DropRuns()
+    private void DropRuns(string? why = null)
     {
         Owe(cueRefreshPending || switchRefreshPending, "a dance or VFX change wasn't shown yet");
         cueRefreshPending = switchRefreshPending = false;
         chosenRun = false;
-        DropRunWatch();
+        DropRunWatch(why);
     }
 
     /// <summary>Starts a swap in place of a redraw, when everything it needs is there (docs/design/song-swap.md, D8).</summary>
@@ -1284,7 +1304,7 @@ internal sealed class PlaybackEngine
 
     private void Interrupt(string message)
     {
-        DropRuns();
+        DropRuns("character or Penumbra gone");
         swapper?.Release();
         DropSeekRedraw();
         if (penumbra.Status == PenumbraStatus.Available) ClearSeek(new ChangeCause(ChangeReason.Interrupted), redrawComing: false);

@@ -41,6 +41,8 @@ internal sealed class ControllerRig : IDisposable
     public ITitleTextureFactory? TitleTextures;
     public Func<string>? TitleIds;
     public ISongEmitter? SongEmitter;                  // SongSwapSettingsTests
+    public ISongStartProbe? SongStarts;                // SongStartCheckTests
+    public int SilentTold;
     // The song-tag pass (SongTagDisplayTests): synchronous by default, so a scan's tags apply in the frame that applies it.
     public Func<Func<SongTagIndex?>, Task<SongTagIndex?>> TagRun = f => Task.FromResult(f());
     public Func<string, SongTagFileResult>? TagRead;
@@ -78,7 +80,8 @@ internal sealed class ControllerRig : IDisposable
             windowOpen: () => WindowOpen, seeks: Seeks, honorific: Honorific,
             titleFiles: TitleFiles, titleTextures: TitleTextures, titleIds: TitleIds, songEmitter: SongEmitter,
             songTags: new SongTagStore(Log, TagRun, TagStat, TagRead),
-            danceIndex: DanceIndex ??= new DanceIndexStore(Log, null, f => Task.FromResult(f())));
+            danceIndex: DanceIndex ??= new DanceIndexStore(Log, null, f => Task.FromResult(f())),
+            songStarts: SongStarts, tellSilent: () => SilentTold++);
         return Controller;
     }
 

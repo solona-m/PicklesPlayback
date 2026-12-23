@@ -194,7 +194,8 @@ internal sealed class PlaybackController : IDisposable
                               IEmotePlayer? emotePlayer = null, EmoteCatalog? emotes = null, Func<bool>? windowOpen = null,
                               ISeekFiles? seeks = null, IHonorificService? honorific = null,
                               ITitleVfxFiles? titleFiles = null, ITitleTextureFactory? titleTextures = null, Func<string>? titleIds = null,
-                              ISongEmitter? songEmitter = null, SongTagStore? songTags = null, DanceIndexStore? danceIndex = null)
+                              ISongEmitter? songEmitter = null, SongTagStore? songTags = null, DanceIndexStore? danceIndex = null,
+                              ISongStartProbe? songStarts = null, Action? tellSilent = null)
     {
         this.songTags = songTags ?? new SongTagStore(log);
         this.danceIndex = danceIndex ?? new DanceIndexStore(log);
@@ -234,7 +235,10 @@ internal sealed class PlaybackController : IDisposable
                                     // dances & VFX without a redraw: the emote Cue-cumber started runs again, in the chosen mode
                                     playEmote,
                                     () => config.ExperimentalCueSwap
-                                        ? new DanceRerun(config.CueSwapMode, (ushort)Configuration.ClampEmoteId(config.CueSwapEmoteId)) : null);
+                                        ? new DanceRerun(config.CueSwapMode, (ushort)Configuration.ClampEmoteId(config.CueSwapEmoteId)) : null,
+                                    songStarts == null ? null
+                                        : new SongStartCheck(songStarts, clock, log, penumbra.ResolvePlayerPath, () => cues.DanceMod, () => playEmote.Latest,
+                                                             id => catalog.LoopTimeline(id), tellSilent ?? (() => { })));
         PruneAutoTicked();   // a panel-added mod the restored queue doesn't use goes
     }
 

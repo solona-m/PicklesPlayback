@@ -7,17 +7,18 @@ namespace PicklesPlayback.Qa;
 /// a mistyped option could otherwise play ten songs instead of one.</summary>
 internal sealed class CliOptions
 {
-    private static readonly HashSet<string> Flags = ["random", "natural", "tall", "user-said-ok"];
+    private static readonly HashSet<string> Flags = ["random", "natural", "dances", "tall", "user-said-ok"];
 
     /// <summary>Every command and its options; all take --owner and --pid.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> Commands = new Dictionary<string, string[]>
     {
         ["status"] = [], ["acquire"] = ["minutes", "wait"], ["renew"] = [], ["release"] = ["user-said-ok"],
         ["deploy"] = ["worktree", "plugin-dir", "user-said-ok"], ["hello"] = [], ["state"] = [], ["sound"] = [], ["log"] = ["since"],
-        ["songs"] = ["text", "random", "min-length", "limit"], ["queue-add"] = ["ids"], ["queue-clear"] = [], ["play"] = ["entry"], ["next"] = [], ["prev"] = [],
+        ["songs"] = ["text", "random", "min-length", "limit"], ["queue-add"] = ["ids"], ["queue-clear"] = [], ["dances"] = [],
+        ["queue-dance"] = ["entry", "mod", "group", "option"], ["delay"] = ["seconds"], ["play"] = ["entry"], ["next"] = [], ["prev"] = [],
         ["stop"] = [], ["seek"] = ["seconds"], ["window"] = ["open"], ["set"] = ["name", "value"], ["camera"] = ["to"],
         ["screenshot"] = ["window", "tab", "tall"], ["restore"] = [], ["wait"] = ["for", "timeout"], ["hear"] = ["seconds"],
-        ["silence"] = ["switches", "mode", "natural", "camera", "ids"],
+        ["silence"] = ["switches", "mode", "natural", "camera", "ids", "dances", "delay"],
     };
 
     private readonly Dictionary<string, string> values = [];

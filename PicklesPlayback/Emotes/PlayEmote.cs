@@ -11,6 +11,11 @@ internal sealed record PlayEmoteView(bool Enabled, int ConfiguredId, EmoteChoice
     public static readonly PlayEmoteView Initial = new(true, 0, null, Array.Empty<EmoteChoice>(), false, false, null);
 }
 
+/// <summary>What became of the last On Play emote or loop restart, for the song start line (docs/design/song-start-log.md).</summary>
+/// <param name="For">When the redraw it belongs to was made.</param>
+/// <param name="RanAt">When it ran; null when it hasn't, or didn't.</param>
+internal readonly record struct EmoteRun(TimeSpan For, bool Pending, TimeSpan? RanAt, string Text);
+
 /// <summary>
 /// The emote done when Play starts a song from stop: tried from 1 s after the redraw until 5 s after it, played at most once,
 /// skipped quietly when it can't run. After a dance change only its loop animation is restarted, on this client (no intro,
@@ -37,6 +42,9 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     public bool Pending => pending != null;
 
+    /// <summary>The last run asked for, also when it was never tried: the reasons go into the song start line.</summary>
+    public EmoteRun Latest { get; private set; } = new(TimeSpan.MinValue, false, null, "");
+
     /// <summary>On after a game call failed: no more calls this session (shared with the Stop emote).</summary>
     public bool Disabled => emoteGuard.Disabled;
 
@@ -44,7 +52,10 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     public void OnPlayStarted(Configuration config)
     {
-        if (Off || !config.PlayEmoteEnabled || catalog.Effective(config.PlayEmoteId) is not { } e) return;
+        Asked();
+        if (Off) { NotRun(EmotesOff); return; }
+        if (!config.PlayEmoteEnabled) { NotRun("it is turned off"); return; }
+        if (catalog.Effective(config.PlayEmoteId) is not { } e) { NotRun("no emote is chosen"); return; }
         pending = new PendingRun(e.Id, LoopOnly: false);
         playedId = null;
         redrawAt = clock.Now;
@@ -58,15 +69,30 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// </summary>
     public void OnDanceChanged(Configuration config)
     {
-        if (Off || !config.CueRerunEmote || playedId is not { } id) return;
+        Asked();
+        if (Off) { NotRestarted(EmotesOff); return; }
+        if (!config.CueRerunEmote) { NotRestarted("it is turned off"); return; }
+        if (playedId is not { } id) { if (pending == null) NotRestarted("Cue-cumber didn't start this emote"); return; }
         if (pending is { LoopOnly: true }) { redrawAt = clock.Now; return; }   // another dance change: settle after the newest redraw
         if (pending != null) return;
-        if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing) || !doing) return;
+        if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing)) { NotRestarted(EmotesOff); return; }
+        if (!doing) { NotRestarted("the character isn't in that emote any more"); return; }
         pending = new PendingRun(id, LoopOnly: true);
         redrawAt = clock.Now;
     }
 
-    public void Cancel() => pending = null;
+    public void Cancel()
+    {
+        if (pending != null) Latest = Latest with { Pending = false, Text = $"{(pending is { LoopOnly: true } ? "loop restart" : "On Play emote")} cancelled" };
+        pending = null;
+    }
+
+    private const string EmotesOff = "emotes are off";
+    private void Asked() => Latest = new EmoteRun(clock.Now, true, null, "");
+    private void NotRun(string why) => Latest = Latest with { Pending = false, Text = "On Play emote not run: " + why };
+    private void NotRestarted(string why) => Latest = Latest with { Pending = false, Text = "loop restart not attempted: " + why };
+    private void Ran(string what) => Latest = new EmoteRun(Latest.For, false, clock.Now, $"{what} at +{After}");
+    private string After => (clock.Now - Latest.For).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
 
     /// <summary>Playback went idle or silent without a Stop (the window closed at a song's end, or a command ran past the
     /// queue's end): a later Stop must not end the DJ's own emote.</summary>
@@ -78,7 +104,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// </summary>
     public ushort? OnStop()
     {
-        pending = null;
+        Cancel();
         var id = playedId;
         playedId = null;
         return id;
@@ -88,7 +114,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     {
         if (pending is not { } run) return;
         var id = run.Id;
-        if (Off || !songPlaying) { pending = null; return; }
+        if (Off || !songPlaying) { Cancel(); return; }
         var now = clock.Now;
         if (now < redrawAt + Settle) return;
         if (!game.PlayerPresent)
@@ -105,8 +131,8 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             pending = null;   // exactly one Play, even if it returns false
             if (Guard(() => player.Play(id), out bool started))
             {
-                if (started) playedId = id;
-                else log.Debug($"[Pickles] Emote {id} didn't start.");
+                if (started) { playedId = id; Ran("On Play emote ran"); }
+                else { NotRun("the game didn't start it"); log.Debug($"[Pickles] Emote {id} didn't start."); }
             }
             return;
         }
@@ -141,8 +167,10 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     private void RestartLoop(ushort id)
     {
         pending = null;
-        if (catalog.LoopTimeline(id) is not { } loop) { log.Debug($"[Pickles] Emote {id} skipped: no loop animation."); return; }
-        if (!Guard(() => player.RestartLoop(id, loop), out bool restarted) || Off) return;   // the player can fail without throwing
+        if (catalog.LoopTimeline(id) is not { } loop) { NotRestarted("the emote has no loop animation"); log.Debug($"[Pickles] Emote {id} skipped: no loop animation."); return; }
+        if (!Guard(() => player.RestartLoop(id, loop), out bool restarted) || Off) { NotRestarted(EmotesOff); return; }   // the player can fail without throwing
+        if (restarted) Ran("loop restarted");
+        else Latest = Latest with { Pending = false, Text = $"loop restart refused at +{After}: {player.RestartRefusal ?? "?"}" };
         log.Debug(restarted ? $"[Pickles] Emote {id}: loop restarted (timeline {loop})."
                             : $"[Pickles] Emote {id} loop didn't restart (not in its loop, blocked or not drawn).");
     }
@@ -191,6 +219,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     private void Drop(ushort id, string why)
     {
+        if (pending is { LoopOnly: true }) NotRestarted(why); else NotRun(why);
         pending = null;
         log.Debug($"[Pickles] Emote {id} skipped: {why}.");
     }
@@ -198,6 +227,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     private bool Guard(Func<bool> call, out bool result)
     {
         if (emoteGuard.Try(call, out result)) return true;
+        if (Latest.Pending) NotRun(EmotesOff);
         pending = null;
         return false;
     }

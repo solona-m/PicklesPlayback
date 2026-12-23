@@ -71,6 +71,5 @@ No device choice (Windows' default output), no pause or seek, plays once. Log li
 - If the game closes or crashes while a song plays, or the game's System Configuration window was open during it (its
   OK or Apply may write the mute back), the music may stay muted: type /bgm. Nothing is detected on the next load: a
   leftover can't be told apart from the DJ's own mute.
-- Whether /bgm (so this) silences the performed queue song (`sound/bpmloop.scd`, played by the dance's VFX) is
-  unverified. An offline look at the song SCDs was inconclusive: one song's header entry begins with the same bytes as a
-  VFX sound effect's, a weak hint that the song is filed as a sound effect rather than as music.
+- /bgm (so this) also silences the performed queue song (`sound/bpmloop.scd`, played by the dance's VFX) on the DJ's own
+  PC: it plays through the game's music channel (measured in game with the QA harness, 2026-12-22). Others still hear it.

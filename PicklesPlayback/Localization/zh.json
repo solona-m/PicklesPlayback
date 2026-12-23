@@ -167,6 +167,10 @@
     "message": "最多选择 {0} 个歌曲模组。",
     "description": ""
   },
+  "Messages.SongSilent.Fmt": {
+    "message": "Cue-cumber：你这边可能没有播放歌曲或舞蹈特效，但其他人可能仍能收到。为了帮助修复此问题，请在一小时内打开 Cue-cumber 的 {0} > {1}，点击“{2}”，然后把文件发给 Solona。",
+    "description": "Game chat line, shown only to the DJ, when their song makes no sound on their own PC. {0} = Settings, {1} = Help, {2} = Save the last hour of logs. Solona is a name."
+  },
   "Messages.TooManyEnergyOverrides.Fmt": {
     "message": "最多只能为 {0} 首歌设置自己的能量。请先清除至少 {1} 首。",
     "description": ""
