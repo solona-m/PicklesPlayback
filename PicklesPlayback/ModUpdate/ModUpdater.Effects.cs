@@ -411,7 +411,11 @@ public sealed partial class ModUpdater
     {
         var source = host.EffectSource?.Invoke() ?? throw new UpdateException(UpdateProblem.NotFound, "no effect site");
         var m = await EffectPackages.Manifest(source, e, ct).ConfigureAwait(false);
-        if (!m.Files.Any(f => f.Key.EndsWith(".avfx", StringComparison.Ordinal))) throw new EffectTryException(TryProblem.Nothing);
+        // something to play: an .avfx of its own, or (a game effect) a swap to the game's own .avfx
+        if (!m.Files.Any(f => f.Key.EndsWith(".avfx", StringComparison.Ordinal))
+            && !(m.Option["FileSwaps"] is System.Text.Json.Nodes.JsonObject swaps
+                 && swaps.Any(s => MetaIndex.Text(s.Value) is { } to && to.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase))))
+            throw new EffectTryException(TryProblem.Nothing);
         long missing = m.Files.Where(f => !objects.Has(f.Sha256, f.Size)).Sum(f => f.Size);
         if (missing > 0)
         {

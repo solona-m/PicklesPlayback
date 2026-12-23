@@ -725,4 +725,19 @@ public sealed class EffectTryDownloadTests : IDisposable
         Assert.Equal(TryProblem.Nothing, x.Problem);
         Assert.DoesNotContain(env.Env.Source.Requests, IsZip);
     }
+
+    [Fact]
+    public async Task GameEffect_OnlyASwapToTheGamesAvfx_Fetched()
+    {
+        // every game effect said "nothing in it can be played on its own": it has no files, only a swap
+        var m = env.World.Manifest(EffectWorld.Nebula);
+        var option = (System.Text.Json.Nodes.JsonObject)m.Option.DeepClone();
+        option.Remove("Files");
+        option["FileSwaps"] = new System.Text.Json.Nodes.JsonObject { ["vfx/alinapickle2.avfx"] = "vfx/action/ab_2kt008/eff/ab_2kt008c1t.avfx" };
+        env.Publish(m with { Option = option, Helpers = [], SharedHelpers = [], Files = [],
+                             ContentHash = EffectManifestFormat.ContentHash(option, [], [], []) }, section: EffectSection.Untested);
+        var (got, fileFor) = await env.Updater.FetchForTry(env.Catalogue.Find(EffectWorld.Nebula)!, CancellationToken.None);
+        Assert.Empty(got.Files);
+        Assert.Null(fileFor("vfx/action/ab_2kt008/eff/ab_2kt008c1t.avfx"));   // the game serves its own file
+    }
 }
