@@ -95,10 +95,20 @@ public static class EffectManifestFormat
         if (derived) assetRoot = SharedTopFolder(files, value, helpers.Concat(shared));
 
         string contentHash = ContentHash(value, helpers, shared, files);
+        // a game effect (only a FileSwap to the game's own .avfx) was packed by VFX Browser, which hashes the option alone
+        if (contentHash != expected.ContentHash && files.Count == 0 && helpers.Count == 0 && shared.Count == 0
+            && GameEffectHash(value) == expected.ContentHash)
+            contentHash = expected.ContentHash;
         if (contentHash != expected.ContentHash) throw new UpdateException(bad, "contentHash differs from the catalogue's");
         return new EffectManifest(optionId.ToLowerInvariant(), groupId.ToLowerInvariant(), sourceIdentifier, index, value, helpers, shared, files,
                                   assetRoot, contentHash) { AssetRootDerived = derived };
     }
+
+    /// <summary>
+    /// The contentHash of a game effect's package (6.58-game-loops, made by VFX Browser): sha256 of the option alone, keys
+    /// sorted, as Python's <c>json.dumps(option, separators=(",", ":"), sort_keys=True, ensure_ascii=False)</c> writes it.
+    /// </summary>
+    public static string GameEffectHash(JsonObject option) => PyJson.Sha256(option, sortKeys: true);
 
     /// <summary>The splitter's contentHash: sha256 of the option, the helpers and shared helpers sorted by Id, and [path, sha] per file.</summary>
     public static string ContentHash(JsonObject option, IEnumerable<ManifestHelper> helpers, IEnumerable<ManifestHelper> shared, IEnumerable<PackageFile> files)
