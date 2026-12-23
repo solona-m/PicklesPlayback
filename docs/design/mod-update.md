@@ -42,13 +42,36 @@ reached (not online yet), the copy shows as not set up rather than a warning, an
 5. Check free space on both volumes, download the missing objects (verified), stage `.cu-new` copies next to the
    targets (verified again) and the merged meta.json.
 
+### Booth pictures (ADR 0004)
+
+Between 4 and 5, for every changed `.avfx` the release has (`Booth/`):
+
+1. `BoothRebaser.Select` sorts them without the network: a stored verdict (`booth.json`), the editor's record, whether the
+   file names an atlas of the editor's that the menus use and that is there, and whether any release changed the file.
+2. `BoothRebaser.Run` gets the published files (object store, the editor's clean copies, then a download), proves the
+   edit, makes it on the target release's file and stores the result as an object. Old files it fetched are dropped again.
+3. The files are planned again with the results: moved booths are written, booths that are right already are neither
+   written nor listed as kept.
+
+The object store is locked only when there is something to repair or install, and then until the staging is done. Older
+files fetched for the proof are hidden from everyone else in the store until they are dropped.
+
+Verdicts hold for the same file, target, published versions and editor record. Files whose stock couldn't be had, and those left
+after three that nothing explains, are tried again after 7 days. When there is no release to install, a network or
+disk space problem shows as the check's own failure and is retried; otherwise the release goes ahead without the repair.
+The release is recorded before any repair, so effects can be added while one waits.
+
+With automatic updates off, a staged repair waits for *Update now* like a staged update, and a newer release isn't
+noticed until then.
+
 ## Apply (framework thread)
 
 Waits while a song plays, the Playlist Editor runs, Penumbra is unavailable, or another plugin holds a temporary
 setting on the mod (after 24 h or 10 checks Settings offers *Update now*, which clears it). Then:
 
 1. Re-check the plan without the hash cache; anything changed → plan again.
-2. Re-check the gate, then swap: rename-only (`target → .cu-old`, `.cu-new → target`), meta.json last, journaled with
+2. Re-check the gate, then read the editor's `state.json` again; a row that isn't as planned → plan again. Then swap:
+   `state.json` when booths with a record are moved (copied, then replaced in one move), and rename-only (`target → .cu-old`, `.cu-new → target`), meta.json last, journaled with
    pre/post sha. A file locked through three tries rolls everything back.
 3. Reload the mod; Penumbra may write meta.json from memory, so ours is written once more, then the whole swap is
    undone. The `.cu-old` files move to the backup folder only after this check.
@@ -59,7 +82,9 @@ setting on the mod (after 24 h or 10 checks Settings offers *Update now*, which 
 ## Crashes
 
 At start, before anything reads the mod: a committed journal rolls forward; an uncommitted one is rolled back file by
-file, only where the file is still exactly as the swap left it (anything changed since is left and logged). Stray
+file, only where the file is still exactly as the swap left it (anything changed since is left and logged). The
+editor's `state.json` is put back last. An undo that stops halfway goes on as an undo, never as a finished update. After a
+failed apply with booth repairs, the next check leaves them out once. Stray
 `.cu-*` files are removed only when no journal exists. The watcher and library reader ignore `.cu-*` files.
 
 ## Pictures (phase 2)

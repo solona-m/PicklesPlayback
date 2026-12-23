@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. ADR 0004 adds one kind of file it may write: a published booth file with the player's own picture on it.
 
 ## Context
 

@@ -15,7 +15,7 @@ public class FilePlannerTests
         public Dictionary<string, byte[]> Disk = V1().Files;
         public List<Dictionary<string, byte[]>> Older = [];
 
-        public UpdatePlan Plan()
+        public UpdatePlan Plan(Dictionary<string, (string Sha, long Size)>? rebased = null)
         {
             var baseFiles = Base.ToDictionary(f => ModPaths.Norm(f.Key), f => Sha(f.Value));
             var known = new Dictionary<string, HashSet<string>>();
@@ -25,7 +25,7 @@ public class FilePlannerTests
             var files = Up.Select(f => new ManifestFile(f.Key, Sha(f.Value), f.Value.Length)).ToList();
             var up = new Manifest(2, "6.46", Ident, "DJ Test Mod", "", new string('a', 64), 1, files);
             var disk = Disk.ToDictionary(f => ModPaths.Norm(f.Key), f => (f.Key, Sha(f.Value)));
-            return FilePlanner.Plan(baseFiles, known, up, disk, Meta);
+            return FilePlanner.Plan(baseFiles, known, up, disk, Meta, rebased);
         }
     }
 
@@ -202,5 +202,25 @@ public class FilePlannerTests
         c.Base["common/shared.avfx"] = B("shared");
         c.Disk.Remove("common/shared.avfx");
         Assert.Contains(c.Plan().Writes, w => w.Path == "common/shared.avfx");
+    }
+
+    [Fact] // [AC-booth-realign-1]
+    public void RebasedFileIsWrittenNotKeptNorDownloaded()
+    {
+        var c = new Case();
+        c.Up["venue/nebula.avfx"] = B("nebula 2");
+        c.Up["venue/aurora.avfx"] = B("aurora 2");
+        c.Disk["venue/nebula.avfx"] = B("the player's");
+        c.Disk["venue/aurora.avfx"] = B("right already");
+        var plain = c.Plan();
+        Assert.Equal(["venue/aurora.avfx", "venue/nebula.avfx"], plain.Modified.Select(m => m.Key).Order());
+        Assert.Equal(2, plain.Kept.Count);
+        Assert.Equal(0, plain.Rebased);
+        var p = c.Plan(new Dictionary<string, (string, long)> { ["venue/nebula.avfx"] = (Sha(B("made here")), 9), ["venue/aurora.avfx"] = (Sha(B("right already")), 13) });
+        var w = Assert.Single(p.Writes);
+        Assert.Equal(new FileWrite("venue/nebula.avfx", Sha(B("made here")), 9, Sha(B("the player's")), Generated: true), w);
+        Assert.Empty(p.Downloads);
+        Assert.Empty(p.Kept);
+        Assert.Equal(1, p.Rebased);
     }
 }

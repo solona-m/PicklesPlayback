@@ -727,6 +727,8 @@ internal sealed class ModUpdateStrings
     public readonly string NoticeKept = PicklesLoc.Localize("ModUpdate.Notice.Kept", "Kept your changes:");
     public readonly string NoticePictureFmt = PicklesLoc.Localize("ModUpdate.Notice.Picture.Fmt", "Your {0} picture may need redoing in the Playlist Editor.");
     public readonly string NoticeRepairedFmt = PicklesLoc.Localize("ModUpdate.Notice.Repaired.Fmt", "Repaired {0} files.");
+    public readonly string NoticeBoothFmt = PicklesLoc.Localize("ModUpdate.Notice.Booth.Fmt", "Moved your booth pictures onto the current booth in {0} effects.");
+    public readonly string BoothReviewFmt = PicklesLoc.Localize("ModUpdate.BoothReview.Fmt", "{0} booth effects changed by the Playlist Editor couldn't be moved to the current booth, so they were kept. If the booth looks out of place, reinstall the DJ mod and add the picture again.");
     public readonly string NoticeStayedDeletedFmt = PicklesLoc.Localize("ModUpdate.Notice.StayedDeleted.Fmt", "Stays deleted: {0}");
     public readonly string NoticeRenamedFmt = PicklesLoc.Localize("ModUpdate.Notice.Renamed.Fmt", "Renamed: {0}");
     public readonly string PanelTable = PicklesLoc.Localize("ModUpdate.Panel.Table", "table");

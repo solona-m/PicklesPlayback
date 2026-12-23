@@ -202,4 +202,194 @@ public sealed class UpdateApplierTests : IDisposable
         env.Build();   // plugin start: recovery, then stray cleaning
         Assert.Equal("off", System.Text.Encoding.UTF8.GetString(env.ReadFile("venue/off.avfx")));
     }
+
+    // ---- the Playlist Editor's state.json as part of the swap (docs/adr/0004) ----
+
+    private string Editor => Path.Combine(temp, "editor", "laptop-feed");
+    private string StateJson => Path.Combine(Editor, "state.json");
+    private static readonly byte[] OldState = B("{\"Files\":[\"old\"]}"), NewState = B("{\"Files\":[\"new\"]}");
+
+    private EditorSwap Records()
+    {
+        Directory.CreateDirectory(Editor);
+        File.WriteAllBytes(StateJson, OldState);
+        return new EditorSwap(Editor, "state.json", Sha(OldState), NewState);
+    }
+
+    private void SwapWithRecords()
+    {
+        var plan = Plan();
+        applier.Stage(Mod, plan, objects, NewMeta, CancellationToken.None);
+        applier.Swap(Ident, Mod, 2, plan, Sha(B("{\"old\":1}")), Sha(NewMeta), Records());
+    }
+
+    private void AssertAllOriginal()
+    {
+        AssertOriginal();
+        Assert.Equal(OldState, File.ReadAllBytes(StateJson));
+        Assert.Empty(Directory.GetFiles(temp, "*.cu-*", SearchOption.AllDirectories));
+        Assert.False(applier.JournalExists);
+    }
+
+    /// <summary>The swap's steps in its order, each a point where the game can stop.</summary>
+    private List<Action> Steps()
+    {
+        string At(string rel) => Path.Combine(Mod, rel);
+        List<Action> steps = [() => File.Copy(StateJson, StateJson + ".cu-old"), () => File.WriteAllBytes(StateJson + ".cu-new", NewState),
+                              () => File.Move(StateJson + ".cu-new", StateJson, overwrite: true)];
+        foreach (var f in new[] { "a.avfx", "b/b.avfx", "new.avfx", "gone.avfx", "meta.json" })
+        {
+            if (f != "new.avfx") steps.Add(() => File.Move(At(f), At(f) + ".cu-old"));
+            if (f != "gone.avfx") steps.Add(() => File.Move(At(f) + ".cu-new", At(f)));
+        }
+        return steps;
+    }
+
+    [Fact] // [AC-booth-realign-5] [EDGE-booth-realign-22]
+    public void CrashAtEachStepRestoresFilesAndState()
+    {
+        SwapWithRecords();
+        Dictionary<string, string> Tree() => Directory.GetFiles(Mod, "*", SearchOption.AllDirectories).Concat(Directory.GetFiles(Editor)).ToDictionary(f => f, File.ReadAllText);
+        var swapped = Tree();
+        Uncommit();
+        byte[] journal = File.ReadAllBytes(applier.JournalPath);
+        Assert.False(new UpdateApplier(State).Recover(Backup).RolledForward);
+        AssertAllOriginal();
+
+        int count = Steps().Count;
+        for (int crash = 0; crash <= count; crash++)
+        {
+            applier.Stage(Mod, Plan(), objects, NewMeta, CancellationToken.None);
+            File.WriteAllBytes(applier.JournalPath, journal);
+            foreach (var step in Steps().Take(crash))
+            {
+                step();
+                Assert.True(File.Exists(StateJson));
+            }
+            if (crash == count) Assert.Equal(swapped, Tree());   // these are the real swap's steps
+            Assert.True(new UpdateApplier(State).Recover(Backup).RolledBack);
+            AssertAllOriginal();
+        }
+    }
+
+    [Fact] // [AC-booth-realign-5] [EDGE-booth-realign-22]
+    public void RealSwapReplacesStateBeforeTheModFiles()
+    {
+        var plan = Plan();
+        applier.Stage(Mod, plan, objects, NewMeta, CancellationToken.None);
+        var records = Records();
+        int seen = 0;
+        var real = new UpdateApplier(State, _ =>
+        {   // the swap waits for the first mod file
+            Assert.Equal(NewState, File.ReadAllBytes(StateJson));
+            Assert.Equal(OldState, File.ReadAllBytes(StateJson + ".cu-old"));
+            Assert.Equal("b1", Read("b/b.avfx"));
+            Assert.Equal("{\"old\":1}", Read("meta.json"));
+            seen++;
+        });
+        using (new FileStream(Path.Combine(Mod, "a.avfx"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<IOException>(() => real.Swap(Ident, Mod, 2, plan, Sha(B("{\"old\":1}")), Sha(NewMeta), records));
+        Assert.Equal(2, seen);
+        AssertAllOriginal();
+    }
+
+    [Fact] // [EDGE-booth-realign-35]
+    public void UndoGoesOnWhenTheJournalCantBeWritten()
+    {
+        SwapWithRecords();
+        using (new FileStream(applier.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => applier.RollbackCommitted(forceMeta: true));
+        AssertOriginal();
+        Assert.Equal(OldState, File.ReadAllBytes(StateJson));
+        string earlier = Path.Combine(Backup, Ident, "1", "a.avfx");
+        Directory.CreateDirectory(Path.GetDirectoryName(earlier)!);
+        File.WriteAllText(earlier, "a0");
+        var r = new UpdateApplier(State).Recover(Backup);   // the leftover journal still says committed, and has nothing to finish
+        Assert.True(r.Found && !r.RolledForward);
+        Assert.True(File.Exists(earlier));                  // nothing was installed, so the earlier backup stays
+        AssertAllOriginal();
+    }
+
+    [Fact] // [EDGE-booth-realign-35]
+    public void CommittedWithOnlyTheMetaLeftIsFinished()
+    {
+        SwapWithRecords();
+        foreach (var f in new[] { "a.avfx", "b/b.avfx", "gone.avfx" }) File.Delete(Path.Combine(Mod, f + ".cu-old"));   // moved before the game stopped
+        Assert.True(new UpdateApplier(State).Recover(Backup).RolledForward);
+        Assert.Equal("{\"old\":1}", File.ReadAllText(Path.Combine(Backup, Ident, "2", "meta.json")));
+        Assert.Equal("a2", Read("a.avfx"));
+        Assert.Equal(NewState, File.ReadAllBytes(StateJson));
+        Assert.Empty(Directory.GetFiles(temp, "*.cu-*", SearchOption.AllDirectories));
+        Assert.False(applier.JournalExists);
+    }
+
+    [Fact] // [EDGE-booth-realign-30]
+    public void OldJournalStillRecovers()
+    {
+        StageAndSwap(Plan());
+        Uncommit();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(applier.JournalPath))!.AsObject();
+        Assert.True(json.Remove("Editor"));
+        File.WriteAllText(applier.JournalPath, json.ToJsonString());
+        Assert.True(new UpdateApplier(State).Recover(Backup).RolledBack);
+        AssertOriginal();
+    }
+
+    [Fact] // [EDGE-booth-realign-34]
+    public void StateLockedDuringUndoIsFinishedByRecover()
+    {
+        SwapWithRecords();
+        using (new FileStream(StateJson, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            Assert.ThrowsAny<Exception>(() => applier.RollbackCommitted(forceMeta: true));
+        AssertOriginal();
+        Assert.Equal(NewState, File.ReadAllBytes(StateJson));
+        Assert.False(applier.ReadJournal()!.Committed);
+        Assert.True(new UpdateApplier(State).Recover(Backup).RolledBack);
+        AssertAllOriginal();
+    }
+
+    [Theory] // [EDGE-booth-realign-35]
+    [InlineData("a.avfx", false)]
+    [InlineData("a.avfx", true)]
+    [InlineData("b/b.avfx", true)]
+    [InlineData("new.avfx", true)]
+    [InlineData("gone.avfx.cu-old", true)]
+    [InlineData("meta.json", false)]
+    [InlineData("meta.json", true)]
+    public void CrashDuringUndoNeverRollsForward(string stopsAt, bool metaRewritten)
+    {
+        SwapWithRecords();
+        if (metaRewritten) Write("meta.json", "{\"penumbra's\":1}");
+        using (new FileStream(Path.Combine(Mod, stopsAt), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => applier.RollbackCommitted(forceMeta: true));
+        var r = new UpdateApplier(State).Recover(Backup);
+        Assert.True(r.RolledBack && !r.RolledForward);
+        Assert.Empty(r.LeftAsIs);
+        AssertAllOriginal();
+    }
+
+    [Fact] // [EDGE-booth-realign-21]
+    public void BadStateCopyStopsTheSwap()
+    {
+        var plan = Plan();
+        applier.Stage(Mod, plan, objects, NewMeta, CancellationToken.None);
+        var records = Records();
+        File.WriteAllText(StateJson, "written by the editor a moment ago");
+        Assert.Throws<UpdateException>(() => applier.Swap(Ident, Mod, 2, plan, Sha(B("{\"old\":1}")), Sha(NewMeta), records));
+        AssertOriginal();
+        Assert.Equal("written by the editor a moment ago", File.ReadAllText(StateJson));
+        Assert.Empty(Directory.GetFiles(temp, "*.cu-*", SearchOption.AllDirectories));
+    }
+
+    [Fact] // [EDGE-booth-realign-23]
+    public void RecordsTheEditorWroteSinceStay()
+    {
+        SwapWithRecords();
+        Uncommit();
+        File.WriteAllText(StateJson, "newer");
+        Assert.Contains("state.json", new UpdateApplier(State).Recover(Backup).LeftAsIs);
+        AssertOriginal();
+        Assert.Equal("newer", File.ReadAllText(StateJson));
+        Assert.False(File.Exists(StateJson + ".cu-old"));
+    }
 }

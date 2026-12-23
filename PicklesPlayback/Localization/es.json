@@ -1859,6 +1859,14 @@
     "message": "Se repararon {0} archivos.",
     "description": ""
   },
+  "ModUpdate.Notice.Booth.Fmt": {
+    "message": "Tus imágenes de la cabina se pasaron a la cabina actual en {0} efectos.",
+    "description": ""
+  },
+  "ModUpdate.BoothReview.Fmt": {
+    "message": "{0} efectos de la cabina modificados por el Playlist Editor no se pudieron pasar a la cabina actual, así que se conservaron. Si la cabina se ve descolocada, reinstala el mod de DJ y vuelve a añadir la imagen.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Sigue eliminado: {0}",
     "description": ""

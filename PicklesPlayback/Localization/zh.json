@@ -1859,6 +1859,14 @@
     "message": "已修复 {0} 个文件。",
     "description": ""
   },
+  "ModUpdate.Notice.Booth.Fmt": {
+    "message": "已在 {0} 个特效中将你的 DJ 台图片移到当前的 DJ 台上。",
+    "description": ""
+  },
+  "ModUpdate.BoothReview.Fmt": {
+    "message": "有 {0} 个由 Playlist Editor 修改的 DJ 台特效无法移到当前的 DJ 台，因此已保留原样。如果 DJ 台看起来错位，请重新安装 DJ 模组并再次添加图片。",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "保持删除：{0}",
     "description": ""

@@ -1863,6 +1863,14 @@
     "message": "Repaired {0} files.",
     "description": "{0} = number of missing or outdated files restored."
   },
+  "ModUpdate.Notice.Booth.Fmt": {
+    "message": "Moved your booth pictures onto the current booth in {0} effects.",
+    "description": "{0} = number of effect files whose booth picture was carried onto the new release's booth."
+  },
+  "ModUpdate.BoothReview.Fmt": {
+    "message": "{0} booth effects changed by the Playlist Editor couldn't be moved to the current booth, so they were kept. If the booth looks out of place, reinstall the DJ mod and add the picture again.",
+    "description": "Settings warning. {0} = number of effect files left as they were."
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Stays deleted: {0}",
     "description": "{0} = a menu or option the player deleted and the update didn't bring back."

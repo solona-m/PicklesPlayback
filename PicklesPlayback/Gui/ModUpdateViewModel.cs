@@ -54,6 +54,9 @@ internal sealed class ModUpdateViewModel(IModUpdateControl control, Configuratio
 
     public void ChooseCopy(string folder) => control.ChooseCopy(folder);
 
+    /// <summary>Booth pictures the updater couldn't move and left as they were, or null when there are none.</summary>
+    public string? ReviewText => control.Status.Review is > 0 and var n ? string.Format(Strings.ModUpdate.BoothReviewFmt, n) : null;
+
     /// <summary>The status line, and whether it's a warning.</summary>
     public (string Text, bool Warn) StatusText()
     {
@@ -139,6 +142,7 @@ internal sealed class ModUpdateNoticeViewModel(IModUpdateControl control)
                 else lines.Add((t.NoticeKept + " " + note.What, false));
             }
             if (n.Repaired > 0) lines.Add((string.Format(t.NoticeRepairedFmt, n.Repaired), false));
+            if (n.Rebased > 0) lines.Add((string.Format(t.NoticeBoothFmt, n.Rebased), false));
             foreach (var panel in n.Panels)
             {
                 string name = panel switch { FilePlanner.TablePanel => t.PanelTable, FilePlanner.LaptopPanel => t.PanelLaptop, _ => panel };

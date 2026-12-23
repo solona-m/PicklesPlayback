@@ -1859,6 +1859,14 @@
     "message": "{0} 個のファイルを修復しました。",
     "description": ""
   },
+  "ModUpdate.Notice.Booth.Fmt": {
+    "message": "{0} 個のエフェクトで、DJブースの画像を現在のブースに移しました。",
+    "description": ""
+  },
+  "ModUpdate.BoothReview.Fmt": {
+    "message": "Playlist Editor で変更されたブースのエフェクト {0} 個は現在のブースに移せなかったため、そのまま残しました。ブースの位置がずれて見える場合は、DJ Modを再インストールして画像をもう一度追加してください。",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "削除したまま：{0}",
     "description": ""

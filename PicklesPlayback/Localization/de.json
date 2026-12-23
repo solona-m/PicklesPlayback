@@ -1859,6 +1859,14 @@
     "message": "{0} Dateien repariert.",
     "description": ""
   },
+  "ModUpdate.Notice.Booth.Fmt": {
+    "message": "Deine Pult-Bilder wurden in {0} Effekten auf das aktuelle DJ-Pult übertragen.",
+    "description": ""
+  },
+  "ModUpdate.BoothReview.Fmt": {
+    "message": "{0} vom Playlist Editor geänderte Pult-Effekte konnten nicht auf das aktuelle DJ-Pult übertragen werden und wurden beibehalten. Wenn das Pult verschoben aussieht, installiere den DJ-Mod neu und füge das Bild noch einmal hinzu.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Bleibt gelöscht: {0}",
     "description": ""

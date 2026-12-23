@@ -1859,6 +1859,14 @@
     "message": "Восстановлено файлов: {0}.",
     "description": ""
   },
+  "ModUpdate.Notice.Booth.Fmt": {
+    "message": "Ваши изображения перенесены на текущую диджейскую стойку. Эффектов: {0}.",
+    "description": ""
+  },
+  "ModUpdate.BoothReview.Fmt": {
+    "message": "Не удалось перенести на текущую стойку эффекты, изменённые в Playlist Editor ({0}), поэтому они оставлены как есть. Если стойка выглядит смещённой, переустановите DJ-мод и добавьте изображение снова.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Остаётся удалённым: {0}",
     "description": ""

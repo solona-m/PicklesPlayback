@@ -47,13 +47,47 @@ public sealed class ObjectStore(string directory)
 
     public string PathOf(string sha) => System.IO.Path.Combine(Directory, sha);
 
+    /// <summary>
+    /// Objects fetched only for a look (a booth's older files) and soon dropped. To everyone else they aren't there, so an
+    /// effect try fetches its own once the lock is free instead of losing one it counted on.
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> hidden = new(StringComparer.Ordinal);
+
+    public void Hide(string sha) => hidden[sha] = 0;
+
+    public void Show(string sha) => hidden.TryRemove(sha, out _);
+
     public bool Has(string sha, long size)
     {
+        if (hidden.ContainsKey(sha)) return false;
         var p = PathOf(sha);
         if (!File.Exists(p) || new FileInfo(p).Length != size) return false;
         if (Fingerprinter.HashFile(p) == sha) return true;
         File.Delete(p);
         return false;
+    }
+
+    /// <summary>Stores content made here (a moved booth picture) and returns its sha256. The caller holds <see cref="Lock"/>.</summary>
+    public string Put(byte[] content)
+    {
+        string sha = UpdateFormats.Sha256(content);
+        if (Has(sha, content.Length)) return sha;
+        System.IO.Directory.CreateDirectory(Directory);
+        string part = PathOf(sha) + ".part";
+        File.WriteAllBytes(part, content);
+        File.Move(part, PathOf(sha), overwrite: true);
+        return sha;
+    }
+
+    /// <summary>
+    /// Deletes one object the caller fetched itself, under the same <see cref="Lock"/>: nothing else can be using it, so an
+    /// effect try isn't ended for it as <see cref="Clear"/> would.
+    /// </summary>
+    public void Drop(string sha)
+    {
+        try { File.Delete(PathOf(sha)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* the next clear */ }
+        Show(sha);
     }
 
     public async Task Fetch(IUpdateSource source, string sha, long size, CancellationToken ct)

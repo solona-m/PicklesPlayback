@@ -298,6 +298,8 @@ internal sealed class UpdateEnv : IDisposable
     public string Root => Path.Combine(Temp, "penumbra");
     public string ModFolder => Path.Combine(Root, Dir);
     public string State => Path.Combine(Temp, "state");
+    /// <summary>The Playlist Editor's backups\textures folder (null: the host has none).</summary>
+    public string? EditorTextures { get; set; }
     public FakePublisher Publisher { get; } = new();
     public FakeUpdateSource Source { get; }
     public PenumbraSettingsSim Penumbra { get; private set; } = null!;
@@ -351,9 +353,10 @@ internal sealed class UpdateEnv : IDisposable
             Penumbra = Penumbra, SourceFor = u => { SourceUrls.Add(u); return Source; }, Editor = Editor, SongActive = () => { SongChecks++; return SongProbe?.Invoke(SongChecks) ?? Song; }, LoggedIn = () => true,
             Now = () => Now, Log = Log, StateDirectory = State, Config = Config, SaveConfig = () => { },
             SuppressLibrary = (f, on) => Suppressions.Add((f, on)), Rescan = () => Rescans++, Chat = Chat.Add,
-            FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : "mod", out var v) ? v : null,
+            FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : p == EditorTextures ? "editor" : "mod", out var v) ? v : null,
             Background = work => BackgroundHook?.Invoke(work) ?? Sync(work),
             BuiltInChannels = BuiltIn,
+            EditorTexturesRoot = EditorTextures,
             EffectSource = () => EffectSite ?? Source,
             ClearEffectTry = () => { ClearTryCalls++; return ClearTry?.Invoke() ?? true; },
         });
