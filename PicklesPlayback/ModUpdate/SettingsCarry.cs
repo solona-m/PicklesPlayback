@@ -98,6 +98,7 @@ public static class SettingsCarry
         var list = new List<GroupInfo>();
         foreach (var g in (meta["Groups"] as JsonArray ?? []).OfType<JsonObject>())
         {
+            if (Effects.GroupPlaceholders.Is(g)) continue;   // nothing to choose: as if the group were gone
             string name = Str(g["Name"]);
             var opts = (g["Options"] as JsonArray ?? []).OfType<JsonObject>().Select(o => new OptionInfo(Key(o), Str(o["Name"]))).ToList();
             var defaults = new List<string>();

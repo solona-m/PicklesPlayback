@@ -50,9 +50,18 @@ public class EventEndToEndTests
         e.Remove(jar.OptionId);
         Assert.Equal(EffectPhase.Applied, e.Run().Phase);
         e.Env.Run(2);
-        Assert.Equal(MetaNormalizer.Canon(before), MetaNormalizer.Canon(e.Meta()));
+        Assert.Equal(MetaNormalizer.Canon(before), MetaNormalizer.Canon(GroupPlaceholders.Strip(e.Meta())));
+        Assert.Equal(MetaIndex.Groups(after).Count, MetaIndex.Groups(e.Meta()).Count);   // the jar's groups stay as placeholders
         Assert.Equal(["Off"], e.Env.Penumbra.OwnSettings(c, UpdateEnv.Dir, "", out _)!["v6 Event Jars"]);
         Assert.False(e.Env.Exists("nye10/show.avfx"));
+
+        // added again: its groups take their placeholders' places, none left over
+        e.Updater.DismissEffect();
+        Assert.True(e.Add(jar.OptionId));
+        s = e.Run();
+        Assert.True(s.Phase == EffectPhase.Applied, $"{s.Phase} {s.Refusal} {s.Problem}");
+        Assert.Equal(MetaNormalizer.Canon(after), MetaNormalizer.Canon(e.Meta()));
+        Assert.True(e.Env.Exists("nye10/show.avfx"));
     }
 
     [Fact] // [EDGE-effect-browser-50]

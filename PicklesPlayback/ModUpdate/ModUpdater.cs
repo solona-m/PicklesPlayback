@@ -322,7 +322,9 @@ public sealed partial class ModUpdater : IDisposable
                 foreach (var (key, sha) in rec.Files)
                     (known.TryGetValue(key, out var set) ? set : known[key] = new HashSet<string>(StringComparer.Ordinal)).Add(sha);
 
-            var merge = MetaMerge.Merge(MetaFormat.Parse(baseMeta), localJson, MetaFormat.Parse(upMeta), mod.Identifier, upstream.Version);
+            // a placeholder is a group an effect change removed: the merge sees it as deleted, and it stays where it was
+            var merge = MetaMerge.Merge(MetaFormat.Parse(baseMeta), Effects.GroupPlaceholders.Strip(localJson), MetaFormat.Parse(upMeta), mod.Identifier, upstream.Version);
+            Effects.GroupPlaceholders.Keep(localJson, merge.Merged, onlyPlaceholders: true);
             var plan = FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged);
             bool metaChanged = !MetaNormalizer.Same(merge.Merged, localJson);
             if (plan.Empty && !metaChanged)

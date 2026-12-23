@@ -170,6 +170,12 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     public int SaveCalls { get; private set; }
     /// <summary>Applied to meta.json on each reload (Penumbra writing it from memory).</summary>
     public Func<byte[], byte[]?> RewriteOnReload { get; set; } = _ => null;
+
+    /// <summary>
+    /// As Penumbra 1.7.2.1: a reload that leaves the mod with fewer groups than a collection has settings for throws in
+    /// SettingList.FixAll (it reads mod.Groups[i] before trimming), so the ReloadMod call fails.
+    /// </summary>
+    public bool FailsOnFewerGroups { get; set; }
     public Action OnReload { get; set; } = () => { };
     /// <summary>SaveChoice answers false while this says so (Penumbra refusing a write).</summary>
     public Func<string, bool> SaveFails { get; set; } = _ => false;
@@ -248,6 +254,7 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
         var metaPath = Path.Combine(Root, modDirectory, "meta.json");
         if (RewriteOnReload(File.ReadAllBytes(metaPath)) is { } rewritten) File.WriteAllBytes(metaPath, rewritten);
         Load(modDirectory);
+        if (FailsOnFewerGroups && Own.Values.Any(l => l != null && l.Count > groups.Count)) return false;
         foreach (var (c, list) in Own)   // FixAll: clamp only, by position
         {
             if (list == null) continue;
