@@ -1057,10 +1057,16 @@ public class PlayEmoteTests
     [InlineData("throws", "loop restart not attempted: emotes are off")]
     [InlineData("nobody", "loop restart not attempted: couldn't run within 5 s")]
     [InlineData("cancel", "loop restart cancelled")]
+    [InlineData("noloop", "loop restart not attempted: the emote has no loop animation")]
+    [InlineData("off", "loop restart not attempted: emotes are off")]
+    [InlineData("unplayed", "On Play emote ran at +1.0 s")]   // the full emote is still to run: it covers the new dance
     public void LoopRestart_EveryOutcomeHasItsReason(string what, string text)
     {
-        var s = new Sched();
-        if (what != "notours") Played(s);
+        var s = new Sched(what != "noloop" ? null : EmoteCatalog.Build(new[] { new EmoteRow(StepDance, "Step Dance", "/stepdance") },
+                                                                       new (uint, IReadOnlyList<string>)[] { (StepDance, new[] { "/stepdance" }) }));
+        if (what == "unplayed") s.Emote.OnPlayStarted(s.Config);
+        else if (what != "notours") Played(s);
+        if (what == "off") TurnOff(s);
         switch (what)
         {
             case "refused": (s.Player.RestartResult, s.Player.RestartRefusal) = (false, "not in an emote loop"); break;
@@ -1072,7 +1078,7 @@ public class PlayEmoteTests
         s.Emote.OnDanceChanged(s.Config);
         if (what == "cancel") s.Emote.Cancel(); else s.Run(6);
         Assert.Equal((false, text), (s.Emote.Latest.Pending, s.Emote.Latest.Text));
-        Assert.Equal(what == "ok", s.Emote.Latest.RanAt != null);
+        Assert.Equal(what is "ok" or "unplayed", s.Emote.Latest.RanAt != null);
     }
 
     [Theory] // [AC-song-start-log-11]
@@ -1083,11 +1089,14 @@ public class PlayEmoteTests
     [InlineData("refused", "On Play emote not run: the game didn't start it")]
     [InlineData("throws", "On Play emote not run: emotes are off")]
     [InlineData("cancel", "On Play emote cancelled")]
+    [InlineData("nochoice", "On Play emote not run: no emote is chosen")]
+    [InlineData("off", "On Play emote not run: emotes are off")]
     public void OnPlayEmote_EveryOutcomeHasItsReason(string what, string text)
     {
-        var s = new Sched();
+        var s = new Sched(what == "nochoice" ? EmoteCatalog.Empty : null);
         switch (what)
         {
+            case "off": TurnOff(s); break;
             case "setting": s.Config.PlayEmoteEnabled = false; break;
             case "locked": s.Player.Unlocked = false; break;
             case "busy": s.Player.CanRun = false; break;
@@ -1097,6 +1106,14 @@ public class PlayEmoteTests
         s.Emote.OnPlayStarted(s.Config);
         if (what == "cancel") s.Emote.Cancel(); else s.Run(6);
         Assert.Equal((false, text), (s.Emote.Latest.Pending, s.Emote.Latest.Text));
+    }
+
+    private static void TurnOff(Sched s)
+    {
+        s.Player.Throw = true;
+        s.Emote.OnPlayStarted(s.Config);
+        s.Run(2);
+        Assert.True(s.Emote.Disabled);
     }
 
     private static readonly string[] Outcomes = { "loop restarted", "loop didn't restart", "no loop animation" };

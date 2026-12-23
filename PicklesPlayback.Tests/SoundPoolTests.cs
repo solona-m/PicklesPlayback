@@ -59,7 +59,14 @@ public class SoundPoolTests
     [Fact] // [AC-song-start-log-8]
     public void OffsetsMatchClientStructs()
     {
-        var data = typeof(SoundManager).Assembly.GetType("FFXIVClientStructs.FFXIV.Client.Sound.SoundData", throwOnError: true)!;
+        var data = Struct("Client.Sound.SoundData");
+        Assert.Equal(SoundPool.ActiveAt, Offset("Client.Sound.ISoundData", "IsActive"));
+        Assert.Equal(SoundPool.ResourceAt, Offset("Client.Sound.SoundData", "SoundResourceHandle"));
+        Assert.Equal(SoundPool.SoundIdAt, Offset("Client.Sound.SoundData", "SoundController") + Offset("Client.Sound.SoundDataSoundController", "SoundId"));
+        Assert.Equal(SoundPool.FileNameAt, Offset("Client.System.Resource.Handle.ResourceHandle", "FileName"));
+        static Type Struct(string name) => typeof(SoundManager).Assembly.GetType("FFXIVClientStructs.FFXIV." + name, throwOnError: true)!;
+        static int Offset(string type, string field) =>
+            Struct(type).GetField(field)!.GetCustomAttributes(typeof(FieldOffsetAttribute), false).Cast<FieldOffsetAttribute>().Single().Value;
         Assert.Equal(SoundPool.EntrySize, data.StructLayoutAttribute!.Size);
         // The fields ClientStructs names, at the offsets this reads them from.
         var at = data.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)

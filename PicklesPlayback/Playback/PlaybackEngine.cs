@@ -120,6 +120,7 @@ internal sealed class PlaybackEngine
 
     // Song start line (docs/design/song-start-log.md): for every user, no hooks, logging only.
     private readonly SongStartCheck? startCheck;
+    private TimeSpan switchDelay;
     private TimeSpan switchWrites;           // how long the switch's Penumbra writes took
     private bool switchCueWritten;
 
@@ -506,7 +507,8 @@ internal sealed class PlaybackEngine
             CurrentEntryId = entryId;
             CurrentSong = song;
             State = PlaybackState.Switching;
-            redrawAt = clock.Now + (kind == AttemptKind.Auto ? delay() : TimeSpan.Zero); // only autoplay waits
+            switchDelay = kind == AttemptKind.Auto ? delay() : TimeSpan.Zero; // only autoplay waits
+            redrawAt = clock.Now + switchDelay;
             songSwitched = true;
             warnings = result.Warnings;
             Message = null;
@@ -977,7 +979,7 @@ internal sealed class PlaybackEngine
             bool fromStop = playArmed;   // CompleteSongStart clears it
             CompleteSongStart();
             if (redrawn && look != null && CurrentSong is { } begun)
-                startCheck!.Begin(look, begun, switchCause, new SongSwitchFacts(delay(), switchWrites, switchCueWritten, danceChanged, fromStop));
+                startCheck!.Begin(look, begun, switchCause, new SongSwitchFacts(switchDelay, switchWrites, switchCueWritten, danceChanged, fromStop));
             // After AfterRedraw: its DropRunWatch would drop a check armed before it.
             if (redrawn && checkSong != null) ArmSongSoundCheck(checkSong, switchCause, soundMark, liveBefore, fromStop);
             return;

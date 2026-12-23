@@ -50,7 +50,7 @@ internal sealed unsafe class GameSongStartProbe(IGameConfig config, IClientState
         }
         var sound = SoundManager.Instance();
         var audio = new SongStartAudio(Either(Flag(SystemConfigOption.IsSndBgm), Flag(SystemConfigOption.IsSndMaster)), Number(SystemConfigOption.SoundBgm),
-                                       Number(SystemConfigOption.SoundMaster), sound == null ? null : !sound->WindowInactive,
+                                       Number(SystemConfigOption.SoundMaster), Number(SystemConfigOption.SoundPlayer), sound == null ? null : !sound->WindowInactive,
                                        Both(Flag(SystemConfigOption.IsSoundAlways), Flag(SystemConfigOption.IsSoundBgmAlways)), headphone());
         bool staged = client.IsGPosing || condition[ConditionFlag.OccupiedInCutSceneEvent] || condition[ConditionFlag.WatchingCutscene] || condition[ConditionFlag.WatchingCutscene78];
         return new SongStartSample(dance, audio, staged, SoundPool.Read());

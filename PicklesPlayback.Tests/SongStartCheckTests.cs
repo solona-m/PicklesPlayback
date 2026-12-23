@@ -23,7 +23,7 @@ public class SongStartCheckTests
     {
         public SongStartScene View = new(true, 6, false, 12);
         public SongStartDance? Body = new("EmoteLoop", true, Dance, 1101, 1, true);
-        public SongStartAudio Audio = new(false, 60, 100, true, true, false);
+        public SongStartAudio Audio = new(false, 60, 100, 80, true, true, false);
         public bool Staged, Throws;
         public List<LocalSound>? Sounds = [];
         public int Scenes, Reads;
@@ -106,7 +106,7 @@ public class SongStartCheckTests
         Assert.Equal("[Pickles] Song start: \"a (00:01:00)\": the song's sound plays (0.9 s on). Switch: song ended (autoplay), delay 2.0 s, dance changed, "
                      + "Penumbra writes 310 ms. Redraw 0.3 s; loop restarted at +1.0 s. Dance: emote 101 looping before, emote 101 looping now, "
                      + "base animation 1101 (the emote's loop: yes), body visible. File: \"a.scd\" for sound/bpmloop.scd (the song's own: yes). "
-                     + "View: in view, camera 6.0, 12 players nearby. Music: on 60, master 100. Headphone mode: no. Game in front: yes.", r.Line.Text);
+                     + "View: in view, camera 6.0, 12 players nearby. Music: on 60, master 100, own character 80. Headphone mode: no. Game in front: yes.", r.Line.Text);
         r.Info("plays");
         Assert.Equal(1, r.P.Scenes);
         int reads = r.P.Reads;
@@ -184,8 +184,9 @@ public class SongStartCheckTests
         var d = new TheoryData<string, string>();
         foreach (var (what, why) in new[]
         {
-            ("unreadable", "the game's sounds couldn't be read"), ("staged", "group pose or a cutscene"), ("muted", "the game's music or master volume was off"),
-            ("music0", "the game's music or master volume was off"), ("master0", "the game's music or master volume was off"),
+            ("unreadable", "the game's sounds couldn't be read"), ("staged", "group pose or a cutscene"), ("muted", "the game's music, master or own character volume was off"),
+            ("music0", "the game's music, master or own character volume was off"), ("master0", "the game's music, master or own character volume was off"),
+            ("own0", "the game's music, master or own character volume was off"),
             ("background", "the game was in the background with its sound off"), ("loading", "the sound is still loading"),
             ("idle", "not dancing"), ("gone", "not dancing"), ("nobody", "not dancing"),
         }) d.Add(what, why);
@@ -209,6 +210,7 @@ public class SongStartCheckTests
                 case "muted": r.P.Audio = audio with { Muted = true }; break;
                 case "music0": r.P.Audio = audio with { Music = 0 }; break;
                 case "master0": r.P.Audio = audio with { Master = 0 }; break;
+                case "own0": r.P.Audio = audio with { OwnCharacter = 0 }; break;
                 case "background": r.P.Audio = audio with { InFront = false, PlaysInBackground = false }; break;
                 case "loading": r.P.Sounds = [Sound(id: 0, loading: true)]; break;
                 case "idle": r.P.Body = body with { Mode = "Normal", Looping = false }; break;
@@ -217,7 +219,7 @@ public class SongStartCheckTests
             }
             r.Run(1);
             // A moment is enough for these; the sound can't be judged after it.
-            if (what is "staged" or "muted" or "music0" or "master0" or "background") { r.P.Staged = false; r.P.Audio = audio; }
+            if (what is "staged" or "muted" or "music0" or "master0" or "own0" or "background") { r.P.Staged = false; r.P.Audio = audio; }
             r.Run(10);
             string state = what == "unreadable" ? "unreadable" : what == "loading" ? "loading" : there ? "there but not playing" : "none";
             r.Info($"not judged: {why}. Song sound: {state} (seen: never).");
@@ -274,6 +276,53 @@ public class SongStartCheckTests
         r.Run(5);
         r.Info("not judged: the dance only just began");
         Assert.DoesNotContain("dance ended", r.Line.Text);
+    }
+
+    [Theory] // [AC-song-start-log-2][EDGE-song-start-log-4]
+    [InlineData(Dance, 5, "this dance hasn't played a song yet this session")]   // away from the one that has: a long time ago
+    [InlineData(5, Dance, "the dance only just began")]                          // to the one that has, too late to judge
+    public void EmoteChangedBeforeVerdict_UsesTheEmoteNow(int from, int to, string why)
+    {
+        var r = new Rig().Prove();
+        r.P.Body = r.P.Body! with { Emote = (ushort)from };
+        r.Begin();
+        r.Run(to == Dance ? 9 : 2);
+        r.P.Body = r.P.Body with { Emote = (ushort)to };   // loop to loop, never seen between
+        r.Run(10);
+        r.Info("not judged: " + why);
+    }
+
+    [Fact] // [AC-song-start-log-2]
+    public void LongFreeze_DoesNotUseUpTheTenSeconds()
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.Run(1);
+        r.Clock.Advance(12);   // the game hangs
+        r.Run(0.5);
+        Assert.Empty(r.Log.Lines);
+        r.P.Sounds = [Sound()];
+        r.Run(2);
+        r.Info("the song's sound plays");
+        r.Log.Lines.Clear();
+        r.P.Sounds = [];
+        r.Begin();
+        r.Run(1);
+        r.Clock.Advance(4.9);
+        r.Run(9.5);
+        r.Warned("NO SONG SOUND on this client 15.0 s after the redraw");
+    }
+
+    [Fact] // [AC-song-start-log-1][AC-song-start-log-7]
+    public void MutedButPlaying_SaysBoth()
+    {
+        var r = new Rig();
+        r.P.Audio = r.P.Audio with { Muted = true };
+        r.Begin();
+        r.P.Sounds = [Sound()];
+        r.Run(2);
+        r.Info("the song's sound plays");
+        Assert.Contains("Music: muted 60", r.Line.Text);
     }
 
     [Fact] // [EDGE-song-start-log-6]
@@ -368,10 +417,10 @@ public class SongStartCheckTests
     {
         var r = new Rig { Resolve = _ => null }.Prove();
         r.P.View = new SongStartScene(null, null, null, null);
-        r.P.Audio = new SongStartAudio(null, null, null, null, null, false);
+        r.P.Audio = new SongStartAudio(null, null, null, null, null, null, false);
         r.Begin();
         r.Run(11);
-        r.Warned("File: ? for sound/bpmloop.scd. View: ?, camera ?, ? players nearby. Music: ? ?, master ?. Headphone mode: no. Game in front: ?.");
+        r.Warned("File: ? for sound/bpmloop.scd. View: ?, camera ?, ? players nearby. Music: ? ?, master ?, own character ?. Headphone mode: no. Game in front: ?.");
     }
 
     [Fact] // [EDGE-song-start-log-16]
@@ -460,6 +509,7 @@ public class SongStartCheckTests
         r.R.Wait(1);
         var line = Starts(r.R.Log)[1];
         Assert.Equal("Warning", line.Level);
+        if (how != "autoplay") Assert.Contains(", delay 0.0 s, no cue change, Penumbra writes 0 ms", line.Text);   // only autoplay waits
         Assert.Contains(how switch { "autoplay" => "Switch: song ended (autoplay), delay 3.0 s, no cue change", "row" => "Play on a queue row", "next" => "Next button", _ => "Previous button" }, line.Text);
         Assert.Equal(1, r.R.SilentTold);
     }
@@ -490,6 +540,42 @@ public class SongStartCheckTests
         Assert.Equal("Info", line.Level);
         Assert.Contains($"check ended after 3.0 s ({cause}), no song sound yet.", line.Text);
         Assert.Equal(0, r.R.SilentTold);
+    }
+
+    [Fact] // [EDGE-song-start-log-1]
+    public void EndedEarly_Idle()
+    {
+        var (r, _) = Real(setup: s =>
+        {
+            s.Mods.V4("Short", "Short Mod", ModFixtures.Group("Love", ModFixtures.Off(), ModFixtures.SongOption("s (00:00:05)", "s.scd")));
+            s.Pen.List!["Short"] = "Short Mod";
+            s.Pen.Mods["Short"] = On(("Love", new[] { "Off" }));
+            s.Config.SongModDirectories.Add("Short");
+        });
+        using var __ = r;
+        r.C.Post(new Edit.AddToQueue([new SongKey("Short", "Love", "s (00:00:05)")]));
+        r.R.Update();
+        r.Play(3);
+        r.R.WindowOpen = false;   // no autoplay: the song's end is the end
+        r.R.Wait(8);
+        Assert.Contains("(playback stopped), no song sound yet.", Assert.Single(Starts(r.R.Log)).Text);
+    }
+
+    [Theory] // [AC-song-start-log-11]
+    [InlineData("Dances", "PA: Run It Down", "dance changed")]
+    [InlineData("Flamethrower", "Red", "dances & VFX written, same dance")]
+    [InlineData(null, null, "no cue change")]
+    public void SwitchFacts_AreTheMeasuredOnes(string? group, string? option, string says)
+    {
+        var (r, p) = Real(x => { if (group != null) x.Cue(1, Set("Pickles", group, option!)); });
+        using var _ = r;
+        r.Play(0);
+        r.R.Wait(1);
+        r.Pen.OnSetOptions = () => r.R.Clock.Advance(0.42);   // Penumbra takes its time
+        for (int i = 0; i < 400 && r.Pen.Redraws < 2; i++) r.R.Wait(0.25);
+        p.Sounds = [Sound(Played, slot: 4)];
+        r.R.Wait(4);
+        Assert.Contains($"Switch: song ended (autoplay), delay 3.0 s, {says}, Penumbra writes {(group == null ? 0 : 420)} ms", Starts(r.R.Log)[^1].Text);
     }
 
     [Fact] // [EDGE-song-start-log-2]
@@ -581,11 +667,13 @@ public class SongStartCheckTests
     [InlineData("off", null)]
     [InlineData("refused", "Mixed")]
     [InlineData("collection", null)]
+    [InlineData("idle", "Mixed")]
+    [InlineData("othermodrefused", null)]
     public void DanceMod_FollowsWhatIsOn(string what, string? expected)
     {
         using var r = new CueRig(mixed: true);
         var cues = (CueApplier)typeof(PlaybackController).GetField("cues", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(r.C)!;
-        r.Cue(0, Set("Mixed", "Dance Animations", "Spin"));
+        r.Cue(0, Set("Mixed", "Dance Animations", "Spin"), Set("Pickles", "Flamethrower", "Red"));
         r.Cue(1, Set("Mixed", "Dance Animations"));
         Assert.Null(cues.DanceMod);
         r.Play(0);
@@ -595,6 +683,13 @@ public class SongStartCheckTests
             case "interrupted": r.R.Game.PlayerPresent = false; r.R.Update(); break;
             case "stop": r.Do(new Cmd.Stop()); break;
             case "off": r.Play(1); break;
+            case "idle": r.R.WindowOpen = false; r.R.Wait(62); Assert.Equal(PlaybackState.Idle, r.C.Engine.State); break;
+            case "othermodrefused":
+                r.Pen.FailRestore = 5;
+                r.Pen.RemovalOverride["Pickles"] = PicklesPlayback.Penumbra.TempRemoval.Failed;
+                r.Pen.FailSetOptions["Pickles"] = 5;
+                r.Do(new Cmd.Stop());
+                break;
             case "refused": r.Pen.FailRestore = 5; r.Pen.FailSetOptions["Mixed"] = 5; r.Do(new Cmd.Stop()); break;
             case "collection":
                 r.Pen.Lookup = PicklesPlayback.Penumbra.CollectionLookup.Found(Guid.NewGuid());

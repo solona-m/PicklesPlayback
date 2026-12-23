@@ -27,10 +27,12 @@ internal sealed record SongStartSample(SongStartDance? Dance, SongStartAudio Aud
 /// <param name="Body">The drawn character (0: none now). Only compared, never followed.</param>
 internal sealed record SongStartDance(string Mode, bool Looping, ushort Emote, ushort BaseTimeline, nint Body, bool Visible);
 
+/// <param name="OwnCharacter">The volume of the player's own character's sounds.</param>
 /// <param name="PlaysInBackground">The game's sound and music settings let the song play while the game isn't in front.</param>
-internal sealed record SongStartAudio(bool? Muted, uint? Music, uint? Master, bool? InFront, bool? PlaysInBackground, bool Headphone);
+internal sealed record SongStartAudio(bool? Muted, uint? Music, uint? Master, uint? OwnCharacter, bool? InFront, bool? PlaysInBackground, bool Headphone);
 
 /// <summary>What the engine knows about a start.</summary>
+/// <param name="Delay">How long this switch waited: only autoplay does.</param>
 internal sealed record SongSwitchFacts(TimeSpan Delay, TimeSpan Writes, bool CueWritten, bool DanceChanged, bool FromStop);
 
 /// <summary>
@@ -47,6 +49,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
 {
     public static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.1), Steady = TimeSpan.FromSeconds(1), Danced = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Freeze = TimeSpan.FromSeconds(1);
     private const int MaxSpans = 3;
 
     private readonly RepeatLimiter chat = new(LogCapture.Window, () => clock.Now);
@@ -74,7 +77,8 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
         public required HashSet<string> Earlier;    // the files of the song before
         public bool OldSong;
         public SongStartSample? Now;
-        public TimeSpan NextRead;
+        public TimeSpan NextRead, LastRead, Frozen;   // Frozen: time the game hung, which the deadline doesn't count
+        public ushort Emote;
         public TimeSpan? Redraw, DancingSince, DanceEnded;
         public bool BodyGone, Muted, Background, Staged, Again;
         public readonly List<Span> Seen = [];
@@ -154,16 +158,20 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
         var now = r.Now = probe.Read();
         var at = clock.Now - r.StartedAt;
         r.NextRead = clock.Now + Every;
+        if (at - r.LastRead > Freeze && r.Frozen < Deadline) r.Frozen += at - r.LastRead;
+        r.LastRead = at;
 
         nint body = now.Dance?.Body ?? 0, before = r.Before.Sample.Dance?.Body ?? 0;
         if (body == 0) r.BodyGone = true;
         else if (r.Redraw == null && (r.BodyGone || (before != 0 && body != before))) r.Redraw = at;
 
-        r.Muted |= now.Audio.Muted == true || now.Audio.Music == 0 || now.Audio.Master == 0;
+        r.Muted |= now.Audio.Muted == true || now.Audio.Music == 0 || now.Audio.Master == 0 || now.Audio.OwnCharacter == 0;
         r.Background |= now.Audio is { InFront: false, PlaysInBackground: false };
         r.Staged |= now.Staged;
 
         bool looping = now.Dance?.Looping == true;
+        // Another emote starts its own dance: its sound needs its own time to load.
+        if (now.Dance is { } dance && dance.Emote != r.Emote) { r.Emote = dance.Emote; r.DancingSince = null; }
         if (looping) { r.DanceEnded = null; if (body != 0) r.DancingSince ??= at; else r.DancingSince = null; }
         else
         {
@@ -188,7 +196,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
 
         bool plays = r.Seen.LastOrDefault() is { To: null };
         if (plays && at - r.Seen[^1].From >= Steady && !EmotePending(r, at)) { Heard(r); return; }
-        if (at < Deadline) return;
+        if (at < Deadline + r.Frozen) return;
         if (plays) { Heard(r); return; }
         Verdict(r, now, fresh, at);
     }
@@ -220,7 +228,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
         string? skip =
             now.Sounds == null || fresh.Any(s => s.File == null) ? "the game's sounds couldn't be read"
             : r.Staged ? "group pose or a cutscene"
-            : r.Muted ? "the game's music or master volume was off"
+            : r.Muted ? "the game's music, master or own character volume was off"
             : r.Background ? "the game was in the background with its sound off"
             : song.Concat(others).Any(s => s.Loading) ? "the sound is still loading"
             : others.FirstOrDefault(s => s.SoundId != 0).File is { } other ? $"another song file plays ({Leaf(other)})"
@@ -243,7 +251,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
             log.Info(Line(r, $"not judged: {skip}. Song sound: {state} (seen: {seen})."));
             return;
         }
-        string what = $"NO SONG SOUND on this client {Seconds(Deadline)} s after the redraw (seen: {seen}).";
+        string what = $"NO SONG SOUND on this client {Seconds(Deadline + r.Frozen)} s after the redraw (seen: {seen}).";
         if (song.Count > 0) what += " The song's sound is there but not playing.";
         if (wrong.Count > 0) what += $" The dance asks for {string.Join(", ", wrong.Select(s => Clean(s.File!)).Distinct())}, but the song is {string.Join(", ", r.Song.GamePaths)}.";
         log.Warning(Line(r, what) + " Chat line: " + Tell() + ".");
@@ -302,7 +310,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
             + $"Dance: {dance}. File: {file}. "
             + $"View: {view}, camera {(scene.CameraDistance is { } c ? c.ToString("0.0", CultureInfo.InvariantCulture) : "?")}{(scene.FirstPerson == true ? " (first person)" : "")}, "
             + $"{scene.PlayersNearby?.ToString(CultureInfo.InvariantCulture) ?? "?"} players nearby. "
-            + $"Music: {(audio.Muted is { } muted ? muted ? "muted" : "on" : "?")} {Number(audio.Music)}, master {Number(audio.Master)}. "
+            + $"Music: {(audio.Muted is { } muted ? muted ? "muted" : "on" : "?")} {Number(audio.Music)}, master {Number(audio.Master)}, own character {Number(audio.OwnCharacter)}. "
             + $"Headphone mode: {YesNo(audio.Headphone)}. Game in front: {(audio.InFront is { } front ? YesNo(front) : "?")}.";
         return LogText.StripPaths(line);
     }

@@ -27,23 +27,45 @@ After the accepted redraw of a song start (`SongStartCheck`, ten reads a second)
 - **10 s without it:** not judged (Information with the reason) or `NO SONG SOUND` (Warning). Before a Warning, one more read
   on the next frame decides.
 
-Not judged: sounds unreadable; group pose or a cutscene; music or master off, or the game in the background with its sound
+Not judged: sounds unreadable; group pose or a cutscene; music, master or own character volume off, or the game in the background with its sound
 off, at any moment; still loading; another song file plays; the old song still sounds; not dancing, or for under 5 s; or this
 dance hasn't played a song yet this session. That last one is the emote together with the mod whose cued dance is on (or the DJ's
 own setup), because many dances play no song at all. It is skipped when the dance asks for another `bpm*.scd` than the song has.
 
 The Warning also shows a chat line, to the DJ only, at most once an hour (the log it asks for covers an hour).
 
+Why 10 s: this one speaks to a DJ in the middle of a set. It allows for slow PCs, and for an On Play emote that starts 5 s late plus
+5 s of dancing. Time the game hung for over a second isn't counted. The hooks' check (`song-swap.md`) only logs, so it decides after 3 s or 8 s.
+
 ## What a line says
 
     [Pickles] Song start: "<song>": the song's sound plays (0.8 s on). Switch: song ended (autoplay), delay 2.0 s, dance changed,
     Penumbra writes 310 ms. Redraw 0.2 s; loop restarted at +1.0 s. Dance: emote 101 looping before, emote 101 looping now, base
     animation 1101 (the emote's loop: yes), body visible. File: "song.scd" for sound/bpmloop.scd (the song's own: yes). View: in
-    view, camera 6.0, 12 players nearby. Music: on 60, master 100. Headphone mode: no. Game in front: yes.
+    view, camera 6.0, 12 players nearby. Music: on 60, master 100, own character 80. Headphone mode: no. Game in front: yes.
 
 (One line in the log.) `?` is a value the game didn't give. No names of people and no folders.
 
+## Reading a silent line
+
+Three ideas, none proven and none leading:
+
+| Idea | For and against | What the line shows |
+|---|---|---|
+| The loop restart after a dance change replaces the animation that just started the VFX and the song | Only the DJ's client does it, so the audience is unaffected. But 40 of 40 starts were heard here, with restarts from 0.05 to 1.0 s after the redraw | The sound seen before the restart and gone after it |
+| The restart was refused or never tried, and the redraw alone doesn't start the new dance | Several ways out exist. It doesn't explain why the audience is fine | `refused` or `not attempted`, with the reason |
+| The freeze at the change makes the redraw load a dance that isn't there yet | Local to the DJ, and one report's suspected start had the longest freeze | Never a song sound, on starts with long writes |
+
+"Restarted, and never a song sound" fits the first and the third. The reports so far: 0 s autoplay delay, a dance change on most songs,
+several times a set, VFX missing as well.
+
+Tried here without a silent start (2026-12-22): 117 song starts without a dance change, then 40 autoplay switches with a new dance
+each and 0 s delay, the camera toward and away.
+
 ## Limits
+
+- Dalamud stops writing `dalamud.log` at 100 MB until the game restarts: the lines, and the log the DJ saves, are then empty.
+- The dance file and its VFX can't be read safely, so the line doesn't name them.
 
 - It never redraws, retries or changes anything.
 - Playing isn't audible: a sound mixed out by something else counts as playing.
