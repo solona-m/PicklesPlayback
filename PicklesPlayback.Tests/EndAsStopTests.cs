@@ -493,7 +493,7 @@ public class EndAsStopTests
     public void Readme_QueueEndActsAsStop()
     {
         var readme = System.Text.RegularExpressions.Regex.Replace(Repo.Read("README.md"), @"\s+", " ");
-        Assert.Contains("When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop emote runs.", readme);
+        Assert.Contains("When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed at once, with no autoplay delay, you're redrawn (half a second later if you were doing the On Play emote), and the On Stop emote runs.", readme);
         Assert.Contains("when you press Stop, or the queue runs out, while still doing the On Play emote", readme);
         Assert.Contains("only autoplay waits; the end of the queue switches at once, like Stop", readme);
         Assert.Contains("with no next song, no automatic stop and no On Stop emote.", readme);

@@ -494,7 +494,7 @@ public class StopRemovesTempTests
         string[] present =
         {
             "Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and redraws, so your saved settings come back (see Penumbra settings).",
-            "When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop emote runs.",
+            "When the queue runs out, it acts as if you pressed Stop: Cue-cumber's temporary settings are removed at once, with no autoplay delay, you're redrawn (half a second later if you were doing the On Play emote), and the On Stop emote runs.",
             "While a song is on, with Penumbra's mods tab on your character's collection, the mod shows as temporarily set by Cue-cumber.",
             "Changes you make in that mod's settings in Penumbra while it shows this go into Cue-cumber's temporary setting: they aren't saved, and they end when you press Stop, when the queue runs out, or when Cue-cumber unloads.",
             "Penumbra's right-click Disable Temporarily makes a temporary setting of your own instead, which stays until Penumbra restarts or the next song switch replaces it; Stop leaves it in place.",
@@ -502,8 +502,8 @@ public class StopRemovesTempTests
             "If your saved settings have a song selected, in the song mod or another song mod, that song plays after Stop's redraw. To keep Stop silent, pick Off or disable the mod in your saved settings in Penumbra.",
             "Cue-cumber builds before temporary settings enabled the mod and changed the song in your saved collection, so a song may still be selected there; those changes stay until you change them in Penumbra.",
             "A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when you press Stop or Cue-cumber unloads.",
-            "After a zone change, logging out, or a song ending while the window is closed, `/pickles stop` only stops the queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads.",
-            "Stop pressed while the window waits for your character does the same: the song's temporary setting stays, and the song plays when your character loads.",
+            "After a zone change, logging out, or a song ending while the window is closed, the song stays selected until you press Stop (or use `/pickles stop`): that removes Cue-cumber's temporary settings, for songs, dances and VFX alike, and redraws you.",
+            "Pressed while your character is loading, the settings go at once and the redraw follows when your character is there.",
         };
         foreach (var s in present) Assert.Contains(s, readme);
         foreach (var s in new[] { "it picks the playlist's Off option", "Off is picked and redrawn", "they end when Cue-cumber unloads",

@@ -19,9 +19,10 @@ falls back to the redraw below.
    the point; on release `PlaybackCommand.Seek(entryId, position)` is posted. The mini player's bar stays display-only.
    The bar is live only while a song is playing, its length is known and the transport is enabled.
 2. **The engine** (`PlaybackEngine.ApplySeek`) ignores a seek unless that entry is still the one playing. It clamps the
-   point to [0, length − 1 s], and re-resolves the entry's song from the library (the queue is never re-keyed). It then:
+   point to [0, length − 1 s] (the name's length; the cut then clamps to the audio's real one), and re-resolves the entry's song from the library (the queue is never re-keyed). It then:
    - **under 1 s**: removes any seek and redraws, so the song's own file plays from the start;
-   - **otherwise**: `ISeekFiles.Cut(song, point)` writes the cut, `IPenumbraControl.SetSeekRedirect` points the song's
+   - **otherwise**: `ISeekFiles` writes the cut on a worker thread, and the engine takes it on the first frame it's done.
+     The latest jump wins, and a song that ended or changed since cancels the cut. Then `IPenumbraControl.SetSeekRedirect` points the song's
      game paths at it, and the redraw is asked for **on the next frame** (never on the frame of the Penumbra write).
      The song is timed from the cut's real start: `startedAt = redraw time − start`.
 3. **The cut** (`ScdCutter`): no re-encoding. It keeps the SCD's Vorbis header pages, then the audio pages from the
@@ -107,7 +108,8 @@ something still using the old collection.
 
 ## Failures
 
-- The cut fails (unsupported file, unreadable, past the end of the audio): a message, and nothing changes.
+- The cut fails (unsupported file, unreadable): a message, and nothing changes.
+- The point is past the audio's real end (the name overstates it): the cut starts 1 s before that end.
 - Remove refused: the earlier jump stays, and the new cut is discarded.
 - Add refused after a successful remove: the earlier jump is gone, so the next redraw plays from the start. The
   message says so, and the seek state is cleared.
@@ -115,7 +117,7 @@ something still using the old collection.
 
 ## Decisions
 
-- Mini bar display-only; synchronous cut (the cap keeps it short); commit on release, with a live preview; no cooldown.
+- Mini bar display-only; the cut runs on one worker, away from the game thread; commit on release, with a live preview; no cooldown.
 - No detection of the user editing the song's setting while a jump is on (documented in the README).
 - One redraw serves a pending Apply now and a seek together, and is timed from the seek. Any redraw of the playing
   song is timed from where the mapped file starts: the cut's start while a jump is on, else 0.
@@ -147,6 +149,4 @@ something still using the old collection.
 ## Known issues (deferred from QA)
 
 - #54: a jump lands up to one Ogg page early (several seconds in a few songs).
-- #55: "past the end" near the end of songs whose name says they're longer than their audio.
-- #56: the cut runs on the game thread (about 20-150 ms).
 - #57: a looping song would loop from the jump point.

@@ -187,8 +187,10 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
    their own files' intro. Setting, on by default. With the experimental Change dances and VFX without redrawing me,
    a dance/VFX-only cue runs the emote again instead of the redraw (`dance-vfx-swap.md`).
 6. **Stop / end of queue**: Stop removes every Cue-cumber temporary setting (the song's and the cues'), so the cue
-   mods go back to the saved settings at its redraw. Only a Stop that doesn't remove (from Interrupted, or a refused
-   removal) puts each cue group back mod by mod, as it was at Play.
+   mods go back to the saved settings at its redraw. That also holds after a zone change, a logout or a song that ended
+   with the window closed. Only a refused removal puts each cue group back mod by mod, as it was at Play.
+7. **Played songs taken out of the queue**: what they changed still counts for the songs after them (`CueHistory`), so
+   removing one doesn't undo its dance or VFX at the next switch. Skipped songs don't count.
 
 Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
 in Cue-cumber: the saved collection is never written (DJ mod updates are the one exception, ADR 0002).

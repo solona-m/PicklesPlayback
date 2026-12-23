@@ -86,8 +86,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
   same way (other players can read the same files: [docs/waveform-format.md](https://github.com/solona-m/PicklesPlayback/blob/main/docs/waveform-format.md)). The round button under the song plays, or stops while a song is on; the buttons beside it go to the
   previous or next song. Play, Next, Prev and Stop switch at once. Stop works even while Penumbra isn't ready. While a song is on, it removes Cue-cumber's temporary settings and
   redraws, so your saved settings come back (see Penumbra settings). When the queue runs out, it acts as if you pressed
-  Stop: Cue-cumber's temporary settings are removed and you're redrawn at once, with no autoplay delay, and the On Stop
-  emote runs.
+  Stop: Cue-cumber's temporary settings are removed at once, with no autoplay delay, you're redrawn (half a second later
+  if you were doing the On Play emote), and the On Stop emote runs. If a song is still on while nothing plays, say after a
+  zone change, a Stop button shows at the left of the play buttons.
   The button beside Settings switches to a mini player: the song with its key and BPM, its progress bar, the play
   buttons, and an "Up next" line with the next song, on a borderless rounded panel. Drag any empty part of it to
   move it. Its maximize button brings back the full window at its old size; its close button closes it (Esc can close
@@ -236,8 +237,9 @@ the Playlist Editor: adding it again on its own keeps the old place.
 ### Effects
 
 **Add Effects** on the main window (or `/pickles effects`) shows every DJ Pickles effect with a preview. **Add** puts one
-into your DJ mod, off until you choose it in Penumbra; **Uninstall** takes back out what you added here (files you
-changed stay). Event jars, like New Year's, are in their own tab and need a DJ mod with the event menus (V6.586 or
+into your DJ mod, off until you choose it in Penumbra; **Uninstall** takes back out what you added here (files and
+option groups you changed stay; the window lists them), even if you deleted its option in Penumbra. After you reinstall the DJ
+mod, what you added to the old copy no longer counts. Event jars, like New Year's, are in their own tab and need a DJ mod with the event menus (V6.586 or
 later). The game's own effects are listed too, marked untested. Changes wait for the same moments as DJ mod updates.
 
 **Trying an effect.** Click an effect's picture to play it on your character, as VFXEditor does, without adding it to
@@ -263,7 +265,7 @@ language, which is when Dalamud loads those glyphs.
   can't. A jump redraws you (or, with Switch songs without redrawing me on, swaps the song), so the song stops for a
   moment, and it lands a little before the point: usually under a
   second, a few seconds in some songs (the bar shows where it really landed). A jump under a second in restarts the
-  song. A jump near the end of a song whose name says it's longer than its audio fails with "past the end". If you
+  song. A jump past the real end of a song whose name says it's longer than its audio lands 1 second before that end. If you
   change the song in Penumbra while a jump is on, the jumped song may keep playing until the next song or Stop.
 - People synced to you hear a jump too, a little after you: each jump shares a new copy of the rest of the song, which
   they download first. While a jump is on, its file sits in a `Cue-cumber seek` folder in your Penumbra mod folder (sync
@@ -302,7 +304,8 @@ language, which is when Dalamud loads those glyphs.
   in your Penumbra mod folder (sync plugins only share files from there); it isn't a mod, Penumbra doesn't list it,
   and anything left behind after a crash is cleared at the next start. Each song is a new file under a new name, as
   it has to be for synced players to see it, so sync plugins that keep a list of the files they've sent see one more
-  per song for the session.
+  per song for the session. A title is drawn in the background; a song starts up to half a second later when its title
+  isn't ready, and plays without one if it takes longer.
 - Honorific shares title changes at most about once every 5 seconds, so quick skips reach people synced to you late;
   the last title wins. A title another plugin set on you through Honorific is replaced while Cue-cumber's is on, and
   Stop clears it without bringing it back. Unloading Cue-cumber during a loading screen can leave the song's title on
@@ -317,19 +320,15 @@ language, which is when Dalamud loads those glyphs.
   next song switch puts it right.
 - A temporary setting you or another plugin had on a song mod is replaced by Cue-cumber's, and isn't restored when
   you press Stop or Cue-cumber unloads.
-- After a zone change, logging out, or a song ending while the window is closed, `/pickles stop` only stops the
-  queue: the song's temporary setting stays until you press Play and then Stop, or Cue-cumber unloads. Stop pressed
-  while the window waits for your character does the same: the song's temporary setting stays, and the song plays
-  when your character loads.
-- After a zone change, once your character is back, Stop puts dances and VFX back as they were before Play, without a
-  redraw (a mod you or another plugin set temporarily since is left as is); Cue-cumber's temporary setting can stay on
-  a song mod, or on a mod that had a temporary setting before Play.
-  After logging out, a song ending with the window closed, or Stop while the window waits for your character, dances
-  and VFX stay as the last song set them. Either way, press Play and then Stop, or unload Cue-cumber, to clear them.
+- After a zone change, logging out, or a song ending while the window is closed, the song stays selected until you press
+  Stop (or use `/pickles stop`): that removes Cue-cumber's temporary settings, for songs, dances and VFX alike, and
+  redraws you. Pressed while your character is loading, the settings go at once and the redraw follows when your
+  character is there.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
   On your own screen the dance ends as soon as you press Stop, and the redraw follows half a second later, so the dance's
-  effects get the game's signal to stop first. The On Stop emote runs about a second after that.
+  effects get the game's signal to stop first. The On Stop emote runs about a second after that, unless you've moved or
+  started another emote. People synced to you don't see the dance end early, so an effect may still stay on for them.
   Emotes are skipped when they can't run (not
   unlocked, mounted, in combat, in a cutscene).
 - The Expression shows on your own screen; people synced to you may lose it when they redraw you.
@@ -350,6 +349,8 @@ language, which is when Dalamud loads those glyphs.
 - Energy comes from the name only. Update Cue-cumber before the editor build that writes energy tags (`[E7]`):
   older Cue-cumber builds read the tag as part of the title, so queued and saved songs can go missing after the rename.
 - Your own energy values are lost if an older Cue-cumber build (without energy) saves its settings.
+- Tags in a song's name are read in any order and in either case (`[8a]`). A song whose tags an earlier build left in its
+  title loses your own energy value once: set it again.
 
 ## Maintainer notes
 
