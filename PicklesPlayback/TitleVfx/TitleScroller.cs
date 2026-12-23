@@ -68,6 +68,8 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
     public void Update(in TitleVfxFrame f)
     {
+        bool wasDrawing = drawing;
+        drawing = false;   // set again below only while this frame's song still waits: turned off, or no Penumbra, never holds a redraw
         offPending = !f.Enabled && (offPending || lastEnabled);   // unticked: handled once Penumbra and the character are back
         bool wentMissing = f.Status == PenumbraStatus.Missing && lastStatus != PenumbraStatus.Missing;
         lastStatus = f.Status;
@@ -123,12 +125,11 @@ internal sealed class TitleScroller(IPenumbraService penumbra, ITitleVfxFiles fi
 
         bool songActive = (f.State is PlaybackState.Switching or PlaybackState.Playing) && !f.Stopping && f.Current != null;
         // Turned on mid-song: no redraw is forced, the next one shows it. While the font loads, the song waits for it.
-        if (f.SongStarted && drawing)
+        if (f.SongStarted && wasDrawing)
         {
             applyPending = false;
             Log("the title wasn't ready in time; this song plays without it.");
         }
-        drawing = false;
         applyPending = songActive && (f.SongSwitched || applyPending) && !Apply(f.Current!);
         if (songActive && !applyPending && f.Next != null && TextOf(f.Next, ref formattedNext) is { } ahead) textures.Prepare(ahead);
 

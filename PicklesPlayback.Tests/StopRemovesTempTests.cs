@@ -234,6 +234,30 @@ public class StopRemovesTempTests
         Assert.Equal(1, ipc.RestoreSavedSettingsEverywhere().Code);
     }
 
+    [Fact] // [EDGE-cue-issues-1]
+    public void Ipc_RestoreEverywhere_OneRefused_OthersCleaned()
+    {
+        var sim = new PenumbraTempSim();
+        sim.SaveIn(C1, "M", false, 0, ("A", "Off"));
+        using var ipc = sim.Ipc();
+        Assert.True(new SongSwitcher(ipc).Select(Song("M", "A", "a1"), Lib).Ok);
+        // A write in another collection drops the old one, so a second tracked collection has to be put in by hand.
+        var tracked = (HashSet<Guid>)typeof(PenumbraIpc).GetField("written", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(ipc)!;
+        tracked.Add(PenumbraTempSim.C2);
+        foreach (var refused in new[] { C1, PenumbraTempSim.C2 })   // whichever comes first
+        {
+            tracked.UnionWith([C1, PenumbraTempSim.C2]);
+            var model = sim.Gate.Respond!;
+            sim.Gate.Respond = (label, a) => label == PenumbraIpc.LabelRemoveAllTemporaryModSettings && (Guid)a[0]! == refused ? 19 : model(label, a);
+            Assert.Equal(19, ipc.RestoreSavedSettingsEverywhere().Code);
+            Assert.Equal([refused], tracked);
+            sim.Gate.Respond = model;
+        }
+        Assert.True(ipc.RestoreSavedSettingsEverywhere().Ok);
+        Assert.Empty(tracked);
+        Assert.Empty(sim.Temps);
+    }
+
     [Fact] // [EDGE-cue-issues-36]
     public void Ipc_RestoreEverywhere_CollectionMissing_CountsAsGone()
     {

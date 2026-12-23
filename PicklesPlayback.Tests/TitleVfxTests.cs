@@ -635,6 +635,53 @@ public class TitleVfxTests
         Assert.Single(s.Pen.TitleCalls);
     }
 
+    [Fact] // [EDGE-cue-issues-21]
+    public void TitleLate_AfterAutoplayDelay_HalfSecondCountsFromTheRedraw()
+    {
+        using var s = new Scroller();
+        s.R.Config.SwitchDelaySeconds = 2;
+        s.Play();
+        s.Textures.Status = TitleTextureStatus.Drawing;
+        for (int i = 0; i < 700 && s.R.Snap.Playback.State != PlaybackState.Switching; i++) s.R.Wait(0.1);
+        Assert.Equal(PlaybackState.Switching, s.R.Snap.Playback.State);
+        int redraws = s.Pen.Redraws;
+        s.R.Wait(2.2);   // the redraw was due at 2 s
+        Assert.Equal(redraws, s.Pen.Redraws);
+        s.R.Wait(0.5);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+    }
+
+    [Fact] // [EDGE-cue-issues-22]
+    public void TurnedOffWhileDrawing_NextSongsDontWait()
+    {
+        using var s = new Scroller(setup: x => x.Textures.Status = TitleTextureStatus.Drawing);
+        s.R.Controller.Post(new Cmd.Play(s.Entry(0)));
+        s.R.Update();
+        int redraws = s.Pen.Redraws;
+        s.R.Controller.Post(new Edit.SetTitleVfx(false));
+        s.R.Update(2);
+        Assert.Equal(redraws + 1, s.Pen.Redraws);
+        s.R.Controller.Post(new Cmd.Next());
+        s.R.Update(2);
+        Assert.Equal(redraws + 2, s.Pen.Redraws);
+    }
+
+    [Fact] // [AC-cue-issues-18][AC-cue-issues-19]
+    public void CancelScan_WaitsForTheCutAndTheDrawing()
+    {
+        var cut = new TaskCompletionSource();
+        var title = new TaskCompletionSource();
+        using var s = new Scroller(setup: x => x.R.Seeks = new FakeSeekFiles { Running = cut.Task });
+        s.Textures.Running = title.Task;
+        var wait = s.R.Controller.CancelScan();
+        Assert.Equal(1, s.R.Seeks!.CancelAlls);
+        Assert.False(wait!.IsCompleted);
+        cut.SetResult();
+        Assert.False(wait.IsCompleted);
+        title.SetResult();
+        Assert.True(wait.Wait(5000));
+    }
+
     [Fact] // [EDGE-cue-issues-46]
     public void NewTitleDrawing_OldOneRemovedBeforeRedraw()
     {

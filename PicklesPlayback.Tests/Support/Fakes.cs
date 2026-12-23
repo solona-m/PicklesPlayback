@@ -453,10 +453,13 @@ internal sealed class FakeSeekFiles : ISeekFiles
 
     public ISeekJob Begin(Song resolved, TimeSpan position) => new Job(this, Cut(resolved, position));
 
+    /// <summary>The cut the unload has to wait for.</summary>
+    public Task? Running { get; set; }
+
     public Task? CancelAll()
     {
         CancelAlls++;
-        return null;
+        return Running;
     }
 
     private sealed class Job(FakeSeekFiles owner, SeekCut cut) : ISeekJob
@@ -586,7 +589,10 @@ internal sealed class FakeTitleTextures : ITitleTextureFactory
         if (!Prepared.Contains(text)) Prepared.Add(text);
     }
 
-    public Task? CancelAll() => null;
+    /// <summary>The drawing the unload has to wait for.</summary>
+    public Task? Running { get; set; }
+
+    public Task? CancelAll() => Running;
 
     public void Release() => Releases++;
 

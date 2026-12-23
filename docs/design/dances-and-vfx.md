@@ -190,7 +190,8 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
    mods go back to the saved settings at its redraw. That also holds after a zone change, a logout or a song that ended
    with the window closed. Only a refused removal puts each cue group back mod by mod, as it was at Play.
 7. **Played songs taken out of the queue**: what they changed still counts for the songs after them (`CueHistory`), so
-   removing one doesn't undo its dance or VFX at the next switch. Skipped songs don't count.
+   removing one doesn't undo its dance or VFX at the next switch. Rows skipped between the last played song and the new
+   one count too, as before; an unplayed row moved above the playing one doesn't.
 
 Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
 in Cue-cumber: the saved collection is never written (DJ mod updates are the one exception, ADR 0002).

@@ -77,10 +77,11 @@ it isn't available with this game version.
   safely" only when none did). The game's
   ActorVfxRemove is hooked only to learn which effects the game removed; the hook calls the original first, is enabled
   before the first effect and stays until unload.
-- **Ending.** Stop trying, the same picture again, closing the window, a song start, a zone change or logout, any Add, Uninstall or update apply, and unload. The effects go first, then the
-  temporary mod, so nothing playing loses its files. A leak is better than a call: when the player, the zone or
+- **Ending.** Stop trying, the same picture again, closing the window, a song start, a zone change or logout, Penumbra
+  reloading, any Add, Uninstall or update apply, and unload. The effects go first, then the temporary mod, so nothing playing loses its files. A leak is better than a call: when the player, the zone or
   Penumbra may have changed (loading screen, zone change, another character, off the framework thread), effects are
-  forgotten, not removed. A redraw or a Penumbra reload alone keeps them tracked, so Stop trying still takes them off:
-  the removal hook tells which ones the game removed itself, and only an effect that is still alive is touched. A leftover try mod (a crash) is removed at start, when Penumbra initializes, and at unload.
+  forgotten, not removed. A redraw keeps the try going and its effects tracked, so Stop trying still takes them off, and
+  a Penumbra reload removes them: the removal hook tells which ones the game removed itself, and only an effect that is
+  still alive is touched. A leftover try mod (a crash) is removed at start, when Penumbra initializes, and at unload.
 - **Applies wait.** The apply gate and every object-store clear end the try first; while Penumbra refuses to remove
   the try mod, an apply waits ("Waiting for Penumbra to drop the effect you were trying") and the clear stays pending.

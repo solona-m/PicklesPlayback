@@ -69,6 +69,22 @@ public class TitleTextureWorkerTests
         worker.RunAll();
     }
 
+    private static bool Alive(StbFace face) =>
+        ((System.Runtime.InteropServices.GCHandle)typeof(StbFace).GetField("pin", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(face)!).IsAllocated;
+
+    [Fact] // [EDGE-cue-issues-22]
+    public void Release_FacesLiveUntilTheWorkerIsDone()
+    {
+        var (f, fonts, worker, _) = Make();
+        StbFace fredoka = fonts.Fredoka, noto = fonts.Noto;
+        f.Build("Waterloo");   // the worker isn't done with it
+        f.Release();
+        Assert.False(SpinWait.SpinUntil(() => !Alive(fredoka) || !Alive(noto), 300));
+        worker.RunAll();
+        Assert.True(SpinWait.SpinUntil(() => !Alive(fredoka) && !Alive(noto), 10000));
+        f.Dispose();
+    }
+
     [Fact] // [EDGE-cue-issues-22]
     public void ReleaseMidDraw_FontsFreedAfter()
     {
