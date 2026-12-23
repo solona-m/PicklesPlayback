@@ -38,6 +38,62 @@ public class ModUpdateEndToEndTests
         Assert.Single(env.Chat);
     }
 
+    /// <summary>Updated to 6.46, then deleted and installed again from the 6.45 pack. The releases differ only in their menus.</summary>
+    private static UpdateEnv Reinstalled(Action<JsonObject>? edit = null)
+    {
+        var env = Setup((m, _) => Find(m, "Lights")["Options"]!.AsArray().Add(Option("Strobe", ("vfx/strobe.avfx", "venue/off.avfx"))));
+        env.Run();
+        Assert.Equal(UpdatePhase.Applied, env.Updater.Status.Phase);
+        Directory.Delete(env.ModFolder, true);
+        env.Updater.Dispose();
+        var (m1, f1) = V1();
+        edit?.Invoke(m1);
+        env.Install(m1, f1);
+        env.Updater.CheckNow();
+        return env;
+    }
+
+    private static bool HasStrobe(UpdateEnv env) =>
+        Find(env.Meta(), "Lights")["Options"]!.AsArray().Any(o => o!["Name"]!.GetValue<string>() == "Strobe");
+
+    [Fact]
+    public void OlderPackInstalledAgainIsUpdated()
+    {
+        using var env = Reinstalled();
+        env.Run();
+        Assert.Equal(UpdatePhase.Applied, env.Updater.Status.Phase);
+        Assert.True(HasStrobe(env));
+        Assert.Equal("6.46", env.Meta()["Version"]!.GetValue<string>());
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal(UpdatePhase.UpToDate, env.Updater.Status.Phase);
+    }
+
+    [Fact]
+    public void OlderPackInstalledAgainKeepsNewEdits()
+    {
+        using var env = Reinstalled(m => Find(m, "Lights")["Options"]!.AsArray().Add(Option("My Lights", ("vfx/mine.avfx", "venue/off.avfx"))));
+        env.Run();
+        Assert.True(HasStrobe(env));
+        Assert.Contains(Find(env.Meta(), "Lights")["Options"]!.AsArray(), o => o!["Name"]!.GetValue<string>() == "My Lights");
+    }
+
+    [Fact]
+    public void OptionDeletedAfterAnUpdateStaysDeletedWhateverVersionThePlayerWrote()
+    {
+        using var env = Setup((m, _) => Find(m, "Lights")["Options"]!.AsArray().Add(Option("Strobe", ("vfx/strobe.avfx", "venue/off.avfx"))));
+        env.Run();
+        var meta = env.Meta();
+        var options = Find(meta, "Lights")["Options"]!.AsArray();
+        options.Remove(options.Single(o => o!["Name"]!.GetValue<string>() == "Strobe"));
+        meta["Version"] = "my mix";   // no published release has it: the remembered release still holds
+        env.WriteMeta(meta);
+        env.Updater.CheckNow();
+        env.Run();
+        Assert.Equal(UpdatePhase.UpToDate, env.Updater.Status.Phase);
+        Assert.False(HasStrobe(env));
+    }
+
     private static string ObjectRef(string sha) => UpdateFormats.ObjectRef(sha);
 
     [Fact] // [AC-dj-mod-autoupdate-5]

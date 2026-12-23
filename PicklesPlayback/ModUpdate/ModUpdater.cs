@@ -295,11 +295,16 @@ public sealed partial class ModUpdater : IDisposable
 
             var installed = store.Installed(mod.Identifier);
             byte[]? baseMeta = installed != null ? store.BaseMeta(mod.Identifier) : null;
+            string? localVersion = VersionOf(localJson);
+            if (installed != null && baseMeta != null && OtherRelease(localVersion, baseMeta, installed, manifests.Values))
+            {
+                host.Log.Info($"[Pickles] DJ mod update: release {installed.Version} was installed, but the mod is {localVersion} now; matching it again.");
+                installed = null;
+            }
             Dictionary<string, string> baseFiles;
             if (installed != null && baseMeta != null) baseFiles = installed.Files;
             else
             {
-                string? localVersion = localJson["Version"] is JsonValue v && v.TryGetValue(out string? s) ? s : null;
                 var picked = BaseMatcher.Pick(disk, localVersion, manifests.Values);
                 if (picked == null) { Set(new UpdateStatus(UpdatePhase.NoMatch)); Reschedule(true); return; }
                 baseFiles = picked.Files.ToDictionary(f => f.Key, f => f.Sha256, StringComparer.Ordinal);
@@ -383,6 +388,17 @@ public sealed partial class ModUpdater : IDisposable
             backoff = failed ? TimeSpan.FromTicks(Math.Min(backoff.Ticks * 2, CheckEvery.Ticks)) : FirstBackoff;
         }
     }
+
+    private static string? VersionOf(JsonObject meta) => meta["Version"] is JsonValue v && v.TryGetValue(out string? s) ? s : null;
+
+    /// <summary>
+    /// The copy says it is another published release than the remembered one: the mod was deleted and installed again
+    /// from an older (or newer) full pack. Merged against the remembered release, all its differences would look like the
+    /// player's edits and stay. A version no release has is the player's own and changes nothing.
+    /// </summary>
+    private static bool OtherRelease(string? localVersion, byte[] baseMeta, InstalledState installed, IEnumerable<Manifest> releases) =>
+        localVersion != null && localVersion != installed.Version && localVersion != VersionOf(MetaFormat.Parse(baseMeta))
+        && releases.Any(m => m.Version == localVersion);
 
     private static InstalledState Installed(Candidate mod, Manifest m) =>
         new(mod.Folder, m.Seq, m.Version, m.Files.ToDictionary(f => f.Key, f => f.Sha256, StringComparer.Ordinal));

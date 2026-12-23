@@ -29,7 +29,9 @@ reached (not online yet), the copy shows as not set up rather than a warning, an
    table (any letter case). Several copies: the player picks one. Switching a copy between a test channel and the
    built-in one keeps its install state: reinstall the full pack when you switch.
 2. Read the channel and every manifest (cached by sha). The base is the release last installed; on a first run it's
-   the release whose files best match the disk (`BaseMatcher`), or nothing (reinstall message).
+   the release whose files best match the disk (`BaseMatcher`), or nothing (reinstall message). A copy whose Version is
+   another published release's was installed again from a full pack: the remembered release is dropped and the copy is
+   matched like on a first run (else every older menu would count as the player's edit and stay).
 3. Three-way merge of meta.json (`MetaMerge`): base, the player's copy, the new release. Groups and options match by
    Id (Id-less items are the player's). The player wins conflicts, what they deleted stays deleted, name clashes
    rename Pickles' item `Name (version)`. DefaultSettings follow option Ids.
