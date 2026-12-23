@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using PicklesPlayback.Effects;
 using PicklesPlayback.ModUpdate;
 using PicklesPlayback.Tests.Support;
@@ -73,6 +74,15 @@ public class PyJsonTests
         Assert.Equal("1234567890123456.0", PyJson.Repr(1234567890123456));
         Assert.Equal("0.30000000000000004", PyJson.Repr(0.1 + 0.2));
     }
+
+    [Fact]
+    public void SortKeys_SortsEveryObjectByCodePoint()
+    {
+        // python -c 'json.dumps({"b":{"z":1,"a":[{"y":0,"B":0}]},"a":1,"é":2}, separators=(",",":"), sort_keys=True, ensure_ascii=False)'
+        var node = JsonNode.Parse("{\"b\":{\"z\":1,\"a\":[{\"y\":0,\"B\":0}]},\"a\":1,\"\u00e9\":2}");
+        Assert.Equal("{\"a\":1,\"b\":{\"a\":[{\"B\":0,\"y\":0}],\"z\":1},\"é\":2}", PyJson.Dumps(node, sortKeys: true));
+        Assert.Equal("{\"b\":{\"z\":1,\"a\":[{\"y\":0,\"B\":0}]},\"a\":1,\"é\":2}", PyJson.Dumps(node));   // default keeps the order
+    }
 }
 
 public class EffectManifestTests
@@ -111,6 +121,48 @@ public class EffectManifestTests
             var x = Assert.Throws<UpdateException>(() => EffectManifestFormat.Parse(Encoding.UTF8.GetBytes(node.ToJsonString()), e));
             Assert.Equal(UpdateProblem.UnsafePath, x.Problem);
         }
+    }
+
+    /// <summary>Serves only the published zip: a game effect has no sibling manifest.</summary>
+    private sealed class ZipOnlySite(string path, byte[] zip) : IUpdateSource
+    {
+        public Task<byte[]> Get(string relative, long maxBytes, System.Threading.CancellationToken ct) =>
+            relative == path ? Task.FromResult(zip) : throw new UpdateException(UpdateProblem.NotFound);
+        public Task Download(string relative, string file, long maxBytes, System.Threading.CancellationToken ct) => throw new System.NotSupportedException();
+    }
+
+    [Fact]
+    public async Task GameEffect_PublishedPackage_Accepted()
+    {
+        // every game effect said "The update on the server is damaged": VFX Browser hashes the option alone, keys sorted
+        var e = EffectFixtures.MeditateEntry();
+        var m = await EffectPackages.Manifest(new ZipOnlySite(e.Package, EffectFixtures.Bytes($"game-{EffectFixtures.Meditate}.zip")), e, default);
+        Assert.Equal(EffectFixtures.Meditate, m.OptionId);
+        Assert.Equal(e.ContentHash, m.ContentHash);
+        Assert.Empty(m.Files);
+        Assert.Empty(m.AllHelpers);
+        Assert.Equal("vfx/action/ab_2kt008/eff/ab_2kt008c1t.avfx", (string?)m.Option["FileSwaps"]!["vfx/alinapickle2.avfx"]);
+    }
+
+    [Fact]
+    public void GameEffect_ChangedSwap_BadManifest()
+    {
+        var node = JsonNode.Parse(EffectFixtures.MeditateManifest())!;
+        node["option"]!["value"]!["FileSwaps"]!["vfx/alinapickle2.avfx"] = "vfx/action/ab_2kt008/eff/other.avfx";
+        var x = Assert.Throws<UpdateException>(() => EffectManifestFormat.Parse(Encoding.UTF8.GetBytes(node.ToJsonString()), EffectFixtures.MeditateEntry()));
+        Assert.Equal(UpdateProblem.BadManifest, x.Problem);
+    }
+
+    [Fact]
+    public void GameEffectHash_NotAcceptedForAPackageWithFiles()
+    {
+        // the option-only hash would skip the files: a package that has any must match the splitter's hash
+        var bytes = EffectFixtures.ManifestBytes(EffectFixtures.BackRed);
+        var m = EffectFixtures.Manifest(EffectFixtures.BackRed);
+        Assert.NotEmpty(m.Files);
+        var e = EffectFixtures.Catalogue.Find(EffectFixtures.BackRed)! with { ContentHash = EffectManifestFormat.GameEffectHash(m.Option) };
+        var x = Assert.Throws<UpdateException>(() => EffectManifestFormat.Parse(bytes, e));
+        Assert.Equal(UpdateProblem.BadManifest, x.Problem);
     }
 
     [Fact]

@@ -20,10 +20,11 @@ public sealed record TrySource(string OptionId, string GroupId, JsonObject Optio
 /// What a try serves and spawns. <see cref="Serve"/>: lower-case game path → rooted file. <see cref="Spawn"/>: the served
 /// .avfx paths to spawn (stable order, at most <see cref="EffectTryPlan.MaxSpawns"/>). <see cref="Choices"/>: the menu
 /// options the try plays (a jar's show). <see cref="Skipped"/>: files the source names that aren't there.
-/// <see cref="Manipulations"/>: counted, never applied.
+/// <see cref="Manipulations"/>: counted, never applied. <see cref="Game"/>: the game's own .avfx a swap points at (a game
+/// effect is only that), spawned by their own path: nothing is served for them.
 /// </summary>
 public sealed record TryMap(IReadOnlyDictionary<string, string> Serve, IReadOnlyList<string> Spawn, IReadOnlyList<string> Choices,
-                            int Skipped, int Manipulations);
+                            int Skipped, int Manipulations, IReadOnlyList<string> Game);
 
 /// <summary>
 /// Which files a try serves and which effects it spawns (docs/design/effect-browser.md, "Trying an effect"). Pure.
@@ -102,6 +103,7 @@ public static class EffectTryPlan
         }
 
         var serve = new Dictionary<string, string>(StringComparer.Ordinal);
+        var game = new SortedSet<string>(StringComparer.Ordinal);
         int skipped = 0, manipulations = 0;
         foreach (var (_, _, option) in applied.OrderByDescending(a => a.Priority).ThenBy(a => a.Index))
         {
@@ -117,13 +119,17 @@ public static class EffectTryPlan
                 foreach (var (key, v) in swaps)
                 {
                     string k = ModPaths.Norm(key);
-                    // a swap to a file this try serves is served too; one to a game file is left to the game
-                    if (!serve.ContainsKey(k) && serve.TryGetValue(ModPaths.Norm(MetaIndex.Text(v)), out var to)) serve[k] = to;
+                    // a swap to a file this try serves is served too; one to a game .avfx is played from the game
+                    string target = ModPaths.Norm(MetaIndex.Text(v));
+                    if (serve.ContainsKey(k)) continue;
+                    if (serve.TryGetValue(target, out var to)) serve[k] = to;
+                    else if (target.EndsWith(".avfx", StringComparison.Ordinal)) game.Add(target);
                 }
             if (option["Manipulations"] is JsonArray m) manipulations += m.Count;
         }
         var spawn = serve.Keys.Where(k => k.EndsWith(".avfx", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Take(MaxSpawns).ToList();
-        return new TryMap(serve, spawn, choices, skipped, manipulations);
+        var gameSpawn = game.Where(g => !serve.ContainsKey(g)).Take(MaxSpawns - spawn.Count).ToList();
+        return new TryMap(serve, spawn, choices, skipped, manipulations, gameSpawn);
     }
 
     // The player's setting for a group, by name (any case, first match).

@@ -51,6 +51,30 @@ public static class EffectFixtures
         return map;
     });
 
+    public const string Meditate = "af23b091-6e4f-5975-affc-b575d9595021";
+
+    /// <summary>A game effect (Meditate): the live 6.587 catalogue's entry for a game effect (6.58-game-loops), as published.</summary>
+    public static CatalogueEffect MeditateEntry() => CatalogueFormat.Parse(Encoding.UTF8.GetBytes("""
+        {"schema":1,"kind":"pickles-v6-catalogue","version":"6.586","source":{"identifier":"0ef099cb-c38e-5fca-afa5-7d4e0f584fcf"},
+         "effects":[{"optionId":"af23b091-6e4f-5975-affc-b575d9595021","optionName":"Meditate (ab_2kt008c1t)",
+           "groupId":"df5f9c5c-e0cb-5840-a31c-65d76a3b8837","groupName":"V5 VFX","optionIndex":15,
+           "contentHash":"6460f8b2e743298e4709536e269fd41379cf55fa5db83adf56ba70aea1e628fc","totalSize":0,
+           "creator":"Square Enix (game effect)","gamePath":"vfx/action/ab_2kt008/eff/ab_2kt008c1t.avfx",
+           "package":"packages/6.58-game-loops/af23b091-6e4f-5975-affc-b575d9595021.zip",
+           "packageSha256":"79c2488002c66de561a643bf1d6a82997f224b6900d3ca90995433eb4136d009","packageSize":1235}]}
+        """)).Find(Meditate)!;
+
+    public static byte[] MeditateManifest()
+    {
+        using var zip = new System.IO.Compression.ZipArchive(new System.IO.MemoryStream(Bytes($"game-{Meditate}.zip")));
+        using var s = zip.GetEntry(Meditate + ".json")!.Open();
+        using var ms = new System.IO.MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
+
+    public static EffectManifest MeditateParsed() => EffectManifestFormat.Parse(MeditateManifest(), MeditateEntry());
+
     /// <summary>A fresh copy each time: tests change them.</summary>
     public static JsonObject Release => (JsonObject)release.Value.DeepClone();
 

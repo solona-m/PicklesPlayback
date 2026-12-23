@@ -111,6 +111,27 @@ public class EffectTryPlanTests
         Assert.Equal("D:/obj/fx/a.avfx", map.Serve["vfx/action/other/eff/b.avfx"]);   // a swap to a served file is served
         Assert.False(map.Serve.ContainsKey("vfx/c.avfx"));                            // a swap to a game file is left to the game
         Assert.Equal(new[] { "vfx/action/ab_2kt008/eff/ab_2kt008c1t.avfx", "vfx/action/other/eff/b.avfx" }, map.Spawn);
+        Assert.Equal(new[] { "vfx/game/only.avfx" }, map.Game);                       // played from the game itself
+    }
+
+    [Fact]
+    public void Plan_PublishedGameEffect_OnlyASwap_PlaysTheGamesOwnAvfx()
+    {
+        // as published (6.58-game-loops): no files, one swap from the V5 VFX slot to the game's .avfx
+        var m = EffectFixtures.MeditateParsed();
+        var map = EffectTryPlan.Build(FromManifest(m), EffectFixtures.Release, null);
+        Assert.Empty(map.Serve);
+        Assert.Empty(map.Spawn);
+        Assert.Equal(new[] { "vfx/action/ab_2kt008/eff/ab_2kt008c1t.avfx" }, map.Game);
+    }
+
+    [Fact]
+    public void Plan_SwapToAGameTexture_NotPlayed()
+    {
+        var option = Option(Fx, "Tint", null, new JsonObject { ["vfx/a.atex"] = "vfx/game/b.atex" });
+        var map = EffectTryPlan.Build(new TrySource(Fx, FxGroup, option, [], rel => "D:/obj/" + rel), null, null);
+        Assert.Empty(map.Game);
+        Assert.Empty(map.Spawn);
     }
 
     [Fact] // [EDGE-cue-gates-try-effects-41]

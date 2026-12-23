@@ -317,9 +317,12 @@ public sealed partial class ModUpdater
             {
                 var e = r.Entry!;
                 var catalogue = r.Catalogue!;
-                if (!string.Equals(catalogue.Version, installed.Version, StringComparison.Ordinal)) { Refuse(op, EffectRefusal.VersionMismatch, "catalogue"); return; }
+                bool otherRelease = !string.Equals(catalogue.Version, installed.Version, StringComparison.Ordinal);
+                if (otherRelease && !e.AnyRelease) { Refuse(op, EffectRefusal.VersionMismatch, "catalogue"); return; }
                 var source = host.EffectSource?.Invoke() ?? throw new UpdateException(UpdateProblem.NotFound, "no effect site");
                 var m = await EffectPackages.Manifest(source, e, ct).ConfigureAwait(false);
+                // a game effect from another release's list: only while it really is one option and nothing else
+                if (otherRelease && (m.Files.Count > 0 || m.AllHelpers.Any())) { Refuse(op, EffectRefusal.VersionMismatch, "catalogue"); return; }
                 if (!string.Equals(m.SourceIdentifier, mod.Identifier, StringComparison.OrdinalIgnoreCase)) throw new UpdateException(UpdateProblem.WrongMod);
                 if (await ManualEventCopy(source, catalogue, local, releaseBase, releaseFiles, records, mod, ct).ConfigureAwait(false))
                 { Refuse(op, EffectRefusal.ManualEventCopy); return; }
@@ -395,6 +398,24 @@ public sealed partial class ModUpdater
         }
     }
 
+    public const string RewriteWritten = "rewrite-written.json", RewriteRead = "rewrite-penumbra.json";
+
+    /// <summary>
+    /// What Cue-cumber wrote and what Penumbra left after its reload, kept in the state folder before the change is undone,
+    /// to see what Penumbra changes (the DJ mod's own meta.json: nothing private). Best effort.
+    /// </summary>
+    private void KeepRewrite(string metaPath, byte[] written, bool reloaded)
+    {
+        try
+        {
+            Directory.CreateDirectory(host.StateDirectory);
+            File.WriteAllBytes(Path.Combine(host.StateDirectory, RewriteWritten), written);
+            File.Copy(metaPath, Path.Combine(host.StateDirectory, RewriteRead), overwrite: true);
+            host.Log.Info($"[Pickles] Effects: after the reload ({(reloaded ? "Penumbra said OK" : "Penumbra refused")}) meta.json wasn't what was written; both kept in the state folder as {RewriteWritten} and {RewriteRead}.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     private static long SizeOf(string folder, string path)
     {
         try { var f = new FileInfo(ModPaths.ResolveInside(folder, path)); return f.Exists ? f.Length : 0; }
@@ -411,7 +432,11 @@ public sealed partial class ModUpdater
     {
         var source = host.EffectSource?.Invoke() ?? throw new UpdateException(UpdateProblem.NotFound, "no effect site");
         var m = await EffectPackages.Manifest(source, e, ct).ConfigureAwait(false);
-        if (!m.Files.Any(f => f.Key.EndsWith(".avfx", StringComparison.Ordinal))) throw new EffectTryException(TryProblem.Nothing);
+        // something to play: an .avfx of its own, or (a game effect) a swap to the game's own .avfx
+        if (!m.Files.Any(f => f.Key.EndsWith(".avfx", StringComparison.Ordinal))
+            && !(m.Option["FileSwaps"] is System.Text.Json.Nodes.JsonObject swaps
+                 && swaps.Any(s => MetaIndex.Text(s.Value) is { } to && to.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase))))
+            throw new EffectTryException(TryProblem.Nothing);
         long missing = m.Files.Where(f => !objects.Has(f.Sha256, f.Size)).Sum(f => f.Size);
         if (missing > 0)
         {
@@ -545,11 +570,14 @@ public sealed partial class ModUpdater
             throw;
         }
 
-        bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+        bool reloaded = host.Penumbra.Reload(mod.Directory, mod.Name);
+        bool ok = reloaded && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
         if (!ok)
         {
             File.WriteAllBytes(metaPath, op.Merged!);
-            ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+            reloaded = host.Penumbra.Reload(mod.Directory, mod.Name);
+            ok = reloaded && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+            if (!ok) KeepRewrite(metaPath, op.Merged!, reloaded);
         }
         UpdateProblem undo = !ok ? UpdateProblem.MetaRewritten
                            : host.Penumbra.ModList() is { } loaded && !loaded.ContainsKey(mod.Directory) ? UpdateProblem.NotLoaded : UpdateProblem.None;

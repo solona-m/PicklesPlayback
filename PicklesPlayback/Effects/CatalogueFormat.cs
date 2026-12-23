@@ -23,6 +23,12 @@ public sealed record CatalogueEffect(string OptionId, string OptionName, string 
 {
     public bool IsJar => Section == EffectSection.Event;
 
+    /// <summary>
+    /// A game effect: one option in a menu, a swap to the game's own .avfx, no files and no helpers. It doesn't depend on the
+    /// DJ mod's release, so an effect list for another release may still add it (the manifest is checked again once read).
+    /// </summary>
+    public bool AnyRelease => Section == EffectSection.Untested && TotalSize == 0;
+
     /// <summary>The sibling manifest's path: the package's, with .json for .zip.</summary>
     public string ManifestPath => Package[..^4] + ".json";
 }

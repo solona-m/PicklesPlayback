@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -8,20 +9,22 @@ namespace PicklesPlayback.Effects;
 
 /// <summary>
 /// The text Python's <c>json.dumps(obj, separators=(",", ":"), ensure_ascii=False)</c> writes, which Pickles' splitter
-/// hashes for a package's contentHash (dj-pickles-vfx splitlib/split.py, <c>_h</c>). Object keys keep their order.
+/// hashes for a package's contentHash (dj-pickles-vfx splitlib/split.py, <c>_h</c>). Object keys keep their order,
+/// or with <paramref name="sortKeys"/> are sorted as <c>sort_keys=True</c> sorts them (by code point).
 /// </summary>
 public static class PyJson
 {
-    public static string Dumps(JsonNode? node)
+    public static string Dumps(JsonNode? node, bool sortKeys = false)
     {
         var sb = new StringBuilder();
-        Write(sb, node);
+        Write(sb, node, sortKeys);
         return sb.ToString();
     }
 
-    public static string Sha256(JsonNode? node) => ModUpdate.UpdateFormats.Sha256(Encoding.UTF8.GetBytes(Dumps(node)));
+    public static string Sha256(JsonNode? node, bool sortKeys = false) =>
+        ModUpdate.UpdateFormats.Sha256(Encoding.UTF8.GetBytes(Dumps(node, sortKeys)));
 
-    private static void Write(StringBuilder sb, JsonNode? node)
+    private static void Write(StringBuilder sb, JsonNode? node, bool sortKeys)
     {
         switch (node)
         {
@@ -31,13 +34,13 @@ public static class PyJson
             case JsonObject o:
                 sb.Append('{');
                 bool first = true;
-                foreach (var (k, v) in o)
+                foreach (var (k, v) in sortKeys ? o.OrderBy(kv => kv.Key, StringComparer.Ordinal) : o.AsEnumerable())
                 {
                     if (!first) sb.Append(',');
                     first = false;
                     String(sb, k);
                     sb.Append(':');
-                    Write(sb, v);
+                    Write(sb, v, sortKeys);
                 }
                 sb.Append('}');
                 break;
@@ -46,7 +49,7 @@ public static class PyJson
                 for (int i = 0; i < a.Count; i++)
                 {
                     if (i > 0) sb.Append(',');
-                    Write(sb, a[i]);
+                    Write(sb, a[i], sortKeys);
                 }
                 sb.Append(']');
                 break;

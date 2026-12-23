@@ -230,7 +230,9 @@ internal sealed class EffectBrowserWindow : Window
         string badge = EffectBrowserViewModel.SectionBadge(tile.Section);
         string sub = EffectText.Fit(EffectText.Clip(tile.Menu, 30) + (badge.Length > 0 ? "  ·  " + badge : ""), w, s => ImGui.CalcTextSize(s).X);
         ImGui.TextColored(tile.Section == EffectSection.Untested ? p.Warn : p.TextDim, sub);
-        if (tile.StateText.Length > 0) ImGui.TextColored(p.Accent, tile.StateText); else ImGui.TextUnformatted("");
+        // the button sits right under its own effect's name; a tile without a state line keeps the row height below it
+        bool stateLine = tile.StateText.Length > 0;
+        if (stateLine) ImGui.TextColored(p.Accent, tile.StateText);
         bool busy = vm.Busy;
         if (vm.IsChanging(tile.OptionId)) ImGui.TextColored(p.TextDim, "…");
         else if (tile.CanUninstall)
@@ -245,6 +247,7 @@ internal sealed class EffectBrowserWindow : Window
             if (tile.Blocked is { } why && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(EffectText.Safe(why));
         }
         else ImGui.Dummy(new Vector2(1, ImGui.GetFrameHeight()));
+        if (!stateLine) ImGui.Dummy(new Vector2(1, ImGui.GetTextLineHeight()));
         ImGui.EndGroup();
         string? tryTip = imageHovered ? vm.TryTip(tile) : null;
         if (ImGui.IsItemHovered() && (cut || tile.Description.Length > 0 || tile.Section == EffectSection.Untested || tryTip != null))
