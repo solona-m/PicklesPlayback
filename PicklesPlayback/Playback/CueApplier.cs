@@ -56,6 +56,11 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
 {
     private readonly Dictionary<string, CueBaselineMod> baseline = new(StringComparer.Ordinal);
     private CueValues live = CueValues.Empty;
+    private string? lastDanceMod;   // of the last accepted write that changed a dance and left one on
+
+    /// <summary>The mod whose cued dance is on now; null: the DJ's own setup (docs/design/song-start-log.md).</summary>
+    public string? DanceMod => lastDanceMod is { } dir && baseline.ContainsKey(dir) && live.IsEnabled(dir)
+        && catalog().Mod(dir)?.Groups.Any(g => g.Role == CueRole.Dance && g.SelectsFiles(live.Get(dir, g.Name) ?? g.DefaultOptions)) == true ? dir : null;
 
     /// <summary>The values Cue-cumber last saw or wrote for the ticked mods.</summary>
     public CueValues Live => live;
@@ -191,7 +196,9 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             {
                 var before = now ? readValues.Get(dir, g.Name) ?? g.DefaultOptions : Array.Empty<string>();
                 var after = target ? fold.Get(dir, g.Name) ?? g.DefaultOptions : Array.Empty<string>();
-                if (!CueValues.SameOptions(before, after)) danceChanged = true;
+                if (CueValues.SameOptions(before, after)) continue;
+                danceChanged = true;
+                if (g.SelectsFiles(after)) lastDanceMod = dir;
             }
         }
 

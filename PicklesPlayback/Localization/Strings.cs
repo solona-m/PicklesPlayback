@@ -99,6 +99,7 @@ internal sealed class MessageStrings
     public readonly string EmoteIsExpressionFmt = PicklesLoc.Localize("Messages.EmoteIsExpression.Fmt", "Emote #{0} is an expression. Pick it under Expression.");
     public readonly string StopEmoteNotUnlocked = PicklesLoc.Localize("Messages.StopEmoteNotUnlocked", "Not unlocked on this character, so Stop ends the dance on your screen only.");
     public readonly string TooManySongModsFmt = PicklesLoc.Localize("Messages.TooManySongMods.Fmt", "Pick at most {0} song mods.");
+    public readonly string SongSilentFmt = PicklesLoc.Localize("Messages.SongSilent.Fmt", "Cue-cumber: your song or dance effects may not be playing on your side, though others may still get them. To help fix this, within the next hour open Cue-cumber's {0} > {1}, press \"{2}\", and send the file to Solona.");
     public readonly string TooManyEnergyOverridesFmt = PicklesLoc.Localize("Messages.TooManyEnergyOverrides.Fmt", "You can set your own energy on at most {0} songs. Clear at least {1} first.");
     public readonly string GroupHasNoOffFmt = PicklesLoc.Localize("Messages.GroupHasNoOff.Fmt", "Playlist '{0}' has no Off option and may override this song.");
 }

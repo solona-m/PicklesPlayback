@@ -167,6 +167,10 @@
     "message": "Wähle höchstens {0} Song-Mods.",
     "description": ""
   },
+  "Messages.SongSilent.Fmt": {
+    "message": "Cue-cumber: Dein Song oder deine Tanzeffekte laufen bei dir vielleicht nicht, auch wenn andere sie noch bekommen. Damit das behoben werden kann, öffne innerhalb der nächsten Stunde in Cue-cumber {0} > {1}, klicke auf „{2}“ und schicke die Datei an Solona.",
+    "description": "Game chat line, shown only to the DJ, when their song makes no sound on their own PC. {0} = Settings, {1} = Help, {2} = Save the last hour of logs. Solona is a name."
+  },
   "Messages.TooManyEnergyOverrides.Fmt": {
     "message": "Du kannst bei höchstens {0} Songs eigene Energie festlegen. Entferne zuerst mindestens {1}.",
     "description": ""

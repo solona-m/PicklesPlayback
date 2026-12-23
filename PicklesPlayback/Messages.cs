@@ -50,6 +50,8 @@ internal static class Messages
     public static string StopEmoteNotUnlocked => Strings.Msg.StopEmoteNotUnlocked;
 
     public static string TooManySongMods(int max) => string.Format(Strings.Msg.TooManySongModsFmt, max);
+    /// <summary>The DJ's song is silent on their side: where the log is saved, by the labels they see (docs/design/song-start-log.md).</summary>
+    public static string SongSilent => string.Format(Strings.Msg.SongSilentFmt, Strings.Main.Settings, Strings.Tour.HelpHeading, Strings.Settings.SaveLogs);
     public static string NothingToApply => Strings.Cue.NothingToApply;
     public static string TooManyCueMods(int max) => string.Format(Strings.Cue.TooManyCueModsFmt, max);
     public static string TooManyCueRoles(int max) => string.Format(Strings.Cue.TooManyRolesFmt, max);

@@ -15,12 +15,14 @@ internal static class Program
           status | acquire [--minutes n] [--wait seconds] | renew | release [--user-said-ok]
           deploy [--worktree path] [--plugin-dir path] [--user-said-ok]
           hello | state | sound | log [--since id] | songs [--text t] [--random] [--min-length s] [--limit n]
-          queue-add --ids a,b,c | queue-clear | play [--entry id] | next | prev | stop | seek --seconds s
+          queue-add --ids a,b,c | queue-clear | dances | queue-dance --entry id --mod m --group g --option o | delay --seconds s
+          play [--entry id] | next | prev | stop | seek --seconds s
           window --open true|false | set --name n --value true|false | camera --to away|toward|restore | restore
           screenshot [--window name] [--tab label|number] [--tall]
           wait --for ready|playing|idle|switched [--timeout seconds]
           hear [--seconds n]
           silence [--switches n] [--mode next|autoplay] [--natural] [--camera toward|away|alternate] [--ids a,b,c]
+                  [--dances] [--delay s]
         """;
 
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -94,10 +96,12 @@ internal static class Program
                 });
             }
             case "silence": return await SilenceAsync(client, leases, owner, directory, Pid(), o);
-            case "hello" or "state" or "sound" or "queue-clear" or "next" or "prev" or "stop" or "restore": return await Send(command, []);
+            case "hello" or "state" or "sound" or "dances" or "queue-clear" or "next" or "prev" or "stop" or "restore": return await Send(command, []);
             case "log": return await Send(command, new() { ["since"] = (long)o.Number("since", 0, 0, long.MaxValue / 2) });
             case "songs": return await Send(command, new() { ["text"] = o.Text("text"), ["random"] = o.Has("random"), ["minLength"] = o.Number("min-length", 0, 0, 86400), ["limit"] = o.Whole("limit", 50, 1, 200) });
             case "queue-add": return await Send(command, new() { ["ids"] = o.Need("ids") is var _ ? o.Ids() : null });
+            case "queue-dance": return await Send(command, new() { ["entry"] = o.Need("entry"), ["mod"] = o.Need("mod"), ["group"] = o.Need("group"), ["option"] = o.Need("option") });
+            case "delay": return await Send(command, new() { ["seconds"] = o.Need("seconds") is var _ ? o.Number("seconds", 0, 0, 60) : 0 });
             case "play": return await Send(command, new() { ["entry"] = o.Text("entry") });
             case "seek": return await Send(command, new() { ["seconds"] = o.Need("seconds") is var _ ? o.Number("seconds", 0, 0, 86400) : 0 });
             case "window": return await Send(command, new() { ["open"] = o.Bool("open") });
@@ -179,7 +183,7 @@ internal static class Program
 
         var ids = o.Ids().Select(i => (string)i!).ToList();
         var report = await new SilenceScenario(game, new AudioMeter(pid), Keep(leases, owner, needed: true), stop: stop.Token, say: Console.Error.WriteLine)
-            .RunAsync(new SilenceOptions(switches, mode == "autoplay", o.Has("natural"), camera, ids));
+            .RunAsync(new SilenceOptions(switches, mode == "autoplay", o.Has("natural"), camera, ids, o.Has("dances"), o.Has("delay") ? o.Number("delay", 0, 0, 60) : null));
         report["gameLog"] = new JsonArray(GameLog(dalamudLog, from).Select(l => (JsonNode)l).ToArray());
         string path = Path.Combine(directory, "reports", $"silence-{DateTime.Now:yyyyMMdd-HHmmss}.json");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -185,7 +185,12 @@ public class HeadphoneModeSourceTests
         Assert.Contains("GameMusic.For(GameConfig", plugin);
         foreach (var eager in new[] { "GameConfig.System", "GameConfig.TryGet", "GameConfig.Set", "SetMuted", "IsSndBgm" })
             Assert.DoesNotContain(eager, plugin);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(plugin, @"\bGameConfig\b(?! \{ get)"));   // only GameMusic.For(GameConfig, …)
+        // Only GameMusic.For(GameConfig, …) and the song start probe, which reads nothing until a song starts.
+        Assert.Contains("new GameSongStartProbe(GameConfig,", plugin);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(plugin, @"\bGameConfig\b(?! \{ get)").Count);
+        string probe = Read("PicklesPlayback/Interop/GameSongStartProbe.cs");
+        foreach (var line in probe.Split('\n').Where(l => l.Contains("config.")))
+            Assert.Contains("private ", line);   // the two readers, called from Read only
         string adapter = Read("PicklesPlayback/Interop/GameMusic.cs");
         string forBody = adapter[Needle.At(adapter, "public static GameMusic For(")..Needle.At(adapter, "public bool TryGetMuted")];
         Assert.DoesNotContain("config.System", forBody);

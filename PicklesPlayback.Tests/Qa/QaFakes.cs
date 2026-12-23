@@ -12,7 +12,7 @@ internal sealed class FakeGameValues : IQaGameValues
 {
     public readonly Dictionary<string, float[]> Values = new()
     {
-        [QaGameState.BgmMuted] = [0], [QaGameState.BackgroundSound] = [0], [QaGameState.BackgroundEffects] = [0], [QaGameState.Camera] = [1, 6],
+        [QaGameState.BgmMuted] = [0], [QaGameState.BackgroundSound] = [0], [QaGameState.BackgroundMusic] = [0], [QaGameState.BackgroundEffects] = [0], [QaGameState.Camera] = [1, 6],
     };
     public readonly List<string> Writes = new();
     public bool KeepsCamera = true, Readable = true;

@@ -2,7 +2,8 @@ using System.Text.Json.Nodes;
 
 namespace PicklesPlayback.Qa;
 
-internal sealed record SilenceOptions(int Switches, bool Autoplay, bool Natural, string? Camera, IReadOnlyList<string> Ids);
+internal sealed record SilenceOptions(int Switches, bool Autoplay, bool Natural, string? Camera, IReadOnlyList<string> Ids,
+                                      bool Dances = false, double? Delay = null);
 
 /// <summary>
 /// The silence bug's scenario: play a song, switch N times, and after each start ask three things that can disagree: does
@@ -28,7 +29,7 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
     public async Task<JsonObject> RunAsync(SilenceOptions o)
     {
         string mode = !o.Autoplay ? "Next" : o.Natural ? "autoplay (songs played out)" : "autoplay (jump near the end)";
-        string conditions = $"{mode}, camera {o.Camera ?? "left as it was"}";
+        string conditions = $"{mode}, camera {o.Camera ?? "left as it was"}" + (o.Dances ? ", a new dance each song" : "") + (o.Delay is { } wait ? FormattableString.Invariant($", delay {wait} s") : "");
         var report = new JsonObject { ["started"] = DateTimeOffset.Now.ToString("o"), ["mode"] = mode, ["camera"] = o.Camera, ["rows"] = rows };
         long log = 0;
         string? aborted = null;
@@ -71,7 +72,9 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         if ((string?)state["engine"] is "Playing" or "Switching") { await Send("stop"); await Until(s => (string?)s["engine"] == "Idle", StartLimit, "the song didn't stop"); }
         await Send("window", new() { ["open"] = true });   // autoplay runs only while it's open
         await Send("set", new() { ["name"] = "game-background-sound", ["value"] = true });
-        await Send("set", new() { ["name"] = "game-bgm-muted", ["value"] = true });
+        // The zone music stays on: the song plays through the same channel, so muting it silences the song too. If the user has it
+        // muted, it's unmuted for the run. A song has to be clearly louder than the zone music.
+        await Send("set", new() { ["name"] = "game-bgm-muted", ["value"] = false });
 
         var ids = o.Ids.ToList();
         if (ids.Count == 0)
@@ -85,6 +88,9 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         await Send("queue-clear");
         await Send("queue-add", new() { ["ids"] = new JsonArray(ids.Select(i => (JsonNode)i).ToArray()) });
 
+        if (o.Delay is { } seconds) await Send("delay", new() { ["seconds"] = seconds });
+        if (o.Dances) await PickDances(report);
+
         // Each camera view gets its own floor: what the game's sound is heard from can move with it.
         foreach (var view in Views(o.Camera))
         {
@@ -97,6 +103,22 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
             thresholds[view ?? ""] = HearingRules.Threshold(floor.Peaks);
         }
         report["thresholds"] = new JsonObject(thresholds.Select(t => KeyValuePair.Create(t.Key.Length == 0 ? "any" : t.Key, (JsonNode?)t.Value)));
+    }
+
+    // Every song gets another dance than the one before it, from the group with the most dances. All of them replace the same
+    // animation file: a dance for another emote would leave this one without a song.
+    private async Task PickDances(JsonObject report)
+    {
+        var group = (await Send("dances"))["groups"]!.AsArray().Where(g => (string?)g!["type"] == "Single").MaxBy(g => With(g!).Count);
+        var options = group == null ? [] : With(group).OrderBy(_ => Random.Shared.Next()).ToList();
+        if (options.Count < 2) throw new Abort("no dance group with two dances to switch between");
+        var queue = (await Send("state"))["queue"]!.AsArray();
+        for (int i = 0; i < queue.Count; i++)
+            await Send("queue-dance", new() { ["entry"] = (string?)queue[i]!["entry"], ["mod"] = (string?)group!["mod"], ["group"] = (string?)group["group"], ["option"] = options[i % options.Count] });
+        report["dances"] = new JsonArray(queue.Select((_, i) => (JsonNode)options[i % options.Count]).ToArray());
+
+        static List<string> With(JsonNode g) => g["options"]!.AsArray().SelectMany(x => x!["dances"]!.AsArray().Select(d => (File: (string)d!, Name: (string)x["name"]!)))
+            .GroupBy(x => x.File, x => x.Name).MaxBy(x => x.Count())?.ToList() ?? [];
     }
 
     private static IReadOnlyList<string?> Views(string? camera) => camera == "alternate" ? ["toward", "away"] : [camera];
@@ -236,10 +258,10 @@ internal sealed class SilenceScenario(IQaClient game, IAudioMeter meter, Func<bo
         if (heard.Sessions == 0) return "the game has no Windows audio session";
         if (heard.MixerMuted || heard.MixerVolume == 0) return "the game is muted in the Windows volume mixer";
         if ((bool?)config?["IsSndMaster"] == true || (uint?)config?["SoundMaster"] == 0) return "the game's master volume is off";
-        if ((bool?)config?["IsSndSe"] == true || (uint?)config?["SoundSe"] == 0) return "the game's sound effects are off, and the song seems to be one";
+        if ((bool?)config?["IsSndBgm"] == true || (uint?)config?["SoundBgm"] == 0) return "the game's music (BGM) is off, and the song plays through it";
         if ((uint?)config?["SoundPlayer"] == 0) return "the game's volume for your own character's sounds is 0";
-        if ((bool?)manager?["windowInactive"] == true && ((bool?)config?["IsSoundAlways"] == false || (bool?)config?["IsSoundSeAlways"] == false))
-            return "the game is in the background and is set not to play sound effects there";
+        if ((bool?)manager?["windowInactive"] == true && ((bool?)config?["IsSoundAlways"] == false || (bool?)config?["IsSoundBgmAlways"] == false))
+            return "the game is in the background and is set not to play music there";
         return null;
     }
 

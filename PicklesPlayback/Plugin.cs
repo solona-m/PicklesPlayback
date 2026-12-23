@@ -35,11 +35,12 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ICondition Condition { get; private set; } = null!;
     [PluginService] public static IGameInteropProvider GameInterop { get; private set; } = null!;
     [PluginService] public static IGameConfig GameConfig { get; private set; } = null!;
+    [PluginService] public static IGameGui GameGui { get; private set; } = null!;
     [PluginService] public static ITextureProvider Textures { get; private set; } = null!;
     [PluginService] public static ISigScanner SigScanner { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 23;
+    public const int BuildNumber = 24;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
@@ -123,7 +124,11 @@ public sealed class Plugin : IDalamudPlugin
                                             songEmitter: songEmitter,
                                             // The list of installed dances, kept between sessions (docs/design/installed-dances.md).
                                             danceIndex: new DanceIndexStore(log, new DanceIndexFile(
-                                                Path.Combine(PluginInterface.GetPluginConfigDirectory(), "dance-index.json"))));
+                                                Path.Combine(PluginInterface.GetPluginConfigDirectory(), "dance-index.json"))),
+                                            // One log line per song start, and a chat line when it's silent here (docs/design/song-start-log.md).
+                                            songStarts: new GameSongStartProbe(GameConfig, ClientState, ObjectTable, Condition, GameGui,
+                                                                               headphone: () => preview?.View.State == PreviewState.Playing),
+                                            tellSilent: () => Chat.Print(Messages.SongSilent));
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,

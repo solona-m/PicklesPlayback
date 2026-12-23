@@ -167,6 +167,10 @@
     "message": "Выбери не больше {0} модов с песнями.",
     "description": ""
   },
+  "Messages.SongSilent.Fmt": {
+    "message": "Cue-cumber: возможно, у вас не воспроизводится песня или эффекты танца, хотя другие могут их получать. Чтобы помочь это исправить, в течение часа откройте в Cue-cumber {0} > {1}, нажмите «{2}» и отправьте файл Solona.",
+    "description": "Game chat line, shown only to the DJ, when their song makes no sound on their own PC. {0} = Settings, {1} = Help, {2} = Save the last hour of logs. Solona is a name."
+  },
   "Messages.TooManyEnergyOverrides.Fmt": {
     "message": "Свою энергию можно задать максимум для {0} песен. Сначала очисти хотя бы {1}.",
     "description": ""

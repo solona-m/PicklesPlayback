@@ -269,11 +269,15 @@ language, which is when Dalamud loads those glyphs.
   (the headphones) in Windows. Other players and sync plugins never get it, but anything that records or shares your
   PC's sound (stream, screen share, a recording) picks it up along with the game. It shows as a separate FFXIV entry in
   the Windows volume mixer. No pause or jump: it plays the song once from the start. It keeps playing while the game's UI
-  is hidden. Only unencrypted Ogg song files, as playlist songs are, can play; other songs say why they can't. Whether
-  the music muting also silences a song you're performing depends on what /bgm silences in the game.
+  is hidden. Only unencrypted Ogg song files, as playlist songs are, can play; other songs say why they can't. Muting
+  the game's music (also with /bgm or in the sound settings) silences a song you're performing on your own PC too, as
+  it plays as the game's music; the people synced to you still hear it.
   If the game closes or crashes while a song is playing in headphone mode, or the game's System Configuration window
   was open while it played (pressing OK or Apply there may write the mute back), the game's music may stay muted:
   type /bgm to bring it back.
+- Each song start leaves one line in Dalamud's log saying whether the song's sound plays on your side, with what's
+  needed to find out why not. When it doesn't, a chat line only you see (at most once an hour) asks you to save the log
+  from Settings → Help and send it. It only reads: nothing in the game or Penumbra changes, and nothing is sent.
 - The song swap is experimental: it only works with dances that play the song through their effect (the DJ Pickles
   dances), only once the dance's song has played since the setting was turned on, and only for your own character.
   People synced to you still get whatever their sync plugin does when your files change.

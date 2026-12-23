@@ -167,6 +167,10 @@
     "message": "Elige como máximo {0} mods de canciones.",
     "description": ""
   },
+  "Messages.SongSilent.Fmt": {
+    "message": "Cue-cumber: puede que tu canción o los efectos de tu baile no se estén reproduciendo en tu lado, aunque los demás quizá sí los reciban. Para ayudar a arreglarlo, abre durante la próxima hora {0} > {1} en Cue-cumber, pulsa «{2}» y envía el archivo a Solona.",
+    "description": "Game chat line, shown only to the DJ, when their song makes no sound on their own PC. {0} = Settings, {1} = Help, {2} = Save the last hour of logs. Solona is a name."
+  },
   "Messages.TooManyEnergyOverrides.Fmt": {
     "message": "Puedes poner tu propia energía en {0} canciones como máximo. Borra al menos {1} primero.",
     "description": ""

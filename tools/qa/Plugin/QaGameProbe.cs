@@ -36,6 +36,7 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
     {
         ["hooks"] = emitters.Status.ToString(),
         ["emitters"] = Section(Emitters),
+        ["pool"] = Section(Pool),
         ["manager"] = Section(Manager),
         ["config"] = Section(Config),
         ["character"] = Section(Character),
@@ -67,6 +68,21 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
                 o["category"] = s->VolumeCategory.ToString();
                 o["localPlayer"] = s->IsLocalPlayer;
             }
+            list.Add(o);
+        }
+        return list;
+    }
+
+    /// <summary>The player's own sounds as the song start check reads them, without hooks; and, for comparison, the game's own answer.</summary>
+    private static JsonNode? Pool()
+    {
+        if (SoundPool.Read() is not { } sounds) return null;
+        var list = new JsonArray();
+        foreach (var s in sounds)
+        {
+            var o = new JsonObject { ["slot"] = s.Slot, ["file"] = s.File, ["loading"] = s.Loading, ["soundId"] = s.SoundId, ["driver"] = s.DriverIndex };
+            fixed (SoundData* live = &SoundManager.Instance()->SoundDataPool->Entries[s.Slot])
+                if (live->IsActive && (nint)live->SoundResourceHandle == s.Resource) o["playing"] = live->IsPlaying();
             list.Add(o);
         }
         return list;
@@ -146,6 +162,7 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
         QaGameState.Camera => CameraFree() ? Zoom() : null,
         QaGameState.BgmMuted => Bool(SystemConfigOption.IsSndBgm),
         QaGameState.BackgroundSound => Bool(SystemConfigOption.IsSoundAlways),
+        QaGameState.BackgroundMusic => Bool(SystemConfigOption.IsSoundBgmAlways),
         QaGameState.BackgroundEffects => Bool(SystemConfigOption.IsSoundSeAlways),
         _ => null,
     };
@@ -156,6 +173,7 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
         {
             case QaGameState.BgmMuted: config.Set(SystemConfigOption.IsSndBgm, value[0] != 0); break;
             case QaGameState.BackgroundSound: config.Set(SystemConfigOption.IsSoundAlways, value[0] != 0); break;
+            case QaGameState.BackgroundMusic: config.Set(SystemConfigOption.IsSoundBgmAlways, value[0] != 0); break;
             case QaGameState.BackgroundEffects: config.Set(SystemConfigOption.IsSoundSeAlways, value[0] != 0); break;
             case QaGameState.Camera:
                 if (!CameraFree()) throw new QaException(QaError.NotReady, "the camera isn't the player's right now");

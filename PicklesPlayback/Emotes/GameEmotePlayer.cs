@@ -72,13 +72,18 @@ internal sealed unsafe class GameEmotePlayer(IClientState clientState, IObjectTa
         catch (Exception e) { return Fail(e); }
     }
 
+    public string? RestartRefusal { get; private set; }
+
     public bool RestartLoop(ushort emoteId, ushort loopTimelineId)
     {
+        RestartRefusal = unavailable ? "emotes are off" : !clientState.IsLoggedIn ? "not logged in" : clientState.IsGPosing ? "group pose" : Blocked() ? "the character is busy" : "no character";
         if (unavailable || !clientState.IsLoggedIn || clientState.IsGPosing || Blocked() || objects.LocalPlayer is not { } me) return false;
         try
         {
             var chara = (Character*)me.Address;
+            RestartRefusal = chara->DrawObject == null ? "the character isn't drawn" : chara->Mode != CharacterModes.EmoteLoop ? "not in an emote loop" : "in another emote";
             if (chara->DrawObject == null || !Looping(chara, emoteId)) return false;
+            RestartRefusal = null;
             chara->Timeline.TimelineSequencer.PlayTimeline(loopTimelineId, null);
             return true;
         }

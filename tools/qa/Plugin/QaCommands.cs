@@ -73,6 +73,7 @@ internal sealed class QaCommands
             case "state": return await StateAsync(0);
             case "songs": return Songs(r);
             case "sound": return await SoundAsync();
+            case "dances": return Dances();
             case "log":
                 var (last, lines) = host.Log.Since(r.Get<long>("since"));
                 return new JsonObject { ["last"] = last, ["lines"] = new JsonArray(lines.Select(l => (JsonNode)l).ToArray()) };
@@ -86,6 +87,12 @@ internal sealed class QaCommands
                     if (host.Leases.Live() is { } live && live.Owner != r.Owner) throw new QaException(QaError.NoLease, $"{live.Owner} has the lease");
                     return await RestoreAsync(token);
                 case "queue-add": Check(r); return await QueueAddAsync(r);
+                case "queue-dance": Check(r); return await QueueDanceAsync(r);
+                case "delay":
+                    Check(r);
+                    double wait = r.Get<double?>("seconds") ?? throw new QaException(QaError.BadRequest, "'seconds' is missing");
+                    if (!double.IsFinite(wait) || wait < 0 || wait > 60) throw new QaException(QaError.BadRequest, "'seconds' is out of range");
+                    return await EditAsync(r, new EditCommand.SetDelay((float)wait));
                 case "queue-clear": Check(r); return await EditAsync(r, new EditCommand.ClearQueue());
                 case "play":
                     Check(r, transport: true);
@@ -242,6 +249,26 @@ internal sealed class QaCommands
         return EditAsync(r, new EditCommand.AddToQueue(keys));
     }
 
+    /// <summary>The dance groups of the ticked dance mods: what queue-dance can set.</summary>
+    private JsonNode Dances() => new JsonObject
+    {
+        ["groups"] = new JsonArray(host.Snapshot().Cues.Catalog.DanceGroups.Select(g => (JsonNode)new JsonObject
+        {
+            ["mod"] = g.Mod, ["group"] = g.Name, ["type"] = g.Type.ToString(),
+            ["options"] = new JsonArray(g.Options.Select(o => (JsonNode)new JsonObject { ["name"] = o.Name, ["files"] = o.HasFiles, ["dances"] = new JsonArray(o.DancePaths.Select(p => p[(p.LastIndexOf('/') + 1)..]).Distinct().Select(p => (JsonNode)p).ToArray()) }).ToArray()),
+        }).ToArray()),
+    };
+
+    /// <summary>Gives a queued song a dance, as picking one in the Dances &amp; VFX panel does.</summary>
+    private Task<JsonNode?> QueueDanceAsync(QaRequest r)
+    {
+        var entry = Entry(r) ?? throw new QaException(QaError.BadRequest, "'entry' is missing");
+        string mod = r.Text("mod"), name = r.Text("group"), option = r.Text("option");
+        var group = host.Snapshot().Cues.Catalog.DanceGroups.FirstOrDefault(g => g.Mod == mod && g.Name == name);
+        if (group?.Option(option) == null) throw new QaException(QaError.BadRequest, "no such dance: dances lists them");
+        return EditAsync(r, new EditCommand.EditCue([entry], new CueEdit.Set(new CueChange(mod, name, [option]))));
+    }
+
     private async Task<JsonNode?> SetAsync(QaRequest r)
     {
         string name = r.Text("name");
@@ -259,8 +286,8 @@ internal sealed class QaCommands
             throw new QaException(QaError.PreviewPlaying, "Headphone mode is playing a song and holds the game's music mute");
         Note(r);
         await ChangeAsync(name, _ => [value ? 1 : 0]);
-        // The song seems to be a sound effect to the game, and those have their own "while the window is inactive" setting.
-        if (name == QaGameState.BackgroundSound) await ChangeAsync(QaGameState.BackgroundEffects, _ => [value ? 1 : 0]);
+        // The song plays as the game's music, which has its own "while the window is inactive" setting.
+        if (name == QaGameState.BackgroundSound) await ChangeAsync(QaGameState.BackgroundMusic, _ => [value ? 1 : 0]);
         return await StateAsync(2);
     }
 

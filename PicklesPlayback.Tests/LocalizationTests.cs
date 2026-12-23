@@ -601,6 +601,18 @@ public class LocalizationTests
         Assert.DoesNotContain("Settings", en["Cue.DanceModCap.Fmt"].Message);
     }
 
+    [Fact] // [AC-song-start-log-4]
+    public void SongSilentLine_EveryLanguage_HasTheThreeLabelsAndSolona()
+    {
+        foreach (var lang in Locales)
+        {
+            var d = Load(lang);
+            string line = d["Messages.SongSilent.Fmt"].Message;
+            foreach (var need in new[] { "{0}", "{1}", "{2}", "Solona" }) Assert.Contains(need, line);
+            foreach (var key in new[] { "Main.Settings", "Tour.HelpHeading", "Settings.SaveLogs" }) Assert.DoesNotContain("##", d[key].Message);
+        }
+    }
+
     /// <summary>
     /// The English that the rewritten source scans (Decision 26) used to pin as literals in GUI source, now pinned at the
     /// holder each draw call reads. Under the module-initialized fallbacks the holders hold exactly today's English.

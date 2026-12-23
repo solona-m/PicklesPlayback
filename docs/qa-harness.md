@@ -52,12 +52,13 @@ original build by itself (once no song is playing). If `status` still says a har
 
 | Command | Lease | |
 |---|---|---|
-| `status`, `hello`, `state`, `sound`, `hear`, `songs`, `log`, `wait` | no | `log --since id` gives Cue-cumber's own lines, even once dalamud.log is full. `wait --for ready\|playing\|idle\|switched` |
+| `status`, `hello`, `state`, `sound`, `hear`, `songs`, `dances`, `log`, `wait` | no | `log --since id` gives Cue-cumber's own lines, even once dalamud.log is full. `wait --for ready\|playing\|idle\|switched` |
 | `acquire`, `renew`, `release` | | `--minutes` up to 60; `--wait` seconds for your turn. If Cue-cumber is missing after a release, the user can load it in `/xlplugins` |
 | `deploy` | yes | `--worktree`, `--plugin-dir`, `--user-said-ok`. Always reloads the plugin |
 | `queue-add`, `queue-clear`, `play`, `next`, `prev`, `stop`, `seek` | yes | The same commands the window posts. The answer is the state two ticks later |
+| `queue-dance`, `delay` | yes | Gives a queued song (`--entry`) a dance from `dances` (`--mod`, `--group`, `--option`); sets the autoplay delay in seconds |
 | `window` | yes | `--open true`: autoplay runs only while the window is open |
-| `set` | yes | `song-swap`, `title-scroller`, `play-emote`; and the game's `game-bgm-muted`, `game-background-sound` (sound and sound effects while the game isn't the active window: the song seems to count as one; put back at release) |
+| `set` | yes | `song-swap`, `title-scroller`, `play-emote`; and the game's `game-bgm-muted`, `game-background-sound` (sound and music while the game isn't the active window: the song plays as the game's music; put back at release) |
 | `camera` | yes | `--to away`: first person, the one view that takes your character off screen. `--to toward`: third person, stepped back if it was close up. `refused`: ask the user |
 | `screenshot` | yes | A PNG of one Cue-cumber window; see below |
 | `restore` | yes | Stops your song and puts the game's settings back, keeping the lease. `songLeftOn: true` (also in `state`): your song ended with the window closed, and Cue-cumber then leaves it on. `play`, then `stop`, clears it (`stop` alone doesn't); do that before `release` |
@@ -98,7 +99,9 @@ Saves a PNG and prints its path: open it to see your UI as the game draws it. It
 | `sound`: an emitter with `playing` true | the game plays, or is loading, the dance's sound | that it can be heard |
 | `hear`: a level over the floor | the game process sends sound to Windows | which sound, or that speakers are on |
 
-Compare `hear` with a level taken with no song on and the zone music muted (`set --name game-bgm-muted --value true`).
+Compare `hear` with a level taken with no song on. Leave the zone music on: the song plays through the game's music (BGM)
+channel, so `game-bgm-muted` silences the song too (measured in game: 0.22 with the song on, 0.03 with only the zone music,
+0 with the song on and BGM muted). The sound effects settings make no difference to it.
 
 ## The silence scenario
 
@@ -109,7 +112,7 @@ silence --switches 10 --mode next --camera alternate
 silence --switches 6 --mode autoplay --natural --camera alternate
 ```
 
-It replaces the queue (yours is back at `release`), opens the window for the run, mutes the zone music, measures the level with no song on, plays, then switches and samples each song. `autoplay` jumps to
+It replaces the queue (yours is back at `release`), opens the window for the run, unmutes the zone music, measures its level with no song on (a song has to be clearly louder), plays, then switches and samples each song. `autoplay` jumps to
 8 s before each song's end; `--natural` lets songs play out, as in a real set. Use `--camera alternate`: the reported case was
 a redraw with the camera turned away, and a run needs songs that are heard to prove the silent ones mean something.
 

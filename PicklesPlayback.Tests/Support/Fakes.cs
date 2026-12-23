@@ -134,6 +134,7 @@ internal sealed class FakePenumbra : IPenumbraService
 
     /// <summary>SetOptions answers with this code for a mod (refused).</summary>
     public Dictionary<string, int> FailSetOptions { get; } = new();
+    public Action? OnSetOptions { get; set; }
     /// <summary>The state a mod goes back to when its temporary setting is removed (captured at the first SetOptions).</summary>
     public Dictionary<string, ModState?> SavedMods { get; } = new();
     /// <summary>Whose temporary setting each mod has (SetOptions makes it Cue-cumber's).</summary>
@@ -147,6 +148,7 @@ internal sealed class FakePenumbra : IPenumbraService
         Calls.Add($"SetOptions {modDirectory} " + string.Join(";", groups.Select(g => g.Key + "=" + (g.Value == null ? "<default>" : string.Join(",", g.Value))))
                   + (enabled is { } e ? $" enabled={e}" : ""));
         OptionWrites.Add((modDirectory, groups, enabled));
+        OnSetOptions?.Invoke();
         if (FailSetOptions.TryGetValue(modDirectory, out int code)) return new IpcResult(code);
         Mods.TryGetValue(modDirectory, out var s);
         if (!TempSource.ContainsKey(modDirectory)) SavedMods[modDirectory] = s;
@@ -405,6 +407,7 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     /// <summary>Each loop restart that went through: (emote id, loop timeline id).</summary>
     public List<(ushort Emote, ushort Loop)> Restarted { get; } = new();
     public bool RestartResult { get; set; } = true;
+    public string? RestartRefusal { get; set; }
     /// <summary>Runs after each accepted loop restart.</summary>
     public Action<ushort>? AfterRestart { get; set; }
     public bool RestartLoop(ushort emoteId, ushort loopTimelineId)
