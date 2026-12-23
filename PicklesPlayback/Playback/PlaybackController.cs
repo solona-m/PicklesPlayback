@@ -249,11 +249,11 @@ internal sealed class PlaybackController : IDisposable
 
     public void Post(PlaybackCommand command) => commands.Enqueue(command);
 
-    /// <summary>The running scan, cancelled, for the unload wait.</summary>
+    /// <summary>The running scan and a jump's cut, cancelled, for the unload wait.</summary>
     public Task? CancelScan()
     {
         scanCts?.Cancel();
-        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel() }.OfType<Task>().ToArray();
+        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel(), seeks?.CancelAll() }.OfType<Task>().ToArray();
         return tasks.Length switch { 0 => null, 1 => tasks[0], _ => Task.WhenAll(tasks) };
     }
 

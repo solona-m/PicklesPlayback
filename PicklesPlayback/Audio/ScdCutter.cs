@@ -10,6 +10,9 @@ internal enum ScdCutError { None, NotScd, NotOneEntry, NotVorbis, Encrypted, Unk
 /// <summary>A cut: the new file, and where in the song it really starts (at or a little before the asked point).</summary>
 internal readonly record struct ScdCutResult(byte[]? Data, TimeSpan Start, ScdCutError Error)
 {
+    /// <summary>How long the audio really is; known for a cut and for <see cref="ScdCutError.PastEnd"/>.</summary>
+    public TimeSpan Length { get; init; }
+
     public static ScdCutResult Fail(ScdCutError error) => new(null, TimeSpan.Zero, error);
 }
 
@@ -63,7 +66,8 @@ internal static class ScdCutter
         // a packet, so its granule is the fresh page's start sample.
         long target = (long)Math.Floor(position.TotalSeconds * rate);
         long total = pages[^1].Granule;
-        if (total <= 0 || target >= total) return ScdCutResult.Fail(ScdCutError.PastEnd);
+        var length = TimeSpan.FromSeconds((double)Math.Max(0, total) / rate);
+        if (total <= 0 || target >= total) return ScdCutResult.Fail(ScdCutError.PastEnd) with { Length = length };
         if (target < 0) target = 0;
         int k = -1;
         long baseGranule = 0;
@@ -142,6 +146,6 @@ internal static class ScdCutter
         BinaryPrimitives.WriteUInt32LittleEndian(oh[24..], (uint)newExtra.Length);
         newExtra.CopyTo(output, entry + EntryHeaderSize);
         newOgg.CopyTo(output, newOggStart);
-        return new ScdCutResult(output, TimeSpan.FromSeconds((double)baseGranule / rate), ScdCutError.None);
+        return new ScdCutResult(output, TimeSpan.FromSeconds((double)baseGranule / rate), ScdCutError.None) { Length = length };
     }
 }

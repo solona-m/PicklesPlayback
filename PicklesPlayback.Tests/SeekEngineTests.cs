@@ -61,6 +61,46 @@ public class SeekEngineTests
         Assert.Contains(r.Log.Lines, l => l.Level == "Info" && l.Text.Contains("redraw (jump in \"a (00:01:00)\" to 0:29). Trigger: progress bar seek. Result: OK."));
     }
 
+    [Fact] // [AC-cue-issues-19]
+    public void CutPending_NothingWritten_AppliedOnCompletionFrame()
+    {
+        var (r, s, ids) = Playing();
+        s.Hold = true;
+        int m = Mark(r);
+        r.Frame(Seek(ids[0], 30));
+        r.Frame();
+        r.Frame();
+        Assert.DoesNotContain(Since(r, m), c => c is "SeekSet" or "SeekRemove" or "Redraw");   // the song plays on meanwhile
+        Assert.Equal(PlaybackState.Playing, r.Engine.State);
+        s.Hold = false;
+        m = Mark(r);
+        r.Frame();
+        Assert.Equal(new[] { "Collection", "SeekRemove", "SeekSet" }, Since(r, m));   // the collection is looked up again
+        r.Frame();
+        Assert.Equal("Redraw", Since(r, m)[^1]);
+        Assert.Equal(TimeSpan.FromSeconds(29.9), Elapsed(r));
+    }
+
+    [Theory] // [EDGE-cue-issues-23]
+    [InlineData("seek")]
+    [InlineData("switch")]
+    [InlineData("stop")]
+    [InlineData("gone")]
+    public void CutSuperseded_NeverApplied(string by)
+    {
+        var (r, s, ids) = Playing();
+        s.Hold = true;
+        r.Frame(Seek(ids[0], 30));
+        if (by == "gone") r.Game.PlayerPresent = false;
+        r.Frame(by switch { "seek" => [Seek(ids[0], 40)], "switch" => [NextCmd], "stop" => [StopCmd], _ => Array.Empty<Cmd>() });
+        Assert.Contains("Cancel 1", s.Ops);
+        s.Hold = false;
+        r.Game.PlayerPresent = true;
+        r.Wait(5);
+        Assert.Equal(by == "seek" ? 1 : 0, r.Pen.Calls.Count(c => c == "SeekSet"));
+        if (by == "seek") Assert.Equal("cut-2", r.Pen.SeekMods[FakePenumbra.Collection]["sound/bpmsolona.scd"]);
+    }
+
     [Fact] // [AC-song-seek-1][EDGE-song-seek-33]
     public void SeekEngine_SongEndsAtLengthMinusStart_Autoplays()
     {

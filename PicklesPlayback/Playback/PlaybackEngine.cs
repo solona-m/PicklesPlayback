@@ -82,6 +82,7 @@ internal sealed class PlaybackEngine
     private bool seekActive;                 // the seek temporary mod is (or may still be) in Penumbra
     private SeekCut? currentCut;             // the cut the seek mod points at
     private bool seekRedrawPending;          // a seek wants its redraw
+    private PendingCut? pendingCut;          // a jump whose cut is still being made
     private bool seekAppliedThisFrame;       // ...but not on the frame of its Penumbra write
     private bool seekRedrawn;                // taken by the controller on that redraw's frame
     private bool trimAfterRedraw;            // delete every cut file but the current one after the next redraw
@@ -694,7 +695,20 @@ internal sealed class PlaybackEngine
     // ------------------------------------------------------------------ seek
 
     /// <summary>A pending seek redraw is dropped (a switch, a silence or an interruption replaces it).</summary>
-    private void DropSeekRedraw() => seekRedrawPending = false;
+    private void DropSeekRedraw()
+    {
+        seekRedrawPending = false;
+        CancelCut();   // a jump still being cut is replaced too
+    }
+
+    /// <summary>A jump whose cut is being made: used only while the same song still plays.</summary>
+    private sealed record PendingCut(ISeekJob Job, Guid EntryId, Song Song, TimeSpan At, ChangeCause Cause);
+
+    private void CancelCut()
+    {
+        pendingCut?.Job.Cancel();
+        pendingCut = null;
+    }
 
     private void Warn(string warning)
     {
@@ -703,32 +717,57 @@ internal sealed class PlaybackEngine
 
     /// <summary>
     /// The progress bar: jump in the playing entry. Cuts the rest of the song (re-resolved from the library, so its mod
-    /// folder and files match), points the song's game paths at the cut through the seek temporary mod, and asks for a
+    /// folder and files match; away from the game's thread), then points the song's game paths at the cut through the seek temporary mod, and asks for a
     /// redraw on the next frame. Before 1 s it restarts the song with its own file instead.
     /// </summary>
     private void ApplySeek(PlaybackCommand.Seek cmd)
     {
         if (seeks == null || SeekTarget(cmd) is not var (song, resolved, at, collection)) return;
         var cause = ChangeCause.Of(cmd);
-        DropRunWatch(cause.Describe());   // the jump times the song from its own start
-        CancelSwap();   // a second jump during a jump's swap: the new one swaps (or redraws) on its own
+        CancelCut();   // the latest jump wins
         if (at < TimeSpan.FromSeconds(1))
         {
             // From the start: the song's own file, so the seek mod goes (its files after the redraw).
+            MakeWayForSeek(cause);
             if (!ClearSeek(cause, redrawComing: true)) return;
             RequestSeekRedraw(cause);
             Message = null;
             return;
         }
-        var cut = seeks.Cut(resolved, at);
+        pendingCut = new PendingCut(seeks.Begin(resolved, at), cmd.EntryId, song, at, cause);
+        FinishCut(collection);
+    }
+
+    private void MakeWayForSeek(ChangeCause cause)
+    {
+        DropRunWatch(cause.Describe());   // the jump times the song from its own start
+        CancelSwap();   // a second jump during a jump's swap: the new one swaps (or redraws) on its own
+    }
+
+    /// <summary>
+    /// The jump's cut, once made: points Penumbra at it, as if the jump came this frame. <paramref name="collection"/>:
+    /// the one looked up this frame, or null to look it up. A song that ended or changed since cancelled the cut.
+    /// </summary>
+    private void FinishCut(Guid? collection = null)
+    {
+        if (pendingCut is not { } p || State != PlaybackState.Playing || CurrentEntryId != p.EntryId
+            || penumbra.Status != PenumbraStatus.Available || !game.PlayerPresent) return;
+        if (!p.Job.TryTake(out var cut)) return;
+        pendingCut = null;
         if (!cut.Ok)
         {
-            CutFailed(cause, song, at, cut.Failure);
+            CutFailed(p.Cause, p.Song, p.At, cut.Failure);
             return;
         }
-        var r = penumbra.SetSeekRedirect(collection, cut.Files);
-        changeLog.Seeked(cause, song, cut.Start, r);
-        OnRedirect(cause, cut, r);
+        if ((collection ?? SeekCollection(p.Cause, p.Song, p.At)) is not { } id)
+        {
+            seeks!.Discard(cut);
+            return;
+        }
+        MakeWayForSeek(p.Cause);
+        var r = penumbra.SetSeekRedirect(id, cut.Files);
+        changeLog.Seeked(p.Cause, p.Song, cut.Start, r);
+        OnRedirect(p.Cause, cut, r);
     }
 
     /// <summary>The playing song, the library's copy of it, the clamped point and the collection; null (logged) when the seek doesn't apply.</summary>
@@ -753,15 +792,21 @@ internal sealed class PlaybackEngine
         var max = length - TimeSpan.FromSeconds(1);
         if (max < TimeSpan.Zero) max = TimeSpan.Zero;
         var at = cmd.Position < TimeSpan.Zero ? TimeSpan.Zero : cmd.Position > max ? max : cmd.Position;
+        return SeekCollection(ChangeCause.Of(cmd), song, at) is { } id ? (song, resolved, at, id) : null;
+    }
+
+    /// <summary>The character's collection, or null with a message.</summary>
+    private Guid? SeekCollection(ChangeCause cause, Song song, TimeSpan at)
+    {
         var coll = penumbra.PlayerCollection();
-        if (coll.Ok) return (song, resolved, at, coll.Id);
+        if (coll.Ok) return coll.Id;
         Message = coll.Problem switch
         {
             CollectionProblem.NoCharacter => Messages.NoCharacter,
             CollectionProblem.NoCollection => Messages.NoCollection,
             _ => IpcResult.Failed.Message,
         };
-        changeLog.SeekNotMade(ChangeCause.Of(cmd), song, at, coll.Problem switch
+        changeLog.SeekNotMade(cause, song, at, coll.Problem switch
         {
             CollectionProblem.NoCharacter => "no character",
             CollectionProblem.NoCollection => "no collection",
@@ -936,6 +981,7 @@ internal sealed class PlaybackEngine
 
     private void TickCore()
     {
+        FinishCut();   // before the frame's timing, as a jump's command would be
         bool switchedThisFrame = attemptedThisFrame;
         attemptedThisFrame = false;
         bool seekAppliedNow = seekAppliedThisFrame;   // a seek's redraw waits for the frame after its Penumbra write
