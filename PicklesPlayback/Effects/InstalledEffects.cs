@@ -40,7 +40,8 @@ public static class InstalledEffects
             bool recorded = records.TryGetValue(e.OptionId, out var r) && r.State == EffectRecord.Done && r.Action == EffectRecord.Add;
             if (!options.TryGetValue(e.OptionId, out var option))
             {
-                var blocked = addBlocked == EffectRefusal.None && e.IsJar && !framework ? EffectRefusal.NeedsMenus : addBlocked;
+                var blocked = addBlocked == EffectRefusal.VersionMismatch && e.AnyRelease ? EffectRefusal.None : addBlocked;
+                if (blocked == EffectRefusal.None && e.IsJar && !framework) blocked = EffectRefusal.NeedsMenus;
                 result[e.OptionId] = new EffectInfo(EffectState.NotInstalled, blocked == EffectRefusal.None, false, blocked);
                 continue;
             }

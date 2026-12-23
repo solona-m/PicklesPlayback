@@ -317,9 +317,12 @@ public sealed partial class ModUpdater
             {
                 var e = r.Entry!;
                 var catalogue = r.Catalogue!;
-                if (!string.Equals(catalogue.Version, installed.Version, StringComparison.Ordinal)) { Refuse(op, EffectRefusal.VersionMismatch, "catalogue"); return; }
+                bool otherRelease = !string.Equals(catalogue.Version, installed.Version, StringComparison.Ordinal);
+                if (otherRelease && !e.AnyRelease) { Refuse(op, EffectRefusal.VersionMismatch, "catalogue"); return; }
                 var source = host.EffectSource?.Invoke() ?? throw new UpdateException(UpdateProblem.NotFound, "no effect site");
                 var m = await EffectPackages.Manifest(source, e, ct).ConfigureAwait(false);
+                // a game effect from another release's list: only while it really is one option and nothing else
+                if (otherRelease && (m.Files.Count > 0 || m.AllHelpers.Any())) { Refuse(op, EffectRefusal.VersionMismatch, "catalogue"); return; }
                 if (!string.Equals(m.SourceIdentifier, mod.Identifier, StringComparison.OrdinalIgnoreCase)) throw new UpdateException(UpdateProblem.WrongMod);
                 if (await ManualEventCopy(source, catalogue, local, releaseBase, releaseFiles, records, mod, ct).ConfigureAwait(false))
                 { Refuse(op, EffectRefusal.ManualEventCopy); return; }
