@@ -341,7 +341,8 @@ public sealed partial class ModUpdater
                 long replaced = plan.Writes.Where(w => w.DiskSha != null).Sum(w => SizeOf(mod.Folder, w.Path));
                 if (!SpaceFor(op, mod.Folder, written + e.PackageSize + replaced, written)) return;
                 var needed = m.Files.Where(f => plan.Writes.Any(w => ModPaths.Norm(w.Path) == f.Key)).ToList();
-                await EffectPackages.Fetch(source, e, m, needed, objects, ct).ConfigureAwait(false);
+                using (await objects.Lock(ct).ConfigureAwait(false))
+                    await EffectPackages.Fetch(source, e, m, needed, objects, ct).ConfigureAwait(false);
             }
             else
             {
@@ -398,6 +399,30 @@ public sealed partial class ModUpdater
     {
         try { var f = new FileInfo(ModPaths.ResolveInside(folder, path)); return f.Exists ? f.Length : 0; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { return 0; }
+    }
+
+    /// <summary>
+    /// An effect try's download (docs/design/effect-browser.md, "Trying an effect"): the manifest, then the package's
+    /// files into the object store, checked as an Add's are. Read-only for the DJ mod and outside the one-change slot.
+    /// Throws <see cref="EffectTryException"/> (nothing to play, before the zip; not enough room, with the bytes needed) or,
+    /// for a download or package problem, <see cref="UpdateException"/>.
+    /// </summary>
+    public async Task<(EffectManifest Manifest, Func<string, string?> FileFor)> FetchForTry(CatalogueEffect e, CancellationToken ct)
+    {
+        var source = host.EffectSource?.Invoke() ?? throw new UpdateException(UpdateProblem.NotFound, "no effect site");
+        var m = await EffectPackages.Manifest(source, e, ct).ConfigureAwait(false);
+        if (!m.Files.Any(f => f.Key.EndsWith(".avfx", StringComparison.Ordinal))) throw new EffectTryException(TryProblem.Nothing);
+        long missing = m.Files.Where(f => !objects.Has(f.Sha256, f.Size)).Sum(f => f.Size);
+        if (missing > 0)
+        {
+            long need = e.PackageSize + missing + (64 << 20);
+            if (host.FreeBytes(host.StateDirectory) is long free && free < need) throw new EffectTryException(TryProblem.DiskFull, need);
+            using (await objects.Lock(ct).ConfigureAwait(false))
+                await EffectPackages.Fetch(source, e, m, m.Files, objects, ct).ConfigureAwait(false);
+        }
+        var byKey = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var f in m.Files) byKey.TryAdd(f.Key, objects.PathOf(f.Sha256));
+        return (m, rel => byKey.TryGetValue(ModPaths.Norm(rel), out var path) && File.Exists(path) ? path : null);
     }
 
     /// <summary>

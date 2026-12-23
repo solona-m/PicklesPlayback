@@ -37,6 +37,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static IGameConfig GameConfig { get; private set; } = null!;
     [PluginService] public static IGameGui GameGui { get; private set; } = null!;
     [PluginService] public static ITextureProvider Textures { get; private set; } = null!;
+    [PluginService] public static ISigScanner SigScanner { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
     public const int BuildNumber = 24;
@@ -59,6 +60,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly PlayerSyncTokenRefresh playerSyncRefresh;
     private readonly ModUpdater modUpdater;
     private readonly Effects.EffectService effects;
+    private readonly Effects.EffectTry effectTry;
     private readonly EffectBrowserWindow effectWindow;
     private readonly HttpUpdateSource effectSite;
     private readonly System.Collections.Generic.Dictionary<string, HttpUpdateSource> updateSources = new(StringComparer.Ordinal);
@@ -169,6 +171,8 @@ public sealed class Plugin : IDalamudPlugin
             SuppressLibrary = ModWatcher.Suppress,
             Rescan = () => controller.Post(new EditCommand.Rescan(false)),
             Chat = line => Chat.Print(line),
+            // an effect being tried ends (despawn, then its temporary mod) before any apply or object-store clear
+            ClearEffectTry = () => effectTry?.EndAndRemove(Effects.TryEnd.Applying) ?? true,
         });
 #if !QA_HARNESS
         modUpdater.Start();
@@ -178,6 +182,23 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.ModUpdateNotice = new ModUpdateNoticeViewModel(updateControl);
         // Effects (docs/design/effect-browser.md): Pickles' catalogue, added and removed through the updater.
         effects = new Effects.EffectService(modUpdater, () => effectSite, updateState, log);
+        // Trying an effect on your character, as VFXEditor does: always on; nothing native happens before the first try.
+        effectTry = new Effects.EffectTry(new Effects.EffectTryHost
+        {
+            Penumbra = penumbra,
+            Spawner = new ActorVfxSpawner(SigScanner, GameInterop, ObjectTable, log),
+            Log = log,
+            SongActive = songActive,
+            BetweenAreas = () => Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas]
+                                 || Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas51],
+            Player = () => ObjectTable.LocalPlayer is { Address: not 0 } me ? (me.Address, (ulong)me.EntityId) : null,
+            OnFrameworkThread = () => Framework.IsInFrameworkUpdateThread,
+            Target = () => effects.State.Target,
+            Fetch = modUpdater.FetchForTry,
+        });
+        effects.Tryer = effectTry;
+        controller.Engine.BeforeSongStart = () => effectTry.EndAndRemove(Effects.TryEnd.SongStarted);
+        ClientState.TerritoryChanged += OnTerritoryChanged;
         effectWindow = new EffectBrowserWindow(effects, Textures, () => settingsWindow.IsOpen = true);
         windows.AddWindow(effectWindow);
         mainWindow.OpenEffects = effectWindow.Toggle;
@@ -217,8 +238,11 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.StartTour();
     }
 
+    private void OnTerritoryChanged(uint territory) => effectTry.Stop(Effects.TryEnd.ZoneChanged);
+
     private void DisposeModUpdates()
     {
+        ClientState.TerritoryChanged -= OnTerritoryChanged;
         effects.Dispose();
         modUpdater.Dispose();
         effectSite.Dispose();
@@ -239,6 +263,8 @@ public sealed class Plugin : IDalamudPlugin
         try { modUpdater.Tick(); }
         catch (Exception e) { log.Debug("[Pickles] DJ mod update: tick failed (" + e.GetType().Name + ")."); }
 #endif
+        try { effectTry.Tick(); }
+        catch (Exception e) { log.Debug("[Pickles] Effect try: tick failed (" + e.GetType().Name + ")."); }
         // Headphone mode notices a song's end, and brings the game's music back, even while the window isn't drawn.
         try { preview.Tick(); }
         catch (Exception e) { log.Debug("[Pickles] Headphone mode: tick failed (" + e.GetType().Name + ")."); }

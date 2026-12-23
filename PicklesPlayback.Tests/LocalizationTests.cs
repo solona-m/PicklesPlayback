@@ -57,12 +57,12 @@ public class LocalizationTests
     /// <summary>Keys whose translation really is the English word (a unit, a loanword the game uses such as VFX, a separator or a "{0}: {1}" pair).</summary>
     private static readonly Dictionary<string, string[]> SameAsEnglish = new()
     {
-        ["ja"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
-        ["de"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["ja"] = ["Effects.SizeMb.Fmt", "Effects.SizeKb.Fmt", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["de"] = ["Effects.SizeMb.Fmt", "Effects.SizeKb.Fmt", "Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
         ["fr"] = ["Settings.TabMods", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.HeadExpression", "Settings.Expression", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Options.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
-        ["zh"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["zh"] = ["Effects.SizeMb.Fmt", "Effects.SizeKb.Fmt", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Cue.RoleVfx", "Cue.VfxWord", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
         ["ko"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
-        ["es"] = ["Settings.TabMods", "Settings.HeadExperimental", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
+        ["es"] = ["Effects.SizeMb.Fmt", "Effects.SizeKb.Fmt", "Settings.TabMods", "Settings.HeadExperimental", "Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Settings.Emote", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
         ["ru"] = ["Main.FilterBpm", "Main.ColBpm", "Main.BpmValue.Fmt", "Library.HintHiddenBpm", "Library.HintListSeparator", "Cue.RoleVfx", "Cue.VfxWord", "Cue.Line.Fmt", "Cue.LineProblem.Fmt", "Cue.DanceSource.Fmt", "Cue.DanceRowTip.Fmt"],
     };
 

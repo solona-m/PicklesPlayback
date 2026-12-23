@@ -10,7 +10,10 @@ public enum CueRole { LeaveAlone, Dance, Vfx }
 /// <summary>One option of a dance or VFX group: its dance game paths (conflicts) and whether it changes anything.</summary>
 /// <param name="Refreshable">Only dance and VFX files (<see cref="OptionInfo.DanceVfxOnly"/>): a change to it can be shown by running the
 /// dance emote again instead of a redraw (docs/design/dance-vfx-swap.md).</param>
-internal sealed record CueOption(string Name, IReadOnlyList<string> DancePaths, bool HasFiles, bool Refreshable = false);
+/// <param name="Companions">Choices other groups must have for it to show (an event jar's show needs its jar): a cue that picks
+/// it sets them too (docs/design/dances-and-vfx.md, "Jar gates").</param>
+internal sealed record CueOption(string Name, IReadOnlyList<string> DancePaths, bool HasFiles, bool Refreshable = false,
+                                 IReadOnlyList<OptionCompanion>? Companions = null);
 
 /// <summary>
 /// A group of a ticked dance &amp; VFX mod. <see cref="Role"/> is the DJ's override, else <see cref="Guess"/>; a
@@ -40,6 +43,10 @@ internal sealed record CueGroup(string Mod, string Name, GroupType Type, CueRole
 
     /// <summary>The dance game paths these options replace.</summary>
     public IEnumerable<string> DancePathsOf(IReadOnlyList<string> options) => options.SelectMany(n => Option(n)?.DancePaths ?? Array.Empty<string>());
+
+    /// <summary>The companions these options need, in option order.</summary>
+    public IEnumerable<OptionCompanion> CompanionsOf(IReadOnlyList<string> options) =>
+        options.SelectMany(n => Option(n)?.Companions ?? (IReadOnlyList<OptionCompanion>)Array.Empty<OptionCompanion>());
 }
 
 /// <summary>A ticked dance &amp; VFX mod. <see cref="IsSongMod"/>: it has songs in the current library.</summary>
@@ -123,7 +130,7 @@ internal sealed class CueModCatalog
                 if (t.AutoTicked && guess != CueRole.Dance) (guess, locked) = (CueRole.LeaveAlone, true);
                 bool hasOverride = !locked && !t.AutoTicked && overrides.ContainsKey(g.Name);
                 var role = hasOverride ? overrides[g.Name] : guess;
-                var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles, o.DanceVfxOnly)).ToList();
+                var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles, o.DanceVfxOnly, o.Companions)).ToList();
                 groups.Add(new CueGroup(t.ModDirectory, g.Name, g.Type, role, locked, !hasOverride, options, OffOf(g.Type, options),
                                         g.DefaultOptions ?? DefaultFirst(g.Type, options), guess));
             }

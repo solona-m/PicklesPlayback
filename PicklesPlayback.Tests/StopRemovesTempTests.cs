@@ -249,7 +249,8 @@ public class StopRemovesTempTests
         Assert.True(sw.Silence().Ok);
         int calls = sim.Gate.Invocations.Count, lines = sim.Log.Lines.Count;
         ipc.RemoveTemporarySettings();
-        Assert.Equal(calls, sim.Gate.Invocations.Count);
+        // only the unconditional removal of any effect-try temporary mod (docs/design/effect-browser.md, "Trying an effect")
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations.Skip(calls)).Label);
         Assert.DoesNotContain(sim.Log.Lines.Skip(lines), l => l.Text.Contains("Trigger: unload"));
     }
 

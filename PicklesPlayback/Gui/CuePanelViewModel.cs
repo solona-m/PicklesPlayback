@@ -38,7 +38,9 @@ internal sealed record DanceRow(DanceKey Key, DanceRowKind Kind, string Short, s
 }
 
 /// <summary>A VFX group's row: what the combo shows, its tag, whether it's on at the target, and a warning.</summary>
-internal sealed record VfxRow(CueGroup Group, string ModName, string Shown, IReadOnlyList<string> Value, bool SetHere, bool Mixed, int? From, bool On, string? Warn);
+/// <param name="NeededBy">The group whose change needs this one (a jar turned on for its show): the targets set it as a companion, not by hand.</param>
+internal sealed record VfxRow(CueGroup Group, string ModName, string Shown, IReadOnlyList<string> Value, bool SetHere, bool Mixed, int? From, bool On, string? Warn,
+                              string? NeededBy = null);
 
 /// <summary>
 /// The Dances &amp; VFX panel: open state and its slide, the songs it edits (the queue selection, else the next song),
@@ -418,19 +420,24 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         foreach (var g in view.Catalog.VfxGroups)
         {
             var mod = view.Catalog.Mod(g.Mod)!;
-            var values = t.Select(x => x.Cue.Get(g.Mod, g.Name)?.Options).ToList();
+            var companions = t.Select(x => CueText.CompanionIn(x.Cue, view.Catalog, g.Mod, g.Name)).ToList();
+            // a companion counts as this song's value for the row (what the switch writes), marked as needed
+            var values = t.Select((x, i) => x.Cue.Get(g.Mod, g.Name)?.Options ?? (companions[i] is { } cv ? new[] { cv.Option } : null)).ToList();
             bool mixed = values.Distinct(OptionsComparer.Instance).Count() > 1;
             bool setHere = !mixed && values.Count > 0 && values[0] != null;
+            string? neededBy = setHere && companions.All(c => c != null) ? companions[0]!.Value.NeededBy : null;
+            if (neededBy != null) setHere = false;
             var first = t.Count > 0 ? t[0] : null;
             var inherited = first?.Before.Get(g.Mod, g.Name) ?? g.DefaultOptions;
             bool modOn = first != null && first.Before.IsEnabled(g.Mod);
-            var value = setHere ? values[0]! : inherited;
+            var value = setHere || neededBy != null ? values[0]! : inherited;
             string shown = mixed ? Strings.Cue.Mixed
+                : neededBy != null ? string.Format(Strings.Cue.NeededByFmt, CueText.Value(value), LibraryViewModel.Safe(neededBy))
                 : setHere ? CueText.Value(value)
                 : string.Format(Strings.Cue.NoChangeInheritedFmt, modOn || !g.SelectsFiles(inherited) ? CueText.Value(inherited) : Strings.Cue.ModOffValue);
-            int? from = !setHere && !mixed && first?.Before.SetAtOf(g.Mod, g.Name) is { } k ? k + 1 : null;
-            bool on = first != null && (setHere ? g.SelectsFiles(value) && (modOn || !mod.IsSongMod) : modOn && g.SelectsFiles(inherited));
-            rows.Add(new VfxRow(g, LibraryViewModel.Safe(mod.Name), shown, value, setHere, mixed, from, on, Warn(t, g, view)));
+            int? from = !setHere && !mixed && neededBy == null && first?.Before.SetAtOf(g.Mod, g.Name) is { } k ? k + 1 : null;
+            bool on = first != null && (setHere || neededBy != null ? g.SelectsFiles(value) && (modOn || !mod.IsSongMod) : modOn && g.SelectsFiles(inherited));
+            rows.Add(new VfxRow(g, LibraryViewModel.Safe(mod.Name), shown, value, setHere, mixed, from, on, Warn(t, g, view), neededBy));
         }
         vfxFor = (t, view.Version, Strings.Generation, rows);
         return rows;
@@ -438,7 +445,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
 
     public static IEnumerable<VfxRow> Filter(IReadOnlyList<VfxRow> rows, VfxChip chip) => chip switch
     {
-        VfxChip.Changed => rows.Where(r => r.SetHere || r.Mixed),
+        VfxChip.Changed => rows.Where(r => r.SetHere || r.Mixed || r.NeededBy != null),
         VfxChip.On => rows.Where(r => r.On),
         _ => rows,
     };

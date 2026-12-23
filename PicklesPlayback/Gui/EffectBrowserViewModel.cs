@@ -201,6 +201,7 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
                 {
                     WaitReason.Song => t.WaitSong,
                     WaitReason.Editor => t.WaitEditor,
+                    WaitReason.TryMod => t.WaitTryMod,
                     WaitReason.OtherTemp => string.Format(t.WaitOtherTempFmt, c.WaitSource),
                     _ => t.WaitPenumbra,
                 },
@@ -237,6 +238,129 @@ internal sealed class EffectBrowserViewModel(IEffectControl control)
         UpdateProblem.NotLoaded => Strings.ModUpdate.ProblemNotLoaded,
         _ => Strings.ModUpdate.ProblemFailed,
     };
+
+    // ------------------------------------------------------------------ trying an effect on your character
+
+    /// <summary>Downloads above this ask first (decimal megabytes, as Pickles' site counts them).</summary>
+    public const long ConfirmTryAbove = 50_000_000;
+
+    public TryStatus Try => control.Try;
+
+    /// <summary>The effect whose big download waits for a yes, or null.</summary>
+    public string? ConfirmTry { get; private set; }
+    private string confirmTryName = "";
+    private long confirmTrySize;
+
+    public bool IsTrying(string optionId) => control.Try is { Phase: TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying } s && s.OptionId == optionId;
+
+    public static string Size(long bytes) =>
+        // the unit edges go by what is shown: 9.95 MB shows as 10 MB, 999.5 KB as 1.0 MB
+        bytes >= 9_950_000 ? string.Format(Strings.Effects.SizeMbFmt, Math.Round(bytes / 1e6, MidpointRounding.AwayFromZero))
+        : bytes >= 999_500 ? string.Format(Strings.Effects.SizeMbFmt, (bytes / 1e6).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture))
+        : string.Format(Strings.Effects.SizeKbFmt, Math.Max(1, (long)Math.Round(bytes / 1e3, MidpointRounding.AwayFromZero)));
+
+    public static string? BlockText(TryBlock b) => b switch
+    {
+        TryBlock.Playing => Strings.Effects.TryBlockedPlaying,
+        TryBlock.Penumbra => Strings.Effects.TryBlockedPenumbra,
+        TryBlock.GameVersion => Strings.Effects.TryUnavailableGame,
+        TryBlock.NoCharacter => Strings.Effects.TryBlockedNoCharacter,
+        TryBlock.TexturesOnly => Strings.Effects.TryBlockedTextures,
+        TryBlock.NotListed => Strings.Effects.TryBlockedNotListed,
+        _ => null,
+    };
+
+    /// <summary>What clicking the picture does, for its tooltip: why it can't, or what it downloads; plus the game-effect note.</summary>
+    public string? TryTip(EffectTile tile)
+    {
+        if (tile.Entry == null) return null;
+        string tip;
+        if (IsTrying(tile.OptionId)) return Strings.Effects.TryStopTip;   // stopping changes nothing more: no note
+        if (BlockText(control.TryBlocked(tile.OptionId)) is { } why) return why;
+        else
+        {
+            long size = control.TryDownloadSize(tile.OptionId);
+            tip = size > 0 ? string.Format(Strings.Effects.TryTipFmt, Size(size)) : Strings.Effects.TryLocalTip;
+        }
+        // every try's files go into every collection: on any tile, not only the game's own effects
+        return tip + "\n" + Strings.Effects.TryGameEffectNote;
+    }
+
+    /// <summary>A click on the picture: try it (a big download asks first), or stop trying it.</summary>
+    public void ClickPreview(EffectTile tile)
+    {
+        if (tile.Entry == null) return;
+        if (IsTrying(tile.OptionId)) { control.TryEffect(tile.OptionId); return; }
+        if (control.TryBlocked(tile.OptionId) != TryBlock.None) return;
+        long size = control.TryDownloadSize(tile.OptionId);
+        if (size > ConfirmTryAbove)
+        {
+            ConfirmTry = tile.OptionId;
+            confirmTryName = tile.Name;
+            confirmTrySize = size;
+            return;
+        }
+        control.TryEffect(tile.OptionId);
+    }
+
+    public string ConfirmTryText => string.Format(Strings.Effects.TryConfirmFmt, Size(confirmTrySize), confirmTryName);
+
+    public void ConfirmTryYes()
+    {
+        // what blocked a try may have changed while the question was open (a song started): nothing starts then
+        if (ConfirmTry is { } id && control.TryBlocked(id) == TryBlock.None) control.TryEffect(id);
+        ConfirmTry = null;
+    }
+
+    public void ConfirmTryNo() => ConfirmTry = null;
+
+    /// <summary>The try line under the toolbar, and whether it is a warning; null when there is nothing to say.</summary>
+    public (string Text, bool Warn)? TryLine
+    {
+        get
+        {
+            var s = control.Try;
+            var t = Strings.Effects;
+            if (s.Phase == TryPhase.Idle) return null;
+            return s.Phase switch
+            {
+                TryPhase.Preparing or TryPhase.Resolving => (string.Format(t.TryPreparingFmt, s.Name), false),
+                TryPhase.Trying => (s.Choices is { Count: > 0 } c ? string.Format(t.TryingChoicesFmt, s.Name, string.Join(", ", c)) : string.Format(t.TryingFmt, s.Name), false),
+                TryPhase.Failed => (string.Format(t.TryFailedFmt, s.Name, TryProblemText(s)), true),
+                TryPhase.Ended => s.Ended switch
+                {
+                    TryEnd.SongStarted => (string.Format(t.TryEndedSongFmt, s.Name), false),
+                    TryEnd.ZoneChanged => (string.Format(t.TryEndedZoneFmt, s.Name), false),
+                    TryEnd.PenumbraReloaded => (string.Format(t.TryEndedPenumbraFmt, s.Name), false),
+                    TryEnd.Applying => (string.Format(t.TryEndedApplyingFmt, s.Name), false),
+                    _ => null,
+                },
+                _ => null,
+            };
+        }
+    }
+
+    public static string TryProblemText(TryStatus s) => s.Problem switch
+    {
+        TryProblem.Nothing => Strings.Effects.TryNothing,
+        TryProblem.Unsafe => Strings.Effects.TryUnsafe,
+        TryProblem.Penumbra => Strings.Effects.TryPenumbraRefused,
+        TryProblem.Unavailable => Strings.Effects.TryUnavailableGame,
+        TryProblem.NoCharacter => Strings.Effects.TryBlockedNoCharacter,
+        TryProblem.Playing => Strings.Effects.TryBlockedPlaying,
+        TryProblem.DiskFull => ProblemText(UpdateProblem.DiskFull, s.NeedBytes),
+        _ => ProblemText(s.Download, s.NeedBytes),
+    };
+
+    public bool ShowPlayAgain => control.Try.Phase == TryPhase.Trying;
+    public bool ShowStopTrying => control.Try.Phase is TryPhase.Preparing or TryPhase.Resolving or TryPhase.Trying;
+    public void PlayAgain() => control.PlayAgain();
+    public void StopTrying() => control.StopTrying(TryEnd.Stopped);
+    public void WindowClosed()
+    {
+        ConfirmTry = null;   // a question left open doesn't come back with the window
+        control.StopTrying(TryEnd.WindowClosed);
+    }
 
     public string? Preview(EffectTile tile, bool clip)
     {

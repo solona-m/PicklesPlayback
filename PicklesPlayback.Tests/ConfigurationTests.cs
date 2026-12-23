@@ -308,4 +308,15 @@ public class ConfigurationTests
         var old = JsonConvert.DeserializeObject<Configuration>("""{ "CueMods": [ { "ModDirectory": "M" } ] }""", Dalamud)!;
         Assert.False(old.CueMods.Single().AutoTicked);
     }
+
+    [Theory] // [AC-cue-gates-try-effects-14][EDGE-cue-gates-try-effects-61] trying is always on now (asked for on 2026-12-22):
+    // a config saved by a build that had the setting still loads, and the old key is dropped on the next save
+    [InlineData("""{ "TryEffects": true, "PreviewVolume": 40 }""")]
+    [InlineData("""{ "TryEffects": "yes", "PreviewVolume": 40 }""")]
+    public void OldTryEffectsSetting_LoadsAndIsDropped(string json)
+    {
+        var c = JsonConvert.DeserializeObject<Configuration>(json, Dalamud)!;
+        Assert.Equal(40, c.PreviewVolume);
+        Assert.DoesNotContain("TryEffects", JsonConvert.SerializeObject(c, Dalamud));
+    }
 }

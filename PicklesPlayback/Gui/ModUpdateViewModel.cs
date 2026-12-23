@@ -76,6 +76,7 @@ internal sealed class ModUpdateViewModel(IModUpdateControl control, Configuratio
             {
                 WaitReason.Song => t.WaitSong,
                 WaitReason.Editor => t.WaitEditor,
+                WaitReason.TryMod => t.WaitTryMod,
                 WaitReason.OtherTemp => string.Format(t.WaitOtherTempFmt, s.WaitSource),
                 _ => t.WaitPenumbra,
             }, s.Wait is WaitReason.Editor or WaitReason.OtherTemp),

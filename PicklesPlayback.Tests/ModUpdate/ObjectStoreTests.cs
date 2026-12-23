@@ -51,3 +51,81 @@ public sealed class ObjectStoreTests : IDisposable
         Assert.False(store.Has(Sha(data), data.Length));
     }
 }
+
+/// <summary>The store's one-downloader lock and the clear that waits for an effect try to end.</summary>
+public sealed class ObjectStoreLockTests : IDisposable
+{
+    private readonly string dir = Path.Combine(Path.GetTempPath(), "cu-objlock-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        try { Directory.Delete(dir, true); } catch (IOException) { }
+    }
+
+    private ObjectStore WithOne()
+    {
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "abc"), "x");
+        return new ObjectStore(dir);
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-31]
+    public async Task ObjectStore_ClearWhileLocked_RunsOnRelease()
+    {
+        var store = WithOne();
+        var held = await store.Lock(CancellationToken.None);
+        store.Clear();
+        Assert.True(File.Exists(Path.Combine(dir, "abc")));   // a download holds the store
+        Assert.True(store.ClearPending);
+        held.Dispose();
+        store.ClearIfPending();   // the updater's next Tick
+        Assert.False(File.Exists(Path.Combine(dir, "abc")));
+        Assert.False(store.ClearPending);
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-32]
+    public async Task ObjectStore_LockSerialises_CancelledWaitReleasesNothing()
+    {
+        var store = WithOne();
+        var first = await store.Lock(CancellationToken.None);
+        using var cts = new CancellationTokenSource();
+        var second = store.Lock(cts.Token);
+        Assert.False(second.IsCompleted);
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+        var third = store.Lock(CancellationToken.None);
+        Assert.False(third.IsCompleted);   // the cancelled wait took nothing, released nothing
+        first.Dispose();
+        first.Dispose();   // twice: still one release
+        (await third).Dispose();
+        var fourth = store.Lock(CancellationToken.None);
+        Assert.True(fourth.IsCompleted);
+        (await fourth).Dispose();
+        // only the outermost callers take the lock
+        var root = PlayEmoteTests.SourceRoot();
+        var objects = File.ReadAllText(Path.Combine(root, "ModUpdate", "ObjectStore.cs"));
+        int fetch = Needle.At(objects, "public async Task Fetch(");
+        Assert.DoesNotContain("Lock(", objects[fetch..objects.IndexOf("public void Clear()", fetch, StringComparison.Ordinal)]);
+        Assert.DoesNotContain("Lock(", File.ReadAllText(Path.Combine(root, "Effects", "EffectPackages.cs")));
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-67]
+    public void RemoveRefused_NoObjectsClear_ThenClears()
+    {
+        var store = WithOne();
+        bool removed = false;
+        int asked = 0;
+        store.BeforeClear = () => { asked++; return removed; };
+        store.Clear();
+        Assert.True(File.Exists(Path.Combine(dir, "abc")));
+        Assert.True(store.ClearPending);
+        store.ClearIfPending();
+        Assert.Equal(2, asked);
+        removed = true;
+        store.ClearIfPending();
+        Assert.False(File.Exists(Path.Combine(dir, "abc")));
+        Assert.False(store.ClearPending);
+        store.ClearIfPending();
+        Assert.Equal(3, asked);   // nothing pending: not asked again
+    }
+}

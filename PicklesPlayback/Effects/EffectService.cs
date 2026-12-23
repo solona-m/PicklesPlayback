@@ -35,6 +35,16 @@ public interface IEffectControl
     void Dismiss();
     /// <summary>The cached preview file, asking for it when it isn't there yet (null until it is).</summary>
     string? Preview(string published, string? sha256, long maxBytes);
+
+    /// <summary>Trying an effect on your character (docs/design/effect-browser.md, "Trying an effect").</summary>
+    TryStatus Try { get; }
+    /// <summary>Tries the effect (the same one again stops it). Only posts: the work happens on the next framework tick.</summary>
+    void TryEffect(string optionId);
+    void PlayAgain();
+    void StopTrying(TryEnd why);
+    TryBlock TryBlocked(string optionId);
+    /// <summary>What trying it downloads: the package's size, or 0 when the effect is already in the DJ mod.</summary>
+    long TryDownloadSize(string optionId);
 }
 
 /// <summary>
@@ -191,8 +201,41 @@ public sealed class EffectService : IEffectControl, IDisposable
         return InstalledEffects.Classify(c, meta, p => File.Exists(ModPaths.ResolveInside(target.Folder, p)), target.Records, target.InstalledVersion, events);
     }
 
+    /// <summary>The try controller (the plugin sets it; null in tests that don't try).</summary>
+    public EffectTry? Tryer { get; set; }
+
+    public TryStatus Try => Tryer?.Status ?? TryStatus.Idle;
+
+    public void TryEffect(string optionId)
+    {
+        if (Tryer == null) return;
+        Catalogue? c;
+        lock (sync) c = state.Catalogue;
+        if (c?.Find(optionId) is { } e) Tryer.Request(e);
+    }
+
+    public void PlayAgain() => Tryer?.PlayAgain();
+
+    public void StopTrying(TryEnd why) => Tryer?.Stop(why);
+
+    public TryBlock TryBlocked(string optionId)
+    {
+        if (Tryer == null) return TryBlock.GameVersion;   // not wired (tests): nothing can play
+        Catalogue? c;
+        lock (sync) c = state.Catalogue;
+        return c?.Find(optionId) is { } e ? Tryer.Blocked(e) : TryBlock.NotListed;   // e.g. gone after a catalogue refresh
+    }
+
+    public long TryDownloadSize(string optionId)
+    {
+        var s = State;
+        if (s.Info.TryGetValue(optionId, out var info) && info.State is EffectState.Installed or EffectState.PartOfMod) return 0;
+        return s.Catalogue?.Find(optionId)?.PackageSize ?? 0;
+    }
+
     public bool Add(CatalogueEffect e)
     {
+        Tryer?.Stop(TryEnd.ChangeRequested);   // the apply gate makes sure of it, despawn first
         Catalogue? c;
         lock (sync) c = state.Catalogue;
         return c != null && updater.RequestEffect(new EffectRequest(EffectAction.Add, e.OptionId, e.OptionName, e, c));
@@ -200,6 +243,7 @@ public sealed class EffectService : IEffectControl, IDisposable
 
     public bool Uninstall(string optionId, string name)
     {
+        Tryer?.Stop(TryEnd.ChangeRequested);
         Catalogue? c;
         lock (sync) c = state.Catalogue;
         return updater.RequestEffect(new EffectRequest(EffectAction.Remove, optionId, name, c?.Find(optionId), c));
@@ -233,6 +277,7 @@ public sealed class EffectService : IEffectControl, IDisposable
 
     public void Dispose()
     {
+        Tryer?.Dispose();   // despawn (or forget), remove the try mod, then the game hook
         cts.Cancel();
         try { loading?.Wait(TimeSpan.FromSeconds(2)); }
         catch (AggregateException) { }

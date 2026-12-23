@@ -1343,6 +1343,26 @@
     "message": "{0}は変更されませんでした：{1}。",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "{0} も {1} にします",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "{0}: {1} が必要ですが、Cue-cumber は設定できません（{2}）",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} と {1} は {2} で別の選択が必要です。後の方を使います",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0}（{1} に必要）",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "必要",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "この曲で変更するものはありません。",
     "description": ""
@@ -1755,6 +1775,10 @@
     "message": "DJ MODの更新を終えるには Pickles Playlist Editor を閉じてください。",
     "description": ""
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "試していたエフェクトを Penumbra が外すのを待っています。",
+    "description": ""
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "Penumbraを待っています。",
     "description": ""
@@ -1864,7 +1888,7 @@
     "description": ""
   },
   "Effects.Open": {
-    "message": "エフェクト",
+    "message": "エフェクトを追加",
     "description": ""
   },
   "Effects.OpenTip": {
@@ -2003,6 +2027,118 @@
     "message": "キャンセルしました。何も変更されていません。",
     "description": ""
   },
+  "Effects.TryTip.Fmt": {
+    "message": "クリックでキャラクターに再生します（ダウンロード {0}）。DJ Mod には何も追加されません。",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "クリックで DJ Mod のファイルを使ってキャラクターに再生します。",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "クリックで試用をやめます。",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "試している間、画面上のすべてのキャラクターでこのエフェクトが変わります。",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "{0} を取得中…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "{0} を試用中。",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "{0} を試用中（{1}）。",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "もう一度再生",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "試用をやめる",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "{0} を試せませんでした: {1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "単体で再生できるものがありません",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "ファイルを安全に読み込めませんでした",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra がファイルを受け付けませんでした",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "{0} の試用を終了しました: 曲が始まりました。",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "{0} の試用を終了しました: エリアを移動しました。",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "{0} の試用を終了しました: Penumbra が再読み込みされました。",
+    "description": ""
+  },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "{0} の試用を終了しました: Cue-cumber が DJ Mod を変更しています。",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "エフェクトを試すには音楽を止めてください。",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra を利用できません。",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "このゲームバージョンでは試用できません。",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "キャラクターが利用できません。",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "このエフェクトはテクスチャのみを変更します。演奏中に DJ ステージに表示されます。",
+    "description": ""
+  },
+  "Effects.TryBlockedNotListed": {
+    "message": "このエフェクトは Pickles のリストにもうないため、試せません。",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "{1} を試すために {0} をダウンロードしますか？",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "ダウンロードして試す",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "試用中",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} MB",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} KB",
+    "description": ""
+  },
   "Effects.Kept.Fmt": {
     "message": "変更したファイルを残しました：{0}",
     "description": ""
@@ -2017,6 +2153,10 @@
   },
   "Effects.WaitEditor": {
     "message": "完了するにはPickles Playlist Editorを閉じてください。",
+    "description": ""
+  },
+  "Effects.WaitTryMod": {
+    "message": "試していたエフェクトを Penumbra が外すのを待っています。",
     "description": ""
   },
   "Effects.WaitPenumbra": {

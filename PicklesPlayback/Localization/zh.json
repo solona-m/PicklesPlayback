@@ -1343,6 +1343,26 @@
     "message": "未更改 {0}：{1}。",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "同时设置 {0}：{1}",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "需要 {0}：{1}，但 Cue-cumber 无法设置（{2}）",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} 和 {1} 需要 {2} 中不同的选项；使用后一个",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0}（{1} 需要）",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "需要",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "这首歌没有需要更改的内容。",
     "description": ""
@@ -1755,6 +1775,10 @@
     "message": "请关闭 Pickles Playlist Editor 以完成 DJ 模组更新。",
     "description": ""
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "正在等待 Penumbra 移除你试用的特效。",
+    "description": ""
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "正在等待 Penumbra。",
     "description": ""
@@ -1864,7 +1888,7 @@
     "description": ""
   },
   "Effects.Open": {
-    "message": "特效",
+    "message": "添加特效",
     "description": ""
   },
   "Effects.OpenTip": {
@@ -2003,6 +2027,118 @@
     "message": "已取消；没有任何更改。",
     "description": ""
   },
+  "Effects.TryTip.Fmt": {
+    "message": "点击即可在你的角色上播放（需下载 {0}）。不会向你的 DJ 模组添加任何内容。",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "点击即可用你的 DJ 模组中的文件在角色上播放。",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "点击即可停止试用。",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "试用期间，你屏幕上所有角色的这个特效都会改变。",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "正在获取 {0}…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "正在试用 {0}。",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "正在试用 {0}（{1}）。",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "再次播放",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "停止试用",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "无法试用 {0}：{1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "其中没有可以单独播放的内容",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "无法安全加载其文件",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra 未接受其文件",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "已停止试用 {0}：歌曲开始了。",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "已停止试用 {0}：你切换了区域。",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "已停止试用 {0}：Penumbra 已重新加载。",
+    "description": ""
+  },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "已停止试用 {0}：Cue-cumber 正在更改你的 DJ 模组。",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "停止音乐即可试用特效。",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra 不可用。",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "此游戏版本无法试用。",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "你的角色不可用。",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "此特效只改变贴图；演奏时会显示在你的 DJ 舞台上。",
+    "description": ""
+  },
+  "Effects.TryBlockedNotListed": {
+    "message": "此特效已不在 Pickles 的列表中，因此无法试用。",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "要下载 {0} 来试用 {1} 吗？",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "下载并试用",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "试用中",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} MB",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} KB",
+    "description": ""
+  },
   "Effects.Kept.Fmt": {
     "message": "保留了你改过的文件：{0}",
     "description": ""
@@ -2017,6 +2153,10 @@
   },
   "Effects.WaitEditor": {
     "message": "关闭 Pickles Playlist Editor 以完成。",
+    "description": ""
+  },
+  "Effects.WaitTryMod": {
+    "message": "正在等待 Penumbra 移除你试用的特效。",
     "description": ""
   },
   "Effects.WaitPenumbra": {

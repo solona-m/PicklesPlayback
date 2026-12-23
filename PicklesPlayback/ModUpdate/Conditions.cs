@@ -85,6 +85,42 @@ public static class Conditions
         }
     }
 
+    /// <summary>
+    /// Whether a Condition holds for the selected option Ids (any case): Setting, And, Or, Not, True and False. Anything
+    /// else, a malformed node or deeper than 32 is false (an effect try then leaves that group out). A null condition holds.
+    /// </summary>
+    public static bool Evaluate(JsonNode? c, IReadOnlySet<string> selected, int depth = 0)
+    {
+        if (c == null) return true;
+        if (depth > 32 || c is not JsonObject o) return false;
+        switch (Str(o["Type"]))
+        {
+            case "True": return true;
+            case "False": return false;
+            case "Setting": return Str(o["Setting"]) is { Length: > 0 } s && selected.Contains(s);
+            case "Not": return o["Condition"] is JsonObject inner && !Evaluate(inner, selected, depth + 1) && Valid2(inner, depth + 1);
+            case "And":
+                return o["Conditions"] is JsonArray all && all.All(k => k is JsonObject && Evaluate(k, selected, depth + 1));
+            case "Or":
+                return o["Conditions"] is JsonArray any && any.Any(k => k is JsonObject && Evaluate(k, selected, depth + 1));
+            default: return false;
+        }
+    }
+
+    // Not(x) of an x that can't be read is false too, not true: unreadable never selects a group.
+    private static bool Valid2(JsonNode? c, int depth)
+    {
+        if (depth > 32 || c is not JsonObject o) return false;
+        return Str(o["Type"]) switch
+        {
+            "True" or "False" => true,
+            "Setting" => Str(o["Setting"]).Length > 0,
+            "Not" => Valid2(o["Condition"], depth + 1),
+            "And" or "Or" => o["Conditions"] is JsonArray a && a.All(k => Valid2(k, depth + 1)),
+            _ => false,
+        };
+    }
+
     /// <summary>True when every node is Setting, And, Or or Not.</summary>
     public static bool Valid(JsonNode? c, int depth = 0)
     {

@@ -1343,6 +1343,26 @@
     "message": "{0} non changé : {1}.",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "règle aussi {0} : {1}",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "a besoin de {0} : {1}, que Cue-cumber ne peut pas régler ({2})",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} et {1} demandent des choix différents dans {2} ; le dernier est utilisé",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0} (requis par {1})",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "requis",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "Rien à changer pour ce morceau.",
     "description": ""
@@ -1755,6 +1775,10 @@
     "message": "Ferme Pickles Playlist Editor pour terminer la mise à jour du mod DJ.",
     "description": ""
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "En attente que Penumbra retire l'effet que tu essayais.",
+    "description": ""
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "En attente de Penumbra.",
     "description": ""
@@ -1864,7 +1888,7 @@
     "description": ""
   },
   "Effects.Open": {
-    "message": "Effets",
+    "message": "Ajouter des effets",
     "description": ""
   },
   "Effects.OpenTip": {
@@ -2003,6 +2027,118 @@
     "message": "Annulé ; rien n'a changé.",
     "description": ""
   },
+  "Effects.TryTip.Fmt": {
+    "message": "Clique pour le jouer sur ton personnage (téléchargement de {0}). Rien n'est ajouté à ton mod DJ.",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "Clique pour le jouer sur ton personnage, avec les fichiers de ton mod DJ.",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "Clique pour arrêter de l'essayer.",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "Pendant l'essai, cet effet change pour chaque personnage à ton écran.",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "Récupération de {0}…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "Essai de {0}.",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "Essai de {0} ({1}).",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "Rejouer",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "Arrêter l'essai",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "{0} n'a pas pu être essayé : {1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "rien dedans ne peut être joué seul",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "ses fichiers n'ont pas pu être chargés sans risque",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra n'a pas pris ses fichiers",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "Essai de {0} arrêté : une chanson a commencé.",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "Essai de {0} arrêté : tu as changé de zone.",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "Essai de {0} arrêté : Penumbra a été rechargé.",
+    "description": ""
+  },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "Essai de {0} arrêté : Cue-cumber modifie ton mod DJ.",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "Arrête la musique pour essayer un effet.",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra n'est pas disponible.",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "L'essai n'est pas disponible avec cette version du jeu.",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "Ton personnage n'est pas disponible.",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "Cet effet ne change que des textures ; il apparaît sur ta scène DJ quand tu joues.",
+    "description": ""
+  },
+  "Effects.TryBlockedNotListed": {
+    "message": "Cet effet n'est plus dans la liste de Pickles, il ne peut donc pas être essayé.",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "Télécharger {0} pour essayer {1} ?",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "Télécharger et essayer",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "Essai",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} Mo",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} Ko",
+    "description": ""
+  },
   "Effects.Kept.Fmt": {
     "message": "Tes fichiers modifiés sont gardés : {0}",
     "description": ""
@@ -2017,6 +2153,10 @@
   },
   "Effects.WaitEditor": {
     "message": "Ferme Pickles Playlist Editor pour terminer.",
+    "description": ""
+  },
+  "Effects.WaitTryMod": {
+    "message": "En attente que Penumbra retire l'effet que tu essayais.",
     "description": ""
   },
   "Effects.WaitPenumbra": {

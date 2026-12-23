@@ -12,7 +12,8 @@ namespace PicklesPlayback.ModUpdate;
 
 public enum UpdatePhase { Idle, NotEnrolled, Checking, Downloading, UpToDate, Ready, Waiting, Applied, Failed, Ambiguous, Unsupported, NoMatch }
 
-public enum WaitReason { None, Song, Editor, Penumbra, OtherTemp }
+/// <summary>Why an apply waits. <see cref="TryMod"/>: an effect try's temporary mod couldn't be removed yet.</summary>
+public enum WaitReason { None, Song, Editor, Penumbra, OtherTemp, TryMod }
 
 /// <summary>What Settings shows. Immutable; replaced on every change.</summary>
 public sealed record UpdateStatus(UpdatePhase Phase, WaitReason Wait = WaitReason.None, string WaitSource = "",
@@ -45,6 +46,11 @@ public sealed class ModUpdaterHost
     public Func<string, long?> FreeBytes { get; init; } = DefaultFreeBytes;
     /// <summary>Pickles' effect site (the catalogue's folder), for effect packages.</summary>
     public Func<IUpdateSource>? EffectSource { get; init; }
+    /// <summary>
+    /// Ends an effect try before an apply or an object-store clear: despawn (or forget) first, then remove the try's
+    /// temporary mod. False when the removal was refused: the apply waits and the clear stays pending.
+    /// </summary>
+    public Func<bool> ClearEffectTry { get; init; } = () => true;
     /// <summary>Runs a background check (tests run it inline).</summary>
     public Func<Func<Task>, Task> Background { get; init; } = work => Task.Run(work);
 
@@ -109,7 +115,7 @@ public sealed partial class ModUpdater : IDisposable
         this.host = host;
         store = new UpdateStateStore(host.StateDirectory);
         effects = new Effects.EffectStore(host.StateDirectory, m => host.Log.Warning(m));
-        objects = new ObjectStore(Path.Combine(host.StateDirectory, "objects"));
+        objects = new ObjectStore(Path.Combine(host.StateDirectory, "objects")) { BeforeClear = host.ClearEffectTry };
         applier = new UpdateApplier(host.StateDirectory);
     }
 
@@ -214,6 +220,7 @@ public sealed partial class ModUpdater : IDisposable
             return;
         }
         CheckPostFlush();
+        objects.ClearIfPending();
         if (Interlocked.Exchange(ref reloadAfterRecovery, null) is { } dir)   // also set by a check's recovery, off this thread
         {
             var name = host.Penumbra.ModList()?.GetValueOrDefault(dir);
@@ -334,7 +341,8 @@ public sealed partial class ModUpdater : IDisposable
             }
 
             Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
-            foreach (var (sha, size) in plan.Downloads) await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
+            using (await objects.Lock(ct).ConfigureAwait(false))
+                foreach (var (sha, size) in plan.Downloads) await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
             applier.CleanStrays(mod.Folder);
             Directory.CreateDirectory(host.StateDirectory);
             UpdateStateStore.WriteAtomic(StagingFile, System.Text.Encoding.UTF8.GetBytes(mod.Folder));
@@ -477,6 +485,9 @@ public sealed partial class ModUpdater : IDisposable
             if (!ok) return WaitReason.Penumbra;
             if (own != null) before[c] = own;
         }
+        // last, once everything else lets the apply start: a try's files may be what it replaces (a wait on another
+        // check leaves the try playing)
+        if (!host.ClearEffectTry()) return WaitReason.TryMod;
         return WaitReason.None;
     }
 

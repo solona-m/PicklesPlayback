@@ -1343,6 +1343,26 @@
     "message": "{0} не изменено: {1}.",
     "description": ""
   },
+  "Cue.CompanionTip.Fmt": {
+    "message": "также ставит {0}: {1}",
+    "description": ""
+  },
+  "Cue.CompanionMissing.Fmt": {
+    "message": "нужно {0}: {1}, но Cue-cumber не может это поставить ({2})",
+    "description": ""
+  },
+  "Cue.CompanionConflict.Fmt": {
+    "message": "{0} и {1} требуют разного выбора в {2}; используется последний",
+    "description": ""
+  },
+  "Cue.NeededBy.Fmt": {
+    "message": "{0} (нужно для {1})",
+    "description": ""
+  },
+  "Cue.NeededTag": {
+    "message": "нужно",
+    "description": ""
+  },
   "Cue.NothingToApply": {
     "message": "Для этой песни нечего менять.",
     "description": ""
@@ -1755,6 +1775,10 @@
     "message": "Закройте Pickles Playlist Editor, чтобы завершить обновление DJ-мода.",
     "description": ""
   },
+  "ModUpdate.Wait.TryMod": {
+    "message": "Ждём, пока Penumbra уберёт эффект, который вы пробовали.",
+    "description": ""
+  },
   "ModUpdate.Wait.Penumbra": {
     "message": "Ожидание Penumbra.",
     "description": ""
@@ -1864,7 +1888,7 @@
     "description": ""
   },
   "Effects.Open": {
-    "message": "Эффекты",
+    "message": "Добавить эффекты",
     "description": ""
   },
   "Effects.OpenTip": {
@@ -2003,6 +2027,118 @@
     "message": "Отменено; ничего не изменилось.",
     "description": ""
   },
+  "Effects.TryTip.Fmt": {
+    "message": "Нажмите, чтобы проиграть его на персонаже (загрузка {0}). В DJ-мод ничего не добавляется.",
+    "description": ""
+  },
+  "Effects.TryLocalTip": {
+    "message": "Нажмите, чтобы проиграть его на персонаже из файлов вашего DJ-мода.",
+    "description": ""
+  },
+  "Effects.TryStopTip": {
+    "message": "Нажмите, чтобы перестать его пробовать.",
+    "description": ""
+  },
+  "Effects.TryGameEffectNote": {
+    "message": "Пока вы пробуете, этот эффект меняется у всех персонажей на вашем экране.",
+    "description": ""
+  },
+  "Effects.TryPreparing.Fmt": {
+    "message": "Загрузка {0}…",
+    "description": ""
+  },
+  "Effects.Trying.Fmt": {
+    "message": "Пробуем {0}.",
+    "description": ""
+  },
+  "Effects.TryingChoices.Fmt": {
+    "message": "Пробуем {0} ({1}).",
+    "description": ""
+  },
+  "Effects.PlayAgain": {
+    "message": "Ещё раз",
+    "description": ""
+  },
+  "Effects.StopTrying": {
+    "message": "Перестать пробовать",
+    "description": ""
+  },
+  "Effects.TryFailed.Fmt": {
+    "message": "Не удалось попробовать {0}: {1}",
+    "description": ""
+  },
+  "Effects.TryNothing": {
+    "message": "в нём нет ничего, что можно проиграть отдельно",
+    "description": ""
+  },
+  "Effects.TryUnsafe": {
+    "message": "его файлы не удалось безопасно загрузить",
+    "description": ""
+  },
+  "Effects.TryPenumbraRefused": {
+    "message": "Penumbra не приняла его файлы",
+    "description": ""
+  },
+  "Effects.TryEndedSong.Fmt": {
+    "message": "Пробу {0} остановили: началась песня.",
+    "description": ""
+  },
+  "Effects.TryEndedZone.Fmt": {
+    "message": "Пробу {0} остановили: вы сменили зону.",
+    "description": ""
+  },
+  "Effects.TryEndedPenumbra.Fmt": {
+    "message": "Пробу {0} остановили: Penumbra перезагрузилась.",
+    "description": ""
+  },
+  "Effects.TryEndedApplying.Fmt": {
+    "message": "Пробу {0} остановили: Cue-cumber изменяет ваш DJ-мод.",
+    "description": ""
+  },
+  "Effects.TryBlockedPlaying": {
+    "message": "Остановите музыку, чтобы попробовать эффект.",
+    "description": ""
+  },
+  "Effects.TryBlockedPenumbra": {
+    "message": "Penumbra недоступна.",
+    "description": ""
+  },
+  "Effects.TryUnavailableGame": {
+    "message": "Пробовать нельзя в этой версии игры.",
+    "description": ""
+  },
+  "Effects.TryBlockedNoCharacter": {
+    "message": "Персонаж недоступен.",
+    "description": ""
+  },
+  "Effects.TryBlockedTextures": {
+    "message": "Этот эффект меняет только текстуры; он виден на вашей DJ-сцене, когда вы играете.",
+    "description": ""
+  },
+  "Effects.TryBlockedNotListed": {
+    "message": "Этого эффекта больше нет в списке Pickles, поэтому его нельзя попробовать.",
+    "description": ""
+  },
+  "Effects.TryConfirm.Fmt": {
+    "message": "Скачать {0}, чтобы попробовать {1}?",
+    "description": ""
+  },
+  "Effects.TryConfirmButton": {
+    "message": "Скачать и попробовать",
+    "description": ""
+  },
+  "Effects.StateTrying": {
+    "message": "Пробуем",
+    "description": ""
+  },
+  "Effects.SizeMb.Fmt": {
+    "message": "{0} МБ",
+    "description": ""
+  },
+  "Effects.SizeKb.Fmt": {
+    "message": "{0} КБ",
+    "description": ""
+  },
   "Effects.Kept.Fmt": {
     "message": "Изменённые тобой файлы оставлены: {0}",
     "description": ""
@@ -2017,6 +2153,10 @@
   },
   "Effects.WaitEditor": {
     "message": "Закрой Pickles Playlist Editor, чтобы завершить.",
+    "description": ""
+  },
+  "Effects.WaitTryMod": {
+    "message": "Ждём, пока Penumbra уберёт эффект, который вы пробовали.",
     "description": ""
   },
   "Effects.WaitPenumbra": {

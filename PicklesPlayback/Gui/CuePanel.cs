@@ -295,6 +295,7 @@ internal sealed class CuePanel(ThemePalette p, CuePanelViewModel vm, Action open
                 if (ImGuiComponents.IconButton(1, FontAwesomeIcon.Times)) vm.ClearGroup(s, row.Group);
                 if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Cue.ClearOneTip);
             }
+            else if (row.NeededBy != null) ImGui.TextColored(p.AccentBright, Strings.Cue.NeededTag);
             else if (row.From is { } k) ImGui.TextColored(p.TextDim, string.Format(Strings.Cue.FromFmt, k));
             else ImGui.NewLine();
             ImGui.PopID();

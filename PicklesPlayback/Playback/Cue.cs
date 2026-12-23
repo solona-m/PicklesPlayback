@@ -171,6 +171,13 @@ internal sealed record CueFoldResult(
     IReadOnlyDictionary<(string Mod, string Group), int> ConflictOff,
     IReadOnlySet<(string Mod, string Group)> Domain)
 {
+    /// <summary>Groups a cue set as a companion of another change (a jar turned on for its show): the index and the group that needed it.</summary>
+    public IReadOnlyDictionary<(string Mod, string Group), (int Index, string NeededBy)> CompanionOf { get; init; } =
+        new Dictionary<(string Mod, string Group), (int Index, string NeededBy)>();
+
+    /// <summary>Companions that couldn't be set, or that two changes in one cue disagreed on.</summary>
+    public IReadOnlyList<CompanionIssue> CompanionProblems { get; init; } = Array.Empty<CompanionIssue>();
+
     public IReadOnlyList<string>? Get(string mod, string group) => Values.TryGetValue((mod, group), out var v) ? v : null;
 
     public bool IsEnabled(string mod) => Enabled.TryGetValue(mod, out bool e) && e;
@@ -184,6 +191,14 @@ internal sealed record CueFoldResult(
 
 /// <summary>Why a change in a cue can't apply.</summary>
 internal enum CueProblem { None, ModMissing, GroupGone, LeftAlone, OptionGone, ModOff }
+
+/// <summary>Why a companion wasn't set as asked: its group is Leave alone, the group or option is gone, or two changes in one cue
+/// need different choices in it (the later wins).</summary>
+internal enum CompanionProblem { LeftAlone, Gone, Conflict }
+
+/// <summary>A companion problem at queue index <paramref name="Index"/>: <paramref name="NeededBy"/> needs <paramref name="Companion"/>.
+/// For a Conflict, <paramref name="Other"/> is the earlier group whose choice lost.</summary>
+internal sealed record CompanionIssue(int Index, CueChange NeededBy, OptionCompanion Companion, CompanionProblem Problem, string? Other = null);
 
 /// <summary>
 /// The carry-forward model: what is on at song N is what was on at Play (the initial values), then each earlier cue
@@ -204,6 +219,23 @@ internal static class CueFolding
         if (mod.IsSongMod && state != null && state.Has(c.Mod) && !state.IsEnabled(c.Mod)) return CueProblem.ModOff;
         return CueProblem.None;
     }
+
+    /// <summary>A companion's problem in this catalog, or null when it can be set.</summary>
+    public static CompanionProblem? CheckCompanion(string mod, OptionCompanion c, CueModCatalog catalog)
+    {
+        var g = catalog.Find(mod, c.Group);
+        if (g == null || g.Option(c.Option) == null) return CompanionProblem.Gone;
+        if (g.Role == CueRole.LeaveAlone) return CompanionProblem.LeftAlone;
+        return null;
+    }
+
+    /// <summary>The words for a companion problem.</summary>
+    public static string Describe(CompanionProblem p) => p switch
+    {
+        CompanionProblem.LeftAlone => Strings.Cue.ProblemLeftAlone,
+        CompanionProblem.Gone => Strings.Cue.ProblemOptionGone,
+        _ => "",
+    };
 
     /// <summary>The words for a problem, for a warning or a tooltip.</summary>
     public static string Describe(CueProblem p) => p switch
@@ -245,9 +277,16 @@ internal static class CueFolding
         var noOff = new List<((string, string), int)>();
         var conflictOff = new Dictionary<(string, string), int>();
         var domain = new HashSet<(string Mod, string Group)>(touched ?? new HashSet<(string, string)>());
+        var companionOf = new Dictionary<(string Mod, string Group), (int Index, string NeededBy)>();
+        var issues = new List<CompanionIssue>();
         foreach (var cue in cues)
             foreach (var c in cue.Changes)
-                if (Validate(c, catalog) == CueProblem.None) domain.Add(c.Key);
+            {
+                if (Validate(c, catalog) != CueProblem.None) continue;
+                domain.Add(c.Key);
+                foreach (var comp in catalog.Find(c.Mod, c.Group)!.CompanionsOf(c.Options))
+                    if (CheckCompanion(c.Mod, comp, catalog) == null) domain.Add((c.Mod, comp.Group));
+            }
 
         for (int i = 0; i <= n && i < cues.Count; i++)
         {
@@ -259,8 +298,31 @@ internal static class CueFolding
                 setAt[c.Key] = i;
                 setByCue.Add(c.Key);
                 conflictOff.Remove(c.Key);
+                companionOf.Remove(c.Key);
                 applied.Add(c);
             }
+            // Companions (jar gates): a change whose options need another group's choice sets it too, as a cue change at
+            // this index. The cue's own change to that group wins; within one cue the later change wins.
+            var gatedHere = new Dictionary<(string Mod, string Group), (string Option, string By)>();
+            foreach (var c in applied)
+                foreach (var comp in catalog.Find(c.Mod, c.Group)!.CompanionsOf(c.Options))
+                {
+                    var key = (c.Mod, comp.Group);
+                    if (cues[i].Get(c.Mod, comp.Group) != null) continue;
+                    if (CheckCompanion(c.Mod, comp, catalog) is { } problem)
+                    {
+                        issues.Add(new CompanionIssue(i, c, comp, problem));
+                        continue;
+                    }
+                    if (gatedHere.TryGetValue(key, out var prev) && prev.Option != comp.Option)
+                        issues.Add(new CompanionIssue(i, c, comp, CompanionProblem.Conflict, prev.By));
+                    gatedHere[key] = (comp.Option, c.Group);
+                    values[key] = new[] { comp.Option };
+                    setAt[key] = i;
+                    setByCue.Add(key);
+                    conflictOff.Remove(key);
+                    companionOf[key] = (i, c.Group);
+                }
             // A mod that's off is turned on only by a cue value that changes something; a song mod never is.
             foreach (var mod in catalog.Mods)
             {
@@ -288,10 +350,15 @@ internal static class CueFolding
                     values[key] = off;
                     setAt[key] = i;
                     conflictOff[key] = i;
+                    companionOf.Remove(key);
                     domain.Add(key);
                 }
             }
         }
-        return new CueFoldResult(values, enabled, setAt, enabledFrom, noOff, conflictOff, domain);
+        return new CueFoldResult(values, enabled, setAt, enabledFrom, noOff, conflictOff, domain)
+        {
+            CompanionOf = companionOf,
+            CompanionProblems = issues,
+        };
     }
 }

@@ -25,6 +25,14 @@ internal sealed class FakeEffectControl : IEffectControl
     public void ApplyAnyway() => Calls.Add("anyway");
     public void Dismiss() => Calls.Add("dismiss");
     public string? Preview(string published, string? sha256, long maxBytes) { Calls.Add("preview " + published); return null; }
+    public TryStatus Try { get; set; } = TryStatus.Idle;
+    public TryBlock Block { get; set; }
+    public long DownloadSize { get; set; } = 10;
+    public void TryEffect(string optionId) => Calls.Add("try " + optionId);
+    public void PlayAgain() => Calls.Add("again");
+    public void StopTrying(TryEnd why) => Calls.Add("stop " + why);
+    public TryBlock TryBlocked(string optionId) => Block;
+    public long TryDownloadSize(string optionId) => DownloadSize;
 }
 
 public class EffectBrowserViewModelTests
@@ -262,6 +270,132 @@ public class EffectBrowserViewModelTests
     {
         Assert.False(EffectText.Safe("Laser###evil").Contains("##", StringComparison.Ordinal));
         Assert.Equal("abc…", EffectText.Clip("abcdef", 4));
+    }
+
+    // ------------------------------------------------------------------ trying an effect
+
+    [Theory] // [AC-cue-gates-try-effects-10][EDGE-cue-gates-try-effects-52]
+    [InlineData(TryBlock.Playing)]
+    [InlineData(TryBlock.Penumbra)]
+    [InlineData(TryBlock.GameVersion)]
+    [InlineData(TryBlock.NoCharacter)]
+    [InlineData(TryBlock.TexturesOnly)]
+    [InlineData(TryBlock.NotListed)]
+    public void Vm_TryBlocked_Reasons(TryBlock block)
+    {
+        var fx = Fx("Back Red", "v6 Back");
+        var control = new FakeEffectControl { State = State([fx], Target()), Block = block };
+        var vm = new EffectBrowserViewModel(control);
+        var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
+        Assert.Equal(EffectBrowserViewModel.BlockText(block), vm.TryTip(tile));
+        vm.ClickPreview(tile);
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("try "));
+    }
+
+    [Fact] // [AC-cue-gates-try-effects-13][EDGE-cue-gates-try-effects-47]
+    public void Vm_TooltipAndConfirmShowPackageSize_Over50MbConfirms()
+    {
+        var jar = Fx("Jar 1 - New Year's", "v6 Event Jars", EffectSection.Event);
+        var control = new FakeEffectControl { State = State([jar], Target()), DownloadSize = 97_474_454 };
+        var vm = new EffectBrowserViewModel(control);
+        var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
+        Assert.Contains("97 MB", vm.TryTip(tile));
+        vm.ClickPreview(tile);
+        Assert.Equal(jar.OptionId, vm.ConfirmTry);
+        Assert.Contains("97 MB", vm.ConfirmTryText);
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("try "));
+        vm.ConfirmTryNo();   // declining starts nothing
+        Assert.Null(vm.ConfirmTry);
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("try "));
+        vm.ClickPreview(tile);
+        vm.ConfirmTryYes();
+        Assert.Contains("try " + jar.OptionId, control.Calls);
+
+        control.DownloadSize = 50_000_000;   // at the line: no question (only above it asks)
+        control.Calls.Clear();
+        vm.ClickPreview(tile);
+        Assert.Null(vm.ConfirmTry);
+        Assert.Contains("try " + jar.OptionId, control.Calls);
+        control.DownloadSize = 0;
+        Assert.StartsWith(Strings.Effects.TryLocalTip, vm.TryTip(tile));
+    }
+
+    [Theory] // [AC-cue-gates-try-effects-11][EDGE-cue-gates-try-effects-40] adversarial QA: Pickles' own effects share paths too
+    [InlineData(EffectSection.Untested)]
+    [InlineData(EffectSection.Pickles)]
+    [InlineData(EffectSection.Event)]
+    public void Vm_EveryTileTooltip_EveryCharacterNote(EffectSection section)
+    {
+        var fx = Fx("Some effect", "v6 Back", section);
+        var vm = new EffectBrowserViewModel(new FakeEffectControl { State = State([fx], Target()) });
+        var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
+        Assert.EndsWith(Strings.Effects.TryGameEffectNote, vm.TryTip(tile));
+    }
+
+    [Fact] // adversarial QA: a song started while the big-download question was open; closing the window drops the question
+    public void Vm_ConfirmYesAfterSongStarted_StartsNothing_WindowCloseClearsQuestion()
+    {
+        var jar = Fx("Jar 1 - New Year's", "v6 Event Jars", EffectSection.Event);
+        var control = new FakeEffectControl { State = State([jar], Target()), DownloadSize = 97_474_454 };
+        var vm = new EffectBrowserViewModel(control);
+        var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
+        vm.ClickPreview(tile);
+        control.Block = TryBlock.Playing;
+        vm.ConfirmTryYes();
+        Assert.DoesNotContain(control.Calls, c => c.StartsWith("try "));
+        Assert.Null(vm.ConfirmTry);
+        control.Block = TryBlock.None;
+        vm.ClickPreview(tile);
+        vm.WindowClosed();
+        Assert.Null(vm.ConfirmTry);
+        control.Try = new TryStatus(TryPhase.Failed, jar.OptionId, jar.OptionName, Problem: TryProblem.Playing);
+        Assert.Contains(Strings.Effects.TryBlockedPlaying, vm.TryLine!.Value.Text);
+        control.Try = new TryStatus(TryPhase.Ended, jar.OptionId, jar.OptionName, Ended: TryEnd.Applying);
+        Assert.Equal(string.Format(Strings.Effects.TryEndedApplyingFmt, jar.OptionName), vm.TryLine!.Value.Text);
+    }
+
+    [Theory] // adversarial QA: the unit edges go by what is shown
+    [InlineData(9_949_999L, "9.9 MB")]
+    [InlineData(9_950_000L, "10 MB")]
+    [InlineData(10_000_000L, "10 MB")]
+    [InlineData(999_499L, "999 KB")]
+    [InlineData(999_500L, "1.0 MB")]
+    [InlineData(97_474_454L, "97 MB")]
+    public void Size_UnitEdges(long bytes, string shown)
+    {
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+        try { Assert.Equal(shown, EffectBrowserViewModel.Size(bytes)); }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved; }
+    }
+
+    [Fact] // [EDGE-cue-gates-try-effects-62][EDGE-cue-gates-try-effects-43]
+    public void Vm_TryLine_PlayAgainStop_SameTileStops_WindowCloseStops()
+    {
+        var fx = Fx("Jar 1 - New Year's", "v6 Event Jars", EffectSection.Event);
+        var control = new FakeEffectControl { State = State([fx], Target()) };
+        var vm = new EffectBrowserViewModel(control);
+        var tile = vm.Sections().SelectMany(s => s.Tiles).Single();
+        Assert.Null(vm.TryLine);
+        control.Try = new TryStatus(TryPhase.Preparing, fx.OptionId, fx.OptionName);
+        Assert.Equal(string.Format(Strings.Effects.TryPreparingFmt, fx.OptionName), vm.TryLine!.Value.Text);
+        Assert.True(vm.ShowStopTrying);
+        Assert.False(vm.ShowPlayAgain);
+        control.Try = new TryStatus(TryPhase.Trying, fx.OptionId, fx.OptionName, ["Midnight Clock - Pre-show"], 3);
+        Assert.Equal(string.Format(Strings.Effects.TryingChoicesFmt, fx.OptionName, "Midnight Clock - Pre-show"), vm.TryLine!.Value.Text);
+        Assert.True(vm.IsTrying(fx.OptionId));
+        Assert.Equal(Strings.Effects.TryStopTip, vm.TryTip(tile));
+        vm.PlayAgain();
+        vm.ClickPreview(tile);   // the same tile again: the controller stops it
+        vm.StopTrying();
+        vm.WindowClosed();
+        Assert.Equal(["again", "try " + fx.OptionId, "stop Stopped", "stop WindowClosed"], control.Calls);
+        control.Try = new TryStatus(TryPhase.Failed, fx.OptionId, fx.OptionName, Problem: TryProblem.Unsafe);
+        Assert.Equal((string.Format(Strings.Effects.TryFailedFmt, fx.OptionName, Strings.Effects.TryUnsafe), true), vm.TryLine!.Value);
+        control.Try = new TryStatus(TryPhase.Ended, fx.OptionId, fx.OptionName, Ended: TryEnd.SongStarted);
+        Assert.Equal(string.Format(Strings.Effects.TryEndedSongFmt, fx.OptionName), vm.TryLine!.Value.Text);
+        control.Try = control.Try with { Ended = TryEnd.Stopped };
+        Assert.Null(vm.TryLine);
     }
 }
 

@@ -58,6 +58,30 @@ public static partial class CatalogueFormat
     /// <summary>The event jar menu (<c>v6 Event Packages</c> in NYE V1.5, <c>v6 Event Jars</c> in the framework base). Found by Id only.</summary>
     public const string JarMenuGroupId = "aaec8402-e058-5a26-99e3-4704737cbd8e";
 
+    /// <summary><c>v6 Event Size</c>: a framework modifier every jar's helpers read. Pickles keeps the Id across releases.</summary>
+    public const string EventSizeGroupId = "f1fda95e-ce92-5da3-9e20-5a7bb804c003";
+
+    /// <summary><c>v6 Event Booth</c>: a framework modifier every jar's helpers read. Pickles keeps the Id across releases.</summary>
+    public const string EventBoothGroupId = "d4cd9dc2-35bd-5e19-a2c8-ec285e172029";
+
+    /// <summary>Menus whose effects change textures only (no .avfx anywhere in their option or helpers, checked on 6.586):
+    /// nothing in them can be played on its own, so they can't be tried. By group Id.</summary>
+    public static readonly IReadOnlySet<string> TextureOnlyMenuIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "d3e8ac18-8f93-542a-ada9-fc37e85a8533",   // V5 Fog Machine Color
+        "7f508d5d-001e-5c43-8058-fb14c0c0646d",   // v6 DJ Textures
+        "2f7d5e56-4195-5a98-a962-dfe6fd70084e",   // v6 Table & Speaker Color
+        "1f508dec-8be9-5abf-b971-39320f73a6f8",   // v6 Custom Screen
+        "dcf9dbc6-8845-575b-b54a-8c24f2bf0081",   // v6 Stand Lighting
+    };
+
+    /// <summary>The event framework's own menus (tools/v6-split/EVENT_FRAMEWORK.md): never given a jar gate, so picking a
+    /// size or booth on a cue never turns a jar on.</summary>
+    public static readonly IReadOnlySet<Guid> FrameworkGroupIds = new HashSet<Guid>
+    {
+        Guid.Parse(JarMenuGroupId), Guid.Parse(EventSizeGroupId), Guid.Parse(EventBoothGroupId),
+    };
+
     [GeneratedRegex(@"^packages/[A-Za-z0-9._-]{1,40}/([0-9a-fA-F-]{36})\.zip$")]
     private static partial Regex PackagePattern();
 

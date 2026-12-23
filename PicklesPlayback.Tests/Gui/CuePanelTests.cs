@@ -13,7 +13,7 @@ internal sealed class CueGuiRig
     public readonly List<EditCommand> Edits = new();
     public readonly QueueViewModel Queue;
     public readonly CuePanelViewModel Panel;
-    public readonly CueModCatalog Catalog = Catalog(Pickles(), Mixed());
+    public CueModCatalog Catalog = Catalog(Pickles(), Mixed());
     public List<QueueRow> Rows;
     public CueValues Live;
     public PlaybackSnapshot Playback = PlaybackSnapshot.Initial;

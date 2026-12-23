@@ -82,6 +82,30 @@ option can bring which files. All of this lives in `ModConditions`.
 - If a later version drops `Hide`, its routes stop being routes: the selectors fall back to file-less groups (not cue
   groups) and the routes show as locked rows. That's the symptom to look for.
 
+### Jar gates
+
+An event jar's show menu (`v6 Jar 1 - New Year's`) changes no files; its hidden helper routes do, and each needs the
+jar's option in `v6 Event Jars` at its root. A cue that set only the show showed nothing while Event Jars was Off
+(seen on 2026-12-22). So a show carries a **companion**: the jar choice it needs, set by the same cue in the same
+temporary write.
+
+- **Rule** (`ModConditions.JarGates`, run once per mod read): an option gets (jar menu, jar k) only when the jar menu
+  is found by its fixed Id; every file-carrying route that names the option, and every one that names any option of
+  its group, has `Setting(jar k)` as a root conjunct (a root Setting or a term of a root And, nested Ands flattened);
+  its own option has no files or manipulations; it isn't a Single group's Off; its group isn't one of the framework
+  menus (`v6 Event Jars`, `v6 Event Size`, `v6 Event Booth`, fixed Ids in `CatalogueFormat.FrameworkGroupIds`); and no
+  unreadable condition names it or its group. A jar behind an `Or` or a `Not` gives none.
+- **Result on the real data**, counted by code (`JarGateReadTests`): exactly the 6 New Year's shows, on 6.586 + Jar 1
+  full and slim. No base menu, no Event Size or Event Booth: a cue that picks a size or booth never turns a jar on.
+  The general "required conjuncts" rule was rejected: on the slim copy it turned DJ Table Off and Venue Lasers on.
+- **Fold**: a companion is a cue change at that index (it carries forward, Stop puts it back, a later cue that sets
+  Event Jars wins). The cue's own change to that group wins. Two shows of different jars in one cue: the later wins,
+  with a warning. A companion into a group that is Leave alone, gone, or lacks the option isn't written; the queue
+  line warns and the switch logs why. Companions live in the catalog (`CueOption.Companions`), never in the saved
+  cue, so old queues get them too.
+- **Words**: the queue line's tooltip says "also sets v6 Event Jars: Jar 1 - New Year's"; the panel shows the jar's
+  row as "Jar 1 - New Year's (needed by v6 Jar 1 - New Year's)" with a *needed* tag, counted under Changed.
+
 ## UI
 
 ### Collapsed bar (board 1)

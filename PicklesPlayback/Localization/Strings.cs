@@ -559,6 +559,11 @@ internal sealed class CueStrings
     public readonly string WriteFailedFmt = PicklesLoc.Localize("Cue.WriteFailed.Fmt", "Dances & VFX in {0} not changed: {1}.");
     public readonly string ModOffFmt = PicklesLoc.Localize("Cue.ModOff.Fmt", "Dances & VFX in {0} not changed: its mod is off.");
     public readonly string SkippedFmt = PicklesLoc.Localize("Cue.Skipped.Fmt", "{0} not changed: {1}.");
+    public readonly string CompanionTipFmt = PicklesLoc.Localize("Cue.CompanionTip.Fmt", "also sets {0}: {1}");
+    public readonly string CompanionMissingFmt = PicklesLoc.Localize("Cue.CompanionMissing.Fmt", "needs {0}: {1}, which Cue-cumber can't set ({2})");
+    public readonly string CompanionConflictFmt = PicklesLoc.Localize("Cue.CompanionConflict.Fmt", "{0} and {1} need different choices in {2}; the later one is used");
+    public readonly string NeededByFmt = PicklesLoc.Localize("Cue.NeededBy.Fmt", "{0} (needed by {1})");
+    public readonly string NeededTag = PicklesLoc.Localize("Cue.NeededTag", "needed");
     public readonly string NothingToApply = PicklesLoc.Localize("Cue.NothingToApply", "Nothing to change for this song.");
 
     // Dances & VFX panel, queue lines, now playing
@@ -701,6 +706,7 @@ internal sealed class ModUpdateStrings
     public readonly string StatusNoMatch = PicklesLoc.Localize("ModUpdate.Status.NoMatch", "Couldn't tell which version you have; reinstall the full pack once.");
     public readonly string WaitSong = PicklesLoc.Localize("ModUpdate.Wait.Song", "Waiting until no song is playing.");
     public readonly string WaitEditor = PicklesLoc.Localize("ModUpdate.Wait.Editor", "Close Pickles Playlist Editor to finish the DJ mod update.");
+    public readonly string WaitTryMod = PicklesLoc.Localize("ModUpdate.Wait.TryMod", "Waiting for Penumbra to drop the effect you were trying.");
     public readonly string WaitPenumbra = PicklesLoc.Localize("ModUpdate.Wait.Penumbra", "Waiting for Penumbra.");
     public readonly string WaitOtherTempFmt = PicklesLoc.Localize("ModUpdate.Wait.OtherTemp.Fmt", "A temporary setting from {0} on the DJ mod is holding the update.");
     public readonly string OverrideWarningFmt = PicklesLoc.Localize("ModUpdate.OverrideWarning.Fmt", "Update now clears {0}'s temporary setting on this mod.");
@@ -749,7 +755,7 @@ internal sealed class ModUpdateStrings
 internal sealed class EffectsStrings
 {
     public readonly string Title = PicklesLoc.Localize("Effects.Title", "Effects");
-    public readonly string Open = PicklesLoc.Localize("Effects.Open", "Effects");
+    public readonly string Open = PicklesLoc.Localize("Effects.Open", "Add Effects");
     public readonly string OpenTip = PicklesLoc.Localize("Effects.OpenTip", "Browse DJ Pickles effects and add them to your DJ mod.");
     public readonly string Search = PicklesLoc.Localize("Effects.Search", "Search effects");
     public readonly string AllMenus = PicklesLoc.Localize("Effects.AllMenus", "All menus");
@@ -784,10 +790,39 @@ internal sealed class EffectsStrings
     public readonly string AddedFmt = PicklesLoc.Localize("Effects.Added.Fmt", "Added {0}. It's off until you choose it in Penumbra.");
     public readonly string RemovedFmt = PicklesLoc.Localize("Effects.Removed.Fmt", "Uninstalled {0}.");
     public readonly string Cancelled = PicklesLoc.Localize("Effects.Cancelled", "Cancelled; nothing changed.");
+    public readonly string TryTipFmt = PicklesLoc.Localize("Effects.TryTip.Fmt", "Click to play it on your character ({0} download). Nothing is added to your DJ mod.");
+    public readonly string TryLocalTip = PicklesLoc.Localize("Effects.TryLocalTip", "Click to play it on your character, from your DJ mod's files.");
+    public readonly string TryStopTip = PicklesLoc.Localize("Effects.TryStopTip", "Click to stop trying it.");
+    public readonly string TryGameEffectNote = PicklesLoc.Localize("Effects.TryGameEffectNote", "Trying it changes this effect for every character on your screen while you try.");
+    public readonly string TryPreparingFmt = PicklesLoc.Localize("Effects.TryPreparing.Fmt", "Getting {0}…");
+    public readonly string TryingFmt = PicklesLoc.Localize("Effects.Trying.Fmt", "Trying {0}.");
+    public readonly string TryingChoicesFmt = PicklesLoc.Localize("Effects.TryingChoices.Fmt", "Trying {0} ({1}).");
+    public readonly string PlayAgainText = PicklesLoc.Localize("Effects.PlayAgain", "Play again");
+    public readonly string StopTryingText = PicklesLoc.Localize("Effects.StopTrying", "Stop trying");
+    public readonly string TryFailedFmt = PicklesLoc.Localize("Effects.TryFailed.Fmt", "{0} couldn't be tried: {1}");
+    public readonly string TryNothing = PicklesLoc.Localize("Effects.TryNothing", "nothing in it can be played on its own");
+    public readonly string TryUnsafe = PicklesLoc.Localize("Effects.TryUnsafe", "its files couldn't be loaded safely");
+    public readonly string TryPenumbraRefused = PicklesLoc.Localize("Effects.TryPenumbraRefused", "Penumbra didn't take its files");
+    public readonly string TryEndedSongFmt = PicklesLoc.Localize("Effects.TryEndedSong.Fmt", "Stopped trying {0}: a song started.");
+    public readonly string TryEndedZoneFmt = PicklesLoc.Localize("Effects.TryEndedZone.Fmt", "Stopped trying {0}: you changed zones.");
+    public readonly string TryEndedPenumbraFmt = PicklesLoc.Localize("Effects.TryEndedPenumbra.Fmt", "Stopped trying {0}: Penumbra reloaded.");
+    public readonly string TryEndedApplyingFmt = PicklesLoc.Localize("Effects.TryEndedApplying.Fmt", "Stopped trying {0}: Cue-cumber is changing your DJ mod.");
+    public readonly string TryBlockedPlaying = PicklesLoc.Localize("Effects.TryBlockedPlaying", "Stop the music to try an effect.");
+    public readonly string TryBlockedPenumbra = PicklesLoc.Localize("Effects.TryBlockedPenumbra", "Penumbra isn't available.");
+    public readonly string TryUnavailableGame = PicklesLoc.Localize("Effects.TryUnavailableGame", "Trying isn't available with this game version.");
+    public readonly string TryBlockedNoCharacter = PicklesLoc.Localize("Effects.TryBlockedNoCharacter", "Your character isn't available.");
+    public readonly string TryBlockedTextures = PicklesLoc.Localize("Effects.TryBlockedTextures", "This effect changes textures only; it shows on your DJ stage when you play.");
+    public readonly string TryBlockedNotListed = PicklesLoc.Localize("Effects.TryBlockedNotListed", "This effect isn't in Pickles' list any more, so it can't be tried.");
+    public readonly string TryConfirmFmt = PicklesLoc.Localize("Effects.TryConfirm.Fmt", "Download {0} to try {1}?");
+    public readonly string TryConfirmButtonText = PicklesLoc.Localize("Effects.TryConfirmButton", "Download and try");
+    public readonly string StateTrying = PicklesLoc.Localize("Effects.StateTrying", "Trying");
+    public readonly string SizeMbFmt = PicklesLoc.Localize("Effects.SizeMb.Fmt", "{0} MB");
+    public readonly string SizeKbFmt = PicklesLoc.Localize("Effects.SizeKb.Fmt", "{0} KB");
     public readonly string KeptFmt = PicklesLoc.Localize("Effects.Kept.Fmt", "Kept your changed files: {0}");
     public readonly string FailedFmt = PicklesLoc.Localize("Effects.Failed.Fmt", "{0} didn't go through: {1}");
     public readonly string WaitSong = PicklesLoc.Localize("Effects.WaitSong", "Waiting until no song is playing.");
     public readonly string WaitEditor = PicklesLoc.Localize("Effects.WaitEditor", "Close Pickles Playlist Editor to finish.");
+    public readonly string WaitTryMod = PicklesLoc.Localize("Effects.WaitTryMod", "Waiting for Penumbra to drop the effect you were trying.");
     public readonly string WaitPenumbra = PicklesLoc.Localize("Effects.WaitPenumbra", "Waiting for Penumbra.");
     public readonly string WaitOtherTempFmt = PicklesLoc.Localize("Effects.WaitOtherTemp.Fmt", "A temporary setting from {0} on the DJ mod is holding the change.");
     public readonly string OverrideWarningFmt = PicklesLoc.Localize("Effects.OverrideWarning.Fmt", "Applying now reloads the DJ mod, which ends {0}'s temporary setting on it.");
@@ -814,6 +849,9 @@ internal sealed class EffectsStrings
     public readonly string ApplyAnywayButton;
     public readonly string CloseButton;
     public readonly string KeepButton;
+    public readonly string PlayAgainButton;
+    public readonly string StopTryingButton;
+    public readonly string TryConfirmButton;
     public readonly string OpenSettingsButton;
     public readonly string RefreshButton;
     public readonly string TitleText;
@@ -827,6 +865,9 @@ internal sealed class EffectsStrings
         ApplyAnywayButton = ApplyAnyway + "###fx-anyway";
         CloseButton = Close + "###fx-close";
         KeepButton = Keep + "###fx-keep";
+        PlayAgainButton = PlayAgainText + "###fx-try-again";
+        StopTryingButton = StopTryingText + "###fx-try-stop";
+        TryConfirmButton = TryConfirmButtonText + "###fx-try-confirm";
         OpenSettingsButton = OpenSettings + "###fx-settings";
         RefreshButton = Refresh + "###fx-refresh";
         TitleText = Title + "###PicklesEffects";

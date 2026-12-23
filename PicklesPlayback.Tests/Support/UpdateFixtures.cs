@@ -333,6 +333,10 @@ internal sealed class UpdateEnv : IDisposable
         return this;
     }
 
+    /// <summary>What ending an effect try answers (null: yes), and how often it was asked.</summary>
+    public Func<bool>? ClearTry;
+    public int ClearTryCalls;
+
     public void Build()
     {
         Updater = new ModUpdater(new ModUpdaterHost
@@ -344,6 +348,7 @@ internal sealed class UpdateEnv : IDisposable
             Background = work => BackgroundHook?.Invoke(work) ?? Sync(work),
             BuiltInChannels = BuiltIn,
             EffectSource = () => EffectSite ?? Source,
+            ClearEffectTry = () => { ClearTryCalls++; return ClearTry?.Invoke() ?? true; },
         });
         Updater.Start();
     }

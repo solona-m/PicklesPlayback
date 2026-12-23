@@ -166,7 +166,7 @@ public class TemporarySettingsTests
         Assert.Equal(saved, sim.SavedState());
         int calls = sim.Gate.Invocations.Count;
         ipc.RemoveTemporarySettings();
-        Assert.Equal(calls, sim.Gate.Invocations.Count);
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations.Skip(calls)).Label);   // only the try mod's unconditional removal
     }
 
     [Fact] // [AC-penumbra-temp-settings-7]
@@ -308,7 +308,7 @@ public class TemporarySettingsTests
         Assert.DoesNotContain(sim.Log.Lines, l => l.Text.Contains(C1.ToString("D"), StringComparison.OrdinalIgnoreCase));
         int calls = sim.Gate.Invocations.Count;
         ipc.RemoveTemporarySettings();
-        Assert.Equal(calls, sim.Gate.Invocations.Count);
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations.Skip(calls)).Label);   // only the try mod's unconditional removal
     }
 
     [Fact] // [EDGE-penumbra-temp-settings-10]
@@ -329,8 +329,9 @@ public class TemporarySettingsTests
         var sim = new PenumbraTempSim();
         using var ipc = sim.Ipc();
         ipc.RemoveTemporarySettings();
-        Assert.Empty(sim.Gate.Invocations);
-        Assert.Empty(sim.Log.Lines);
+        // nothing written: no settings removed; only the unconditional removal of a leftover try mod [EDGE-cue-gates-try-effects-68]
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations).Label);
+        Assert.Contains("try temporary mod", Assert.Single(sim.Log.Lines).Text);
     }
 
     [Fact] // [EDGE-penumbra-temp-settings-12]
@@ -545,7 +546,7 @@ public class TemporarySettingsTests
         Assert.Contains(sim.Log.Lines, l => l.Text.Contains("Trigger: collection changed. Result: OK."));
         int calls = sim.Gate.Invocations.Count;
         ipc.RemoveTemporarySettings();   // nothing left anywhere
-        Assert.Equal(calls, sim.Gate.Invocations.Count);
+        Assert.Equal(PenumbraIpc.LabelRemoveTemporaryModAll, Assert.Single(sim.Gate.Invocations.Skip(calls)).Label);   // only the try mod's unconditional removal
     }
 
     [Fact] // [EDGE-penumbra-temp-settings-18]
@@ -560,7 +561,7 @@ public class TemporarySettingsTests
         Assert.Equal("True/0/A=a1", sim.Temps[(C1, "M")].Settings.Describe());
         Assert.True(sw.Silence().Ok);
         Assert.False(sim.Temps.ContainsKey((C1, "M")));
-        var allowed = new[] { PenumbraIpc.LabelGetCollectionForObject, PenumbraIpc.LabelGetCurrentModSettingsWithTemp,
+        var allowed = new[] { PenumbraIpc.LabelRemoveTemporaryModAll, PenumbraIpc.LabelGetCollectionForObject, PenumbraIpc.LabelGetCurrentModSettingsWithTemp,
                               PenumbraIpc.LabelSetTemporaryModSettings, PenumbraIpc.LabelRemoveAllTemporaryModSettings };
         ipc.RemoveTemporarySettings();
         Assert.All(sim.Gate.Invocations, i => Assert.Contains(i.Label, allowed));

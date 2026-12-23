@@ -150,6 +150,8 @@ internal sealed class PenumbraTempSim
             case PenumbraIpc.LabelRedrawObject:
                 Redraws++;
                 return null;
+            case PenumbraIpc.LabelRemoveTemporaryModAll:   // an effect try's mod: none here
+                return coded ? code : 1;
             default:
                 throw new NotSupportedException("unexpected gate in the sim: " + label);
         }

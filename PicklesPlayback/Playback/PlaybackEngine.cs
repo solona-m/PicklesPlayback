@@ -150,6 +150,9 @@ internal sealed class PlaybackEngine
     public Guid? LastPlayedEntryId { get; private set; }
     public string? Message { get; private set; }
 
+    /// <summary>Runs just before a song is selected (docs/design/effect-browser.md, "Trying an effect"). Framework thread.</summary>
+    public Action? BeforeSongStart { get; set; }
+
     public PlaybackEngine(QueueModel queue, Func<SongLibrary> library, SongSwitcher switcher, IPenumbraControl penumbra,
                           IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null,
                           CueApplier? cues = null, ISeekFiles? seeks = null, SongSwapper? swapper = null,
@@ -493,6 +496,7 @@ internal sealed class PlaybackEngine
             return;
         }
 
+        BeforeSongStart?.Invoke();   // an effect being tried ends (despawn, then its temporary mod) before the song's files change
         var writesFrom = clock.Now;
         switchCueWritten = false;
         var result = switcher.Select(song!, lib);
