@@ -157,7 +157,8 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
     {
         var now = r.Now = probe.Read();
         var at = clock.Now - r.StartedAt;
-        r.NextRead = clock.Now + Every;
+        // Every frame until the redraw is seen: the character is away for a frame or two, and often comes back at the same address.
+        r.NextRead = r.Redraw == null && at < Steady ? clock.Now : clock.Now + Every;
         if (at - r.LastRead is var gap && gap > Freeze)
         {
             if (r.Frozen < Deadline) r.Frozen += gap;

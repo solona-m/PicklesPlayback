@@ -114,6 +114,23 @@ public class SongStartCheckTests
         Assert.Equal(reads, r.P.Reads);   // nothing is read once the line is out
     }
 
+    [Fact] // [AC-song-start-log-1]
+    public void Redraw_OneFrameLong_SameAddress_Seen()
+    {
+        var r = new Rig();
+        var body = r.P.Body!;
+        r.Begin();
+        for (int i = 0; i < 180; i++)
+        {
+            r.P.Body = i == 9 ? body with { Body = 0 } : body;
+            if (i == 40) r.P.Sounds = [Sound()];
+            r.Clock.Advance(1 / 60.0);
+            r.Check.Tick(r.Song);
+        }
+        Assert.Contains("Redraw 0.2 s;", r.Line.Text);
+        Assert.InRange(r.P.Reads, 20, 45);   // every frame only until then
+    }
+
     [Theory] // [AC-song-start-log-2][EDGE-song-start-log-24]
     [InlineData(false)]
     [InlineData(true)]
