@@ -430,7 +430,7 @@ public class ExpressionEmoteTests
         Assert.DoesNotContain(r.Snap.StopEmote!.Choices, c => c.Id is Smile or Blush);
     }
 
-    private static string WindowSource() => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "SettingsWindow.cs"));
+    private static string WindowSource() => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "SettingsWindow.cs")).Replace("\r\n", "\n");   // CI checks files out with CRLF
     private static string ControllerSource() => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Playback", "PlaybackController.cs"));
 
     [Fact] // [AC-expression-emote-2][AC-expression-emote-8]

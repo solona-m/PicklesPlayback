@@ -409,7 +409,7 @@ public class StopEmoteTests
         Assert.Equal(new EditCommand[] { new Edit.SetStopEmoteEnabled(false) }, posted);
     }
 
-    private static string WindowSource() => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "SettingsWindow.cs"));
+    private static string WindowSource() => File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Gui", "SettingsWindow.cs")).Replace("\r\n", "\n");   // CI checks files out with CRLF
 
     [Fact] // [AC-stop-emote-2]
     public void SettingsWindow_OnStopSection_Wired()
