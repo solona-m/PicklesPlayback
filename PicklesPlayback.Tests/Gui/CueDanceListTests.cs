@@ -188,6 +188,7 @@ public class CueDanceListTests
         Assert.Equal(("Solo", "Dance", true), (pick.Change.Mod, pick.Change.Group, pick.Replace));
         r.Panel.PickRow(s, rows.Single(x => x.Key.Option == "Clap"));
         Assert.False(Assert.IsType<EditCommand.PickDance>(r.Edits[^1]).Replace);   // an index Multi group adds
+        Assert.True(Assert.IsType<EditCommand.PickDance>(r.Edits[^1]).AddToCurrent);
         // Drag and drop: a pick too.
         r.Panel.BeginDrag(rows.Single(x => x.Key.Option == "Twirl"));
         r.Panel.Drop(s, r.Id(3));

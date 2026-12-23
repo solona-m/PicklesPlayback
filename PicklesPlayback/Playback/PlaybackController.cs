@@ -47,8 +47,11 @@ internal enum DanceIndexState { NotWanted, Looking, Ready }
 internal sealed record CueView(CueModCatalog Catalog, IReadOnlyList<CueModChoice> Choices, bool FullScanDone,
                                bool RerunEmote, int Version, CueValues Live, CueValues Initial, IReadOnlySet<(string Mod, string Group)> Touched,
                                IReadOnlyList<IndexedMod>? InstalledDances = null, DanceIndexState IndexState = DanceIndexState.NotWanted,
-                               IReadOnlyList<DanceKey>? Recent = null)
+                               IReadOnlyList<DanceKey>? Recent = null, IReadOnlyList<CuePlayed>? History = null)
 {
+    /// <summary>The songs whose dances &amp; VFX were applied this set (<see cref="CueHistory"/>).</summary>
+    public IReadOnlyList<CuePlayed> Played => History ?? Array.Empty<CuePlayed>();
+
     /// <summary>Every installed mod with a dance group (docs/design/installed-dances.md).</summary>
     public IReadOnlyList<IndexedMod> Installed => InstalledDances ?? Array.Empty<IndexedMod>();
 
@@ -611,10 +614,19 @@ internal sealed class PlaybackController : IDisposable
                 Queue.SortBy(sq.By, sq.Descending, overrides);
                 return null;
             case EditCommand.AutoMixQueue:
-                var mix = Queue.MixAfter(Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides);
+                // Stopped with nothing left to play: the whole queue is mixed, and Play starts from its top.
+                bool again = Engine.State == PlaybackState.Idle && Engine.LastPlayedEntryId is { } end && Queue.NextPlayable(end) == null;
+                var mix = Queue.MixAfter(again ? null : Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides);
+                if (again && mix != null) Engine.MoveLastPlayed(null);
                 return mix == null ? null : string.Format(Strings.Queue.MixedFmt, mix.Mixed, mix.Jumps);
             case EditCommand.RemoveEntry r:
-                return Queue.Remove(r.EntryId, protectedId) ? null : (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
+                var above = r.EntryId == Engine.LastPlayedEntryId ? Queue.PreviousPlayable(r.EntryId)?.EntryId : null;
+                if (Queue.Remove(r.EntryId, protectedId))
+                {
+                    if (r.EntryId == Engine.LastPlayedEntryId) Engine.MoveLastPlayed(above);   // Play carries on where it was
+                    return null;
+                }
+                return (r.EntryId == protectedId ? Messages.PlayingCantBeRemoved : null);
             case EditCommand.ClearQueue:
                 Queue.Clear(protectedId);
                 return null;
@@ -655,7 +667,7 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.EditCue ec:
                 return EditCue(ec.EntryIds, ec.Edit);
             case EditCommand.PickDance pd:
-                return PickDance(pd.EntryIds, pd.Change, pd.Replace);
+                return PickDance(pd.EntryIds, pd.Change, pd.Replace, pd.AddToCurrent);
             case EditCommand.ToggleDance td:
                 return ToggleDance(td.Edits, td.Used);
             case EditCommand.SetCueMods cm:
@@ -935,7 +947,7 @@ internal sealed class PlaybackController : IDisposable
     /// A dance picked or dropped in the panel. A mod not in the catalog is added from the panel (its own cap); with its
     /// read known the dance is set now, otherwise it waits for the scan that reads the mod.
     /// </summary>
-    private string? PickDance(IReadOnlyList<Guid> ids, CueChange change, bool replace)
+    private string? PickDance(IReadOnlyList<Guid> ids, CueChange change, bool replace, bool add)
     {
         if (Queue.EntriesOf(ids).Count == 0) return null;
         bool adding = cueCatalog.Mod(change.Mod) == null && !(config.CueMods ?? []).Any(m => m.ModDirectory == change.Mod);
@@ -952,21 +964,22 @@ internal sealed class PlaybackController : IDisposable
             RebuildCueCatalog();
             if (cueCatalog.Mod(change.Mod) == null)
             {
-                if (panel.Add(new PendingPick(ids.ToList(), change, replace)) != null) pruneDue = true;
+                if (panel.Add(new PendingPick(ids.ToList(), change, replace, add)) != null) pruneDue = true;
                 scanPending = true;
                 return string.Format(Strings.Cue.AddingDanceModFmt, LogText.StripPaths(ModName(change.Mod)));
             }
         }
-        var msg = ApplyDanceEdit(ids, change, replace);
+        var msg = ApplyDanceEdit(ids, change, replace, add);
         if (msg != null) pruneDue = true;   // refused: a mod added for it is dropped again
         return msg;
     }
 
-    private string? ApplyDanceEdit(IReadOnlyList<Guid> ids, CueChange change, bool replace)
+    private string? ApplyDanceEdit(IReadOnlyList<Guid> ids, CueChange change, bool replace, bool add)
     {
         var g = cueCatalog.Find(change.Mod, change.Group);
         if (g == null || g.Role != CueRole.Dance || change.Options.Count == 0 || change.Options.Any(o => g.Option(o) == null))
             return string.Format(Strings.Cue.DanceGoneFmt, LogText.StripPaths(ModName(change.Mod)));
+        if (add && g.Type == GroupType.Multi) return AddToCurrent(ids, change, g);
         CueEdit edit = replace && g.Type == GroupType.Single
             ? new CueEdit.SetDance(change, PanelDances.Displaces(change, cueCatalog, danceIndex.Current))
             : new CueEdit.Set(change);
@@ -974,6 +987,23 @@ internal sealed class PlaybackController : IDisposable
         if (msg == null && Queue.EntriesOf(ids).Count > 0)
             foreach (var o in change.Options) PushRecent(new DanceKey(change.Mod, change.Group, o));
         return msg;
+    }
+
+    /// <summary>A Multi group's dance, picked before its mod was read: added to what each song has on (its own value, else
+    /// what earlier songs leave on), as its checkbox does.</summary>
+    private string? AddToCurrent(IReadOnlyList<Guid> ids, CueChange change, CueGroup g)
+    {
+        if (!cues.Live.Has(change.Mod)) cues.RefreshLive();
+        var rows = Queue.CueRows;
+        var edits = new List<(Guid, CueChange)>();
+        foreach (var e in Queue.EntriesOf(ids))
+        {
+            var now = e.Cue.Get(change.Mod, change.Group)?.Options
+                      ?? CueHistory.Before(cues.History, rows, Queue.IndexOf(e.EntryId), cueCatalog, cues.PanelInitial(), cues.Touched).Get(change.Mod, change.Group)
+                      ?? g.DefaultOptions;
+            edits.Add((e.EntryId, change with { Options = g.Options.Select(o => o.Name).Where(o => now.Contains(o) || change.Options.Contains(o)).ToList() }));
+        }
+        return ToggleDance(edits, new DanceKey(change.Mod, change.Group, change.Options[0]));
     }
 
     /// <summary>A Multi dance group's checkbox, per song; the dance ticked on counts as used once a song took it.</summary>
@@ -1010,7 +1040,7 @@ internal sealed class PlaybackController : IDisposable
         {
             var ids = Queue.EntriesOf(pick.EntryIds).Select(e => e.EntryId).ToList();
             if (ids.Count == 0) continue;
-            if (ApplyDanceEdit(ids, pick.Change, pick.Replace) is { } msg) editMessage = msg;
+            if (ApplyDanceEdit(ids, pick.Change, pick.Replace, pick.AddToCurrent) is { } msg) editMessage = msg;
         }
         PruneAutoTicked();
     }
@@ -1186,7 +1216,8 @@ internal sealed class PlaybackController : IDisposable
         return cueView = new CueView(cueCatalog, BuildCueModChoices(), lastFull != null, config.CueRerunEmote,
                                      cueVersion * 100003 + cues.Version, cues.Live, cues.PanelInitial(), cues.Touched,
                                      danceIndex.Current.DanceMods, state,
-                                     (config.RecentDances ?? []).Select(r => new DanceKey(r.ModDirectory, r.GroupName, r.OptionName)).ToList());
+                                     (config.RecentDances ?? []).Select(r => new DanceKey(r.ModDirectory, r.GroupName, r.OptionName)).ToList(),
+                                     cues.History);
     }
 
     private void Revalidate()

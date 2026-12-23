@@ -201,6 +201,27 @@ public class CueAllDancesControllerTests
         Has(r, 0, Wave);
     }
 
+    [Theory] // [AC-cue-issues-22][EDGE-cue-issues-26]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IndexOnlyMulti_FirstClick_AddsToCurrent(bool read)
+    {
+        using var r = Rig(start: false);
+        r.Mods.V4("Multi", "Multi Moves", TypedGroup("Moves", "Multi", DanceOption("One", "a/one.pap"), DanceOption("Two", "a/two.pap"), DanceOption("Three", "a/three.pap")));
+        r.Pen.List!["Multi"] = "Multi Moves";
+        r.Pen.Mods["Multi"] = new ModState(true, new Dictionary<string, IReadOnlyList<string>> { ["Moves"] = new[] { "Three" } });
+        r.Start();
+        r.Add("a", "b");
+        r.Update();
+        if (read) Want(r);
+        r.Controller.Post(new Edit.EditCue(new[] { Id(r, 1) }, new CueEdit.Set(new CueChange("Multi", "Moves", new[] { "Two" }))));   // b has its own choice
+        r.Update();
+        r.Controller.Post(new Edit.PickDance(new[] { Id(r, 0), Id(r, 1) }, new CueChange("Multi", "Moves", new[] { "One" }), false, AddToCurrent: true));
+        r.Update(4);
+        Has(r, 0, new CueChange("Multi", "Moves", new[] { "One", "Three" }));   // what is on, plus the click
+        Has(r, 1, new CueChange("Multi", "Moves", new[] { "One", "Two" }));
+    }
+
     [Fact] // [AC-cue-all-dances-2][EDGE-cue-all-dances-13]
     public void PickDance_ReadKnown_PanelAddedAndSetSameFrame_NoSettingsStep()
     {

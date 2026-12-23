@@ -66,7 +66,7 @@ public abstract record EditCommand
     /// A dance picked or dropped in the panel for these songs: its mod is added from the panel when needed, the dances
     /// it replaces go (<paramref name="Replace"/>, Single groups), and it counts as recently used once set.
     /// </summary>
-    internal sealed record PickDance(IReadOnlyList<Guid> EntryIds, CueChange Change, bool Replace) : EditCommand;
+    internal sealed record PickDance(IReadOnlyList<Guid> EntryIds, CueChange Change, bool Replace, bool AddToCurrent = false) : EditCommand;
     /// <summary>A Multi dance group's checkbox, per song; <paramref name="Used"/> is the dance ticked on (recently used once set).</summary>
     internal sealed record ToggleDance(IReadOnlyList<(Guid EntryId, CueChange Change)> Edits, DanceKey? Used) : EditCommand;
     /// <summary>The panel's refresh button: read every installed mod's dances again.</summary>

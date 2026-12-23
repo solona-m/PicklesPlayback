@@ -913,6 +913,14 @@ internal sealed class PlaybackEngine
         interruptedEnd = null;
         State = PlaybackState.Idle;
         Message = null;
+        cues?.ForgetHistory();   // the new queue's songs start from what was on at Play
+    }
+
+    /// <summary>Moves the played marker (its row was removed, or the whole queue was mixed again): Play carries on after it,
+    /// or from the top when null. Only while nothing plays.</summary>
+    public void MoveLastPlayed(Guid? entryId)
+    {
+        if (!IsActive) LastPlayedEntryId = entryId;
     }
 
     // ------------------------------------------------------------------ time

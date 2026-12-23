@@ -225,7 +225,10 @@ internal sealed class QueueModel
     /// <summary>Cue changes across the whole queue.</summary>
     public int CueChangeCount => entries.Sum(e => e.Cue.Changes.Count);
 
-    /// <summary>Every entry's cue, in queue order (the fold's input).</summary>
+    /// <summary>Every entry's id and cue, in queue order (the fold's input).</summary>
+    public IReadOnlyList<CuePlayed> CueRows => entries.Select(e => new CuePlayed(e.EntryId, e.Cue)).ToList();
+
+    /// <summary>Every entry's cue, in queue order.</summary>
     public IReadOnlyList<Cue> Cues => entries.Select(e => e.Cue).ToList();
 
     /// <summary>The entries with these ids, in queue order; gone ids are skipped.</summary>
