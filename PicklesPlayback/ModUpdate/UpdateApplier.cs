@@ -184,7 +184,8 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         }
         // from here on it is an undo: if it stops halfway, recovery goes on with it instead of finishing the update
         journal = journal with { Committed = false };
-        // A journal that can't be written doesn't stop the undo: once the files are back, a leftover one has nothing to finish.
+        // A journal that can't be written doesn't stop the undo. Once every file is back, Recover drops a leftover one;
+        // should the undo fail as well, recovery can only finish the update, and the next check plans from what is on disk.
         try { Retry(() => WriteJournal(journal)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Rollback(journal, out var left);
@@ -199,6 +200,12 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         try { journal = ReadJournal(); }
         catch (JsonException) { File.Delete(JournalPath); return new RecoveryResult(false, false, false, []); }
         if (journal == null) return new RecoveryResult(false, false, false, []);
+        if (journal.Committed && !journal.Files.Append(journal.Meta).Any(e => HasOld(journal.Folder, e.Path)))
+        {   // nothing left to move: undone, or finished but for the journal. The backups there are stay.
+            if (journal.Editor is { } editor) TryDelete(() => File.Delete(ModPaths.ResolveInside(editor.Root, editor.Entry.Path) + ModPaths.OldSuffix));
+            File.Delete(JournalPath);
+            return new RecoveryResult(true, false, false, []);
+        }
         if (journal.Committed)
         {
             FinishCommit(backupRoot);
@@ -207,6 +214,12 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         Rollback(journal, out var left);
         File.Delete(JournalPath);
         return new RecoveryResult(true, true, false, left);
+    }
+
+    private static bool HasOld(string modRoot, string path)
+    {
+        try { return File.Exists(ModPaths.ResolveInside(modRoot, path) + ModPaths.OldSuffix); }
+        catch (UpdateException) { return true; }   // left to FinishCommit, as before
     }
 
     /// <summary>Puts back each file still exactly as the swap left it; anything changed since is left and reported.</summary>

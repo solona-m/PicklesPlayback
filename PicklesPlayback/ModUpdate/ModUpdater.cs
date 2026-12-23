@@ -81,7 +81,7 @@ public sealed partial class ModUpdater : IDisposable
     public static readonly TimeSpan OverrideAfter = TimeSpan.FromHours(24);
     public const int OverrideAfterChecks = 10;
     public const int WritesPerTick = 8;
-    private const long SpareBytes = BoothStep.SpareBytes, MetaReserve = 1 << 20;
+    private const long SpareBytes = BoothStep.SpareBytes, MetaReserve = BoothStep.MetaReserve;
     private static readonly TimeSpan GateEvery = TimeSpan.FromSeconds(5);
 
     private readonly ModUpdaterHost host;
@@ -791,7 +791,7 @@ public sealed partial class ModUpdater : IDisposable
         var journal = applier.JournalExists ? SafeJournal() : null;
         var result = applier.Recover(BackupRoot);
         if (!result.Found) return;
-        host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : "rolled back")}"
+        host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : result.RolledBack ? "rolled back" : "nothing left to do")}"
                       + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
         if (journal != null) Volatile.Write(ref reloadAfterRecovery, Path.GetFileName(journal.Folder.TrimEnd('\\', '/')));
     }

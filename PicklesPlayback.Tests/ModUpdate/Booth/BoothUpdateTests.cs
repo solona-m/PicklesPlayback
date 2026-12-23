@@ -321,6 +321,29 @@ public class BoothUpdateTests
         Assert.Equal(Row(state, Desk).ToJsonString(), Row(File.ReadAllBytes(State(env)), Desk).ToJsonString());   // no longer the file's record
     }
 
+    [Fact] // [EDGE-booth-realign-21]
+    public void SkippedRepairsStillKnowTheRightBooths()
+    {
+        using var env = Install();
+        env.WriteFile(Desk, Animated("new", Desk));
+        EditRow(env, Desk, r => { r["OriginalSha"] = Sha(Stock("new", Desk)).ToUpperInvariant(); r["AppliedSha"] = Sha(Animated("new", Desk)).ToUpperInvariant(); });
+        using (new FileStream(Path.Combine(env.ModFolder, Both.Replace('/', '\\')), FileMode.Open, FileAccess.Read, FileShare.Read)) env.Run(1);
+        Again(env);
+        Applied(env, 0);
+        Assert.Equal([Display, Both], env.Updater.Notice!.Kept.Order());
+    }
+
+    [Fact] // [EDGE-booth-realign-16]
+    public void UnexpectedFailureIsLoggedByItsKind()
+    {
+        using var env = Install();
+        env.Source.FailWith = r => r == Object(Stock("new", Both)) ? new NotSupportedException("secret detail") : null;
+        env.Run(1);
+        Applied(env, 0);
+        Assert.Contains(env.Log.Lines, l => l.Text.Contains("moving them stopped (Failed, NotSupportedException)"));
+        Assert.DoesNotContain(env.Log.Lines, l => l.Text.Contains("secret detail"));
+    }
+
     [Fact] // [EDGE-booth-realign-19]
     public void CleanCopyGoneWhileWaitingIsMadeAgain()
     {

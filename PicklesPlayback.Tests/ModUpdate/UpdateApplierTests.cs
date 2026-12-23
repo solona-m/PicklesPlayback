@@ -301,7 +301,12 @@ public sealed class UpdateApplierTests : IDisposable
             Assert.ThrowsAny<Exception>(() => applier.RollbackCommitted(forceMeta: true));
         AssertOriginal();
         Assert.Equal(OldState, File.ReadAllBytes(StateJson));
-        new UpdateApplier(State).Recover(Backup);   // the leftover journal still says committed, and has nothing to finish
+        string earlier = Path.Combine(Backup, Ident, "1", "a.avfx");
+        Directory.CreateDirectory(Path.GetDirectoryName(earlier)!);
+        File.WriteAllText(earlier, "a0");
+        var r = new UpdateApplier(State).Recover(Backup);   // the leftover journal still says committed, and has nothing to finish
+        Assert.True(r.Found && !r.RolledForward);
+        Assert.True(File.Exists(earlier));                  // nothing was installed, so the earlier backup stays
         AssertAllOriginal();
     }
 

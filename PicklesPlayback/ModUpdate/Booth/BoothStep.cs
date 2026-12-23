@@ -23,6 +23,9 @@ public sealed class BoothStep(ModUpdaterHost host, string modFolder, string iden
     /// <summary>Kept free on every volume.</summary>
     public const long SpareBytes = 64 << 20;
 
+    /// <summary>For the staged meta.json, next to the mod's files.</summary>
+    public const long MetaReserve = 1 << 20;
+
     private readonly BoothStore store = BoothStore.Load(host.StateDirectory, identifier);
     private BoothSelection selection = BoothSelection.Nothing;
 
@@ -94,7 +97,7 @@ public sealed class BoothStep(ModUpdaterHost host, string modFolder, string iden
         long here = 2 * selection.TargetBytes + selection.LargestOlder;
         long there = selection.Candidates.Where(c => c.Record != null).Sum(c => c.File.Target.Size);
         if (host.EditorTexturesRoot is { } root && Volume(root) == Volume(host.StateDirectory)) here = there = here + there;
-        long staged = plan.Writes.Sum(w => w.Size) + selection.TargetBytes + (1 << 20);
+        long staged = plan.Writes.Sum(w => w.Size) + selection.TargetBytes + MetaReserve;
         bool enough = Room(host.StateDirectory, here) && Room(modFolder, staged) && (there == 0 || host.EditorTexturesRoot == null || Room(host.EditorTexturesRoot, there));
         return enough ? 0 : Math.Max(Math.Max(here, there), staged) + SpareBytes;
     }
