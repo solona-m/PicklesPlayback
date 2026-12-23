@@ -398,6 +398,24 @@ public sealed partial class ModUpdater
         }
     }
 
+    public const string RewriteWritten = "rewrite-written.json", RewriteRead = "rewrite-penumbra.json";
+
+    /// <summary>
+    /// What Cue-cumber wrote and what Penumbra left after its reload, kept in the state folder before the change is undone,
+    /// to see what Penumbra changes (the DJ mod's own meta.json: nothing private). Best effort.
+    /// </summary>
+    private void KeepRewrite(string metaPath, byte[] written, bool reloaded)
+    {
+        try
+        {
+            Directory.CreateDirectory(host.StateDirectory);
+            File.WriteAllBytes(Path.Combine(host.StateDirectory, RewriteWritten), written);
+            File.Copy(metaPath, Path.Combine(host.StateDirectory, RewriteRead), overwrite: true);
+            host.Log.Info($"[Pickles] Effects: after the reload ({(reloaded ? "Penumbra said OK" : "Penumbra refused")}) meta.json wasn't what was written; both kept in the state folder as {RewriteWritten} and {RewriteRead}.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     private static long SizeOf(string folder, string path)
     {
         try { var f = new FileInfo(ModPaths.ResolveInside(folder, path)); return f.Exists ? f.Length : 0; }
@@ -552,11 +570,14 @@ public sealed partial class ModUpdater
             throw;
         }
 
-        bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+        bool reloaded = host.Penumbra.Reload(mod.Directory, mod.Name);
+        bool ok = reloaded && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
         if (!ok)
         {
             File.WriteAllBytes(metaPath, op.Merged!);
-            ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+            reloaded = host.Penumbra.Reload(mod.Directory, mod.Name);
+            ok = reloaded && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+            if (!ok) KeepRewrite(metaPath, op.Merged!, reloaded);
         }
         UpdateProblem undo = !ok ? UpdateProblem.MetaRewritten
                            : host.Penumbra.ModList() is { } loaded && !loaded.ContainsKey(mod.Directory) ? UpdateProblem.NotLoaded : UpdateProblem.None;

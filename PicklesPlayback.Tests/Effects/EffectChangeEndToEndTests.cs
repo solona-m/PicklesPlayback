@@ -144,6 +144,9 @@ public class EffectChangeEndToEndTests
         Assert.Equal(before, MetaNormalizer.Canon(e.Meta()));
         Assert.False(e.Env.Exists("venue/aurora.avfx"));
         Assert.Empty(e.Records);
+        // both sides kept to compare: what was written and what Penumbra left
+        Assert.Equal(UpdateFixtures.Compact(e.World.Slim), File.ReadAllBytes(Path.Combine(e.Env.State, ModUpdater.RewriteRead)));
+        Assert.NotEqual(File.ReadAllBytes(Path.Combine(e.Env.State, ModUpdater.RewriteWritten)), File.ReadAllBytes(Path.Combine(e.Env.State, ModUpdater.RewriteRead)));
     }
 
     [Fact] // [AC-effect-browser-6] [EDGE-effect-browser-24]
