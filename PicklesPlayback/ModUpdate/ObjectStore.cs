@@ -47,8 +47,19 @@ public sealed class ObjectStore(string directory)
 
     public string PathOf(string sha) => System.IO.Path.Combine(Directory, sha);
 
+    /// <summary>
+    /// Objects fetched only for a look (a booth's older files) and soon dropped. To everyone else they aren't there, so an
+    /// effect try fetches its own once the lock is free instead of losing one it counted on.
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> hidden = new(StringComparer.Ordinal);
+
+    public void Hide(string sha) => hidden[sha] = 0;
+
+    public void Show(string sha) => hidden.TryRemove(sha, out _);
+
     public bool Has(string sha, long size)
     {
+        if (hidden.ContainsKey(sha)) return false;
         var p = PathOf(sha);
         if (!File.Exists(p) || new FileInfo(p).Length != size) return false;
         if (Fingerprinter.HashFile(p) == sha) return true;
@@ -76,6 +87,7 @@ public sealed class ObjectStore(string directory)
     {
         try { File.Delete(PathOf(sha)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* the next clear */ }
+        Show(sha);
     }
 
     public async Task Fetch(IUpdateSource source, string sha, long size, CancellationToken ct)

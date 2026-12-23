@@ -184,7 +184,9 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         }
         // from here on it is an undo: if it stops halfway, recovery goes on with it instead of finishing the update
         journal = journal with { Committed = false };
-        WriteJournal(journal);
+        // A journal that can't be written doesn't stop the undo: once the files are back, a leftover one has nothing to finish.
+        try { Retry(() => WriteJournal(journal)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Rollback(journal, out var left);
         File.Delete(JournalPath);
         return left;

@@ -198,6 +198,11 @@ public class BoothRebaserTests
         var (_, result, requests) = rig.Check();
         Assert.Equal((1, 0), (result.Review, result.Repairs.Count));
         Assert.Empty(requests);
+        // the same when the editor was stopped before it replaced the file
+        using var stopped = new Rig().Add("d.avfx", Made(Desk), Old(Desk), New(Desk)).Row("d.avfx", B("V6.45's desk"), B("generation 5"), prior: Made(Desk));
+        var second = stopped.Check();
+        Assert.Equal(1, second.Result.Review);
+        Assert.Empty(second.Requests);
     }
 
     [Theory] // [EDGE-booth-realign-15]
@@ -230,7 +235,8 @@ public class BoothRebaserTests
         System.IO.File.WriteAllText(Path.Combine(rig.Laptop, "pristine"), "a file where the folder should be");
         var (_, result, requests) = rig.Check();
         Assert.Equal(["c.avfx"], result.Files.Keys);   // the one without a record needs no clean copy
-        Assert.DoesNotContain(UpdateFormats.ObjectRef(Sha(Old(Both))), requests);
+        Assert.DoesNotContain(requests, r => new[] { Desk, Both }.Any(n => r == UpdateFormats.ObjectRef(Sha(Old(n))) || r == UpdateFormats.ObjectRef(Sha(New(n)))));
+        Assert.Equal(2, result.Review);
         System.IO.File.Delete(Path.Combine(rig.Laptop, "pristine"));
         Assert.Equal(3, rig.Check().Result.Repairs.Count);
     }
@@ -287,7 +293,23 @@ public class BoothRebaserTests
         Assert.True(System.IO.File.Exists(rig.Objects.PathOf(tried)));
         Assert.True(Has(Old(Desk)) && Has(New(Desk)) && Has(Effect("new", "animated", Desk)) && Has(OtherScreen(Both)));
         Assert.False(Has(Old(Both)));               // fetched for the look only
+        Assert.True(rig.Objects.Has(Sha(New(Desk)), New(Desk).Length));
+        Assert.True(rig.Objects.Has(Sha(OtherScreen(Both)), OtherScreen(Both).Length));
         Assert.Equal(0, rig.Clears);
+    }
+
+    [Fact] // [EDGE-booth-realign-31]
+    public void NobodyElseSeesAFileFetchedForTheLook()
+    {
+        using var rig = new Rig().Add("a.avfx", Made(Desk), Old(Desk), New(Desk));
+        bool? seen = null;
+        rig.Source.Tamper = (r, b) =>
+        {   // the older desk is in the store while the target is fetched
+            if (r == UpdateFormats.ObjectRef(Sha(New(Desk))) && System.IO.File.Exists(rig.Objects.PathOf(Sha(Old(Desk))))) seen = rig.Objects.Has(Sha(Old(Desk)), Old(Desk).Length);
+            return b;
+        };
+        rig.Row("a.avfx", Old(Desk), Made(Desk)).Check();
+        Assert.Equal(false, seen);
     }
 
     [Fact] // [EDGE-booth-realign-24]

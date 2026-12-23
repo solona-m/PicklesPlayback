@@ -208,6 +208,7 @@ public class BoothUpdateTests
         Applied(env, 0);
         Assert.Equal("gear new", GearNow(env));
         BoothsAre(env, "old");
+        Assert.Contains(env.Log.Lines, l => l.Text.Contains("moving them stopped (Network)"));
         Assert.Equal(BoothFixtures.File("animated-state.json"), File.ReadAllBytes(State(env)));
         env.Source.FailWith = _ => null;
         Again(env);
@@ -245,10 +246,40 @@ public class BoothUpdateTests
         Applied(env, 0);
         Assert.Equal("gear new", GearNow(env));
         BoothsAre(env, "old");
+        Assert.Contains(env.Log.Lines, l => l.Text.Contains("not enough disk space to move 3 file(s)"));
         Assert.All(Booths, b => Assert.False(File.Exists(Copy(env, Stock("new", b)))));
         env.Free.Clear();
         Again(env);
         Applied(env, 3);
+    }
+
+    [Fact] // [EDGE-booth-realign-17]
+    public void RepairsThatDontFitLeaveRightBoothsUnlisted()
+    {
+        using var env = Install();
+        env.WriteFile(Desk, Animated("new", Desk));   // right already
+        EditRow(env, Desk, r => { r["OriginalSha"] = Sha(Stock("new", Desk)).ToUpperInvariant(); r["AppliedSha"] = Sha(Animated("new", Desk)).ToUpperInvariant(); });
+        // room for the targets, but not for the slightly larger files made of them
+        env.Free["mod"] = Spare + (1 << 20) + B("gear new").Length + Stock("new", Display).Length + Stock("new", Both).Length + 10;
+        env.Run(1);
+        Applied(env, 0);
+        Assert.Contains(env.Log.Lines, l => l.Text.Contains("not enough disk space to move them with this update"));
+        Assert.Equal("gear new", GearNow(env));
+        Assert.Equal([Display, Both], env.Updater.Notice!.Kept.Order());
+        BoothIs(env, Desk, "new");
+        BoothIs(env, Both, "old");
+    }
+
+    [Fact] // [AC-booth-realign-3]
+    public void UpToDateCheckDoesNotWaitForTheObjectStore()
+    {
+        using var env = Install();
+        env.Run(1);
+        Applied(env, 3);
+        var objects = (ObjectStore)typeof(ModUpdater).GetField("objects", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(env.Updater)!;
+        using (objects.Lock(CancellationToken.None).GetAwaiter().GetResult())   // an effect being tried downloads
+            Assert.True(env.Check().Wait(TimeSpan.FromSeconds(10)));
+        Assert.Equal(UpdatePhase.UpToDate, env.Updater.Status.Phase);
     }
 
     [Theory] // [EDGE-booth-realign-17]
@@ -288,6 +319,21 @@ public class BoothUpdateTests
         Applied(env, file ? 2 : 3);
         if (file) Assert.Equal(mine, env.ReadFile(Desk));
         Assert.Equal(Row(state, Desk).ToJsonString(), Row(File.ReadAllBytes(State(env)), Desk).ToJsonString());   // no longer the file's record
+    }
+
+    [Fact] // [EDGE-booth-realign-19]
+    public void CleanCopyGoneWhileWaitingIsMadeAgain()
+    {
+        using var env = Install();
+        env.Song = true;
+        env.Run(1);
+        File.Delete(Copy(env, Stock("new", Desk)));
+        env.Song = false;
+        env.Run(1);
+        Assert.Contains(env.Log.Lines, l => l.Text.Contains("planning again"));
+        env.Run(3);
+        Applied(env, 3);
+        RecordsAre(env, "new", "old");
     }
 
     private static void BoothIs(UpdateEnv env, string booth, string release) => Assert.Equal(Animated(release, booth), env.ReadFile(booth));

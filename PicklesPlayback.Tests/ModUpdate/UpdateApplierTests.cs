@@ -272,6 +272,39 @@ public sealed class UpdateApplierTests : IDisposable
         }
     }
 
+    [Fact] // [AC-booth-realign-5] [EDGE-booth-realign-22]
+    public void RealSwapReplacesStateBeforeTheModFiles()
+    {
+        var plan = Plan();
+        applier.Stage(Mod, plan, objects, NewMeta, CancellationToken.None);
+        var records = Records();
+        int seen = 0;
+        var real = new UpdateApplier(State, _ =>
+        {   // the swap waits for the first mod file
+            Assert.Equal(NewState, File.ReadAllBytes(StateJson));
+            Assert.Equal(OldState, File.ReadAllBytes(StateJson + ".cu-old"));
+            Assert.Equal("b1", Read("b/b.avfx"));
+            Assert.Equal("{\"old\":1}", Read("meta.json"));
+            seen++;
+        });
+        using (new FileStream(Path.Combine(Mod, "a.avfx"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<IOException>(() => real.Swap(Ident, Mod, 2, plan, Sha(B("{\"old\":1}")), Sha(NewMeta), records));
+        Assert.Equal(2, seen);
+        AssertAllOriginal();
+    }
+
+    [Fact] // [EDGE-booth-realign-35]
+    public void UndoGoesOnWhenTheJournalCantBeWritten()
+    {
+        SwapWithRecords();
+        using (new FileStream(applier.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => applier.RollbackCommitted(forceMeta: true));
+        AssertOriginal();
+        Assert.Equal(OldState, File.ReadAllBytes(StateJson));
+        new UpdateApplier(State).Recover(Backup);   // the leftover journal still says committed, and has nothing to finish
+        AssertAllOriginal();
+    }
+
     [Fact] // [EDGE-booth-realign-30]
     public void OldJournalStillRecovers()
     {

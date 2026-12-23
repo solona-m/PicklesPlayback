@@ -81,7 +81,7 @@ public sealed partial class ModUpdater : IDisposable
     public static readonly TimeSpan OverrideAfter = TimeSpan.FromHours(24);
     public const int OverrideAfterChecks = 10;
     public const int WritesPerTick = 8;
-    private const long SpareBytes = 64 << 20, MetaReserve = 1 << 20;
+    private const long SpareBytes = BoothStep.SpareBytes, MetaReserve = 1 << 20;
     private static readonly TimeSpan GateEvery = TimeSpan.FromSeconds(5);
 
     private readonly ModUpdaterHost host;
@@ -342,14 +342,29 @@ public sealed partial class ModUpdater : IDisposable
                 store.Save(mod.Identifier, Installed(mod, upstream), upMeta);
 
             var editor = new EditorBoothState(host.EditorTexturesRoot, mod.Directory);
-            // held to the end of the staging: nothing may clear what was fetched or made here before it is copied
-            using var held = await objects.Lock(ct).ConfigureAwait(false);
-            var booth = await MoveBooths(mod, editor, manifests.Values, merge.Merged, disk, plan, source, ct).ConfigureAwait(false);
-            if (booth.Files.Count > 0)
+            var step = new BoothStep(host, mod.Folder, mod.Identifier, objects, editor);
+            bool skip = skipRepairs;
+            skipRepairs = false;
+            var booth = step.Look(plan.Modified, manifests.Values, merge.Merged, disk, !applier.JournalExists && !host.Editor.Running(), skip, review, ct);
+            review = step.Review;
+            UpdatePlan With(IEnumerable<KeyValuePair<string, (string Sha, long Size)>> files) =>
+                FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged, files.ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal));
+            if (booth.Files.Count > 0) plan = With(booth.Files);
+
+            // With nothing to fetch or make, the store isn't needed: a check doesn't wait for an effect's download. Else it is
+            // held to the end of the staging, so nothing clears what was fetched or made here before it is copied.
+            using var held = step.HasWork || !plan.Empty || metaChanged ? await objects.Lock(ct).ConfigureAwait(false) : null;
+            if (step.HasWork)
             {
-                var moved = FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged, booth.Files);
+                booth = await step.Move(plan, source, ct).ConfigureAwait(false);
+                review = step.Review;
+                var moved = With(booth.Files);
                 if (!upToDate && booth.Repairs.Count > 0 && NeedsSpace(mod, moved) > 0 && NeedsSpace(mod, plan) == 0)
-                    booth = booth with { Repairs = [] };   // the release fits, the repairs don't
+                {   // the release fits, the repairs don't
+                    host.Log.Info("[Pickles] Booth pictures: not enough disk space to move them with this update.");
+                    plan = With(booth.Files.Where(f => disk.TryGetValue(f.Key, out var d) && d.Sha == f.Value.Sha));
+                    booth = booth with { Repairs = [] };
+                }
                 else plan = moved;
             }
             if (plan.Empty && !metaChanged)
@@ -357,7 +372,6 @@ public sealed partial class ModUpdater : IDisposable
                 if (booth.Problem != UpdateProblem.None)
                 {
                     Set(new UpdateStatus(UpdatePhase.Failed, Problem: booth.Problem, NeedBytes: booth.NeedBytes));
-                    host.Log.Info($"[Pickles] Booth pictures: moving them stopped ({booth.Problem}).");
                     Reschedule(true);
                     return;
                 }
@@ -417,63 +431,6 @@ public sealed partial class ModUpdater : IDisposable
         long staged = plan.Writes.Sum(w => w.Size) + MetaReserve;
         return host.FreeBytes(host.StateDirectory) is long freeState && freeState < download + SpareBytes
                || host.FreeBytes(mod.Folder) is long freeMod && freeMod < staged + SpareBytes ? Math.Max(download, staged) + SpareBytes : 0;
-    }
-
-    private sealed record BoothMove(IReadOnlyDictionary<string, (string Sha, long Size)> Files, IReadOnlyList<BoothRepair> Repairs,
-                                    UpdateProblem Problem = UpdateProblem.None, long NeedBytes = 0)
-    {
-        public static readonly BoothMove None = new(new Dictionary<string, (string, long)>(), []);
-    }
-
-    /// <summary>
-    /// The Playlist Editor's booth pictures, made again on this release's booth files (docs/adr/0004). The caller holds the
-    /// object store's lock. Whatever goes wrong here is only reported: the release's own update never waits for it.
-    /// </summary>
-    private async Task<BoothMove> MoveBooths(Candidate mod, EditorBoothState editor, IReadOnlyCollection<Manifest> releases, JsonObject merged,
-                                             IReadOnlyDictionary<string, (string Path, string Sha)> disk, UpdatePlan plan, IUpdateSource source, CancellationToken ct)
-    {
-        var findings = BoothStore.Load(host.StateDirectory, mod.Identifier);
-        var none = BoothMove.None;   // with the files that are right already, once they are known
-        try
-        {
-            if (!applier.JournalExists && !host.Editor.Running()) findings.SetCopies(editor.Tidy(findings.Copies));
-            if (skipRepairs) { skipRepairs = false; return BoothMove.None; }
-            var state = editor.Read();
-            if (state.Blocked)
-            {
-                host.Log.Info("[Pickles] Booth pictures: the Playlist Editor's records can't be used right now; none are moved.");
-                return BoothMove.None;
-            }
-            var rebaser = new BoothRebaser(mod.Folder, objects, findings, editor, host.Now, host.Log.Info);
-            var selection = rebaser.Select(plan.Modified, releases, state, merged, disk, ct);
-            review = selection.Review;
-            none = none with { Files = selection.Settled };
-            if (selection.Candidates.Count == 0) return none;
-
-            // the targets and what is made of them, one older version at a time, and a clean copy of each target for the editor
-            long here = 2 * selection.TargetBytes + selection.LargestOlder, there = selection.Candidates.Where(c => c.Record != null).Sum(c => c.File.Target.Size);
-            bool together = host.EditorTexturesRoot is { } root && string.Equals(Path.GetPathRoot(Path.GetFullPath(root)), Path.GetPathRoot(Path.GetFullPath(host.StateDirectory)),
-                                                                                 StringComparison.OrdinalIgnoreCase);
-            if (together) here = there = here + there;
-            long staged = plan.Writes.Sum(w => w.Size) + MetaReserve + selection.TargetBytes;   // on the mod's volume
-            if (host.FreeBytes(host.StateDirectory) is long free && free < here + SpareBytes
-                || host.FreeBytes(mod.Folder) is long freeMod && freeMod < staged + SpareBytes
-                || there > 0 && host.FreeBytes(host.EditorTexturesRoot!) is long freeThere && freeThere < there + SpareBytes)
-                return none with { Problem = UpdateProblem.DiskFull, NeedBytes = Math.Max(Math.Max(here, there), staged) + SpareBytes };
-
-            var result = await rebaser.Run(selection, source, plan.Downloads.Select(d => d.Sha256).ToHashSet(StringComparer.Ordinal), ct).ConfigureAwait(false);
-            review = result.Review;
-            return new BoothMove(result.Files, result.Repairs);
-        }
-        catch (Exception e) when (!ct.IsCancellationRequested)
-        {
-            return none with { Problem = UpdateProblems.From(e) };
-        }
-        finally
-        {
-            try { findings.Save(); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* looked at again next time */ }
-        }
     }
 
     private void Reschedule(bool failed)

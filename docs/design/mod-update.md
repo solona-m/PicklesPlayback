@@ -53,6 +53,9 @@ Between 4 and 5, for every changed `.avfx` the release has (`Booth/`):
 3. The files are planned again with the results: moved booths are written, booths that are right already are neither
    written nor listed as kept.
 
+The object store is locked only when there is something to repair or install, and then until the staging is done. Older
+files fetched for the proof are hidden from everyone else in the store until they are dropped.
+
 Verdicts hold for the same file, target, published versions and editor record. Files whose stock couldn't be had, and those left
 after three that nothing explains, are tried again after 7 days. When there is no release to install, a network or
 disk space problem shows as the check's own failure and is retried; otherwise the release goes ahead without the repair.

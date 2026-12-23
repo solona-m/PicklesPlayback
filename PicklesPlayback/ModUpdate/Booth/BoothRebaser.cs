@@ -14,6 +14,8 @@ public sealed record BoothCandidate(ModifiedFile File, IReadOnlyList<ManifestFil
 /// <summary>What <see cref="BoothRebaser.Select"/> found without the network. Settled: files that are right already, by path key.</summary>
 public sealed record BoothSelection(IReadOnlyList<BoothCandidate> Candidates, IReadOnlyDictionary<string, (string Sha, long Size)> Settled, int Review)
 {
+    public static readonly BoothSelection Nothing = new([], new Dictionary<string, (string, long)>(), 0);
+
     public long TargetBytes => Candidates.Sum(c => c.File.Target.Size);
 
     public long LargestOlder => Candidates.SelectMany(c => c.Versions.Where(v => v.Sha256 != c.File.Target.Sha256)).Select(f => f.Size).DefaultIfEmpty(0).Max();
@@ -75,11 +77,9 @@ public sealed class BoothRebaser(string modFolder, ObjectStore objects, BoothSto
             mapped ??= Mapped(merged);
             bool pictures = atlases.All(a => mapped.TryGetValue(a.ToLowerInvariant(), out var to) && to.Any(t => t.StartsWith("ppe-", StringComparison.Ordinal) && disk.ContainsKey(t)));
             if (!pictures) { review++; continue; }
-            if (builtOnOriginal)
-            {
-                older = older.Where(v => v.Sha256 == record!.OriginalSha).ToList();
-                if (older.Count == 0) { review++; continue; }   // made on a file no release has: nothing proves it is Pickles'
-            }
+            // made on a file no release has: nothing proves it is Pickles' (this plugin only ever records published ones)
+            if (record != null && versions.All(v => v.Sha256 != record.OriginalSha)) { review++; continue; }
+            if (builtOnOriginal) older = older.Where(v => v.Sha256 == record!.OriginalSha).ToList();
             candidates.Add(new BoothCandidate(file, builtOnOriginal ? older : [file.Target, .. older], record, published));
         }
         return new BoothSelection(candidates, settled, review);
@@ -95,11 +95,13 @@ public sealed class BoothRebaser(string modFolder, ObjectStore objects, BoothSto
         var files = new Dictionary<string, (string, long)>(selection.Settled, StringComparer.Ordinal);
         var repairs = new List<BoothRepair>();
         int review = selection.Review, unknown = 0;
-        bool recognised = false, copiesFail = false;
+        // asked before the first download: a folder that stays closed would otherwise cost one at every check
+        bool recognised = false, copiesFail = selection.Candidates.Any(c => c.Record != null) && !editor.CanKeepCopies();
+        if (copiesFail) log("[Pickles] Booth pictures: the Playlist Editor's folder can't be written; its files are left for the next check.");
         foreach (var c in selection.Candidates)
         {
             ct.ThrowIfCancellationRequested();
-            if (c.Record != null && copiesFail) continue;
+            if (c.Record != null && copiesFail) { review++; continue; }
             var target = c.File.Target;
             void Put(BoothVerdict v, string? disk = null, string? record = null)
             {
@@ -111,7 +113,7 @@ public sealed class BoothRebaser(string modFolder, ObjectStore objects, BoothSto
             if (c.Record == null && !recognised && unknown >= MaxUnknown) { Put(BoothVerdict.NotTried); continue; }
             if (ReadDisk(c.File) is not { } edited) continue;
 
-            var fetched = new HashSet<string>(StringComparer.Ordinal);
+            var fetched = new Dictionary<string, byte[]?>(StringComparer.Ordinal);
             bool repaired = false;
             try
             {
@@ -153,6 +155,7 @@ public sealed class BoothRebaser(string modFolder, ObjectStore objects, BoothSto
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException)
                     {
                         copiesFail = true;
+                        review++;
                         log("[Pickles] Booth pictures: the Playlist Editor's folder can't be written (" + UpdateProblems.From(e) + "); left for the next check.");
                         continue;
                     }
@@ -166,25 +169,26 @@ public sealed class BoothRebaser(string modFolder, ObjectStore objects, BoothSto
             }
             finally
             {
-                foreach (var sha in fetched)
-                    if (!keep.Contains(sha) && !(repaired && sha == target.Sha256)) objects.Drop(sha);
+                foreach (var sha in fetched.Keys)
+                    if (keep.Contains(sha) || repaired && sha == target.Sha256) objects.Show(sha);
+                    else objects.Drop(sha);
             }
         }
         return new BoothResult(files, repairs, review);
     }
 
     /// <summary>A published file's bytes: from the store, the editor's clean copies or the server. Null: not to be had, or not as published.</summary>
-    private async Task<byte[]?> Stock(ManifestFile file, IUpdateSource source, HashSet<string> fetched, CancellationToken ct)
+    private async Task<byte[]?> Stock(ManifestFile file, IUpdateSource source, Dictionary<string, byte[]?> fetched, CancellationToken ct)
     {
         if (file.Size > AvfxTree.MaxBytes) return [];   // no booth effect is that big: it explains nothing
-        if (!objects.Has(file.Sha256, file.Size))
-        {
-            if (editor.CleanCopy(file.Sha256) is { } copy) return copy;
-            try { await objects.Fetch(source, file.Sha256, file.Size, ct).ConfigureAwait(false); }
-            catch (Exception e) when (!ct.IsCancellationRequested && UpdateProblems.From(e) is UpdateProblem.NotFound or UpdateProblem.ShaMismatch) { return null; }
-            fetched.Add(file.Sha256);
-        }
-        return File.ReadAllBytes(objects.PathOf(file.Sha256));
+        if (fetched.TryGetValue(file.Sha256, out var before)) return before;
+        if (objects.Has(file.Sha256, file.Size)) return File.ReadAllBytes(objects.PathOf(file.Sha256));
+        if (editor.CleanCopy(file.Sha256) is { } copy) return copy;
+        fetched[file.Sha256] = null;
+        objects.Hide(file.Sha256);   // it may be dropped again: nobody else is to count on it
+        try { await objects.Fetch(source, file.Sha256, file.Size, ct).ConfigureAwait(false); }
+        catch (Exception e) when (!ct.IsCancellationRequested && UpdateProblems.From(e) is UpdateProblem.NotFound or UpdateProblem.ShaMismatch) { return null; }
+        return fetched[file.Sha256] = File.ReadAllBytes(objects.PathOf(file.Sha256));
     }
 
     private byte[]? ReadDisk(ModifiedFile file)

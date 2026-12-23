@@ -110,10 +110,11 @@ public sealed class EditorBoothState
     public static byte[] Edit(byte[] state, IEnumerable<EditorEdit> edits)
     {
         var root = Parse(state)!;
-        var rows = root["Files"]!.AsArray().OfType<JsonObject>().ToList();
+        var rows = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var r in root["Files"]!.AsArray().OfType<JsonObject>()) rows.TryAdd(ModPaths.Norm(Text(r["Relative"])!), r);
         foreach (var e in edits)
         {
-            var row = rows.First(r => ModPaths.Norm(Text(r["Relative"])!) == e.Key);
+            var row = rows[e.Key];
             row["OriginalSha"] = e.TargetSha.ToUpperInvariant();
             row["AppliedSha"] = e.GeneratedSha.ToUpperInvariant();
             row["PriorSha"] = e.DiskSha.ToUpperInvariant();
@@ -138,6 +139,22 @@ public sealed class EditorBoothState
             return UpdateFormats.Sha256(bytes) == sha ? bytes : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { return null; }
+    }
+
+    /// <summary>Whether clean copies can be written, tried with a file of our own that is gone again afterwards.</summary>
+    public bool CanKeepCopies()
+    {
+        try
+        {
+            string probe = ModPaths.ResolveInside(Folder, "pristine/cue-cumber.tmp"), folder = Path.GetDirectoryName(probe)!;
+            bool existed = Directory.Exists(folder);
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(probe, []);
+            File.Delete(probe);
+            if (!existed) Directory.Delete(folder);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { return false; }
     }
 
     /// <summary>Puts a clean copy where the editor looks for it, and reads it back. Throws when it can't.</summary>
