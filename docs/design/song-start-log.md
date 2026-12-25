@@ -124,6 +124,8 @@ it doesn't would be the first idea caught in the act.
 ## Limits
 
 - Dalamud stops writing `dalamud.log` at 100 MB until the game restarts: the lines, and the log the DJ saves, are then empty.
+- "Known" can miss a dance and, very rarely, take one that plays no song for a known one: a dance shown without a song start's redraw
+  (Apply now, a loop restart in place of a redraw) isn't tracked. The cost is two jumps in the dance and a false Warning.
 - The dance file and its VFX can't be read safely, so the line doesn't name them.
 - Apart from the loop restart it changes nothing: no redraw, no Penumbra write, no emote sent.
 - Playing isn't audible: a sound mixed out by something else counts as playing.

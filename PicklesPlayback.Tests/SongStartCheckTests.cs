@@ -1210,6 +1210,7 @@ public class SongStartCheckTests
         r.Begin();
         r.Run(11);
         r.Info("base animation 1101 (the emote's loop: yes, timeline: no)");
+        Assert.Contains("Redraw ? s; ", r.Line.Text);   // the redraw itself wasn't seen: nothing about the body after it
         Is(r);
     }
 
