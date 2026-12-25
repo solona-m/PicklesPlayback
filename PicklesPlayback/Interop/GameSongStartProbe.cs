@@ -46,7 +46,8 @@ internal sealed unsafe class GameSongStartProbe(IGameConfig config, IClientState
             var c = (Character*)me.Address;
             var body = c->DrawObject;
             dance = new SongStartDance(c->Mode.ToString(), c->Mode == CharacterModes.EmoteLoop, c->EmoteController.EmoteId,
-                                       c->Timeline.TimelineSequencer.TimelineIds[0], (nint)body, body != null && body->IsVisible);
+                                       c->Timeline.TimelineSequencer.TimelineIds[0], (nint)body, body != null && body->IsVisible,
+                                       c->Timeline.TimelineSequencer.SchedulerTimelines[0].Value != null);   // only whether there is one
         }
         var sound = SoundManager.Instance();
         var audio = new SongStartAudio(Either(Flag(SystemConfigOption.IsSndBgm), Flag(SystemConfigOption.IsSndMaster)), Number(SystemConfigOption.SoundBgm),

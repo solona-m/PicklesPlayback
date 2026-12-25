@@ -1197,6 +1197,48 @@ public class PlayEmoteTests
         Assert.Equal(1, s.Player.RestartCalls);
     }
 
+    [Fact] // [AC-silent-start-restart-5]
+    public void RestartSilentLoop_LeavesPlayedIdPendingAndLatest()
+    {
+        var s = new Sched();   // the DJ started it by hand
+        var latest = s.Emote.Latest;
+        Assert.Null(s.Emote.RestartSilentLoop(StepDance));
+        Assert.Equal(new[] { (StepDance, (ushort)1101) }, s.Player.Restarted);
+        Assert.Equal((false, latest), (s.Emote.Pending, s.Emote.Latest));
+        Assert.Empty(s.Player.Played);
+        Assert.Null(s.Emote.OnStop());
+
+        s = new Sched();       // Cue-cumber started it: Stop still ends it
+        Played(s);
+        latest = s.Emote.Latest;
+        Assert.Null(s.Emote.RestartSilentLoop(StepDance));
+        Assert.Equal(latest, s.Emote.Latest);
+        Assert.Equal(StepDance, s.Emote.OnStop());
+    }
+
+    [Theory] // [EDGE-silent-start-restart-10][EDGE-silent-start-restart-11]
+    [InlineData("off", "emotes are off", 0)]
+    [InlineData("throws", "emotes are off", 1)]
+    [InlineData("pending", "an emote is still to run", 0)]
+    [InlineData("noloop", "the emote has no loop animation", 0)]
+    [InlineData("refused", "the character is busy", 1)]
+    [InlineData("unknown", "?", 1)]
+    public void RestartSilentLoop_EveryRefusalHasItsReason(string what, string why, int calls)
+    {
+        var s = new Sched();
+        switch (what)
+        {
+            case "off": TurnOff(s); break;
+            case "throws": s.Player.ThrowOn = "RestartLoop"; break;
+            case "pending": s.Emote.OnPlayStarted(s.Config); break;
+            case "refused": (s.Player.RestartResult, s.Player.RestartRefusal) = (false, "the character is busy"); break;
+            case "unknown": s.Player.RestartResult = false; break;
+        }
+        Assert.Equal(why, s.Emote.RestartSilentLoop(what == "noloop" ? (ushort)999 : StepDance));
+        Assert.Equal(calls, s.Player.RestartCalls);
+        Assert.Empty(s.Player.Restarted);
+    }
+
     [Fact] // [AC-dance-loops-1]
     public void EmoteSheet_LoopIsActionTimelineZero()
     {
@@ -1258,7 +1300,7 @@ public class PlayEmoteTests
             }
             if (rel != "Emotes/GameEmotePlayer.cs")
                 foreach (var native in new[] { "ExecuteEmote(", "EmoteManager", "UIState", "TimelineSequencer" })   // [AC-dance-loops-1]
-                    Assert.False((rel == "Interop/GameSongStartProbe.cs" ? text.Replace("TimelineSequencer.TimelineIds[0]", "") : text).Contains(native), $"{rel} mentions {native}");   // the probe only reads the id
+                    Assert.False((rel == "Interop/GameSongStartProbe.cs" ? text.Replace("TimelineSequencer.TimelineIds[0]", "").Replace("TimelineSequencer.SchedulerTimelines[0].Value != null", "") : text).Contains(native), $"{rel} mentions {native}");   // the probe only reads the id
             if (rel.StartsWith("Gui/"))
                 Assert.False(Regex.IsMatch(text, @"\b(IEmotePlayer|GameEmotePlayer|NullEmotePlayer)\b|new (PlayEmote|ExpressionEmote)\("), $"{rel} reaches the emote player");
         }

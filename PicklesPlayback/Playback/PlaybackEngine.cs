@@ -120,7 +120,7 @@ internal sealed class PlaybackEngine
     private ChangeCause? songSoundCause;
     private TimeSpan songSoundWindow;
 
-    // Song start line (docs/design/song-start-log.md): for every user, no hooks, logging only.
+    // Song start line (docs/design/song-start-log.md): for every user, no hooks. It may restart a silent dance's loop on this client; it never switches or redraws.
     private readonly SongStartCheck? startCheck;
     private TimeSpan switchDelay;
     private TimeSpan switchWrites;           // how long the switch's Penumbra writes took

@@ -244,7 +244,8 @@ internal sealed class PlaybackController : IDisposable
                                         ? new DanceRerun(config.CueSwapMode, (ushort)Configuration.ClampEmoteId(config.CueSwapEmoteId)) : null,
                                     songStarts == null ? null
                                         : new SongStartCheck(songStarts, clock, log, penumbra.ResolvePlayerPath, () => cues.DanceMod, () => playEmote.Latest,
-                                                             id => catalog.LoopTimeline(id), tellSilent ?? (() => { })));
+                                                             id => catalog.LoopTimeline(id), tellSilent ?? (() => { }),
+                                                             playEmote.RestartSilentLoop, () => expressionEmote.Pending));
         PruneAutoTicked();   // a panel-added mod the restored queue doesn't use goes
     }
 

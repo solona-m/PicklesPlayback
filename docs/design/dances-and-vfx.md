@@ -217,7 +217,9 @@ in Cue-cumber: the saved collection is never written (DJ mod updates are the one
   swap the loop? If it does, the restart stays anyway (it puts the loop back in time with the song after the redraw,
   for one local call); (3) a viewer's view, as above; (4) the loop keeps looping and Stop still ends it. If (1) fails,
   re-plan in this order: `PlayActionTimeline(0, loop)`, then clearing the loop's slot (the ActionTimeline row's
-  `Slot`) and playing it.
+  `Slot`) and playing it. The first isn't a fallback for replaying the loop that already runs: read in the game's code
+  (2026.11.25), it returns early while the slot holds that timeline at the same speed, for loops with a flag that 109 of the
+  112 looping emotes have, Step Dance's among them.
 - Should `Idle Animation`-type groups default to Leave alone? (The mockup shows the user changing it.)
 
 ## Rough build order (for `/feature`)
