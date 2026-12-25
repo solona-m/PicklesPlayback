@@ -912,13 +912,21 @@ public class SongStartCheckTests
     [Theory] // [EDGE-silent-start-restart-4][EDGE-silent-start-restart-9]
     [InlineData("old", "a song's sound is there but not playing")]
     [InlineData("intro", "the dance isn't in its loop")]
+    [InlineData("unreadable", "the game's sounds couldn't be read")]
+    [InlineData("oldgone", "the wait for it wasn't over")]
+    [InlineData("oldgonesooner", "too little time was left")]
+    [InlineData("expression", "the expression was still to run")]
     public void SilentWithoutARestart_SaysWhatHeldIt(string what, string why)
     {
         var r = new Rig().Prove();
-        if (what == "old") r.P.Sounds = [Sound(id: 0)];
-        else r.P.Body = r.P.Body! with { BaseTimeline = 1100 };
+        if (what.StartsWith("old")) r.P.Sounds = [Sound(id: 0)];
+        else if (what == "unreadable") r.P.Sounds = [Sound(null)];
+        else if (what == "intro") r.P.Body = r.P.Body! with { BaseTimeline = 1100 };
+        else r.Expression = true;
         r.Begin();
-        r.Run(11);
+        r.Run(what == "oldgonesooner" ? 5.5 : 8);
+        if (what.StartsWith("oldgone")) r.P.Sounds = [];
+        r.Run(5);
         Is(r);
         r.Warned($"Its loop wasn't restarted: {why}.");
     }
@@ -946,7 +954,7 @@ public class SongStartCheckTests
     [InlineData("otheremote", false)]  // the emote from before the redraw is the known one, not the one after it
     public void FirstStart_ProvenOnlyBySoundBeforeRedraw(string what, bool known)
     {
-        var r = new Rig();
+        var r = new Rig { Mod = null };   // no cued dance yet: a cue's would be a dance change
         var body = r.P.Body!;
         r.Facts = r.Facts with { DanceChanged = what == "changed" };
         if (what != "silent") r.P.Sounds = [Sound(what == "intro" ? "sound/bpmstart.scd" : File)];
@@ -962,7 +970,7 @@ public class SongStartCheckTests
     [Fact] // [EDGE-silent-start-restart-19]
     public void SecondSilentStart_AfterSoundBeforeRedraw_AlsoRestarted()
     {
-        var r = new Rig();
+        var r = new Rig { Mod = null };
         r.P.Sounds = [Sound()];
         r.Begin();
         r.P.Sounds = [];
@@ -972,6 +980,25 @@ public class SongStartCheckTests
         r.Run(11);
         Is(r, (Dance, 2.6), (Dance, 5.1));
         r.Warned();
+    }
+
+    [Fact] // [EDGE-silent-start-restart-6]
+    public void DanceChangedByAReplacedSwitch_NotProven()
+    {
+        var p = new Probe();
+        using var r = new CueRig(mixed: true, setup: s => { s.SongStarts = p; s.Config.SwitchDelaySeconds = 3; });
+        r.Cue(1, Set("Mixed", "Dance Animations", "Spin"));
+        r.Play(0);
+        p.Sounds = [Sound(Played)];
+        for (int i = 0; i < 400 && r.C.Engine.State != PlaybackState.Switching; i++) r.R.Wait(0.25);
+        Assert.Equal(1, r.Pen.Redraws);   // song 1's dance is written, and its redraw waits
+        r.Play(2);                        // keeps that dance: no change of its own, and the old dance still sounds
+        p.Sounds = [];
+        r.R.Wait(11);
+        string line = Starts(r.R.Log)[^1].Text;
+        Assert.Contains("not judged: this dance hasn't played a song yet this session", line);
+        Assert.DoesNotContain("dance changed", line);
+        Assert.Empty(r.R.Emote.Restarted);
     }
 
     [Fact] // [EDGE-silent-start-restart-7]

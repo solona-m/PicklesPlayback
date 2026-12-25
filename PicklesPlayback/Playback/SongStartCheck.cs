@@ -62,6 +62,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
     private readonly RepeatLimiter chat = new(LogCapture.Window, () => clock.Now);
     private readonly HashSet<(ushort Emote, string Mod)> proven = [];   // dances that have played a song this session
     private HashSet<string> earlier = [];
+    private string? drawnMod;   // whose dance the last song start's redraw showed; null: the DJ's own setup
     private Run? run;
     private bool broken;
 
@@ -129,8 +130,11 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
             };
             run.OldSong = old.Any(s => s.SoundId != 0 && IsSong(run, s));
             // The same dance played a song until this redraw: known, also when its first start this session is a silent one.
-            if (!facts.DanceChanged && before.Sample.Dance is { Looping: true } dance && old.Any(s => s.SoundId != 0 && IsSong(run, s) && !IsIntro(s)))
-                proven.Add((dance.Emote, danceMod() ?? ""));
+            // A switch replaced before its redraw can have changed the dance already, so its mod has to be the drawn one too.
+            string? mod = danceMod();
+            if (!facts.DanceChanged && mod == drawnMod && before.Sample.Dance is { Looping: true } dance && old.Any(s => s.SoundId != 0 && IsSong(run, s) && !IsIntro(s)))
+                proven.Add((dance.Emote, mod ?? ""));
+            drawnMod = mod;
             earlier = run.Files;
         }
         catch (Exception e) { Fail(e); }
@@ -241,7 +245,8 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
     /// <summary>The redraw can leave the dance running without the effect that plays the song; its loop, started again, starts that too.</summary>
     private void RestartIfSilent(Run r, SongStartSample now, List<LocalSound> fresh, TimeSpan at)
     {
-        if (r.HeardAt != null || r.Tries.Count >= MaxTries || now.Sounds == null || now.Sounds.Any(s => s.File == null)) return;
+        if (r.HeardAt != null || r.Tries.Count >= MaxTries) return;
+        if (now.Sounds == null || now.Sounds.Any(s => s.File == null)) { r.Held = "the game's sounds couldn't be read"; return; }   // the wait goes on
         var e = emote();
         r.Held = Explained(r, now, fresh, latched: false)
             ?? (now.Sounds.Any(s => IsSong(r, s) && !(s.SoundId == 0 && IsIntro(s))) ? "a song's sound is there but not playing"
@@ -251,7 +256,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
         if (r.Held != null) { r.SilentSince = null; return; }
         r.SilentSince ??= at;
         if (e.RanAt - r.StartedAt >= r.SilentSince) r.SilentSince = at;   // also in the frame the wait began: emotes run after this check
-        if (at - r.SilentSince < SilentWait) return;
+        if (at - r.SilentSince < SilentWait) { r.Held = "the wait for it wasn't over"; return; }
         if (expressionPending()) { r.Held = "the expression was still to run"; return; }
         if (at > Deadline + r.Frozen - SilentWait) { r.Held = "too little time was left"; return; }
         var t = new Try { At = at, Visible = now.Dance!.Visible, Before = now.Dance.Timeline };
@@ -370,7 +375,7 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
         string view = scene.InView is { } inView ? inView ? "in view" : "not in view" : "?";
         string line = $"[Pickles] Song start: \"{r.Song.Key.OptionName}\": {what} "
             + $"Switch: {r.Cause?.Describe() ?? "?"}, delay {Seconds(f.Delay)} s, {cue}, Penumbra writes {f.Writes.TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture)} ms{(r.OldSong ? ", old song still sounding" : "")}. "
-            + $"Redraw {(r.Redraw is { } took ? Hundredths(took) : "?")} s, {(r.VisibleAt is { } shown ? $"body visible at {Hundredths(shown)} s" : "body not seen visible")}; {EmoteText(r)}{TriesText(r)}. "
+            + $"Redraw {(r.Redraw is { } took ? Hundredths(took) : "?")} s{(r.VisibleAt is { } shown ? $", body visible at {Hundredths(shown)} s" : r.Redraw != null ? ", body not seen visible" : "")}; {EmoteText(r)}{TriesText(r)}. "
             + $"Dance: {dance}. File: {file}. "
             + $"View: {view}, camera {(scene.CameraDistance is { } c ? c.ToString("0.0", CultureInfo.InvariantCulture) : "?")}{(scene.FirstPerson == true ? " (first person)" : "")}, "
             + $"{scene.PlayersNearby?.ToString(CultureInfo.InvariantCulture) ?? "?"} players nearby. "

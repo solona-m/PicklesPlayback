@@ -20,7 +20,7 @@ as the local player's, with their file name. The sound thread may free an entry 
 
 ## When a line comes
 
-After the accepted redraw of a song start (`SongStartCheck`, ten reads a second, and every frame until the redraw is seen, for up to a second):
+After the accepted redraw of a song start (`SongStartCheck`, ten reads a second, and every frame until the redraw and the new body are seen, for up to a second):
 
 - **Plays:** heard for 1 s, and any On Play emote or loop restart of this start is over for 1 s. Information.
 - **Ended early:** another switch, a jump, Apply now, Stop or an interruption came first. Information, with the time and cause.
@@ -46,7 +46,7 @@ Why 10 s: this one speaks to a DJ in the middle of a set. It allows for slow PCs
 
 (One line in the log.) `?` is a value the game didn't give. No names of people and no folders.
 
-- **Body visible at** is when the new body was first seen visible after the redraw.
+- **Body visible at** is when the new body was first seen visible after the redraw. It is left out when the redraw itself wasn't seen (`Redraw ? s`).
 - **Base animation** is only the id the game was last given. **Timeline: yes** says a timeline was handed over for it, not that it still
   runs or started its effect. **No** means there is none: the game sets the id first, and creating the timeline can fail.
 
@@ -60,7 +60,8 @@ dance that has played a song stays silent for 2.5 s and nothing explains it, `So
   ready for the second. Not in the last 2.5 s before the verdict, so the verdict still says whether it helped.
 - **The wait starts again** while anything explains the silence at that moment, a song's sound is in the table in any state (a sound that
   loads or fails is another fault; the intro's idle one doesn't count), the dance isn't in its loop, or an emote is to run or just ran.
-- **A dance is known** once it played a song, or when a song sounded just before a redraw that didn't change the dance.
+- **A dance is known** once it played a song, or when a song sounded just before a redraw that didn't change the dance the last song
+  start showed.
 - **Any looping emote,** also one the DJ started. Cue-cumber doesn't take it over: Stop leaves it alone. It ignores the setting for
   restarting the loop after a dance change, which is about showing the new dance.
 - **The progress bar stays** with the audience, whose clients started on time. The DJ hears the song 3-6 s late and loses that much of its end.
