@@ -17,12 +17,12 @@ public class SongStartCheckTests
 {
     private const string Loop = "sound/bpmloop.scd", File = "C:/mods/M/a.scd";
     private const string Played = "sound/bpmsolona.scd";   // the rig's songs
-    private const ushort Dance = 101;
+    private const ushort Dance = 101, Other = 6;   // Other: a second dance with a loop
 
     private sealed class Probe : ISongStartProbe
     {
         public SongStartScene View = new(true, 6, false, 12);
-        public SongStartDance? Body = new("EmoteLoop", true, Dance, 1101, 1, true);
+        public SongStartDance? Body = new("EmoteLoop", true, Dance, 1101, 1, true, true);
         public SongStartAudio Audio = new(false, 60, 100, 80, true, true, false);
         public bool Staged, Throws;
         public List<LocalSound>? Sounds = [];
@@ -51,12 +51,23 @@ public class SongStartCheckTests
         public EmoteRun Emote = new(TimeSpan.MinValue, false, null, "");
         public int Told;
         public Action? OnTell;
+        /// <summary>Each loop restart asked for, and when (since the last Begin).</summary>
+        public readonly List<(ushort Emote, double At)> Restarts = [];
+        public Func<string?> Refuse = () => null;
+        public bool Expression;
+        private TimeSpan began;
         public SongSwitchFacts Facts = new(TimeSpan.FromSeconds(2), TimeSpan.FromMilliseconds(310), false, false, false);
 
-        public Rig() => Check = new SongStartCheck(P, Clock, Log, p => Resolve(p), () => Mod, () => Emote, id => id == Dance ? (ushort)1101 : null,
-                                                   () => { Told++; OnTell?.Invoke(); });
+        public Rig() => Check = new SongStartCheck(P, Clock, Log, p => Resolve(p), () => Mod, () => Emote, id => id switch { Dance => 1101, Other => 1106, _ => null },
+                                                   () => { Told++; OnTell?.Invoke(); },
+                                                   id => { Restarts.Add((id, Math.Round((Clock.Now - began).TotalSeconds, 2))); return Refuse(); }, () => Expression);
 
-        public void Begin() => Check.Begin(Check.BeforeRedraw()!, Song, new ChangeCause(ChangeReason.SongEnded), Facts);
+        public void Begin()
+        {
+            began = Clock.Now;
+            Restarts.Clear();
+            Check.Begin(Check.BeforeRedraw()!, Song, new ChangeCause(ChangeReason.SongEnded), Facts);
+        }
 
         public void Run(double seconds)
         {
@@ -104,8 +115,8 @@ public class SongStartCheckTests
         r.Emote = new EmoteRun(r.Emote.For, false, r.Clock.Now, "loop restarted at +1.0 s");
         r.Run(60);
         Assert.Equal("[Pickles] Song start: \"a (00:01:00)\": the song's sound plays (0.9 s on). Switch: song ended (autoplay), delay 2.0 s, dance changed, "
-                     + "Penumbra writes 310 ms. Redraw 0.3 s; loop restarted at +1.0 s. Dance: emote 101 looping before, emote 101 looping now, "
-                     + "base animation 1101 (the emote's loop: yes), body visible. File: \"a.scd\" for sound/bpmloop.scd (the song's own: yes). "
+                     + "Penumbra writes 310 ms. Redraw 0.30 s, body visible at 0.30 s; loop restarted at +1.0 s. Dance: emote 101 looping before, emote 101 looping now, "
+                     + "base animation 1101 (the emote's loop: yes, timeline: yes), body visible. File: \"a.scd\" for sound/bpmloop.scd (the song's own: yes). "
                      + "View: in view, camera 6.0, 12 players nearby. Music: on 60, master 100, own character 80. Headphone mode: no. Game in front: yes.", r.Line.Text);
         r.Info("plays");
         Assert.Equal(1, r.P.Scenes);
@@ -127,7 +138,7 @@ public class SongStartCheckTests
             r.Clock.Advance(1 / 60.0);
             r.Check.Tick(r.Song);
         }
-        Assert.Contains("Redraw 0.2 s;", r.Line.Text);
+        Assert.Contains("Redraw 0.18 s, body visible at 0.18 s;", r.Line.Text);
         Assert.InRange(r.P.Reads, 20, 45);   // every frame only until then
     }
 
@@ -750,6 +761,573 @@ public class SongStartCheckTests
                 break;
         }
         Assert.Equal(expected, cues.DanceMod);
+    }
+
+    // ------------------------------------------------------------------ a silent start: the dance's loop restarts
+
+    private static void Is(Rig r, params (ushort, double)[] restarts) => Assert.Equal(restarts, r.Restarts);
+
+    [Fact] // [AC-silent-start-restart-1]
+    public void KnownDance_Silent_RestartsLoopAfter2500ms()
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.Run(2.5);   // silent since the first read, at 0.1 s
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Dance, 2.6));
+    }
+
+    [Fact] // [AC-silent-start-restart-2]
+    public void StillSilent_SecondRestart_ThenNoMore()
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.Run(20);
+        Is(r, (Dance, 2.6), (Dance, 5.1));
+    }
+
+    [Theory] // [AC-silent-start-restart-3][EDGE-silent-start-restart-1][EDGE-silent-start-restart-2]
+    [InlineData("1.4")]
+    [InlineData("2.4")]
+    [InlineData("loading")]
+    [InlineData("id0")]
+    [InlineData("other")]
+    public void SlowLoadingOrPresentSound_NeverRestarted(string what)
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.Run(what == "1.4" ? 1.3 : what == "2.4" ? 2.3 : 0.5);
+        r.P.Sounds = [what switch { "loading" => Sound(id: 0, loading: true), "id0" => Sound(id: 0), "other" => Sound("sound/bpmother.scd"), _ => Sound() }];
+        r.Run(12);
+        Is(r);
+        Assert.DoesNotContain("silent, so", r.Line.Text);
+    }
+
+    [Fact] // [EDGE-silent-start-restart-3]
+    public void HeardThenLost_NotRestarted()
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.Run(0.5);
+        r.P.Sounds = [Sound()];
+        r.Run(0.5);
+        r.P.Sounds = [];
+        r.Run(10);
+        Is(r);
+        r.Warned("(seen: 0.6-1.1 s)");
+    }
+
+    [Theory] // [EDGE-silent-start-restart-20]
+    [InlineData(0, 1)]
+    [InlineData(-5, 0)]
+    public void IdleIntroSound_DoesNotBlock(int id, int restarts)
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.P.Sounds = [Sound("sound/bpmstart.scd", id)];
+        r.Run(3);
+        Assert.Equal(restarts, r.Restarts.Count);
+    }
+
+    [Theory] // [AC-silent-start-restart-4]
+    [InlineData("staged")]
+    [InlineData("muted")]
+    [InlineData("music0")]
+    [InlineData("master0")]
+    [InlineData("own0")]
+    [InlineData("background")]
+    [InlineData("idle")]
+    [InlineData("gone")]
+    public void ExplainedSilence_NotRestarted_UntilItEnds(string what)
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        var (audio, body) = (r.P.Audio, r.P.Body!);
+        switch (what)
+        {
+            case "staged": r.P.Staged = true; break;
+            case "muted": r.P.Audio = audio with { Muted = true }; break;
+            case "music0": r.P.Audio = audio with { Music = 0 }; break;
+            case "master0": r.P.Audio = audio with { Master = 0 }; break;
+            case "own0": r.P.Audio = audio with { OwnCharacter = 0 }; break;
+            case "background": r.P.Audio = audio with { InFront = false, PlaysInBackground = false }; break;
+            case "idle": r.P.Body = body with { Looping = false }; break;
+            case "gone": r.P.Body = body with { Body = 0 }; break;
+        }
+        r.Run(3);
+        Is(r);
+        (r.P.Staged, r.P.Audio, r.P.Body) = (false, audio, body);
+        r.Run(2.5);
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Dance, 5.6));
+    }
+
+    [Fact] // [AC-silent-start-restart-4]
+    public void UnprovenDance_NotRestarted()
+    {
+        var r = new Rig();
+        r.Begin();
+        r.Run(11);
+        Is(r);
+        r.Info("not judged: this dance hasn't played a song yet this session");
+    }
+
+    [Theory] // [EDGE-silent-start-restart-18]
+    [InlineData(true, "the game's music, master or own character volume was off")]
+    [InlineData(false, "the game was in the background with its sound off")]
+    public void BriefTabOutOrMute_RestartedAfterwards_EndsNotJudgedWithRestartsListed(bool mute, string why)
+    {
+        var r = new Rig().Prove();
+        var audio = r.P.Audio;
+        r.Begin();
+        r.Run(1);
+        r.P.Audio = mute ? audio with { Muted = true } : audio with { InFront = false, PlaysInBackground = false };
+        r.Run(0.5);
+        r.P.Audio = audio;
+        r.Run(10);
+        Is(r, (Dance, 4.1), (Dance, 6.6));
+        r.Info("not judged: " + why);
+        Assert.Contains("silent, so loop restarted at +4.1 s", r.Line.Text);
+        Assert.Contains("still no song sound", r.Line.Text);
+    }
+
+    [Theory] // [EDGE-silent-start-restart-4]
+    [InlineData(-5)]
+    [InlineData(0)]
+    public void OldSongEntry_WaitStartsWhenGone(int id)
+    {
+        var r = new Rig().Prove();
+        r.P.Sounds = [Sound(id: id)];
+        r.Begin();
+        r.Run(1);
+        r.P.Sounds = [];
+        r.Run(2.5);
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Dance, 3.6));
+    }
+
+    [Theory] // [EDGE-silent-start-restart-4][EDGE-silent-start-restart-9]
+    [InlineData("old", "a song's sound is there but not playing")]
+    [InlineData("intro", "the dance isn't in its loop")]
+    [InlineData("unreadable", "the game's sounds couldn't be read")]
+    [InlineData("oldgone", "the wait for it wasn't over")]
+    [InlineData("oldgonesooner", "too little time was left")]
+    [InlineData("expression", "the expression was still to run")]
+    public void SilentWithoutARestart_SaysWhatHeldIt(string what, string why)
+    {
+        var r = new Rig().Prove();
+        if (what.StartsWith("old")) r.P.Sounds = [Sound(id: 0)];
+        else if (what == "unreadable") r.P.Sounds = [Sound(null)];
+        else if (what == "intro") r.P.Body = r.P.Body! with { BaseTimeline = 1100 };
+        else r.Expression = true;
+        r.Begin();
+        r.Run(what == "oldgonesooner" ? 5.5 : 8);
+        if (what.StartsWith("oldgone")) r.P.Sounds = [];
+        r.Run(5);
+        Is(r);
+        r.Warned($"Its loop wasn't restarted: {why}.");
+    }
+
+    [Fact] // [EDGE-silent-start-restart-5]
+    public void UnreadableName_DelaysByOneRead()
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.Run(2.5);
+        r.P.Sounds = [Sound(null)];
+        r.Run(0.1);
+        r.P.Sounds = [];
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Dance, 2.7));
+    }
+
+    [Theory] // [EDGE-silent-start-restart-6]
+    [InlineData("same", true)]
+    [InlineData("changed", false)]     // another dance file: not known to play a song
+    [InlineData("idle", false)]
+    [InlineData("silent", false)]
+    [InlineData("intro", false)]
+    [InlineData("otheremote", false)]  // the emote from before the redraw is the known one, not the one after it
+    public void FirstStart_ProvenOnlyBySoundBeforeRedraw(string what, bool known)
+    {
+        var r = new Rig { Mod = null };   // no cued dance yet: a cue's would be a dance change
+        var body = r.P.Body!;
+        r.Facts = r.Facts with { DanceChanged = what == "changed" };
+        if (what != "silent") r.P.Sounds = [Sound(what == "intro" ? "sound/bpmstart.scd" : File)];
+        if (what == "idle") r.P.Body = body with { Looping = false };
+        r.Begin();
+        r.P.Sounds = [];
+        r.P.Body = what == "otheremote" ? body with { Emote = Other, BaseTimeline = 1106 } : body;
+        r.Run(11);
+        Assert.Equal(known ? 2 : 0, r.Restarts.Count);
+        if (known) r.Warned(); else r.Info("not judged: this dance hasn't played a song yet this session");
+    }
+
+    [Fact] // [EDGE-silent-start-restart-19]
+    public void SecondSilentStart_AfterSoundBeforeRedraw_AlsoRestarted()
+    {
+        var r = new Rig { Mod = null };
+        r.P.Sounds = [Sound()];
+        r.Begin();
+        r.P.Sounds = [];
+        r.Run(11);
+        r.Log.Lines.Clear();
+        r.Begin();   // nothing sounds before this one
+        r.Run(11);
+        Is(r, (Dance, 2.6), (Dance, 5.1));
+        r.Warned();
+    }
+
+    [Fact] // [EDGE-silent-start-restart-6]
+    public void DanceChangedByAReplacedSwitch_NotProven()
+    {
+        var p = new Probe();
+        using var r = new CueRig(mixed: true, setup: s => { s.SongStarts = p; s.Config.SwitchDelaySeconds = 3; });
+        r.Cue(1, Set("Mixed", "Dance Animations", "Spin"));
+        r.Play(0);
+        p.Sounds = [Sound(Played)];
+        for (int i = 0; i < 400 && r.C.Engine.State != PlaybackState.Switching; i++) r.R.Wait(0.25);
+        Assert.Equal(1, r.Pen.Redraws);   // song 1's dance is written, and its redraw waits
+        r.Play(2);                        // keeps that dance: no change of its own, and the old dance still sounds
+        p.Sounds = [];
+        r.R.Wait(11);
+        string line = Starts(r.R.Log)[^1].Text;
+        Assert.Contains("not judged: this dance hasn't played a song yet this session", line);
+        Assert.DoesNotContain("dance changed", line);
+        Assert.Empty(r.R.Emote.Restarted);
+    }
+
+    [Fact] // [EDGE-silent-start-restart-7]
+    public void PendingOrRecentEmote_RestartWaits()
+    {
+        var r = new Rig().Prove();
+        r.Facts = r.Facts with { DanceChanged = true };
+        r.Begin();
+        r.Emote = new EmoteRun(r.Clock.Now, true, null, "");
+        r.Run(1);
+        r.Emote = new EmoteRun(r.Emote.For, false, r.Clock.Now, "loop restarted at +1.0 s");
+        r.Run(2.5);
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Dance, 3.6));
+
+        r = new Rig().Prove();
+        r.Facts = r.Facts with { DanceChanged = true };
+        r.Begin();
+        var began = r.Clock.Now;
+        r.Run(0.1);   // the wait starts, and the emote runs later in that frame
+        r.Emote = new EmoteRun(began, false, r.Clock.Now, "loop restarted at +0.1 s");
+        r.Run(2.5);
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Dance, 2.7));
+    }
+
+    [Theory] // [EDGE-silent-start-restart-8]
+    [InlineData(4.9, 1)]
+    [InlineData(5.0, 0)]   // its restart would come less than 2.5 s before the verdict
+    public void LateDance_NotRestartedNearTheVerdict(double begins, int restarts)
+    {
+        var r = new Rig().Prove();
+        var dancing = r.P.Body!;
+        r.P.Body = dancing with { Looping = false };
+        r.Begin();
+        r.Run(begins);
+        r.P.Body = dancing;
+        r.Run(12);
+        Assert.Equal(restarts, r.Restarts.Count);
+    }
+
+    [Fact] // [EDGE-silent-start-restart-8][EDGE-silent-start-restart-16]
+    public void ChangedDance_WaitStartsAgain()
+    {
+        var r = new Rig().Prove();
+        var (one, other) = (r.P.Body!, r.P.Body! with { Emote = Other, BaseTimeline = 1106 });
+        r.P.Body = other;
+        r.Prove();
+        r.P.Body = one;
+        r.Begin();
+        r.Run(2);
+        r.P.Body = other;
+        r.Run(2.5);
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Other, 4.6));
+    }
+
+    [Theory] // [EDGE-silent-start-restart-9]
+    [InlineData(Dance, 1100)]   // its intro still plays
+    [InlineData(5, 1105)]       // no loop animation known
+    public void IntroOrNoLoopAnimation_NotRestarted(int emote, int timeline)
+    {
+        var r = new Rig();
+        r.P.Body = r.P.Body! with { Emote = (ushort)emote, BaseTimeline = (ushort)timeline };
+        r.Prove();
+        r.Begin();
+        r.Run(11);
+        Is(r);
+        r.Warned();
+    }
+
+    [Fact] // [EDGE-silent-start-restart-12]
+    public void Freeze_DoesNotCountTowardTheWait()
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.Run(1);
+        r.Clock.Advance(3);   // the game hangs
+        r.Run(1.6);
+        Is(r);
+        r.Run(0.1);
+        Is(r, (Dance, 5.7));
+    }
+
+    [Fact] // [EDGE-silent-start-restart-15]
+    public void ExpressionPending_RestartWaits()
+    {
+        var r = new Rig { Expression = true }.Prove();
+        r.Begin();
+        r.Run(3);
+        Is(r);
+        r.Expression = false;
+        r.Run(0.1);
+        Is(r, (Dance, 3.1));
+    }
+
+    [Fact] // [AC-silent-start-restart-6][EDGE-silent-start-restart-17]
+    public void SoundBackAfterRestart_ExactLine()
+    {
+        var r = new Rig().Prove();
+        r.Begin();
+        r.P.Body = r.P.Body! with { Visible = false, Timeline = false };
+        r.Run(3);
+        r.P.Body = r.P.Body with { Visible = true };
+        r.Run(2.1);
+        r.P.Body = r.P.Body with { Timeline = true };
+        r.Run(0.3);
+        r.P.Sounds = [Sound()];
+        r.Run(2);
+        r.Info("the song's sound plays (5.5 s on)");
+        Assert.Contains("; loop restart not needed (same dance); silent, so loop restarted at +2.6 s (body hidden, timeline no, then no), "
+                        + "loop restarted at +5.1 s (body visible, timeline no, then yes): song sound 0.4 s later. Dance: ", r.Line.Text);
+    }
+
+    [Fact] // [AC-silent-start-restart-6][EDGE-silent-start-restart-10]
+    public void Delay_FromLastAcceptedRestart()
+    {
+        var r = new Rig().Prove();
+        r.Refuse = () => r.Restarts.Count == 1 ? null : "the character is busy";
+        r.Begin();
+        r.Run(5.3);
+        r.P.Sounds = [Sound()];
+        r.Run(2);
+        Assert.Contains("loop restart refused at +5.1 s (body visible, timeline yes, then yes): the character is busy: song sound 2.8 s later.", r.Line.Text);
+
+        r = new Rig().Prove();
+        r.Refuse = () => "the character is busy";
+        r.Begin();
+        r.Run(3);
+        r.P.Sounds = [Sound()];
+        r.Run(2);
+        Assert.Contains("the character is busy: song sound seen. Dance: ", r.Line.Text);
+    }
+
+    [Fact] // [AC-silent-start-restart-6][EDGE-silent-start-restart-21]
+    public void AcceptedButNoTimeline_SaysThenNo_SecondAttemptFollows()
+    {
+        var r = new Rig().Prove();
+        r.P.Body = r.P.Body! with { Timeline = false };
+        r.Begin();
+        r.Run(11);
+        Assert.Equal(2, r.Restarts.Count);
+        Assert.Contains("loop restarted at +2.6 s (body visible, timeline no, then no), loop restarted at +5.1 s (body visible, timeline no, then no): still no song sound.", r.Line.Text);
+    }
+
+    [Fact] // [EDGE-silent-start-restart-22]
+    public void UnreadableTimeline_QuestionMark()
+    {
+        var r = new Rig().Prove();
+        r.P.Body = r.P.Body! with { Timeline = null };
+        r.Begin();
+        r.Run(11);
+        r.Warned("(body visible, timeline ?, then ?)");
+        Assert.Contains("timeline: ?)", r.Line.Text);
+
+        r = new Rig().Prove();
+        r.Begin();
+        r.Run(2.6);
+        r.Check.End("Next button");
+        r.Info("loop restarted at +2.6 s (body visible, timeline yes, then ?): still no song sound.");
+    }
+
+    [Fact] // [AC-silent-start-restart-7][EDGE-silent-start-restart-10]
+    public void RestartsDidNotHelp_WarnsAtTenSeconds_ListsBoth()
+    {
+        var r = new Rig().Prove();
+        r.Refuse = () => r.Restarts.Count == 1 ? "the character is busy" : null;
+        r.Begin();
+        r.Run(10);
+        Assert.Empty(r.Log.Lines);
+        r.Run(5);
+        r.Warned();
+        Assert.Contains("silent, so loop restart refused at +2.6 s (body visible, timeline yes, then yes): the character is busy, "
+                        + "loop restarted at +5.1 s (body visible, timeline yes, then yes): still no song sound.", r.Line.Text);
+        Assert.Equal(1, r.Told);
+    }
+
+    [Theory] // [AC-silent-start-restart-9]
+    [InlineData(0, "Redraw 0.18 s, body visible at 0.18 s;", 12)]
+    [InlineData(6, "Redraw 0.18 s, body visible at 0.28 s;", 18)]
+    [InlineData(-1, "Redraw 0.18 s, body not seen visible;", 60)]
+    public void RedrawAndFirstVisible_TwoDecimals(int hidden, string says, int everyFrame)
+    {
+        var r = new Rig();
+        var body = r.P.Body!;
+        r.Begin();
+        int early = 0;
+        for (int i = 0; i < 180; i++)
+        {
+            r.P.Body = i == 9 ? body with { Body = 0 } : body with { Visible = i < 9 || (hidden >= 0 && i >= 10 + hidden) };
+            if (i == 100) r.P.Sounds = [Sound()];
+            r.Clock.Advance(1 / 60.0);
+            r.Check.Tick(r.Song);
+            if (i == 59) early = r.P.Reads;
+        }
+        Assert.Contains(says, r.Line.Text);
+        Assert.InRange(early, everyFrame - 2, everyFrame + 10);
+        Assert.InRange(r.P.Reads - early, 5, 20);   // ten a second after the first
+    }
+
+    [Fact] // [AC-silent-start-restart-9]
+    public void SilentWithoutAttempt_StillShowsTimeline()
+    {
+        var r = new Rig();
+        r.P.Body = r.P.Body! with { Timeline = false };
+        r.Begin();
+        r.Run(11);
+        r.Info("base animation 1101 (the emote's loop: yes, timeline: no)");
+        Assert.Contains("Redraw ? s; ", r.Line.Text);   // the redraw itself wasn't seen: nothing about the body after it
+        Is(r);
+    }
+
+    [Fact] // [AC-silent-start-restart-9]
+    public void ProbeSource_TimelineIsAPlainRead()
+    {
+        string text = System.IO.File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Interop", "GameSongStartProbe.cs"));
+        Assert.Contains("TimelineSequencer.SchedulerTimelines[0].Value != null", text);
+        Assert.DoesNotContain("GetSchedulerTimeline", text);
+    }
+
+    /// <summary>Song 0 plays and is heard, so the dance is known; then a silent Next.</summary>
+    private static (CueRig R, Probe P) SilentNext(Action<ControllerRig>? setup = null)
+    {
+        var (r, p) = Real(setup: setup);
+        r.Play(0);
+        p.Sounds = [Sound(Played)];
+        r.R.Wait(8);
+        p.Sounds = [];
+        r.Do(new Cmd.Next());
+        return (r, p);
+    }
+
+    [Fact] // [AC-silent-start-restart-5]
+    public void HandStartedDance_Restarted_StopDoesNotEndIt()
+    {
+        var (r, _) = SilentNext(s => s.Config.PlayEmoteEnabled = false);
+        using var __ = r;
+        r.R.Wait(11);
+        Assert.Equal(new[] { (Dance, (ushort)1101), (Dance, (ushort)1101) }, r.R.Emote.Restarted);
+        r.Do(new Cmd.Stop());
+        r.R.Wait(3);
+        Assert.Empty(r.R.Emote.Stopped);
+    }
+
+    [Fact] // [AC-silent-start-restart-8]
+    public void Restart_NoRedrawNoPenumbraWriteNoEmote_SameSongEnd()
+    {
+        (int Restarts, List<string> Calls, int Redraws, List<ushort> Played, int NextSwitch) Go(bool heard)
+        {
+            var (r, p) = SilentNext();
+            using var _ = r;
+            if (heard) p.Sounds = [Sound(Played, slot: 4)];
+            int before = r.Pen.Redraws, waits = 0;
+            for (; waits < 1200 && r.Pen.Redraws == before; waits++) r.R.Wait(0.25);
+            return (r.R.Emote.Restarted.Count, r.Since(0).Where(c => !c.StartsWith("Resolve ", StringComparison.Ordinal)).ToList(), r.Pen.Redraws, r.R.Emote.Played.ToList(), waits);
+        }
+        var (heard, silent) = (Go(true), Go(false));
+        Assert.Equal((0, 2), (heard.Restarts, silent.Restarts));
+        Assert.Equal(heard.Calls, silent.Calls);
+        Assert.Equal(heard.Played, silent.Played);
+        Assert.Equal((heard.Redraws, heard.NextSwitch), (silent.Redraws, silent.NextSwitch));
+        Assert.InRange(silent.NextSwitch, 1, 1199);
+    }
+
+    [Theory] // [EDGE-silent-start-restart-13]
+    [InlineData("next")]
+    [InlineData("stop")]
+    [InlineData("seek")]
+    [InlineData("apply")]
+    [InlineData("gone")]
+    public void EndedBetweenAttempts_NoMoreRestarts_LineKeepsThem(string how)
+    {
+        var (r, _) = SilentNext(s => s.Seeks = new FakeSeekFiles());
+        using var __ = r;
+        r.R.Wait(3.5);
+        Assert.Single(r.R.Emote.Restarted);
+        switch (how)
+        {
+            case "next": r.Do(new Cmd.Next()); break;
+            case "seek": r.Do(new Cmd.Seek(r.Id(1), TimeSpan.FromSeconds(30))); break;
+            case "apply": r.Cue(1, Set("Pickles", "Flamethrower", "Red")); r.C.Post(new Edit.ApplyCueNow(r.Id(1))); r.R.Update(2); break;
+            case "stop": r.Do(new Cmd.Stop()); break;
+            case "gone": r.R.Game.PlayerPresent = false; r.R.Update(); break;
+        }
+        r.R.Wait(2.25);   // past the second attempt's time, short of a new start's first
+        Assert.Single(r.R.Emote.Restarted);
+        string line = Starts(r.R.Log)[1].Text;
+        Assert.Contains("check ended after 3.5 s", line);
+        Assert.Contains("silent, so loop restarted at +", line);
+    }
+
+    [Fact] // [EDGE-silent-start-restart-14]
+    public void RerunSettingOff_StillRestarts()
+    {
+        var (r, _) = SilentNext(s => s.Config.CueRerunEmote = false);
+        using var __ = r;
+        r.R.Wait(11);
+        Assert.Equal(2, r.R.Emote.Restarted.Count);
+    }
+
+    [Fact] // [EDGE-silent-start-restart-11]
+    public void RestartThrows_EmotesOff_PlaybackGoesOn()
+    {
+        var (r, _) = SilentNext();
+        using var __ = r;
+        r.R.Emote.ThrowOn = "RestartLoop";
+        r.R.Wait(11);
+        Assert.Equal(1, r.R.Emote.RestartCalls);
+        Assert.Single(r.R.Log.Lines, l => l.Level == "Warning" && !l.Text.Contains("] Song start:"));
+        Assert.Equal(PlaybackState.Playing, r.C.Engine.State);
+        Assert.Contains("loop restart refused at +", Starts(r.R.Log)[1].Text);
+        Assert.Contains("emotes are off", Starts(r.R.Log)[1].Text);
+    }
+
+    [Fact] // [AC-silent-start-restart-10]
+    public void Docs_DescribeTheRestart()
+    {
+        string root = Path.Combine(PlayEmoteTests.SourceRoot(), "..");
+        string Doc(params string[] path) => string.Join(' ', System.IO.File.ReadAllText(Path.Combine([root, .. path])).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        string readme = Doc("README.md"), start = Doc("docs", "design", "song-start-log.md"), swap = Doc("docs", "design", "song-swap.md");
+        Assert.Contains("restarts your dance's loop on your own screen, up to twice", readme);
+        Assert.Contains("a few seconds behind", readme);
+        Assert.Contains("## The loop restart", start);
+        Assert.Contains("PlayerSync", start);
+        Assert.DoesNotContain("never redraws, retries or changes anything", start);
+        Assert.DoesNotContain("nothing Cue-cumber schedules near the deadline", swap);
     }
 
     // ------------------------------------------------------------------ source and docs

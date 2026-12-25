@@ -101,8 +101,9 @@ The check in `song-start-log.md` does the same for everyone, without hooks; this
   leaving Ready. A dance/VFX-only Apply now run keeps it: a run that re-creates the song's effect counts as the start.
 - **Limits:** blind with the setting off. "Playing or loading" isn't "audible": a clip the game plays but mixes out
   (volume, a muted channel) or one stuck loading counts as playing. A new emitter that isn't playing next to an old one
-  that survived for the same path reads as playing. A verdict exactly as an emitter is re-created could misread; nothing
-  Cue-cumber schedules near the deadline re-creates it.
+  that survived for the same path reads as playing. A verdict exactly as an emitter is re-created could misread. The song
+  start check restarts a silent dance's loop about 3 s and 5 s after the redraw, which can re-create the emitter: a Warning
+  at the 3 s deadline may be about a song that came back a moment later, so read it next to the Song start line.
 
 ## Failures and fallbacks
 

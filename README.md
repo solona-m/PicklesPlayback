@@ -284,7 +284,10 @@ language, which is when Dalamud loads those glyphs.
   type /bgm to bring it back.
 - Each song start leaves one line in Dalamud's log saying whether the song's sound plays on your side, with what's
   needed to find out why not. When it doesn't, a chat line only you see (at most once an hour) asks you to save the log
-  from Settings → Help and send it. It only reads: nothing in the game or Penumbra changes, and nothing is sent.
+  from Settings → Help and send it. When a dance that has played songs stays silent for 2.5 seconds, Cue-cumber also
+  restarts your dance's loop on your own screen, up to twice, which should start its effect and the song (not yet proven in
+  game). You then hear that song a few seconds behind the others and miss as much of its end; the progress bar keeps
+  their time. Nothing in Penumbra changes, and nothing is sent.
 - The song swap is experimental: it only works with dances that play the song through their effect (the DJ Pickles
   dances), only once the dance's song has played since the setting was turned on, and only for your own character.
   People synced to you still get whatever their sync plugin does when your files change.

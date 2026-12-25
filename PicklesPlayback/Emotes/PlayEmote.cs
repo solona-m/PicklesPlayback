@@ -174,6 +174,24 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
                             : $"[Pickles] Emote {id} loop didn't restart (not in its loop, blocked or not drawn).");
     }
 
+    /// <summary>
+    /// A song start stayed silent (<see cref="SongStartCheck"/>): the loop of the emote the character is in starts again, on this
+    /// client. Any emote, also one the DJ started: what Cue-cumber played, is to run and ran last stay as they are, so Stop never
+    /// ends a dance for it.
+    /// </summary>
+    /// <returns>null when it restarted, else why not.</returns>
+    public string? RestartSilentLoop(ushort emoteId)
+    {
+        string? why = null;
+        if (Off) why = EmotesOff;
+        else if (pending != null) why = "an emote is still to run";
+        else if (catalog.LoopTimeline(emoteId) is not { } loop) why = "the emote has no loop animation";
+        else if (!emoteGuard.Try(() => player.RestartLoop(emoteId, loop), out bool restarted) || Off) why = EmotesOff;   // the player can fail without throwing
+        else if (!restarted) why = player.RestartRefusal ?? "?";
+        log.Debug(why == null ? $"[Pickles] Emote {emoteId}: loop restarted, the song was silent." : $"[Pickles] Emote {emoteId}: loop not restarted for a silent song: {why}.");
+        return why;
+    }
+
     public string? CannotRunAgain(DanceRerun request)
     {
         const string off = "emotes are off";
