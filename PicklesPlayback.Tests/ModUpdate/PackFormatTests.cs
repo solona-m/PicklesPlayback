@@ -55,11 +55,17 @@ public class PackFormatTests
     [InlineData("version", "\"6.45\"")]
     [InlineData("manifestSha256", "\"0000000000000000000000000000000000000000000000000000000000000000\"")]
     [InlineData("fromManifestSha256", "\"0000000000000000000000000000000000000000000000000000000000000000\"")]
-    [InlineData("fromSeq", "2")]    // not older
     [InlineData("fromSeq", "0")]    // not in the channel
     [InlineData("packs", "{}")]
     [InlineData("packs", "[1]")]
     public void WrongHeaderRefused(string field, string json) => Refused(i => i[field] = JsonNode.Parse(json));
+
+    [Fact] // [EDGE-update-packs-2]
+    public void FromReleaseNotOlderRefused() => Refused(i =>
+    {
+        i["fromSeq"] = 2;
+        i["fromManifestSha256"] = i["manifestSha256"]!.DeepClone();   // right for release 2: only the order is wrong
+    });
 
     [Fact] // [EDGE-update-packs-2]
     public void TooLargeOrNotJsonRefused()
@@ -76,7 +82,6 @@ public class PackFormatTests
     [InlineData("7")]
     [InlineData("[[]]")]
     [InlineData("[[1]]")]
-    [InlineData("[[1,1,1]]")]
     [InlineData("[[-1,2]]")]
     [InlineData("[[1,0]]")]
     [InlineData("[[1,-1]]")]
@@ -88,6 +93,36 @@ public class PackFormatTests
     [InlineData("[[1.5,1]]")]
     [InlineData("[[\"1\",1]]")]
     public void BadRangesRefused(string ranges) => Refused(i => i["packs"]![0]!["ranges"] = JsonNode.Parse(ranges));
+
+    [Fact] // [EDGE-update-packs-3]
+    public void RangeOfThreeNumbersRefused() => Refused(i =>
+    {
+        // right for one file, so only the third number is wrong
+        var p = i["packs"]![0]!;
+        p["ranges"] = new JsonArray(new JsonArray(At("wings/1.avfx"), 1, 1));
+        p["count"] = 1;
+        p["rawSize"] = 6;
+    });
+
+    [Theory] // [EDGE-update-packs-4]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void UnpackedSizeLimit(long over, bool allowed)
+    {
+        // the manifest agrees with the index about the size: only the limit can refuse it
+        var target = pub.Release(2);
+        int one = At("wings/1.avfx");
+        target = target with { Files = [.. target.Files.Select((f, n) => n == one ? f with { Size = (64L << 20) + over } : f)] };
+        var index = pub.Index(2);
+        var p = index["packs"]![0]!;
+        p["ranges"] = new JsonArray(new JsonArray(one, 1));
+        p["count"] = 1;
+        p["rawSize"] = (64L << 20) + over;
+        var channel = UpdateFormats.ParseChannel(pub.Files["channel.json"]);
+        IReadOnlyList<UpdatePack> Parse() => UpdateFormats.ParsePacks(B(index.ToJsonString()), channel, target);
+        if (allowed) Assert.Equal(64L << 20, Parse()[0].RawSize);
+        else Assert.Equal(UpdateProblem.BadManifest, Assert.Throws<UpdateException>(Parse).Problem);
+    }
 
     [Theory] // [EDGE-update-packs-3]
     [InlineData("overlapping")]
@@ -112,7 +147,6 @@ public class PackFormatTests
     [InlineData("rawSize", 17)]
     [InlineData("rawSize", 19)]
     [InlineData("rawSize", 0)]
-    [InlineData("rawSize", (64L << 20) + 1)]
     [InlineData("size", 0)]
     [InlineData("size", (65L << 20) + 1)]
     public void BadCountOrSizeRefused(string field, long value) => Refused(i => i["packs"]![0]![field] = value);

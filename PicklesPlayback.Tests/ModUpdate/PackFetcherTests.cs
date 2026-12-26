@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using PicklesPlayback.ModUpdate;
 using PicklesPlayback.Tests.Support;
 using Xunit;
@@ -107,6 +106,46 @@ public sealed class PackFetcherTests : IDisposable
         NoParts();
     }
 
+    /// <summary>Records the size limit each download gets.</summary>
+    private sealed class Limits(IUpdateSource inner) : IUpdateSource
+    {
+        public List<long> Seen { get; } = new();
+        public Task<byte[]> Get(string relative, long maxBytes, CancellationToken ct) => inner.Get(relative, maxBytes, ct);
+
+        public Task Download(string relative, string file, long maxBytes, CancellationToken ct)
+        {
+            Seen.Add(maxBytes);
+            return inner.Download(relative, file, maxBytes, ct);
+        }
+    }
+
+    [Theory] // [EDGE-update-packs-7]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OtherBytesThanTheIndexSays_NeverOpened(bool longer)
+    {
+        Wings();
+        var pack = pub.PublishPacks(2, 1, Between(0, 39))[0];
+        long size = pub.Files[pack].Length;
+        // both unpack to the right contents: only the pack's own size and hash are wrong
+        byte[] other = [.. pub.Files[pack]];
+        if (longer) other = [.. other, 0];
+        else other[4] ^= 1;   // the header's time stamp
+        using (var gz = new System.IO.Compression.GZipStream(new MemoryStream(other), System.IO.Compression.CompressionMode.Decompress))
+        using (var ms = new MemoryStream())
+        {
+            gz.CopyTo(ms);
+            Assert.Equal(Enumerable.Range(0, 40).SelectMany(i => added[$"wings/{i:00}.avfx"]), ms.ToArray());
+        }
+        pub.Files[pack] = other;
+        var limits = new Limits(source);
+        var f = await Fetch(from: limits);
+        Assert.Equal(0, f.Stored);
+        Assert.Equal([size], limits.Seen);   // asked for once, and for no more than the index says
+        Assert.Contains("0 pack(s) brought 0 of 40", Assert.Single(log));
+        NoParts();
+    }
+
     [Theory] // [EDGE-update-packs-11]
     [InlineData("altered", "altered", 2)]
     [InlineData("altered", "dropped", 2)]
@@ -148,7 +187,7 @@ public sealed class PackFetcherTests : IDisposable
 
     [Theory] // [EDGE-update-packs-20]
     [InlineData(0)]     // the first member is stored
-    [InlineData(20)]    // it is discarded
+    [InlineData(20)]    // it is discarded; stops there or at the first one to store, whichever comes first
     public async Task CancelledWhileUnpacking_LeavesNoPart(int firstMissing)
     {
         Wings();

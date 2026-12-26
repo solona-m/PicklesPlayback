@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using PicklesPlayback.ModUpdate;
 using PicklesPlayback.Tests.Support;
 using Xunit;
@@ -254,11 +253,12 @@ public class UpdatePacksEndToEndTests
         AssertStatus(env, UpdatePhase.Failed, UpdateProblem.Network);
         Assert.Empty(SinglesAsked(env));
         env.Source.Requests.Clear();
-        env.Source.FailWith = r => r == IndexRef ? Broken("429") : r == Ref("wings/39.avfx") ? Broken("dropped") : null;
+        env.Source.FailWith = r => r == IndexRef ? Broken("429") : null;
         await Check(env);
+        AssertStatus(env, UpdatePhase.Ready);
         Assert.Empty(Asked(env, "packs/"));
-        Assert.NotEmpty(SinglesAsked(env));
-        // that check failed on one file; the next asks for packs again (all but a few files are in, so make them missing)
+        Assert.Equal(Refs(_ => true), SinglesAsked(env));
+        // with the files missing again, the next check asks for packs again
         foreach (var d in Added.Values) env.Objects().Drop(Sha(d));
         await Check(env);
         Assert.NotEmpty(Asked(env, "packs/"));
