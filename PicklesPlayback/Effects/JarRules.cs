@@ -125,5 +125,14 @@ public static class MetaIndex
         Options(group).Any(o => o["Files"] is JsonObject { Count: > 0 } || o["FileSwaps"] is JsonObject { Count: > 0 }
                                 || o["Manipulations"] is JsonArray { Count: > 0 });
 
+    /// <summary>The group with that Id. Scans the whole meta: for a lookup per group, use <see cref="ById"/>.</summary>
     public static JsonObject? Find(JsonObject meta, string groupId) => Groups(meta).FirstOrDefault(g => SameId(g, groupId));
+
+    /// <summary>Every group by Id (any case); the first one of an Id counts, as with <see cref="Find"/>.</summary>
+    public static Dictionary<string, JsonObject> ById(JsonObject meta)
+    {
+        var map = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in Groups(meta)) map.TryAdd(Id(g), g);
+        return map;
+    }
 }

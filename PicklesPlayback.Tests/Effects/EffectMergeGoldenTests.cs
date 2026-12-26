@@ -6,11 +6,12 @@ using PicklesPlayback.Effects;
 using PicklesPlayback.ModUpdate;
 using PicklesPlayback.Tests.Support;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace PicklesPlayback.Tests.Effects;
 
 /// <summary>The C# merge against Pickles' own assemble() on the real 6.586 data (golden.json, from make_golden.py).</summary>
-public class EffectMergeGoldenTests
+public class EffectMergeGoldenTests(ITestOutputHelper output)
 {
     private static JsonObject Golden => (JsonObject)JsonNode.Parse(EffectFixtures.Bytes("golden.json"))!;
 
@@ -83,6 +84,45 @@ public class EffectMergeGoldenTests
                 meta = EffectMerge.Uninstall(meta, EffectFixtures.ReleaseShared, id, records[id]).Meta!;
             Assert.Equal(slim, EffectFixtures.Hash(meta));
         }
+    }
+
+    /// <summary>
+    /// V6.588's wing controls add about 11,900 conditioned helper groups to the release and to every copy. Looking each
+    /// local group up with a scan of the release made removing one unrelated option take 14 s there.
+    /// </summary>
+    [Fact]
+    public void Uninstall_ManyGroups_IsInverse_AndNotQuadratic()
+    {
+        const int extra = 11_878;
+        var release = EffectFixtures.Release;
+        var slim = EffectFixtures.Slim;
+        string menuOption = MetaIndex.OptionIds(MetaIndex.Find(slim, EffectFixtures.Catalogue.Find(EffectFixtures.BackRed)!.GroupId)!).First();
+        foreach (var meta in new[] { release, slim })
+            for (int i = 0; i < extra; i++)
+                ((JsonArray)meta["Groups"]!).Add(new JsonObject
+                {
+                    ["Name"] = $"Wing fit {i}", ["Type"] = "Multi", ["Id"] = $"00000000-0000-4000-8000-{i:x12}", ["DefaultSettings"] = 1,
+                    ["Condition"] = new JsonObject { ["Type"] = "Setting", ["Setting"] = menuOption },
+                    ["Options"] = new JsonArray(new JsonObject { ["Name"] = "On", ["Id"] = $"00000000-0000-4000-9000-{i:x12}" }),
+                });
+        var added = EffectMerge.Install(slim, release, EffectFixtures.ReleaseFiles, EffectFixtures.Manifest(EffectFixtures.BackRed),
+                                        EffectFixtures.Catalogue.Find(EffectFixtures.BackRed)!, EffectFixtures.CatalogueIndexes);
+        Assert.True(added.Ok, $"{added.Refusal} {added.Detail}");
+        var record = EffectFixtures.Record(EffectFixtures.BackRed, added);
+
+        // the best of three, so that a busy machine doesn't fail it
+        var best = TimeSpan.MaxValue;
+        for (int run = 0; run < 3; run++)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var removed = EffectMerge.Uninstall(added.Meta!, release, EffectFixtures.BackRed, record);
+            clock.Stop();
+            output.WriteLine($"run {run}: {clock.Elapsed.TotalSeconds:0.000} s");
+            if (clock.Elapsed < best) best = clock.Elapsed;
+            Assert.True(removed.Ok, $"{removed.Refusal}");
+            Assert.True(MetaNormalizer.Same(slim, removed.Meta));
+        }
+        Assert.True(best < TimeSpan.FromSeconds(2), $"took {best.TotalSeconds:0.00} s");
     }
 
     [Fact] // [AC-effect-browser-13]
