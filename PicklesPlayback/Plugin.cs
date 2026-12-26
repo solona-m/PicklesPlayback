@@ -40,7 +40,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static ISigScanner SigScanner { get; private set; } = null!;
 
     /// <summary>Hand-maintained; bump it for every build meant for the game.</summary>
-    public const int BuildNumber = 30;
+    public const int BuildNumber = 31;
 
     private readonly WindowSystem windows = new("PicklesPlayback");
     private readonly ILogSink log;
