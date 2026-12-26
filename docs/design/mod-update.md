@@ -16,6 +16,20 @@ Pickles' release tool (`tools/v6-split/v6split.py release` in her private repo) 
 - `channel.json`: the list of releases (seq, version, manifest, the manifest's sha256) and `latest`. Uploaded last;
   pointing `latest` at an older seq rolls players back.
 
+A release can also have update packs, so that thousands of small files don't cost a request each (the site has a daily
+limit on requests). They are optional: without them everything is fetched from `objects/`, which must stay complete.
+
+- `packs/<seq>/<sha256>.pack.gz`: one gzip member; inside, the contents of several files one after another, nothing
+  between them. At most 65 MiB, 64 MiB unpacked. Never changed once published.
+- `packs/<seq>/index.json` (at most 1 MiB): `schema` 1, `kind` `pickles-update-packs`, `codec` `gzip-concat-v1`,
+  `identifier`, `seq`, `version`, `manifestSha256`, `fromSeq`, `fromManifestSha256` (an older release in the channel) and
+  `packs`, each with `sha256`, `size`, `rawSize`, `count` and `ranges`: `[start, count]` pairs into the manifest's
+  `files`, in the pack's order. No content may be listed twice in the whole index.
+- Publish the packs as `application/octet-stream` without `Content-Encoding`, check them, then the index, then
+  `channel.json`. Deleting the index switches the packs off.
+- A pack may hold any file of its release. Files that changed in recent earlier releases belong in there too, in packs of
+  their own: a player who skipped a release would otherwise fetch those one by one.
+
 Pickles' V6 mod needs no setup: Cue-cumber has its public channel built in (`UpdateFormats.BuiltInChannels`,
 `https://pickledj.download/v6/update/channel.json`, keyed by the mod's meta.json Identifier). A `pickles-update.json`
 (`schema`, `identifier`, `channel`) in the mod root overrides it, for test or unlisted
@@ -42,6 +56,14 @@ reached (not online yet), the copy shows as not set up rather than a warning, an
 5. Check free space on both volumes, download the missing objects (verified, up to 16 at a time), stage `.cu-new` copies
    next to the targets (verified again) and the merged meta.json. An object the site is too busy for (429, 503) is tried
    again for up to 110 s; any other failure stops the rest. Finished objects are kept for the next check.
+   Before that, `PackFetcher` fills the store from the release's update packs when at least 16 objects are missing:
+   - A pack is used when it is smaller than the missing files in it, each request counted as 64 KiB. Which release is
+     installed doesn't matter, only what is missing. Every file is checked against the manifest before it is stored.
+   - A broken-off download is tried once more. A missing or bad index or pack is skipped (two bad packs end it), and the
+     rest comes from `objects/`.
+   - Packs that stay busy fail the check instead: falling back would send thousands of requests to a busy site. After two
+     such checks in a row that brought nothing, the next goes without packs. A store that can't be written also fails the
+     check, as it does for single files.
 
 ### Booth pictures (ADR 0004)
 

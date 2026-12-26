@@ -65,6 +65,37 @@ public sealed class ObjectStoreTests : IDisposable
         store.Drop(sha);
         Assert.Empty(Directory.GetFiles(dir));
     }
+
+    private static Action<Memory<byte>> From(byte[] all)
+    {
+        var stream = new MemoryStream(all);
+        return into => stream.ReadExactly(into.Span);
+    }
+
+    [Fact] // [EDGE-update-packs-8]
+    public void PutNext_WrongHash_StoresNothing()
+    {
+        Directory.CreateDirectory(dir);
+        Assert.Equal(UpdateProblem.ShaMismatch,
+            Assert.Throws<UpdateException>(() => store.PutNext(Sha(data), data.Length, From(B("venue bytez")), CancellationToken.None)).Problem);
+        Assert.Empty(Directory.GetFiles(dir));
+    }
+
+    [Fact] // [EDGE-update-packs-23]
+    public void PutNext_LargerThanTheBufferAndEmpty()
+    {
+        Directory.CreateDirectory(dir);
+        var large = new byte[300_001];
+        new Random(1).NextBytes(large);
+        var next = From([.. large, .. data]);   // one stream: each object takes exactly its own bytes
+        store.PutNext(Sha(large), large.Length, next, CancellationToken.None);
+        store.PutNext(Sha([]), 0, next, CancellationToken.None);
+        store.PutNext(Sha(data), data.Length, next, CancellationToken.None);
+        Assert.Equal(large, File.ReadAllBytes(store.PathOf(Sha(large))));
+        Assert.True(store.Has(Sha([]), 0));
+        Assert.Equal(data, File.ReadAllBytes(store.PathOf(Sha(data))));
+        Assert.Equal(3, Directory.GetFiles(dir).Length);
+    }
 }
 
 /// <summary>The store's one-holder lock and the clear that waits for an effect try to end.</summary>

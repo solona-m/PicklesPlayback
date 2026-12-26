@@ -48,5 +48,8 @@ public static class UpdateProblems
         _ => UpdateProblem.Failed,
     };
 
+    /// <summary>"HTTP 429" when the site answered with an error. The number alone: it tells a busy site from a dropped connection, and holds no link.</summary>
+    public static string? Http(Exception e) => e is HttpRequestException { StatusCode: { } code } ? $"HTTP {(int)code}" : null;
+
     private static bool IsDiskFull(IOException e) => (e.HResult & 0xFFFF) is 0x70 or 0x27;   // ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL
 }
