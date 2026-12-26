@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -26,8 +29,9 @@ public sealed class ObjectStore(string directory)
     public bool ClearPending => Volatile.Read(ref clearPending) == 1;
 
     /// <summary>
-    /// One downloader at a time: the update's download loop, an Add's package fetch and an effect try's. Only those
-    /// outermost callers take it (<see cref="Fetch"/> never does). A cancelled wait holds nothing.
+    /// One holder at a time: the update (which runs several downloads through <see cref="FetchAll"/>), an Add's package
+    /// fetch and an effect try's. Only those outermost callers take it (<see cref="Fetch"/> never does). A cancelled wait
+    /// holds nothing.
     /// </summary>
     public async Task<IDisposable> Lock(CancellationToken ct)
     {
@@ -106,6 +110,46 @@ public sealed class ObjectStore(string directory)
         finally
         {
             if (File.Exists(part)) File.Delete(part);
+        }
+    }
+
+    /// <summary>
+    /// How many objects <see cref="FetchAll"/> downloads at once. An update can be thousands of tiny files, each costing a
+    /// round trip: one at a time is about 10 a second, 16 about 150.
+    /// </summary>
+    public const int ParallelFetches = 16;
+
+    /// <summary>How long an object waits before each new try when the site is busy: together longer than a one-minute rate limit.</summary>
+    public static readonly IReadOnlyList<TimeSpan> BusyWaits =
+        [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(60)];
+
+    /// <summary>Waits before a new try (tests replace it).</summary>
+    public Func<TimeSpan, CancellationToken, Task> BusyWait { get; set; } = Task.Delay;
+
+    /// <summary>
+    /// Fetches every object of an update, <see cref="ParallelFetches"/> at a time. Each sha256 may be listed only once, and
+    /// the caller holds <see cref="Lock"/>. The first failure stops the others and is the one thrown; it returns only once
+    /// every download has stopped. A busy site (429, 503) is waited out here and nowhere else: a player may be
+    /// waiting for an effect, and a check that fails early is simply tried again later.
+    /// </summary>
+    public Task FetchAll(IUpdateSource source, IEnumerable<(string Sha256, long Size)> wanted, CancellationToken ct) =>
+        Parallel.ForEachAsync(wanted, new ParallelOptions { MaxDegreeOfParallelism = ParallelFetches, CancellationToken = ct },
+                              async (o, stop) => await FetchPatiently(source, o.Sha256, o.Size, stop).ConfigureAwait(false));
+
+    private async Task FetchPatiently(IUpdateSource source, string sha, long size, CancellationToken ct)
+    {
+        for (int tries = 0; ; tries++)
+        {
+            try
+            {
+                await Fetch(source, sha, size, ct).ConfigureAwait(false);
+                return;
+            }
+            catch (HttpRequestException e) when (tries < BusyWaits.Count
+                                                 && e.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+            {
+            }
+            await BusyWait(BusyWaits[tries], ct).ConfigureAwait(false);
         }
     }
 

@@ -38,6 +38,19 @@ public class ModUpdateEndToEndTests
         Assert.Single(env.Chat);
     }
 
+    [Fact] // [AC-update-parallel-download-2] [EDGE-update-parallel-download-1]
+    public void ManyNewFiles_AllApplied_EachRequestedOnce()
+    {
+        var added = Enumerable.Range(0, 40).ToDictionary(i => $"wings/{i:00}.avfx", i => B("wing " + i));
+        added["wings/same a.avfx"] = added["wings/same b.avfx"] = B("same wing");
+        using var env = Setup((_, f) => { foreach (var (k, v) in added) f[k] = v; });
+        env.Run();
+        Assert.Equal(UpdatePhase.Applied, env.Updater.Status.Phase);
+        Assert.All(added, a => Assert.Equal(a.Value, env.ReadFile(a.Key)));
+        var fetched = env.Source.Requests.Where(r => r.StartsWith("objects/", StringComparison.Ordinal)).ToList();
+        Assert.Equal(fetched.Distinct().Count(), fetched.Count);
+    }
+
     /// <summary>Updated to 6.46, then deleted and installed again from the 6.45 pack. The releases differ only in their menus.</summary>
     private static UpdateEnv Reinstalled(Action<JsonObject>? edit = null)
     {

@@ -722,4 +722,188 @@ public class ModUpdaterTests
         env.Run();
         Assert.DoesNotContain(env.Log.Lines, l => l.Text.Contains("secretkey123", StringComparison.Ordinal) || l.Text.Contains("/u/", StringComparison.Ordinal));
     }
+
+    // ---- downloads in parallel ----
+
+    /// <summary>An update that adds 40 files, and the object paths of those files.</summary>
+    private static UpdateEnv Wings(out HashSet<string> refs)
+    {
+        var added = Enumerable.Range(0, 40).ToDictionary(i => $"wings/{i:00}.avfx", i => B("wing " + i));
+        refs = added.Values.Select(d => UpdateFormats.ObjectRef(Sha(d))).ToHashSet(StringComparer.Ordinal);
+        return ModUpdateEndToEndTests.Setup((_, f) => { foreach (var (k, v) in added) f[k] = v; });
+    }
+
+    private static ObjectStore Objects(UpdateEnv env) =>
+        (ObjectStore)typeof(ModUpdater).GetField("objects", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(env.Updater)!;
+
+    private static HttpRequestException Busy(string message = "busy") => new(message, null, System.Net.HttpStatusCode.TooManyRequests);
+
+    private static void AssertNoParts(UpdateEnv env) => Assert.Empty(Directory.GetFiles(Objects(env).Directory, "*.part"));
+
+    [Theory] // [AC-update-parallel-download-3] [EDGE-update-parallel-download-4] [EDGE-update-parallel-download-5]
+    [InlineData("dropped", UpdateProblem.Network)]
+    [InlineData("missing", UpdateProblem.NotFound)]
+    [InlineData("timeout", UpdateProblem.Timeout)]
+    [InlineData("damaged", UpdateProblem.ShaMismatch)]
+    public async Task ParallelDownloadFailure_ShowsTheRealProblem(string failure, UpdateProblem expected)
+    {
+        using var env = Wings(out var refs);
+        string bad = "";
+        var gate = new DownloadGate(env.Source, refs.Contains);
+        gate.Body = async (n, relative, _, ct) =>
+        {
+            if (n != 1) await DownloadGate.Forever(ct);
+            bad = relative;
+            await gate.Full.Task;
+            if (failure == "dropped") throw new HttpRequestException("dropped");
+            if (failure == "missing") throw new HttpRequestException("gone", null, System.Net.HttpStatusCode.NotFound);
+            if (failure == "timeout") throw new TaskCanceledException("HttpClient.Timeout");
+        };
+        env.Source.Tamper = (r, b) => r == bad ? b.Reverse().ToArray() : b;
+        await env.Check().WaitAsync(DownloadGate.Guard);
+        Assert.Equal((UpdatePhase.Failed, expected), (env.Updater.Status.Phase, env.Updater.Status.Problem));
+        Assert.False(File.Exists(Objects(env).PathOf(bad[(bad.LastIndexOf('/') + 1)..])));
+        Assert.Equal(0, gate.InFlight);
+        AssertNoParts(env);
+    }
+
+    [Fact] // [AC-update-parallel-download-6]
+    public async Task SiteBusyOnce_UpdateStillGetsReady()
+    {
+        using var env = Wings(out var refs);
+        Objects(env).BusyWait = (_, _) => Task.CompletedTask;
+        var refused = new System.Collections.Concurrent.ConcurrentDictionary<string, bool>();
+        env.Source.FailWith = r => refs.Contains(r) && refused.TryAdd(r, true) ? Busy() : null;
+        await env.Check().WaitAsync(DownloadGate.Guard);
+        Assert.Equal(UpdatePhase.Ready, env.Updater.Status.Phase);
+        Assert.All(refs, r => Assert.Equal(2, env.Source.Requests.Count(q => q == r)));
+        Assert.DoesNotContain(env.Log.Lines, l => l.Text.Contains("check failed", StringComparison.Ordinal));
+    }
+
+    [Fact] // [AC-update-parallel-download-7] [AC-update-parallel-download-8]
+    public async Task SiteStaysBusy_ShowsNetworkProblem()
+    {
+        using var env = Wings(out var refs);
+        Objects(env).BusyWait = (_, _) => Task.CompletedTask;
+        env.Source.FailWith = r => refs.Contains(r) ? Busy("GET https://dl.example.test/u/secretkey123/ failed") : null;
+        await env.Check().WaitAsync(DownloadGate.Guard);
+        Assert.Equal((UpdatePhase.Failed, UpdateProblem.Network), (env.Updater.Status.Phase, env.Updater.Status.Problem));
+        var line = Assert.Single(env.Log.Lines, l => l.Text.Contains("check failed", StringComparison.Ordinal)).Text;
+        Assert.Contains("Network (HTTP 429)", line);
+        Assert.DoesNotContain("secretkey123", line);
+        Assert.DoesNotContain("GET", line);
+    }
+
+    [Fact] // [AC-update-parallel-download-8]
+    public void BuiltInChannelRefused_LogsTheStatus()
+    {
+        using var env = Nebula2();
+        File.Delete(Path.Combine(env.ModFolder, UpdateFormats.PointerFile));
+        env.BuiltIn[UpdateFixtures.Ident] = UpdateEnv.Link;
+        env.Source.FailWith = _ => Busy();
+        env.Updater.Dispose();
+        env.Build();
+        env.Updater.CheckNow();
+        env.Run(1);
+        Assert.Equal(UpdatePhase.NotEnrolled, env.Updater.Status.Phase);
+        Assert.Contains(env.Log.Lines, l => l.Text.Contains("aren't online yet (Network, HTTP 429)", StringComparison.Ordinal));
+    }
+
+    [Fact] // [AC-update-parallel-download-4]
+    public async Task InterruptedDownload_ReusesWhatItHas()
+    {
+        using var env = Wings(out var refs);
+        var gate = new DownloadGate(env.Source, refs.Contains);
+        gate.Body = async (n, _, _, _) =>
+        {
+            if (n != 1) return;
+            await DownloadGate.Until(() => gate.Entered == 40);
+            throw new HttpRequestException("dropped");
+        };
+        await env.Check().WaitAsync(DownloadGate.Guard);
+        Assert.Equal(UpdatePhase.Failed, env.Updater.Status.Phase);
+        var stored = refs.Where(r => File.Exists(Objects(env).PathOf(r[(r.LastIndexOf('/') + 1)..]))).ToHashSet();
+        Assert.InRange(stored.Count, 24, 39);
+
+        env.Source.BeforeDownload = (_, _, _) => Task.CompletedTask;
+        env.Source.Requests.Clear();
+        await env.Check().WaitAsync(DownloadGate.Guard);
+        Assert.Equal(UpdatePhase.Ready, env.Updater.Status.Phase);
+        Assert.Equal(refs.Except(stored).Order(), env.Source.Requests.Where(refs.Contains).Order());
+    }
+
+    [Theory] // [AC-update-parallel-download-5] [EDGE-update-parallel-download-9]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelledDownload_StopsQuietly(bool whileBusy)
+    {
+        using var env = Wings(out var refs);
+        using var cts = new CancellationTokenSource();
+        var parked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int waiting = 0;
+        if (whileBusy)
+        {
+            env.Source.FailWith = r => refs.Contains(r) ? Busy() : null;
+            Objects(env).BusyWait = (_, ct) =>
+            {
+                if (Interlocked.Increment(ref waiting) == ObjectStore.ParallelFetches) parked.SetResult();
+                return DownloadGate.Forever(ct);
+            };
+        }
+        else parked = new DownloadGate(env.Source, refs.Contains).Full;
+        var check = env.Updater.CheckAsync(env.Root, env.Penumbra.Mods, cts.Token);
+        await parked.Task.WaitAsync(DownloadGate.Guard);
+        cts.Cancel();
+        await check.WaitAsync(DownloadGate.Guard);
+        Assert.NotEqual(UpdatePhase.Failed, env.Updater.Status.Phase);
+        AssertNoParts(env);
+    }
+
+    [Fact] // [AC-update-parallel-download-5]
+    public async Task Unload_StopsParallelDownloads()
+    {
+        using var env = Wings(out var refs);
+        env.BackgroundHook = w => Task.Run(w);
+        CancellationToken seen = default;
+        var gate = new DownloadGate(env.Source, refs.Contains);
+        gate.Body = (n, _, _, ct) =>
+        {
+            if (n == 1) seen = ct;
+            return DownloadGate.Forever(ct);
+        };
+        env.Run(1);
+        await gate.Full.Task.WaitAsync(DownloadGate.Guard);
+        env.Updater.Dispose();
+        Assert.True(seen.IsCancellationRequested);
+        Assert.Equal(0, gate.InFlight);
+        AssertNoParts(env);
+        Assert.NotEqual(UpdatePhase.Failed, env.Updater.Status.Phase);
+    }
+
+    [Fact] // [EDGE-update-parallel-download-2]
+    public async Task StoreLockHeldUntilEveryDownloadStopped()
+    {
+        using var env = Wings(out var refs);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new DownloadGate(env.Source, refs.Contains);
+        gate.Body = async (n, _, _, ct) =>
+        {
+            if (n == 1)
+            {
+                await gate.Full.Task;
+                throw new HttpRequestException("dropped");
+            }
+            try { await DownloadGate.Forever(ct); }
+            finally { if (n == 2) await release.Task; }
+        };
+        var check = env.Check();
+        await gate.Full.Task.WaitAsync(DownloadGate.Guard);
+        var next = Objects(env).Lock(CancellationToken.None);
+        await DownloadGate.Until(() => gate.InFlight == 1);
+        await Task.Delay(50);
+        Assert.False(next.IsCompleted);
+        release.SetResult();
+        using (await next.WaitAsync(DownloadGate.Guard)) Assert.Equal(0, gate.InFlight);
+        await check.WaitAsync(DownloadGate.Guard);
+    }
 }
