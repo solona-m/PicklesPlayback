@@ -129,8 +129,8 @@ public sealed class ObjectStore(string directory)
     /// <summary>
     /// Fetches every object of an update, <see cref="ParallelFetches"/> at a time. Each sha256 may be listed only once, and
     /// the caller holds <see cref="Lock"/>. The first failure stops the others and is the one thrown; it returns only once
-    /// every download has stopped. A busy site (429, 503) is waited out here and nowhere else: the other callers have a
-    /// player waiting for an answer.
+    /// every download has stopped. A busy site (429, 503) is waited out here and nowhere else: a player may be
+    /// waiting for an effect, and a check that fails early is simply tried again later.
     /// </summary>
     public Task FetchAll(IUpdateSource source, IEnumerable<(string Sha256, long Size)> wanted, CancellationToken ct) =>
         Parallel.ForEachAsync(wanted, new ParallelOptions { MaxDegreeOfParallelism = ParallelFetches, CancellationToken = ct },

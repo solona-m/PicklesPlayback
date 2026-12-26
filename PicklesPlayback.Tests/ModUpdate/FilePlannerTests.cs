@@ -204,6 +204,17 @@ public class FilePlannerTests
         Assert.Contains(c.Plan().Writes, w => w.Path == "common/shared.avfx");
     }
 
+    [Fact] // [EDGE-update-parallel-download-1]
+    public void SameContentAtSeveralPaths_DownloadedOnce()
+    {
+        var c = new Case();
+        c.Up["wings/a.avfx"] = c.Up["wings/b.avfx"] = c.Up["wings/c.avfx"] = B("same wing");
+        var p = c.Plan();
+        Assert.Equal(["wings/a.avfx", "wings/b.avfx", "wings/c.avfx"], p.Writes.Select(w => w.Path).Order());
+        // parallel downloads of one object would write the same .part file
+        Assert.Equal((Sha(B("same wing")), (long)B("same wing").Length), Assert.Single(p.Downloads));
+    }
+
     [Fact] // [AC-booth-realign-1]
     public void RebasedFileIsWrittenNotKeptNorDownloaded()
     {

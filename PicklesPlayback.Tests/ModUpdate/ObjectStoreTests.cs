@@ -67,7 +67,7 @@ public sealed class ObjectStoreTests : IDisposable
     }
 }
 
-/// <summary>The store's one-downloader lock and the clear that waits for an effect try to end.</summary>
+/// <summary>The store's one-holder lock and the clear that waits for an effect try to end.</summary>
 public sealed class ObjectStoreLockTests : IDisposable
 {
     private readonly string dir = Path.Combine(Path.GetTempPath(), "cu-objlock-" + Guid.NewGuid().ToString("N"));

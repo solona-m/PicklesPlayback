@@ -42,7 +42,7 @@ public class ModUpdateEndToEndTests
     public void ManyNewFiles_AllApplied_EachRequestedOnce()
     {
         var added = Enumerable.Range(0, 40).ToDictionary(i => $"wings/{i:00}.avfx", i => B("wing " + i));
-        added["wings/same a.avfx"] = added["wings/same b.avfx"] = B("wing 7");
+        added["wings/same a.avfx"] = added["wings/same b.avfx"] = B("same wing");
         using var env = Setup((_, f) => { foreach (var (k, v) in added) f[k] = v; });
         env.Run();
         Assert.Equal(UpdatePhase.Applied, env.Updater.Status.Phase);
