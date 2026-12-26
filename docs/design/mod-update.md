@@ -39,8 +39,9 @@ reached (not online yet), the copy shows as not set up rather than a warning, an
 4. Plan files (`FilePlanner`): a file is unmodified when its sha matches any published version of its path. Only
    unmodified files are replaced or deleted; the player's files are kept and listed. Missing files are written only
    when the merged meta uses them or they're new. Kept pictures near changed files raise a "redo your picture" line.
-5. Check free space on both volumes, download the missing objects (verified), stage `.cu-new` copies next to the
-   targets (verified again) and the merged meta.json.
+5. Check free space on both volumes, download the missing objects (verified, up to 16 at a time), stage `.cu-new` copies
+   next to the targets (verified again) and the merged meta.json. An object the site is too busy for (429, 503) is tried
+   again for up to 110 s; any other failure stops the rest. Finished objects are kept for the next check.
 
 ### Booth pictures (ADR 0004)
 

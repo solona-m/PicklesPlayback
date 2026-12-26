@@ -138,10 +138,12 @@ internal sealed class FakeUpdateSource(FakePublisher publisher) : IUpdateSource
     public List<string> Requests { get; } = new();
     public Func<string, Exception?> FailWith { get; set; } = _ => null;
     public Func<string, byte[], byte[]> Tamper { get; set; } = (_, b) => b;
+    /// <summary>Awaited at the start of each download (path, target file, token), to hold it or fail it.</summary>
+    public Func<string, string, CancellationToken, Task> BeforeDownload { get; set; } = (_, _, _) => Task.CompletedTask;
 
     public Task<byte[]> Get(string relative, long maxBytes, CancellationToken ct)
     {
-        Requests.Add(relative);
+        lock (Requests) Requests.Add(relative);   // downloads run in parallel
         if (FailWith(relative) is { } e) throw e;
         if (!publisher.Files.TryGetValue(relative, out var data)) throw new HttpRequestException("404 " + relative, null, System.Net.HttpStatusCode.NotFound);
         data = Tamper(relative, data);
@@ -149,8 +151,54 @@ internal sealed class FakeUpdateSource(FakePublisher publisher) : IUpdateSource
         return Task.FromResult(data);
     }
 
-    public async Task Download(string relative, string file, long maxBytes, CancellationToken ct) =>
+    public async Task Download(string relative, string file, long maxBytes, CancellationToken ct)
+    {
+        await BeforeDownload(relative, file, ct);
         await File.WriteAllBytesAsync(file, await Get(relative, maxBytes, ct), ct);
+    }
+}
+
+/// <summary>Holds the downloads of chosen paths in <see cref="Body"/> and counts how many are in it at once.</summary>
+internal sealed class DownloadGate
+{
+    /// <summary>A hang guard for waits, never a speed limit.</summary>
+    public static readonly TimeSpan Guard = TimeSpan.FromSeconds(30);
+
+    private readonly object sync = new();
+    private int entered, inFlight, max;
+
+    /// <summary>What a held download does: its number (1 is the first to come), its path, its target file, its token.</summary>
+    public Func<int, string, string, CancellationToken, Task> Body { get; set; } = (_, _, _, ct) => Forever(ct);
+
+    /// <summary>Done once as many downloads as the store allows are held at the same time.</summary>
+    public TaskCompletionSource Full { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public int Entered { get { lock (sync) return entered; } }
+    public int InFlight { get { lock (sync) return inFlight; } }
+    public int Max { get { lock (sync) return max; } }
+
+    public DownloadGate(FakeUpdateSource source, Func<string, bool> mine) =>
+        source.BeforeDownload = async (relative, file, ct) =>
+        {
+            if (!mine(relative)) return;
+            int n;
+            lock (sync)
+            {
+                n = ++entered;
+                max = Math.Max(max, ++inFlight);
+                if (inFlight == ObjectStore.ParallelFetches) Full.TrySetResult();
+            }
+            try { await Body(n, relative, file, ct); }
+            finally { lock (sync) inFlight--; }
+        };
+
+    public static Task Forever(CancellationToken ct) => Task.Delay(Timeout.Infinite, ct);
+
+    public static async Task Until(Func<bool> condition)
+    {
+        for (var end = DateTime.UtcNow + Guard; !condition(); await Task.Delay(5))
+            if (DateTime.UtcNow > end) throw new TimeoutException();
+    }
 }
 
 /// <summary>

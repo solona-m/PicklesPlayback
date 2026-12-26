@@ -396,8 +396,7 @@ public sealed partial class ModUpdater : IDisposable
             }
 
             Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
-            foreach (var (sha, size) in plan.Downloads)
-                await objects.Fetch(source, sha, size, ct).ConfigureAwait(false);
+            await objects.FetchAll(source, plan.Downloads, ct).ConfigureAwait(false);
             applier.CleanStrays(mod.Folder);
             Directory.CreateDirectory(host.StateDirectory);
             UpdateStateStore.WriteAtomic(StagingFile, System.Text.Encoding.UTF8.GetBytes(mod.Folder));
@@ -416,16 +415,18 @@ public sealed partial class ModUpdater : IDisposable
         catch (Exception e)
         {
             var problem = UpdateProblems.From(e);
+            // the number alone: it tells a busy site (429) from a dropped connection, and holds no link
+            string? http = e is System.Net.Http.HttpRequestException { StatusCode: { } code } ? $"HTTP {(int)code}" : null;
             if (mod is { BuiltIn: true } && !channelRead && problem is UpdateProblem.Network or UpdateProblem.NotFound)
             {   // the built-in channel isn't online yet: no warning for every V6 player, look again later
                 Set(new UpdateStatus(UpdatePhase.NotEnrolled));
-                host.Log.Info($"[Pickles] DJ mod updates aren't online yet ({problem}).");
+                host.Log.Info($"[Pickles] DJ mod updates aren't online yet ({problem}{(http == null ? "" : ", " + http)}).");
                 Reschedule(false);
                 return;
             }
             Set(new UpdateStatus(problem is UpdateProblem.Unsupported or UpdateProblem.WrongMod ? UpdatePhase.Unsupported : UpdatePhase.Failed,
                                  Problem: problem));
-            host.Log.Info($"[Pickles] DJ mod update check failed: {problem}" + (e is UpdateException { Detail: { } d } ? $" ({d})" : "") + ".");
+            host.Log.Info($"[Pickles] DJ mod update check failed: {problem}" + (((e as UpdateException)?.Detail ?? http) is { } d ? $" ({d})" : "") + ".");
             Reschedule(true);
         }
     }

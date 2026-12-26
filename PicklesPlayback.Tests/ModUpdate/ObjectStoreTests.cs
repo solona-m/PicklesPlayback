@@ -144,3 +144,198 @@ public sealed class ObjectStoreLockTests : IDisposable
         Assert.Equal(3, asked);   // nothing pending: not asked again
     }
 }
+
+/// <summary>An update's objects, fetched several at a time.</summary>
+public sealed class ObjectStoreFetchAllTests : IDisposable
+{
+    private readonly string dir = Path.Combine(Path.GetTempPath(), "cu-fetchall-" + Guid.NewGuid().ToString("N"));
+    private readonly FakePublisher pub = new();
+    private readonly FakeUpdateSource source;
+    private readonly ObjectStore store;
+    private readonly List<TimeSpan> waits = new();
+
+    public ObjectStoreFetchAllTests()
+    {
+        source = new FakeUpdateSource(pub);
+        store = new ObjectStore(dir) { BusyWait = (t, _) => { lock (waits) waits.Add(t); return Task.CompletedTask; } };
+    }
+
+    public void Dispose()
+    {
+        try { Directory.Delete(dir, true); } catch (IOException) { }
+    }
+
+    private List<(string Sha256, long Size)> Objects(int count)
+    {
+        var list = new List<(string, long)>();
+        for (int i = 0; i < count; i++)
+        {
+            var data = B("wing " + i);
+            pub.Files[UpdateFormats.ObjectRef(Sha(data))] = data;
+            list.Add((Sha(data), data.Length));
+        }
+        return list;
+    }
+
+    private Task FetchAll(List<(string, long)> wanted, CancellationToken ct = default) => store.FetchAll(source, wanted, ct);
+
+    private static HttpRequestException Refused(int? status) => new("refused", null, (System.Net.HttpStatusCode?)status);
+
+    [Fact] // [AC-update-parallel-download-1]
+    public async Task FetchAll_RunsSixteenAtOnce_NeverMore()
+    {
+        var wanted = Objects(40);
+        var open = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new DownloadGate(source, _ => true) { Body = (_, _, _, ct) => open.Task.WaitAsync(ct) };
+        var all = FetchAll(wanted);
+        await gate.Full.Task.WaitAsync(DownloadGate.Guard);
+        await Task.Delay(200);   // a 17th would come now
+        Assert.Equal(16, gate.InFlight);
+        open.SetResult();
+        await all.WaitAsync(DownloadGate.Guard);
+        Assert.Equal(16, gate.Max);
+        Assert.All(wanted, w => Assert.True(store.Has(w.Sha256, w.Size)));
+    }
+
+    [Fact] // [EDGE-update-parallel-download-2]
+    public async Task FetchAll_WaitsForSlowSiblingBeforeReturning()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new DownloadGate(source, _ => true);
+        gate.Body = async (n, _, _, ct) =>
+        {
+            if (n == 1)
+            {
+                await gate.Full.Task;
+                throw Refused(404);
+            }
+            try { await DownloadGate.Forever(ct); }
+            finally { if (n == 2) await release.Task; }
+        };
+        var all = FetchAll(Objects(40));
+        await gate.Full.Task.WaitAsync(DownloadGate.Guard);
+        await DownloadGate.Until(() => gate.InFlight == 1);
+        await Task.Delay(50);
+        Assert.False(all.IsCompleted);
+        release.SetResult();
+        var e = await Assert.ThrowsAsync<HttpRequestException>(() => all.WaitAsync(DownloadGate.Guard));
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, e.StatusCode);
+        Assert.Equal(0, gate.InFlight);
+    }
+
+    [Theory] // [AC-update-parallel-download-5] [EDGE-update-parallel-download-3]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FetchAll_StoppedMidway_LeavesNoPartFiles(bool siblingFails)
+    {
+        using var cts = new CancellationTokenSource();
+        var parts = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int written = 0;
+        var gate = new DownloadGate(source, _ => true);
+        gate.Body = async (n, _, file, ct) =>
+        {
+            await File.WriteAllTextAsync(file, "wi", ct);
+            if (Interlocked.Increment(ref written) == ObjectStore.ParallelFetches) parts.SetResult();
+            if (n == 1 && siblingFails)
+            {
+                await parts.Task;
+                throw Refused(404);
+            }
+            await DownloadGate.Forever(ct);
+        };
+        var all = FetchAll(Objects(40), cts.Token);
+        await parts.Task.WaitAsync(DownloadGate.Guard);
+        if (siblingFails) await Assert.ThrowsAsync<HttpRequestException>(() => all.WaitAsync(DownloadGate.Guard));
+        else
+        {
+            Assert.Equal(16, Directory.GetFiles(dir, "*.part").Length);
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => all.WaitAsync(DownloadGate.Guard));
+        }
+        Assert.Empty(Directory.GetFiles(dir));
+        Assert.Equal(0, gate.InFlight);
+    }
+
+    [Fact] // [EDGE-update-parallel-download-6]
+    public async Task FetchAll_NothingWanted_RequestsNothing()
+    {
+        await FetchAll([]);
+        Assert.Empty(source.Requests);
+    }
+
+    [Fact] // [EDGE-update-parallel-download-7]
+    public async Task FetchAll_FewerThanTheBound_FetchesAll()
+    {
+        var wanted = Objects(3);
+        await FetchAll(wanted);
+        Assert.All(wanted, w => Assert.True(store.Has(w.Sha256, w.Size)));
+        Assert.Equal(3, source.Requests.Count);
+    }
+
+    [Theory] // [AC-update-parallel-download-6]
+    [InlineData(429)]
+    [InlineData(503)]
+    public async Task FetchAll_BusyThenServed_Completes(int status)
+    {
+        var wanted = Objects(1);
+        source.FailWith = _ => source.Requests.Count <= 2 ? Refused(status) : null;
+        await FetchAll(wanted);
+        Assert.True(store.Has(wanted[0].Sha256, wanted[0].Size));
+        Assert.Equal(3, source.Requests.Count);
+        Assert.Equal(ObjectStore.BusyWaits.Take(2), waits);
+    }
+
+    [Fact] // [AC-update-parallel-download-7]
+    public async Task FetchAll_AlwaysBusy_GivesUpAfterTheLastWait()
+    {
+        source.FailWith = _ => Refused(429);
+        var e = await Assert.ThrowsAsync<HttpRequestException>(() => FetchAll(Objects(1)));
+        Assert.Equal(System.Net.HttpStatusCode.TooManyRequests, e.StatusCode);
+        Assert.Equal(5, source.Requests.Count);
+        Assert.Equal(ObjectStore.BusyWaits, waits);
+        // longer than a one-minute limit, short enough not to look stuck
+        Assert.InRange(waits.Sum(w => w.TotalMinutes), 1.0, 5.0);
+    }
+
+    [Theory] // [EDGE-update-parallel-download-8]
+    [InlineData(404)]
+    [InlineData(500)]
+    [InlineData(null)]
+    public async Task FetchAll_OtherFailures_NotRetried(int? status)
+    {
+        source.FailWith = _ => Refused(status);
+        await Assert.ThrowsAsync<HttpRequestException>(() => FetchAll(Objects(1)));
+        Assert.Single(source.Requests);
+        Assert.Empty(waits);
+    }
+
+    [Fact] // [EDGE-update-parallel-download-10]
+    public async Task FetchAll_SiblingFailsDuringBusyWait_ItsProblemIsThrown()
+    {
+        var wanted = Objects(2);
+        string busy = UpdateFormats.ObjectRef(wanted[0].Sha256);
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken seen = default;
+        store.BusyWait = (_, ct) =>
+        {
+            seen = ct;
+            waiting.SetResult();
+            return DownloadGate.Forever(ct);
+        };
+        source.BeforeDownload = (r, _, _) => r == busy ? Task.CompletedTask : waiting.Task;
+        source.FailWith = r => Refused(r == busy ? 429 : 404);
+        var e = await Assert.ThrowsAsync<HttpRequestException>(() => FetchAll(wanted).WaitAsync(DownloadGate.Guard));
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, e.StatusCode);
+        Assert.True(seen.IsCancellationRequested);
+    }
+
+    [Fact] // [EDGE-update-parallel-download-11]
+    public async Task Fetch_Busy_FailsAtOnce()
+    {
+        var (sha, size) = Objects(1)[0];
+        source.FailWith = _ => Refused(429);
+        await Assert.ThrowsAsync<HttpRequestException>(() => store.Fetch(source, sha, size, CancellationToken.None));
+        Assert.Single(source.Requests);
+        Assert.Empty(waits);
+    }
+}
