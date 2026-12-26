@@ -111,6 +111,8 @@ public sealed partial class ModUpdater : IDisposable
     private bool updateNowRequested;
     private bool overrideAccepted;
     private volatile int review;        // booth pictures left where they were: shown with every status
+    private const int PacksBusyLimit = 2;
+    private int packsBusy;              // checks in a row that ended on busy packs which brought nothing
     private bool skipRepairs;           // an apply with booth repairs failed: the next check does without them, once
     private DateTimeOffset? otherTempSince;
     private int otherTempChecks;
@@ -275,6 +277,8 @@ public sealed partial class ModUpdater : IDisposable
     {
         Candidate? mod = null;
         bool channelRead = false;
+        int busyChecks = packsBusy;
+        packsBusy = 0;   // only a check that ends on busy packs again counts on
         try
         {
             mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
@@ -387,7 +391,8 @@ public sealed partial class ModUpdater : IDisposable
             }
             byte[] merged = MetaFormat.Write(merge.Merged, localMeta);
 
-            long download = plan.Downloads.Where(d => !objects.Has(d.Sha256, d.Size)).Sum(d => d.Size);
+            var missing = plan.Downloads.Where(d => !objects.Has(d.Sha256, d.Size)).ToList();
+            long download = missing.Sum(d => d.Size);
             if (NeedsSpace(mod, plan) is > 0 and var need)
             {
                 Set(new UpdateStatus(UpdatePhase.Failed, Problem: UpdateProblem.DiskFull, NeedBytes: need));
@@ -396,6 +401,7 @@ public sealed partial class ModUpdater : IDisposable
             }
 
             Set(new UpdateStatus(UpdatePhase.Downloading, Version: upstream.Version, Seq: upstream.Seq, NeedBytes: download));
+            await FetchPacks(source, channel, upstream, missing, busyChecks, ct).ConfigureAwait(false);
             await objects.FetchAll(source, plan.Downloads, ct).ConfigureAwait(false);
             applier.CleanStrays(mod.Folder);
             Directory.CreateDirectory(host.StateDirectory);
@@ -415,8 +421,7 @@ public sealed partial class ModUpdater : IDisposable
         catch (Exception e)
         {
             var problem = UpdateProblems.From(e);
-            // the number alone: it tells a busy site (429) from a dropped connection, and holds no link
-            string? http = e is System.Net.Http.HttpRequestException { StatusCode: { } code } ? $"HTTP {(int)code}" : null;
+            string? http = UpdateProblems.Http(e);
             if (mod is { BuiltIn: true } && !channelRead && problem is UpdateProblem.Network or UpdateProblem.NotFound)
             {   // the built-in channel isn't online yet: no warning for every V6 player, look again later
                 Set(new UpdateStatus(UpdatePhase.NotEnrolled));
@@ -428,6 +433,28 @@ public sealed partial class ModUpdater : IDisposable
                                  Problem: problem));
             host.Log.Info($"[Pickles] DJ mod update check failed: {problem}" + (((e as UpdateException)?.Detail ?? http) is { } d ? $" ({d})" : "") + ".");
             Reschedule(true);
+        }
+    }
+
+    /// <summary>
+    /// The release's update packs, before the rest is fetched one by one. Packs that stay busy fail the check: thousands of
+    /// single files are on the same site. When that happened <see cref="PacksBusyLimit"/> checks in a row and brought
+    /// nothing, only the packs are blocked, and this check goes without them.
+    /// </summary>
+    private async Task FetchPacks(IUpdateSource source, Channel channel, Manifest upstream, IReadOnlyList<(string Sha256, long Size)> missing,
+                                  int busyChecks, CancellationToken ct)
+    {
+        if (busyChecks >= PacksBusyLimit)
+        {
+            host.Log.Info("[Pickles] DJ mod update: the site stayed too busy for its packs; this check goes without them.");
+            return;
+        }
+        var packs = new PackFetcher(source, objects, () => host.FreeBytes(host.StateDirectory), host.Log.Info);
+        try { await packs.Fetch(channel, upstream, missing, ct).ConfigureAwait(false); }
+        catch (Exception e) when (ObjectStore.IsBusy(e) && packs.Stored == 0)
+        {
+            packsBusy = busyChecks + 1;
+            throw;
         }
     }
 

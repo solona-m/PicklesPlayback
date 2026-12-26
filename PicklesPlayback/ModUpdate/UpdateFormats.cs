@@ -53,7 +53,7 @@ public static partial class UpdateFormats
     public const int MaxFiles = 200_000;
     public const long MaxFileSize = 4L * 1024 * 1024 * 1024;
 
-    [GeneratedRegex("^[0-9a-f]{64}$")]
+    [GeneratedRegex(@"^[0-9a-f]{64}\z")]   // $ would let a trailing newline through
     private static partial Regex ShaPattern();
 
     [GeneratedRegex(@"^releases/[0-9]{1,9}\.json$")]

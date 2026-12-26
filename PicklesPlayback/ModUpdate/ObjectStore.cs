@@ -1,8 +1,10 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -29,9 +31,9 @@ public sealed class ObjectStore(string directory)
     public bool ClearPending => Volatile.Read(ref clearPending) == 1;
 
     /// <summary>
-    /// One holder at a time: the update (which runs several downloads through <see cref="FetchAll"/>), an Add's package
-    /// fetch and an effect try's. Only those outermost callers take it (<see cref="Fetch"/> never does). A cancelled wait
-    /// holds nothing.
+    /// One holder at a time: the update (its packs, then several downloads through <see cref="FetchAll"/>), an Add's
+    /// package fetch and an effect try's. Only those outermost callers take it (<see cref="Fetch"/> never does). A
+    /// cancelled wait holds nothing.
     /// </summary>
     public async Task<IDisposable> Lock(CancellationToken ct)
     {
@@ -84,6 +86,38 @@ public sealed class ObjectStore(string directory)
     }
 
     /// <summary>
+    /// Stores the next object of a stream that holds many (an update pack): <paramref name="readNext"/> fills each buffer
+    /// it is given. Hashed while written; nothing is stored unless it matches <paramref name="sha"/>. The caller holds
+    /// <see cref="Lock"/>.
+    /// </summary>
+    public void PutNext(string sha, long size, Action<Memory<byte>> readNext, CancellationToken ct)
+    {
+        string part = PathOf(sha) + ".part";
+        var buffer = ArrayPool<byte>.Shared.Rent(1 << 16);
+        try
+        {
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            using (var to = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1))
+                for (long left = size; left > 0;)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var piece = buffer.AsMemory(0, (int)Math.Min(left, buffer.Length));
+                    readNext(piece);
+                    hash.AppendData(piece.Span);
+                    to.Write(piece.Span);
+                    left -= piece.Length;
+                }
+            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != sha) throw new UpdateException(UpdateProblem.ShaMismatch);
+            File.Move(part, PathOf(sha), overwrite: true);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+            if (File.Exists(part)) File.Delete(part);
+        }
+    }
+
+    /// <summary>
     /// Deletes one object the caller fetched itself, under the same <see cref="Lock"/>: nothing else can be using it, so an
     /// effect try isn't ended for it as <see cref="Clear"/> would.
     /// </summary>
@@ -129,26 +163,28 @@ public sealed class ObjectStore(string directory)
     /// <summary>
     /// Fetches every object of an update, <see cref="ParallelFetches"/> at a time. Each sha256 may be listed only once, and
     /// the caller holds <see cref="Lock"/>. The first failure stops the others and is the one thrown; it returns only once
-    /// every download has stopped. A busy site (429, 503) is waited out here and nowhere else: a player may be
-    /// waiting for an effect, and a check that fails early is simply tried again later.
+    /// every download has stopped. A busy site is waited out (<see cref="Patiently"/>) for an update's objects and packs
+    /// only: a player may be waiting for an effect, and a check that fails early is simply tried again later.
     /// </summary>
     public Task FetchAll(IUpdateSource source, IEnumerable<(string Sha256, long Size)> wanted, CancellationToken ct) =>
         Parallel.ForEachAsync(wanted, new ParallelOptions { MaxDegreeOfParallelism = ParallelFetches, CancellationToken = ct },
-                              async (o, stop) => await FetchPatiently(source, o.Sha256, o.Size, stop).ConfigureAwait(false));
+                              async (o, stop) => await Patiently(t => Fetch(source, o.Sha256, o.Size, t), stop).ConfigureAwait(false));
 
-    private async Task FetchPatiently(IUpdateSource source, string sha, long size, CancellationToken ct)
+    /// <summary>The site refused because it has too much to do (429, 503).</summary>
+    public static bool IsBusy(Exception e) =>
+        e is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable };
+
+    /// <summary>Runs <paramref name="work"/>, again after each of <see cref="BusyWaits"/> while the site is busy.</summary>
+    public async Task Patiently(Func<CancellationToken, Task> work, CancellationToken ct)
     {
         for (int tries = 0; ; tries++)
         {
             try
             {
-                await Fetch(source, sha, size, ct).ConfigureAwait(false);
+                await work(ct).ConfigureAwait(false);
                 return;
             }
-            catch (HttpRequestException e) when (tries < BusyWaits.Count
-                                                 && e.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
-            {
-            }
+            catch (Exception e) when (tries < BusyWaits.Count && IsBusy(e)) { }
             await BusyWait(BusyWaits[tries], ct).ConfigureAwait(false);
         }
     }

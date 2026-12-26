@@ -141,14 +141,18 @@ internal sealed class FakeUpdateSource(FakePublisher publisher) : IUpdateSource
     /// <summary>Awaited at the start of each download (path, target file, token), to hold it or fail it.</summary>
     public Func<string, string, CancellationToken, Task> BeforeDownload { get; set; } = (_, _, _) => Task.CompletedTask;
 
-    public Task<byte[]> Get(string relative, long maxBytes, CancellationToken ct)
+    /// <summary>Awaited at the start of each request, after it is recorded.</summary>
+    public Func<string, CancellationToken, Task> BeforeGet { get; set; } = (_, _) => Task.CompletedTask;
+
+    public async Task<byte[]> Get(string relative, long maxBytes, CancellationToken ct)
     {
         lock (Requests) Requests.Add(relative);   // downloads run in parallel
+        await BeforeGet(relative, ct);
         if (FailWith(relative) is { } e) throw e;
         if (!publisher.Files.TryGetValue(relative, out var data)) throw new HttpRequestException("404 " + relative, null, System.Net.HttpStatusCode.NotFound);
         data = Tamper(relative, data);
         if (data.Length > maxBytes) throw new UpdateException(UpdateProblem.ShaMismatch);
-        return Task.FromResult(data);
+        return data;
     }
 
     public async Task Download(string relative, string file, long maxBytes, CancellationToken ct)
