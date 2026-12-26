@@ -328,6 +328,7 @@ public static class EffectMerge
         had.Add(optionId);
         var releaseOptions = MetaIndex.AllOptionIds(releaseBase);
         var ours = record.Helpers.Concat(record.HelperHashes.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var releaseById = record.Release ? MetaIndex.ById(releaseBase) : [];   // every local group is looked up: a scan each took 14 s on V6.588
         var kept = new List<JsonObject>();
         for (int i = groups.Count - 1; i >= 0; i--)
         {
@@ -336,7 +337,7 @@ public static class EffectMerge
             bool unedited;
             if (record.Release)
             {
-                var release = MetaIndex.Find(releaseBase, id);
+                var release = releaseById.GetValueOrDefault(id);
                 // the release's group as it was with the effect in, and without it
                 var with = release == null ? null : Conditions.PruneGroup(release, AbsentRefs(release, releaseOptions, had, null));
                 var pruned = Conditions.PruneGroup(g, gone);
