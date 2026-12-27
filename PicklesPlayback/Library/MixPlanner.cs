@@ -41,15 +41,16 @@ internal static class MixPlanner
     public const int RepeatSong = 1000;
 
     // Guarantees (tested), each about one pick. Big finish after a previous song: every pick but the join of its 1st and 2nd songs.
-    // G1 a key jump never wins while a same or compatible key is left: 70 + 380 + 36 < 500.
-    // G2 energy never buys a counted jump, but it may outweigh a BPM difference within 10.
+    // Clean = a same or compatible key, both BPMs known, Δ ≤ 10, not a third in a row in one key, not a copy of the neighbour.
+    // G1 copies aside, a key jump never wins while a same or compatible key is left: 70 + 380 + 36 < 500.
+    // G2 energy never buys a counted jump over a clean transition, but it may outweigh a BPM difference within 10.
     // G3 with equal key and BPM costs, the energy nearest the target wins.
-    // G4 a clean transition (same or compatible key, both BPMs known, Δ ≤ 10) costs at most 64, below any BPM jump (≥ 186).
+    // G4 a clean transition costs at most 4 + 24 + 36 = 64, below any BPM jump (≥ 186).
     // G5 a clean transition beats a song with an unknown BPM (≥ 75) or an unknown key (≥ 250).
     // G6 after 2 in a row in one key, a clean compatible key (≤ 64) beats a third in the same key (≥ 70).
-    // G7 a same or compatible key without a BPM jump, even a third in a row with an unknown BPM (≤ 181), beats any BPM jump (≥ 186).
-    // A BPM jump in a matching key can still beat a song whose key is unknown. Greedy works step by step, so neither
-    // jumps nor long runs are minimised over the whole set.
+    // G7 copies aside, a same or compatible key without a BPM jump, even a third in a row with an unknown BPM (≤ 181), beats any BPM jump (≥ 186).
+    // Not covered: a BPM jump in a matching key against a song whose key is unknown; there BPM and energy decide. Greedy
+    // works step by step, so neither jumps nor long runs are minimised over the whole set.
 
     private readonly struct Features(int key, int bpm, int energy, int song = -1)
     {
@@ -207,7 +208,8 @@ internal static class MixPlanner
 
     /// <summary>
     /// Fills the positions from <paramref name="start"/> up to but not including <paramref name="end"/>, each with the cheapest
-    /// song left next to the one placed before it. Ties go to the row already nearest that end, so a second run changes nothing.
+    /// song left next to the one placed before it. Ties go to the row nearest <paramref name="start"/>, the one already in that
+    /// place on a second run, so a second run changes nothing.
     /// </summary>
     private static void Chain(Features[] f, IReadOnlyList<int> ideal, int[] order, bool[] used, int start, int end, int step, Features? prev, int run)
     {

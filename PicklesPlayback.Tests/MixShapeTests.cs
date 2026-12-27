@@ -163,9 +163,10 @@ public class MixShapeTests
     [Fact] // [AC-mix-shapes-3]
     public void PlayedSongsCountTowardsTheRun()
     {
-        foreach (var shape in new[] { MixShape.Mountain, MixShape.ExplosiveStart, MixShape.BigFinish })
+        foreach (var shape in Shapes)
         {
-            string[] rest = shape == MixShape.BigFinish ? ["same [E1] (120 BPM) [8A]", "other [E6] (124 BPM) [9A]"] : ["same [E6] (120 BPM) [8A]", "other [E1] (124 BPM) [9A]"];
+            // the "same" song always fits the opener's energy better
+            string[] rest = shape is MixShape.BigFinish or MixShape.Waves ? ["same [E1] (120 BPM) [8A]", "other [E6] (124 BPM) [9A]"] : ["same [E6] (120 BPM) [8A]", "other [E1] (124 BPM) [9A]"];
             foreach (var (first, expected) in new[] { ("p [E5] (120 BPM) [3B]", "same"), ("p [E5] (120 BPM) [8A]", "other") })
             {
                 var q = Queue([first, "anchor [E5] (120 BPM) [8A]", .. rest]);
@@ -314,7 +315,7 @@ public class MixShapeTests
                 if (shape == MixShape.BigFinish) Assert.Equal(e.Order(), e);
             }
         }
-        foreach (var shape in new[] { MixShape.Mountain, MixShape.ExplosiveStart, MixShape.Waves })   // no energies: key, then BPM
+        foreach (var shape in new[] { MixShape.Mountain, MixShape.ExplosiveStart, MixShape.Waves })   // no energies: key, then BPM (Big finish chains from the end)
             Assert.Equal(new[] { 2, 1, 0 }, MixPlanner.Order(T("8A", 120), [T("3B", 120), T("9A", 125), T("8A", 121)], shape).Order);
     }
 
