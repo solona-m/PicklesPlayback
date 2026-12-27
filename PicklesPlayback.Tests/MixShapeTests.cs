@@ -333,7 +333,7 @@ public class MixShapeTests
     {
         foreach (var (code, bpm) in HeldBack)
         {
-            // Without energy = as quiet as the set's quietest (the E2 here), whatever the loud song has to wait for.
+            // Without energy = as quiet as can be, whatever the loud song has to wait for.
             var tracks = new[] { T("8A", 126, null, "a"), T(code, bpm, 10, "loud"), T("9A", 126, 5, "b"), T("9A", 126, null, "c"), T("8A", 126, 6, "d"),
                                  T("9A", 126, 2, "e"), T("8A", 126, null, "f"), T("8A", 126, 4, "g"), T("9A", 126, null, "h") };
             var e = MixPlanner.Order(T("8A", 126, 5, "playing"), tracks, MixShape.ExplosiveStart).Order.Select(i => tracks[i].Energy).Where(x => x != 10).ToList();
@@ -341,15 +341,32 @@ public class MixShapeTests
             Assert.True(e.Take(3).Order().SequenceEqual(new int?[] { 4, 5, 6 }), got);   // the key limit may swap two after the E10
 
             var rng = new Random(19);
-            int early = 0;
+            int early = 0, late = 0;
             for (int k = 0; k < 200; k++)
             {
                 var set = Enumerable.Range(0, 14).Select(i => T(rng.Next(2) == 0 ? "8A" : "9A", rng.Next(124, 131), rng.Next(3) == 0 ? null : rng.Next(1, 8), "s" + i))
                                     .Append(T(code, bpm, 10, "loud")).ToList();
                 var o = MixPlanner.Order(T("8A", 126, 5, "playing"), set, MixShape.ExplosiveStart).Order;
                 if (o.Take(4).Count(i => set[i].Energy == null) >= 2) early++;
+                var big = MixPlanner.Order(T("8A", 126, 5, "playing"), set, MixShape.BigFinish).Order;   // the mirror: its loud end
+                if (big.TakeLast(4).Count(i => set[i].Energy == null) >= 2) late++;
             }
             Assert.True(early <= 20, $"{code} {bpm}: {early} of 200 sets open with songs without energy");
+            Assert.True(late <= 20, $"{code} {bpm}: {late} of 200 Big finish sets end on songs without energy");
+        }
+    }
+
+    [Fact] // [EDGE-mix-shapes-20]
+    public void OnlyTheLoudSongsHaveAnEnergy_TheyStillLead()
+    {
+        foreach (var loud in new[] { new[] { 10 }, [5], [10, 10], [10, 9] })
+        {
+            var tracks = Enumerable.Range(0, 6).Select(i => T(i % 2 == 0 ? "8A" : "9A", 126, i >= 2 && i - 2 < loud.Length ? loud[i - 2] : null, "s" + i)).ToList();
+            foreach (var from in new MixTrack?[] { null, T("8A", 126, 5, "playing") })   // played: Big finish's opener isn't the loud song either
+            {
+                Assert.Equal(loud, MixPlanner.Order(from, tracks, MixShape.ExplosiveStart).Order.Take(loud.Length).Select(i => tracks[i].Energy ?? 0));
+                Assert.Equal(Enumerable.Reverse(loud), MixPlanner.Order(from, tracks, MixShape.BigFinish).Order.TakeLast(loud.Length).Select(i => tracks[i].Energy ?? 0));
+            }
         }
     }
 

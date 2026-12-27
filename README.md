@@ -86,7 +86,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   Explosive start (opens at the top and eases down), Big finish (saves the highest energy for the end; after a song that
   has played, it may start roughly) and Waves (rises and falls about every 6 to 8 songs; one mountain with fewer than 12
   songs that have energy). A set in many different keys will follow a shape more loosely, because avoiding clashes comes
-  first. Songs with no key, BPM or energy go after the mixed ones, so after Big finish's finale too,
+  first. Explosive start and Big finish treat a song without energy as a quiet one. Songs with no key, BPM or energy go after the mixed ones, so after Big finish's finale too,
   and songs that can't play stay where they are. The status line shows how many known key or BPM jumps were left. It
   can't be undone, so save the queue first to keep an order. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
   so a saved queue can't replace a set mid-song; Append works any time.

@@ -36,9 +36,9 @@ internal static class MixPlanner
     public const int MaxKeyRun = 2;
     // BPM: Δ ≤ 2 free, 3..10 costs 3 per step, past 10 (a jump) 180 + 6 per step, capped. Unknown 75.
     public const int UnknownBpm = 75, BpmJumpBase = 180, BpmCap = 380;
-    // Energy: 4 per step away from the shape's target. A song without energy costs a neutral 12, or as much as the set's
-    // quietest song where a shape aims for the loudest.
-    public const int ShapePerStep = 4, NoEnergy = 12, TopEnergy = 10;
+    // Energy: 4 per step away from the shape's target. A song without energy costs a neutral 12 in Mountain and Waves; the
+    // other two count it as MinEnergy.
+    public const int ShapePerStep = 4, NoEnergy = 12, MinEnergy = 1, MaxEnergy = 10;
     /// <summary>The same ±10 BPM that Filter compatible uses; past it a transition counts as a jump.</summary>
     public const int CompatibleBpmGap = 10;
     /// <summary>The same song again right after itself: worse than any key or BPM jump, so copies only meet when nothing else is left.</summary>
@@ -197,10 +197,10 @@ internal static class MixPlanner
             // From the end back: a chain leaves its misfits for last, and this shape needs its best songs there. The song
             // after the playing one is picked first, forwards and for the lowest energy, so what the DJ hears next still fits.
             int opener = anchor != null && n > 0 ? 1 : 0;
-            if (opener == 1) Chain(f, ideal, order, used, 0, 1, 1, anchor, fromRun);
-            Chain(f, null, order, used, n - 1, opener - 1, -1, null, 1);
+            if (opener == 1) Chain(f, null, MinEnergy, order, used, 0, 1, 1, anchor, fromRun);
+            Chain(f, null, MaxEnergy, order, used, n - 1, opener - 1, -1, null, 1);
         }
-        else Chain(f, shape == MixShape.ExplosiveStart ? null : ideal, order, used, 0, n, 1, anchor, fromRun);
+        else Chain(f, shape == MixShape.ExplosiveStart ? null : ideal, MaxEnergy, order, used, 0, n, 1, anchor, fromRun);
 
         int jumps = 0;
         var prev = anchor;
@@ -215,25 +215,23 @@ internal static class MixPlanner
     /// <summary>
     /// Fills the positions from <paramref name="start"/> up to but not including <paramref name="end"/>, each with the cheapest
     /// song left next to the one placed before it. The energy aimed for is <paramref name="ideal"/>'s at that position, stretched
-    /// over all the songs. Without one it is always the top of the scale, so the louder of two songs is ahead by the same amount
-    /// at every pick, and a song without energy counts as the set's quietest: a flat cost would put it first whenever the loudest
-    /// song has to wait. Ties go to the row nearest <paramref name="start"/>, the one already in that place on a second run, so a
-    /// second run changes nothing.
+    /// over all the songs. Without a layout it is always <paramref name="aim"/>, one end of the scale, so the gap between two
+    /// songs is the same at every pick, and a song without energy counts as a quiet one (energy 1): a cost that ignores the scale
+    /// would put it first whenever the song aimed for has to wait. Ties go to the row nearest <paramref name="start"/>, the one
+    /// already in that place on a second run, so a second run changes nothing.
     /// </summary>
-    private static void Chain(Features[] f, IReadOnlyList<int>? ideal, int[] order, bool[] used, int start, int end, int step, Features? prev, int run)
+    private static void Chain(Features[] f, IReadOnlyList<int>? ideal, int aim, int[] order, bool[] used, int start, int end, int step, Features? prev, int run)
     {
-        int n = f.Length, m = ideal?.Count ?? 0, noEnergy = NoEnergy;
-        if (ideal == null && f.Any(x => x.Energy >= 0))
-            noEnergy = f.Where(x => x.Energy >= 0).Max(x => ShapeCost(x.Energy, TopEnergy));
+        int n = f.Length, m = ideal?.Count ?? 0;
         for (int pos = start; pos != end; pos += step)
         {
-            int target = ideal == null ? TopEnergy : -1;
+            int target = ideal == null ? aim : -1;
             if (m > 0) target = ideal![n > 1 ? (int)Math.Round((double)pos * (m - 1) / (n - 1), MidpointRounding.AwayFromZero) : 0];
             int best = -1, bestCost = int.MaxValue;
             for (int j = step > 0 ? 0 : n - 1; j >= 0 && j < n; j += step)
             {
                 if (used[j]) continue;
-                int cost = target >= 0 && f[j].Energy < 0 ? noEnergy : ShapeCost(f[j].Energy, target);
+                int cost = ShapeCost(ideal == null ? Math.Max(f[j].Energy, MinEnergy) : f[j].Energy, target);
                 if (prev is { } p) cost += StepCost(p, run, f[j]);
                 if (cost < bestCost) { bestCost = cost; best = j; }
             }

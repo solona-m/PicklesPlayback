@@ -221,6 +221,7 @@ public class AutoMixButtonTests
         foreach (var name in new[] { "Mountain", "Explosive start", "Big finish", "Waves" }) Assert.Contains(name, readme);
         Assert.Contains("follow a shape more loosely", readme);
         Assert.Contains("may start roughly", readme);
+        Assert.Contains("treat a song without energy as a quiet one", readme);
         Assert.Contains("Songs with no key, BPM or energy still play after that", Strings.Main.ShapeBigFinishTip);
         Assert.Contains("go after the mixed ones, so after Big finish's finale too", readme);
     }
