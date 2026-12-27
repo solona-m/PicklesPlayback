@@ -440,11 +440,47 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "두 번 클릭하면 아직 재생하지 않은 곡을 다음 곡으로 자연스럽게 이어지도록 다시 정렬합니다. 어울리는 키가 먼저, 그다음 가까운 BPM, 에너지는 정점까지 올랐다가 내려옵니다. 몇 번의 점프는 남을 수 있습니다. 재생 중인 곡과 그 위의 행은 그대로입니다. 모든 곡을 재생했다면 큐 전체를 다시 정렬합니다. 되돌릴 수 없으니 지금 순서를 남기려면 먼저 큐를 저장하세요.",
+    "message": "두 번 클릭하면 아직 재생하지 않은 곡을 다음 곡으로 자연스럽게 이어지도록 다시 정렬합니다. 어울리는 키가 먼저, 그다음 BPM이며, 에너지는 이 버튼 옆의 화살표로 고른 모양을 따릅니다. 잘 어울리는 다른 곡이 남아 있으면 같은 키의 곡이 3곡 이상 이어지지 않게 합니다. 몇 번의 점프는 남을 수 있습니다. 재생 중인 곡과 그 위의 행은 그대로입니다. 모든 곡을 재생했다면 큐 전체를 다시 정렬합니다. 되돌릴 수 없으니 지금 순서를 남기려면 먼저 큐를 저장하세요.",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
     "message": "키, BPM, 에너지 중 하나가 있는 재생 가능한 남은 곡이 2곡 이상 필요합니다.",
+    "description": ""
+  },
+  "Main.ShapeMountain": {
+    "message": "산",
+    "description": ""
+  },
+  "Main.ShapeExplosive": {
+    "message": "폭발적인 시작",
+    "description": ""
+  },
+  "Main.ShapeBigFinish": {
+    "message": "화려한 피날레",
+    "description": ""
+  },
+  "Main.ShapeWaves": {
+    "message": "물결",
+    "description": ""
+  },
+  "Main.ShapeMountainTip": {
+    "message": "3분의 2 지점쯤에서 정점에 오른 뒤 내려옵니다.",
+    "description": ""
+  },
+  "Main.ShapeExplosiveTip": {
+    "message": "가장 높은 에너지로 시작해 점점 내려갑니다.",
+    "description": ""
+  },
+  "Main.ShapeBigFinishTip": {
+    "message": "가장 높은 에너지를 마지막에 남겨 둡니다. 키, BPM, 에너지가 모두 없는 곡은 그 뒤에 재생됩니다.",
+    "description": ""
+  },
+  "Main.ShapeWavesTip": {
+    "message": "약 6~8곡마다 오르내립니다. 에너지가 있는 곡이 12곡보다 적으면 산 하나가 됩니다.",
+    "description": ""
+  },
+  "Main.MixShape.Fmt": {
+    "message": "에너지 모양: {0}",
     "description": ""
   },
   "Main.Delete": {

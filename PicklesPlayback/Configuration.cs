@@ -372,6 +372,19 @@ public sealed class Configuration : IPluginConfiguration
                              ? m : DanceRerunMode.RestartLoop;   // one name only: "A, B" would parse as A|B
     }
 
+    /// <summary>How the energy moves through an Auto mix.</summary>
+    [JsonIgnore]
+    public MixShape AutoMixShape { get; set; } = MixShape.Mountain;
+
+    [JsonProperty(nameof(AutoMixShape))]
+    private JToken? AutoMixShapeJson
+    {
+        get => AutoMixShape.ToString();
+        set => AutoMixShape = value?.Type == JTokenType.String && Enum.TryParse(value.Value<string>(), true, out MixShape m)
+                              && Enum.IsDefined(m) && !int.TryParse(value.Value<string>(), out _) && !value.Value<string>()!.Contains(',')
+                              ? m : MixShape.Mountain;   // one name only, as above
+    }
+
     /// <summary>The emote the chosen-emote mode plays (0 = none chosen).</summary>
     [JsonIgnore]
     public int CueSwapEmoteId { get; set; }

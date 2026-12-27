@@ -79,7 +79,8 @@ internal sealed record ControllerSnapshot(
     TitleVfxProblem TitleVfxProblem = TitleVfxProblem.None, bool SongSwapEnabled = false,
     SongEmitterStatus SongSwapStatus = SongEmitterStatus.Off, int PreviewVolume = Configuration.DefaultPreviewVolume,
     bool CueSwapEnabled = false, DanceRerunMode CueSwapMode = DanceRerunMode.RestartLoop, PlayEmoteView? CueSwapEmote = null,
-    bool? CueSwapEmoteLoops = null, bool? RenewPlayerSyncToken = null)   // null: not published yet
+    bool? CueSwapEmoteLoops = null, bool? RenewPlayerSyncToken = null,   // null: not published yet
+    MixShape AutoMixShape = MixShape.Mountain)
 {
     public CueView Cues => Cue ?? CueView.Empty;
 
@@ -639,13 +640,18 @@ internal sealed class PlaybackController : IDisposable
             case EditCommand.AutoMixQueue:
                 // Stopped with nothing left to play: the whole queue is mixed, and Play starts from its top.
                 bool again = Engine.State == PlaybackState.Idle && Engine.LastPlayedEntryId is { } end && Queue.NextPlayable(end) == null;
-                var mix = Queue.MixAfter(again ? null : Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides);
+                var mix = Queue.MixAfter(again ? null : Engine.CurrentEntryId ?? Engine.LastPlayedEntryId, overrides, config.AutoMixShape);
                 if (again && mix != null)
                 {
                     Engine.MoveLastPlayed(null);
                     cues.ForgetHistory();   // a new set: its songs start from what was on at Play
                 }
                 return mix == null ? null : string.Format(Strings.Queue.MixedFmt, mix.Mixed, mix.Jumps);
+            case EditCommand.SetAutoMixShape ms:
+                if (!Enum.IsDefined(ms.Shape) || ms.Shape == config.AutoMixShape) return null;
+                config.AutoMixShape = ms.Shape;
+                dirty = true;
+                return null;
             case EditCommand.RemoveEntry r:
                 var above = r.EntryId == Engine.LastPlayedEntryId ? Queue.PreviousPlayable(r.EntryId)?.EntryId : null;
                 if (Queue.Remove(r.EntryId, protectedId))
@@ -1318,7 +1324,7 @@ internal sealed class PlaybackController : IDisposable
             config.HonorificTitleEnabled, config.HonorificTitleAbove, titles.Available, config.TitleVfxEnabled,
             scroller?.Problem ?? TitleVfxProblem.None, config.ExperimentalSongSwap, songEmitter.Status, config.PreviewVolume,
             config.ExperimentalCueSwap, config.CueSwapMode, cueSwapEmote.View(config), cueSwapEmote.Loops(config),
-            config.RenewPlayerSyncToken);
+            config.RenewPlayerSyncToken, config.AutoMixShape);
     }
 
     private Guid? NextAfterLast(Guid? last) => last is { } l ? Queue.NextPlayable(l)?.EntryId : Queue.FirstPlayable()?.EntryId;

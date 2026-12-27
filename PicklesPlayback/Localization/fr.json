@@ -440,11 +440,47 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "Cliquez deux fois pour réordonner les morceaux restants afin que chacun s'enchaîne avec le suivant : tonalités compatibles d'abord, puis BPM proches, avec une énergie qui monte jusqu'à un sommet puis redescend. Quelques sauts peuvent rester. Le morceau en cours et les lignes au-dessus ne bougent pas. Quand tous les morceaux ont été joués, toute la file est mixée. Impossible d'annuler : enregistrez d'abord la file pour garder cet ordre.",
+    "message": "Cliquez deux fois pour réordonner les morceaux restants afin que chacun s'enchaîne avec le suivant : tonalités compatibles d'abord, puis BPM, avec une énergie qui suit la forme choisie avec la flèche à côté de ce bouton. Évite plus de 2 morceaux de suite dans la même tonalité tant qu'un autre bon enchaînement reste possible. Quelques sauts peuvent rester. Le morceau en cours et les lignes au-dessus ne bougent pas. Quand tous les morceaux ont été joués, toute la file est mixée. Impossible d'annuler : enregistrez d'abord la file pour garder cet ordre.",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
     "message": "Il faut au moins 2 morceaux jouables encore à venir avec une tonalité, un BPM ou une énergie.",
+    "description": ""
+  },
+  "Main.ShapeMountain": {
+    "message": "Montagne",
+    "description": ""
+  },
+  "Main.ShapeExplosive": {
+    "message": "Départ explosif",
+    "description": ""
+  },
+  "Main.ShapeBigFinish": {
+    "message": "Grand final",
+    "description": ""
+  },
+  "Main.ShapeWaves": {
+    "message": "Vagues",
+    "description": ""
+  },
+  "Main.ShapeMountainTip": {
+    "message": "Monte jusqu'à un sommet vers les deux tiers, puis redescend.",
+    "description": ""
+  },
+  "Main.ShapeExplosiveTip": {
+    "message": "Commence avec l'énergie la plus haute, puis redescend.",
+    "description": ""
+  },
+  "Main.ShapeBigFinishTip": {
+    "message": "Garde l'énergie la plus haute pour la fin. Les morceaux sans tonalité, BPM ni énergie passent quand même après.",
+    "description": ""
+  },
+  "Main.ShapeWavesTip": {
+    "message": "Monte et descend environ tous les 6 à 8 morceaux. Avec moins de 12 morceaux ayant une énergie, cela donne une simple montagne.",
+    "description": ""
+  },
+  "Main.MixShape.Fmt": {
+    "message": "Forme de l'énergie : {0}",
     "description": ""
   },
   "Main.Delete": {

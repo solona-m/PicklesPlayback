@@ -440,11 +440,47 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "Haz clic dos veces para reordenar las canciones que quedan por sonar de modo que cada una enlace con la siguiente: primero tonalidades compatibles, luego BPM cercanos, con la energía subiendo hasta un pico y bajando después. Pueden quedar algunos saltos. La canción en curso y las filas de encima no se mueven. Cuando ya han sonado todas las canciones, mezcla toda la cola. No se puede deshacer: guarda antes la cola para conservar este orden.",
+    "message": "Haz clic dos veces para reordenar las canciones que quedan por sonar de modo que cada una enlace con la siguiente: primero tonalidades compatibles, luego BPM, con la energía siguiendo la forma elegida con la flecha junto a este botón. Evita más de 2 canciones seguidas en la misma tonalidad mientras quede otra que encaje bien. Pueden quedar algunos saltos. La canción en curso y las filas de encima no se mueven. Cuando ya han sonado todas las canciones, mezcla toda la cola. No se puede deshacer: guarda antes la cola para conservar este orden.",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
     "message": "Necesita al menos 2 canciones reproducibles por sonar que tengan tonalidad, BPM o energía.",
+    "description": ""
+  },
+  "Main.ShapeMountain": {
+    "message": "Montaña",
+    "description": ""
+  },
+  "Main.ShapeExplosive": {
+    "message": "Inicio explosivo",
+    "description": ""
+  },
+  "Main.ShapeBigFinish": {
+    "message": "Gran final",
+    "description": ""
+  },
+  "Main.ShapeWaves": {
+    "message": "Olas",
+    "description": ""
+  },
+  "Main.ShapeMountainTip": {
+    "message": "Sube hasta un pico hacia los dos tercios y luego baja.",
+    "description": ""
+  },
+  "Main.ShapeExplosiveTip": {
+    "message": "Empieza con la energía más alta y va bajando.",
+    "description": ""
+  },
+  "Main.ShapeBigFinishTip": {
+    "message": "Guarda la energía más alta para el final. Las canciones sin tonalidad, BPM ni energía suenan igualmente después.",
+    "description": ""
+  },
+  "Main.ShapeWavesTip": {
+    "message": "Sube y baja cada 6 a 8 canciones, más o menos. Con menos de 12 canciones con energía, hace una sola montaña.",
+    "description": ""
+  },
+  "Main.MixShape.Fmt": {
+    "message": "Forma de la energía: {0}",
     "description": ""
   },
   "Main.Delete": {
