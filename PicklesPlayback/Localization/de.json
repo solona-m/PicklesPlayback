@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "Etwa eine Sekunde nach Stopp, wenn du noch das Emote von Bei Abspielen machst, damit mit dir synchronisierte Spieler das Ende des Tanzes sehen. Wähle ein kurzes Emote. Geht es nicht, endet der Tanz nur auf deinem Bildschirm. Gesichtsausdrücke wählst du unter Mimik.",
+    "message": "Direkt bei Stopp, wenn du noch das Emote von Bei Abspielen machst, damit mit dir synchronisierte Spieler das Ende des Tanzes sehen. Wähle ein kurzes Emote. Geht es nicht, endet der Tanz nur auf deinem Bildschirm. Gesichtsausdrücke wählst du unter Mimik.",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {

@@ -521,6 +521,7 @@ public class PlayEmoteTests
         r.Controller.Post(new Cmd.Play(r.Snap.Queue[1].EntryId));   // a row's Play / double-click
         r.Wait(2);
         Assert.Single(r.Emote.Played);
+        r.Emote.BusyAtStop = true;   // the emote waits for after the redraw
         r.Controller.Post(new Cmd.Stop());
         r.Wait(1);
         r.Controller.Post(CommandParser.Parse("play").Command!);   // /pickles play

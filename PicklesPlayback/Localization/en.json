@@ -120,7 +120,7 @@
     "description": "Settings checkbox."
   },
   "Messages.StopEmoteHelp": {
-    "message": "About a second after Stop, if you're still doing the On Play emote, so people synced to you see the dance end. Pick a short emote. If it can't run, the dance ends on your screen only. Expressions are picked under Expression.",
+    "message": "Right when you press Stop, if you're still doing the On Play emote, so people synced to you see the dance end. Pick a short emote. If it can't run, the dance ends on your screen only. Expressions are picked under Expression.",
     "description": "Tooltip of the (?) beside the On Stop checkbox. 'On Play' and 'Expression' are Settings headings: use their translations."
   },
   "Messages.StopEmoteDefaultMissing": {

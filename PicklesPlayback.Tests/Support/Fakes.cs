@@ -405,7 +405,9 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
 
     public bool IsUnlocked(ushort id) { UnlockCalls++; UnlockIds.Add(id); MaybeThrow(nameof(IsUnlocked)); return UnlockedFor?.Invoke(id) ?? Unlocked; }
     public List<ushort> CanPlayIds { get; } = new();
-    public bool CanPlay(ushort id) { CanPlayCalls++; CanPlayIds.Add(id); MaybeThrow(nameof(CanPlay)); return CanRun; }
+    public bool CanPlay(ushort id) { CanPlayCalls++; CanPlayIds.Add(id); MaybeThrow(nameof(CanPlay)); if (BusyAtStop) { BusyAtStop = false; return false; } return CanRun; }
+    /// <summary>The next CanPlay says no, once: set while dancing, the On Stop emote can't run at Stop and is tried after the redraw.</summary>
+    public bool BusyAtStop { get; set; }
     /// <summary>Runs after each accepted Play (a chosen emote's run can re-create the song's effect).</summary>
     public Action<ushort>? AfterPlay { get; set; }
     public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); if (PlayResult) AfterPlay?.Invoke(id); return PlayResult; }
