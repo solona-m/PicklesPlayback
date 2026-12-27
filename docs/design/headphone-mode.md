@@ -1,7 +1,7 @@
-# Headphone mode: hear a library song without performing it
+# Headphone mode: hear a library or queued song without performing it
 
-The play button at the start of each library song plays that song on the PC's own audio output, for the DJ alone to
-hear. It is the one place Cue-cumber decodes audio itself (the waveform doesn't: see [waveform.md](waveform.md)).
+The play button at the start of each library song, and the headphones button at the start of each queued song, play that
+song on the PC's own audio output, for the DJ alone to hear. There is one preview, whichever row started it. It is the one place Cue-cumber decodes audio itself (the waveform doesn't: see [waveform.md](waveform.md)).
 
 ## What it never touches
 
@@ -60,13 +60,24 @@ While a song plays, `GameMusicGuard` holds the game's music muted:
 
 - A Play/Stop icon button at the start of the song's name cell, drawn over the row's Selectable (`AllowItemOverlap`).
   While the mouse is over it, the row's own click, drag, menu and tooltip don't happen.
+- A headphones button at the start of each queue row's Song cell (Stop on every row of the song loading or playing).
+  - Headphones, not a triangle: the row already ends in a triangle, "Play this now", that performs the song to everyone.
+  - It sits beside the row's Selectable, which covers only that cell, so a press never reaches the row's click,
+    double-click, drag or menu. It is drawn last in the cell, because the code before it reads the Selectable as the last
+    item. A reorder drag over it still targets the row.
+  - When the Song cell can't fit it and two button widths of name (`QueueButtonFits`), the row is drawn without it.
+  - `QueueRow.Song` carries the library's song, so drawing looks nothing up. A row without one has a disabled button
+    whose tooltip says why.
+  - The preview isn't tied to the queue entry: moving, removing or clearing entries doesn't stop it.
+  - The Dances & VFX panel can cover the line below. The preview plays on, the row's button stops it, and after a failure
+    the row's tooltip gives the reason. (In a cell too narrow for the button, collapse the panel to reach the line.)
 - A line under the songs: what is playing, loading or why it failed, a volume slider (0–100, 50 by default, saved
   on release), and a stop button.
 - Closing the window or entering the mini player stops the preview.
 
 ## Limits
 
-No device choice (Windows' default output), no pause or seek, plays once. Log lines name no song or path.
+No device choice (Windows' default output), no pause, plays once (the bar under the line jumps). Log lines name no song or path.
 
 - If the game closes or crashes while a song plays, or the game's System Configuration window was open during it (its
   OK or Apply may write the mute back), the music may stay muted: type /bgm. Nothing is detected on the next load: a

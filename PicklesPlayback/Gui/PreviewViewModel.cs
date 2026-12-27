@@ -8,8 +8,8 @@ using PicklesPlayback.Preview;
 namespace PicklesPlayback.Gui;
 
 /// <summary>
-/// Headphone mode's UI state (docs/design/headphone-mode.md): each library row's play/stop button and the headphone line
-/// under the songs table. It only forwards to <see cref="SongPreview"/> and posts the volume setting: no queue, engine
+/// Headphone mode's UI state (docs/design/headphone-mode.md): each library row's play/stop button, each queue row's
+/// headphones/stop button and the headphone line under the songs table. One preview, whichever row started it. It only forwards to <see cref="SongPreview"/> and posts the volume setting: no queue, engine
 /// or Penumbra command. Text is read from <see cref="Strings"/> at call time, so a language change shows at once. The
 /// volume slider posts once, when the drag ends, like the Settings sliders.
 /// </summary>
@@ -39,6 +39,40 @@ internal sealed class PreviewViewModel(SongPreview? preview, Action<EditCommand>
 
     public void Press(Song song, string? modRoot) =>
         preview?.Toggle(song, LibraryViewModel.Safe(song.Parsed.Display), modRoot);
+
+    /// <summary>A queue row button's label. Headphones, not the library's triangle: the row's "Play this now" triangle performs
+    /// the song to everyone.</summary>
+    public static string QueueButtonLabel(bool stop) => (stop ? FontAwesomeIcon.Stop : FontAwesomeIcon.Headphones).ToIconString() + "###preview";
+
+    /// <summary>Whether a queue row's song cell has room for the button: the name (the row's click and drag target) keeps at
+    /// least two button widths, otherwise the row is drawn without it.</summary>
+    public static bool QueueButtonFits(float cellWidth, float size, float gap) => cellWidth - size - gap >= 2 * size;
+
+    /// <summary>
+    /// A queue row's button: Stop on every row of the song loading or playing (even one that left the library), otherwise
+    /// as the library's button, or disabled with why the row has no song. After a failure its tip gives the reason too: the
+    /// Dances &amp; VFX panel can cover the headphone line.
+    /// </summary>
+    public (bool Stop, bool Enabled, string Tip) QueueButton(QueueRow row, string? modRoot, bool libraryLoaded, bool scanning)
+    {
+        if (preview != null && preview.IsActive(row.Key)) return (true, true, Strings.Library.PreviewStopTip);
+        if (row.Song is { } song)
+        {
+            var button = Button(song, modRoot);
+            bool failed = preview?.View is { State: PreviewState.Failed } v && row.Key.Equals(v.Key);
+            return failed ? button with { Tip = Line().Text + "\n" + button.Tip } : button;
+        }
+        // The mod folder can't tell these apart: the controller sets it only when the first scan is applied.
+        if (!libraryLoaded) return (false, false, scanning ? Strings.Main.ReadingSongMods : Strings.Library.PreviewNoRootTip);
+        return (false, false, QueueViewModel.RowReason(row) ?? Strings.Library.PreviewNoFileTip);
+    }
+
+    /// <summary>A queue row's button: hears or stops its song. The queue and the performed song don't change.</summary>
+    public void PressQueue(QueueRow row, string? modRoot)
+    {
+        if (preview != null && preview.IsActive(row.Key)) preview.Stop();
+        else if (row.Song is { } song) Press(song, modRoot);
+    }
 
     /// <summary>The headphone line: its text, colour and whether its stop button does anything.</summary>
     public (string Text, Tone Tone, bool StopEnabled) Line()

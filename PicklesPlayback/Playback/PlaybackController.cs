@@ -17,8 +17,12 @@ namespace PicklesPlayback.Playback;
 
 internal sealed record QueueRow(Guid EntryId, SongKey Key, string Primary, string Rest, string Name, TimeSpan? Length, string? Code,
                                 EntryStatus Status, string? Reason, bool IsCurrent, bool IsPlayed, int? Bpm = null,
-                                int? Energy = null, bool EnergyOverridden = false, Cue? Cue = null, string? Display = null)
+                                int? Energy = null, bool EnergyOverridden = false, Cue? Cue = null, string? Display = null,
+                                Song? Song = null)
 {
+    /// <summary>The library's song for this entry, for the headphones button; null when the library doesn't have it (yet).</summary>
+    public Song? Song { get; init; } = Song;
+
     /// <summary>The name the row shows: "Title - Artist" from the song file's tags, else the option's base name
     /// (<see cref="Name"/>, which the tooltip keeps so two options on one file stay apart).</summary>
     public string Shown => Display ?? Name;
@@ -1333,7 +1337,7 @@ internal sealed class PlaybackController : IDisposable
             bool current = e.EntryId == pb.CurrentEntryId;
             bool played = markerIndex >= 0 && (i < markerIndex || (i == markerIndex && pb.CurrentEntryId == null));
             list.Add(new QueueRow(e.EntryId, e.Key, parsed.Primary, parsed.Rest, parsed.Base, parsed.Length, parsed.CamelotCode, e.Status, e.Reason,
-                                  current, played, parsed.Bpm, own ?? parsed.Energy, own != null, e.Cue.IsEmpty ? null : e.Cue, parsed.Display));
+                                  current, played, parsed.Bpm, own ?? parsed.Energy, own != null, e.Cue.IsEmpty ? null : e.Cue, parsed.Display, song));
         }
         return list;
     }
