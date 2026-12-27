@@ -97,6 +97,17 @@ public class HeadphoneModeSourceTests
         Assert.Equal("if (pressed) previewVm.PressQueue(row, s.ModRoot);", pressLine.Trim());
     }
 
+    [Fact] // [AC-headphone-queue-6][EDGE-headphone-queue-7]
+    public void QueueRow_DoubleClickBegunOnTheButton_NeverPerformsTheSong()
+    {
+        string row = QueueRow;
+        int guard = Needle.At(row, "if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && previewVm.QueueButtonJustClicked(ImGui.GetTime(), ImGui.GetIO().MouseDoubleClickTime)) clicked = false;");
+        Assert.True(Needle.At(row, QueueSelectable) < guard && guard < Needle.At(row, "queue.Play(s, row.EntryId);"));
+        int end = Needle.At(row, "ImGui.EndDisabled();", Needle.At(row, QueueButton));
+        int clicked = Needle.At(row, "if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) previewVm.QueueButtonClicked(ImGui.GetTime());");
+        Assert.True(end < clicked && clicked < Needle.At(row, "ImGui.TableNextColumn();", end), "read while the button is the last item, disabled or not");
+    }
+
     [Fact] // [EDGE-headphone-queue-8]
     public void QueueRow_DragLeftOfTheName_CountsAsTheRow()
     {

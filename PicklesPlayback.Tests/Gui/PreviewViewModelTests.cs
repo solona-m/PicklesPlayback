@@ -306,11 +306,21 @@ public class PreviewViewModelTests
     {
         var row = Row(SongN(1));
         Vm.PressQueue(row, Root);
+        Assert.Equal(PreviewState.Loading, Preview.View.State);
         Vm.PressQueue(row, Root);
         Runner.RunAll();
         Vm.Frame(Snap(50));
         Assert.Equal(PreviewState.Idle, Preview.View.State);
         Assert.Empty(Posted);
+    }
+
+    [Fact] // [AC-headphone-queue-6][EDGE-headphone-queue-7]
+    public void QueueButtonJustClicked_OnlyWithinTheDoubleClickTime()
+    {
+        Assert.False(Vm.QueueButtonJustClicked(0.1, 0.3));   // never clicked
+        Vm.QueueButtonClicked(10);
+        Assert.True(Vm.QueueButtonJustClicked(10.2, 0.3));    // the second click slid onto the name
+        Assert.False(Vm.QueueButtonJustClicked(10.5, 0.3));   // a double-click of its own
     }
 
     [Theory] // [AC-headphone-queue-8][EDGE-headphone-queue-16]

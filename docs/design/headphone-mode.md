@@ -1,7 +1,8 @@
 # Headphone mode: hear a library or queued song without performing it
 
-The play button at the start of each library song, and the headphones button at the start of each queued song, play that
-song on the PC's own audio output, for the DJ alone to hear. There is one preview, whichever row started it. It is the one place Cue-cumber decodes audio itself (the waveform doesn't: see [waveform.md](waveform.md)).
+The play button at the start of each library song, and the headphones button at the start of each queued song, play
+that song on the PC's own audio output, for the DJ alone to hear. There is one preview, whichever row started it. It
+is the one place Cue-cumber decodes audio itself (the waveform doesn't: see [waveform.md](waveform.md)).
 
 ## What it never touches
 
@@ -65,6 +66,8 @@ While a song plays, `GameMusicGuard` holds the game's music muted:
   - It sits beside the row's Selectable, which covers only that cell, so a press never reaches the row's click,
     double-click, drag or menu. It is drawn last in the cell, because the code before it reads the Selectable as the last
     item. A reorder drag over it still targets the row.
+  - ImGui allows a few pixels between the two clicks of a double-click, so one begun on the button could end on the name
+    and perform the song. The row ignores a double-click within the double-click time of a click on the button.
   - When the Song cell can't fit it and two button widths of name (`QueueButtonFits`), the row is drawn without it.
   - `QueueRow.Song` carries the library's song, so drawing looks nothing up. A row without one has a disabled button
     whose tooltip says why.

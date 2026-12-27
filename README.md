@@ -73,7 +73,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   That line shows what's playing (or why a song couldn't play) and has its own volume (50% by default, saved); click or
   drag the bar under it to jump. If you're performing, you won't hear your own set meanwhile (see Limits).
   Closing the window or switching to the mini player stops it.
-- **Queue** (right): each row shows the song's full name, after a headphones button to hear it yourself. Double-click a row to play it now. Drag rows to reorder
+- **Queue** (right): each row shows the song's full name, after a headphones button to hear it
+  yourself. Double-click a row to play it now. Drag rows to reorder
   them, or click a Song, Key, BPM or Length header to sort. Drag a header border to resize a column, in the queue or
   the library (widths reset on restart). Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and the
   Energy either side setting (3 by default, one wider if fewer than 20 songs show), in its key or a compatible key;

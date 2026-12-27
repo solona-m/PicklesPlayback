@@ -1151,6 +1151,8 @@ internal sealed class MainWindow : Window
         if (headphones) ImGui.SetCursorPosX(cellX + previewSize + ImGui.GetStyle().ItemSpacing.X);
         ImGui.PushStyleColor(ImGuiCol.Text, color);
         bool clicked = ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Shown) + "##q", dragged || picked, ImGuiSelectableFlags.AllowDoubleClick);
+        // a double-click whose first click was on a headphones button and slid over here isn't one on the song
+        if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && previewVm.QueueButtonJustClicked(ImGui.GetTime(), ImGui.GetIO().MouseDoubleClickTime)) clicked = false;
         if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
         {
             if (transport && row.Status == EntryStatus.Ok) queue.Play(s, row.EntryId);   // double-click skips to this song
@@ -1193,6 +1195,7 @@ internal sealed class MainWindow : Window
             ImGui.PopStyleVar();
             if (pressed) previewVm.PressQueue(row, s.ModRoot);
             ImGui.EndDisabled();
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) previewVm.QueueButtonClicked(ImGui.GetTime());
             if (queue.Dragging == null && !library.Dragging && cue.Dragging == null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
         }
         ImGui.TableNextColumn();

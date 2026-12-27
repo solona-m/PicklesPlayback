@@ -9,9 +9,10 @@ namespace PicklesPlayback.Gui;
 
 /// <summary>
 /// Headphone mode's UI state (docs/design/headphone-mode.md): each library row's play/stop button, each queue row's
-/// headphones/stop button and the headphone line under the songs table. One preview, whichever row started it. It only forwards to <see cref="SongPreview"/> and posts the volume setting: no queue, engine
-/// or Penumbra command. Text is read from <see cref="Strings"/> at call time, so a language change shows at once. The
-/// volume slider posts once, when the drag ends, like the Settings sliders.
+/// headphones/stop button and the headphone line under the songs table. One preview, whichever row started it. It only
+/// forwards to <see cref="SongPreview"/> and posts the volume setting: no queue, engine or Penumbra command. Text is
+/// read from <see cref="Strings"/> at call time, so a language change shows at once. The volume slider posts once, when
+/// the drag ends, like the Settings sliders.
 /// </summary>
 internal sealed class PreviewViewModel(SongPreview? preview, Action<EditCommand> post)
 {
@@ -66,6 +67,17 @@ internal sealed class PreviewViewModel(SongPreview? preview, Action<EditCommand>
         if (!libraryLoaded) return (false, false, scanning ? Strings.Main.ReadingSongMods : Strings.Library.PreviewNoRootTip);
         return (false, false, QueueViewModel.RowReason(row) ?? Strings.Library.PreviewNoFileTip);
     }
+
+    private double? queueButtonClickedAt;
+
+    /// <summary>The mouse went down on a queue row's button, enabled or not (ImGui's clock).</summary>
+    public void QueueButtonClicked(double now) => queueButtonClickedAt = now;
+
+    /// <summary>
+    /// Whether a double-click now had its first click on a queue row's button. ImGui lets the two be a few pixels apart, so the
+    /// second can land on the name beside it, where a double-click performs the song to everyone.
+    /// </summary>
+    public bool QueueButtonJustClicked(double now, double doubleClickTime) => queueButtonClickedAt is { } at && now - at <= doubleClickTime;
 
     /// <summary>A queue row's button: hears or stops its song. The queue and the performed song don't change.</summary>
     public void PressQueue(QueueRow row, string? modRoot)
