@@ -22,8 +22,9 @@ public enum MixShape { Mountain, ExplosiveStart, BigFinish, Waves }
 
 /// <summary>
 /// Auto mix: orders songs so each one mixes into the next. A greedy chain: each step takes the song with the lowest
-/// key + BPM + energy-shape cost, and a third song in a row in one key costs more than moving to a compatible one. Big
-/// finish is built from its last song back. Ties keep the row order, so the result is deterministic and a second run keeps it.
+/// key + BPM + energy-shape cost, and a third song in a row in one key costs more than moving to a compatible one.
+/// Mountain and Waves aim for an energy per position; Explosive start and Big finish for the loudest song left, so one that
+/// is skipped keeps its pull. Big finish is built from its last song back. Ties keep the row order, so the result is deterministic and a second run keeps it.
 /// </summary>
 internal static class MixPlanner
 {
@@ -146,7 +147,8 @@ internal static class MixPlanner
     /// <summary>
     /// The energies laid out in the chosen shape, always a permutation of the input. Mountain is <see cref="Mountain"/>, and only
     /// it uses <paramref name="startAt"/>. Waves deals the sorted energies out to one mountain per 6 songs, so each spans the
-    /// whole range; under 12 energies there is just the one mountain.
+    /// whole range; under 12 energies there is just the one mountain. Explosive start and Big finish are what those two reach
+    /// when key and BPM don't interfere: <see cref="Order"/> aims them at the loudest song left, not at a position's energy.
     /// </summary>
     internal static IReadOnlyList<int> Ideal(MixShape shape, IReadOnlyList<int> energies, int? startAt = null)
     {
@@ -192,9 +194,9 @@ internal static class MixPlanner
             // after the playing one is picked first, by the normal rule, so what the DJ hears next still fits.
             int opener = anchor != null && n > 0 ? 1 : 0;
             if (opener == 1) Chain(f, ideal, order, used, 0, 1, 1, anchor, fromRun);
-            Chain(f, ideal, order, used, n - 1, opener - 1, -1, null, 1);
+            Chain(f, null, order, used, n - 1, opener - 1, -1, null, 1);
         }
-        else Chain(f, ideal, order, used, 0, n, 1, anchor, fromRun);
+        else Chain(f, shape == MixShape.ExplosiveStart ? null : ideal, order, used, 0, n, 1, anchor, fromRun);
 
         int jumps = 0;
         var prev = anchor;
@@ -208,16 +210,22 @@ internal static class MixPlanner
 
     /// <summary>
     /// Fills the positions from <paramref name="start"/> up to but not including <paramref name="end"/>, each with the cheapest
-    /// song left next to the one placed before it. Ties go to the row nearest <paramref name="start"/>, the one already in that
+    /// song left next to the one placed before it. The energy aimed for is <paramref name="ideal"/>'s at that position, stretched
+    /// over all the songs, or without one the highest among the songs left. Ties go to the row nearest <paramref name="start"/>, the one already in that
     /// place on a second run, so a second run changes nothing.
     /// </summary>
-    private static void Chain(Features[] f, IReadOnlyList<int> ideal, int[] order, bool[] used, int start, int end, int step, Features? prev, int run)
+    private static void Chain(Features[] f, IReadOnlyList<int>? ideal, int[] order, bool[] used, int start, int end, int step, Features? prev, int run)
     {
-        int n = f.Length, m = ideal.Count;
+        int n = f.Length, m = ideal?.Count ?? 0;
         for (int pos = start; pos != end; pos += step)
         {
             int target = -1;
-            if (m > 0) target = ideal[n > 1 ? (int)Math.Round((double)pos * (m - 1) / (n - 1), MidpointRounding.AwayFromZero) : 0];
+            if (ideal == null)
+            {
+                for (int j = 0; j < n; j++)
+                    if (!used[j]) target = Math.Max(target, f[j].Energy);   // -1, no target, when none is known
+            }
+            else if (m > 0) target = ideal[n > 1 ? (int)Math.Round((double)pos * (m - 1) / (n - 1), MidpointRounding.AwayFromZero) : 0];
             int best = -1, bestCost = int.MaxValue;
             for (int j = step > 0 ? 0 : n - 1; j >= 0 && j < n; j += step)
             {

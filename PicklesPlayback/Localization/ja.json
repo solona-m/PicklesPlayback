@@ -472,7 +472,7 @@
     "description": ""
   },
   "Main.ShapeBigFinishTip": {
-    "message": "最も高いエネルギーを最後に取っておきます。",
+    "message": "最も高いエネルギーを最後に取っておきます。キー、BPM、エネルギーのいずれもない曲は、そのあとに再生されます。",
     "description": ""
   },
   "Main.ShapeWavesTip": {

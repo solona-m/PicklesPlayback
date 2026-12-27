@@ -472,7 +472,7 @@
     "description": ""
   },
   "Main.ShapeBigFinishTip": {
-    "message": "Hebt die höchste Energie für den Schluss auf.",
+    "message": "Hebt die höchste Energie für den Schluss auf. Songs ohne Tonart, BPM und Energie kommen trotzdem erst danach.",
     "description": ""
   },
   "Main.ShapeWavesTip": {

@@ -472,7 +472,7 @@
     "description": ""
   },
   "Main.ShapeBigFinishTip": {
-    "message": "把最高能量留到最后。",
+    "message": "把最高能量留到最后。没有调性、BPM 和能量的歌曲仍会排在其后播放。",
     "description": ""
   },
   "Main.ShapeWavesTip": {

@@ -295,7 +295,34 @@ public class MixShapeTests
             string got = $"start {start:0.00}, end {end:0.00}, mountain {mountain:0.00}, waves {waves:0.00}";
             Assert.True(start >= floor && end >= floor, got);
             if (ReferenceEquals(pool, OneKeyPool)) Assert.True(mountain >= 0.5 && waves >= 0.6, got);
+
+            // The quiet end too: a loud song skipped on the way must not be left there.
+            foreach (var shape in new[] { MixShape.ExplosiveStart, MixShape.BigFinish })
+                foreach (bool played in new[] { false, true })
+                {
+                    rng = new Random(20261226);
+                    double quiet = 0, stranded = 0;
+                    for (int k = 0; k < sets; k++)
+                    {
+                        var tracks = RandomSet(rng, 30, pool);
+                        MixTrack? from = played ? T(pool[rng.Next(pool.Count)], rng.Next(116, 137), rng.Next(1, 11)) : null;
+                        var e = Energies(tracks, MixPlanner.Order(from, tracks, shape));
+                        if (shape == MixShape.BigFinish) e.Reverse();   // the quiet end last
+                        quiet += (e.TakeLast(5).Average() - e.Average()) / sets;
+                        if (e.TakeLast(2).Max() >= 8) stranded += 1.0 / sets;
+                    }
+                    Assert.True(quiet <= -floor && stranded <= (ReferenceEquals(pool, OneKeyPool) ? 0.05 : 0.20),
+                        $"{shape}, played {played}: quiet end {quiet:0.00}, loud song there {stranded:P0}");
+                }
         }
+    }
+
+    [Fact] // [EDGE-mix-shapes-18]
+    public void SkippedLoudSong_IsNotStranded()
+    {
+        var tracks = new[] { T("8A", 130, 8), T("8A", 125, 6), T("8A", 125, 9), T("8A", 130, 3), T("8A", 124, 2) };
+        Assert.Equal(new[] { 2, 1, 0, 3, 4 }, MixPlanner.Order(null, tracks, MixShape.ExplosiveStart).Order);
+        Assert.Equal(new[] { 4, 3, 0, 1, 2 }, MixPlanner.Order(null, tracks, MixShape.BigFinish).Order);
     }
 
     [Fact] // [EDGE-mix-shapes-7]

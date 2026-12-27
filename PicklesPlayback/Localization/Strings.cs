@@ -209,7 +209,7 @@ internal sealed class MainStrings
     public readonly string ShapeWaves = PicklesLoc.Localize("Main.ShapeWaves", "Waves");
     public readonly string ShapeMountainTip = PicklesLoc.Localize("Main.ShapeMountainTip", "Builds to a peak about two thirds through, then eases off.");
     public readonly string ShapeExplosiveTip = PicklesLoc.Localize("Main.ShapeExplosiveTip", "Opens with the highest energy and eases down.");
-    public readonly string ShapeBigFinishTip = PicklesLoc.Localize("Main.ShapeBigFinishTip", "Saves the highest energy for the end.");
+    public readonly string ShapeBigFinishTip = PicklesLoc.Localize("Main.ShapeBigFinishTip", "Saves the highest energy for the end. Songs with no key, BPM or energy still play after that.");
     public readonly string ShapeWavesTip = PicklesLoc.Localize("Main.ShapeWavesTip", "Rises and falls about every 6 to 8 songs. With fewer than 12 songs that have energy, it makes one plain mountain.");
     public readonly string MixShapeFmt = PicklesLoc.Localize("Main.MixShape.Fmt", "Energy shape: {0}");
     public readonly string Delete = PicklesLoc.Localize("Main.Delete", "Delete");

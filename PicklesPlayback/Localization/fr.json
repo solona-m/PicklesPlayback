@@ -472,7 +472,7 @@
     "description": ""
   },
   "Main.ShapeBigFinishTip": {
-    "message": "Garde l'énergie la plus haute pour la fin.",
+    "message": "Garde l'énergie la plus haute pour la fin. Les morceaux sans tonalité, BPM ni énergie passent quand même après.",
     "description": ""
   },
   "Main.ShapeWavesTip": {

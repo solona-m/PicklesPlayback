@@ -472,7 +472,7 @@
     "description": ""
   },
   "Main.ShapeBigFinishTip": {
-    "message": "가장 높은 에너지를 마지막에 남겨 둡니다.",
+    "message": "가장 높은 에너지를 마지막에 남겨 둡니다. 키, BPM, 에너지가 모두 없는 곡은 그 뒤에 재생됩니다.",
     "description": ""
   },
   "Main.ShapeWavesTip": {

@@ -472,7 +472,7 @@
     "description": "Tooltip of the Explosive start shape."
   },
   "Main.ShapeBigFinishTip": {
-    "message": "Saves the highest energy for the end.",
+    "message": "Saves the highest energy for the end. Songs with no key, BPM or energy still play after that.",
     "description": "Tooltip of the Big finish shape."
   },
   "Main.ShapeWavesTip": {
