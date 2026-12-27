@@ -17,32 +17,39 @@ internal readonly record struct MixTrack(string? Code, int? Bpm, int? Energy, So
 /// <summary>Indices into the tracks in play order, and how many known key or BPM clashes are left.</summary>
 internal sealed record MixOrder(IReadOnlyList<int> Order, int Jumps);
 
+/// <summary>How the energy moves through an Auto mix (saved by name).</summary>
+public enum MixShape { Mountain, ExplosiveStart, BigFinish, Waves }
+
 /// <summary>
 /// Auto mix: orders songs so each one mixes into the next. A greedy chain: each step takes the song with the lowest
-/// key + BPM + energy-shape cost; ties go to the earlier song, so the result is deterministic and a second run keeps it.
+/// key + BPM + energy-shape cost, and a third song in a row in one key costs more than moving to a compatible one. Big
+/// finish is built from its last song back. Ties keep the row order, so the result is deterministic and a second run keeps it.
 /// </summary>
 internal static class MixPlanner
 {
-    // Key: same 0, compatible (±1 on the ring or relative) 10, unknown 200, a jump 400.
-    public const int SameKey = 0, CompatibleKey = 10, UnknownKey = 200, KeyJump = 400;
-    // BPM: Δ ≤ 2 free, 3..10 costs 3 per step, past 10 (a jump) 100 + 6 per step, capped. Unknown 60.
-    public const int UnknownBpm = 60, BpmJumpBase = 100, BpmCap = 300;
-    // Energy: 2 per step away from the mountain's target; a song without energy costs a neutral 6.
-    public const int ShapePerStep = 2, NoEnergy = 6;
+    // Key: same 0 (70 for a third in a row and on), compatible (±1 on the ring or relative) 4, unknown 250, a jump 500.
+    public const int SameKey = 0, CompatibleKey = 4, LongKeyRun = 70, UnknownKey = 250, KeyJump = 500;
+    /// <summary>Songs in a row in one key before another one costs <see cref="LongKeyRun"/>.</summary>
+    public const int MaxKeyRun = 2;
+    // BPM: Δ ≤ 2 free, 3..10 costs 3 per step, past 10 (a jump) 180 + 6 per step, capped. Unknown 75.
+    public const int UnknownBpm = 75, BpmJumpBase = 180, BpmCap = 380;
+    // Energy: 4 per step away from the shape's target; a song without energy costs a neutral 12.
+    public const int ShapePerStep = 4, NoEnergy = 12;
     /// <summary>The same ±10 BPM that Filter compatible uses; past it a transition counts as a jump.</summary>
     public const int CompatibleBpmGap = 10;
     /// <summary>The same song again right after itself: worse than any key or BPM jump, so copies only meet when nothing else is left.</summary>
     public const int RepeatSong = 1000;
 
-    // Guarantees (tested):
-    // G1 a compatible key always beats a key jump: 10 + 300 + 18 < 400.
-    // G2 in one key tier, Δ ≤ 2 BPM beats Δ ≥ 9 BPM whatever the energy: 21 > 18.
+    // Guarantees (tested), each about one pick. Big finish after a previous song: every pick but the join of its 1st and 2nd songs.
+    // G1 a key jump never wins while a same or compatible key is left: 70 + 380 + 36 < 500.
+    // G2 energy never buys a counted jump, but it may outweigh a BPM difference within 10.
     // G3 with equal key and BPM costs, the energy nearest the target wins.
-    // G4 a known non-jump (compatible key, both BPMs known, Δ ≤ 10) costs at most 52, below any counted jump (≥ 106).
-    //    It holds among known transitions only: key-first ordering can pick a same-key song with a counted BPM jump
-    //    (≥ 106) over a song whose key is unknown (≥ 200). Greedy works step by step, so counted jumps over the whole
-    //    set are not globally minimised.
-    // G5 a known non-jump (≤ 52) beats a song with an unknown BPM (≥ 60) or an unknown key (≥ 200).
+    // G4 a clean transition (same or compatible key, both BPMs known, Δ ≤ 10) costs at most 64, below any BPM jump (≥ 186).
+    // G5 a clean transition beats a song with an unknown BPM (≥ 75) or an unknown key (≥ 250).
+    // G6 after 2 in a row in one key, a clean compatible key (≤ 64) beats a third in the same key (≥ 70).
+    // G7 a same or compatible key without a BPM jump, even a third in a row with an unknown BPM (≤ 181), beats any BPM jump (≥ 186).
+    // A BPM jump in a matching key can still beat a song whose key is unknown. Greedy works step by step, so neither
+    // jumps nor long runs are minimised over the whole set.
 
     private readonly struct Features(int key, int bpm, int energy, int song = -1)
     {
@@ -65,8 +72,8 @@ internal static class MixPlanner
         return d == 1 || d == 11;                        // neighbours, 12 and 1 included
     }
 
-    private static int KeyCost(int a, int b) =>
-        a < 0 || b < 0 ? UnknownKey : a == b ? SameKey : Compatible(a, b) ? CompatibleKey : KeyJump;
+    private static int KeyCost(int a, int b, int run) =>
+        a < 0 || b < 0 ? UnknownKey : a == b ? (run >= MaxKeyRun ? LongKeyRun : SameKey) : Compatible(a, b) ? CompatibleKey : KeyJump;
 
     private static int BpmCost(int a, int b)
     {
@@ -89,7 +96,8 @@ internal static class MixPlanner
         Featurize(MixTrack.Of(a, null, null)) is var fa && Featurize(MixTrack.Of(b, null, null)) is var fb
         && fa.Key >= 0 && fb.Key >= 0 && Compatible(fa.Key, fb.Key);
 
-    internal static int KeyCost(string? a, string? b) => KeyCost(Featurize(MixTrack.Of(a, null, null)).Key, Featurize(MixTrack.Of(b, null, null)).Key);
+    internal static int KeyCost(string? a, string? b, int run = 1) =>
+        KeyCost(Featurize(MixTrack.Of(a, null, null)).Key, Featurize(MixTrack.Of(b, null, null)).Key, run);
 
     internal static int BpmCost(int? a, int? b) => BpmCost(a ?? -1, b ?? -1);
 
@@ -134,8 +142,27 @@ internal static class MixPlanner
         return left;
     }
 
-    /// <summary>Orders every track (pass only tracks with data). <paramref name="from"/> is the song before them, if any.</summary>
-    public static MixOrder Order(MixTrack? from, IReadOnlyList<MixTrack> tracks)
+    /// <summary>
+    /// The energies laid out in the chosen shape, always a permutation of the input. Mountain is <see cref="Mountain"/>, and only
+    /// it uses <paramref name="startAt"/>. Waves deals the sorted energies out to one mountain per 6 songs, so each spans the
+    /// whole range; under 12 energies there is just the one mountain.
+    /// </summary>
+    internal static IReadOnlyList<int> Ideal(MixShape shape, IReadOnlyList<int> energies, int? startAt = null)
+    {
+        if (shape == MixShape.Mountain) return Mountain(energies, startAt);
+        var sorted = energies.OrderBy(e => e).ToList();
+        if (shape == MixShape.BigFinish) return sorted;
+        if (shape == MixShape.ExplosiveStart) { sorted.Reverse(); return sorted; }
+        int waves = sorted.Count / 6;
+        if (waves < 2) return Mountain(energies);
+        return Enumerable.Range(0, waves).SelectMany(w => Layout(sorted.Where((_, i) => i % waves == w).ToList())).ToList();
+    }
+
+    /// <summary>
+    /// Orders every track (pass only tracks with data). <paramref name="from"/> is the song before them, if any, and
+    /// <paramref name="fromRun"/> how many songs in a row, ending with it, share its key.
+    /// </summary>
+    public static MixOrder Order(MixTrack? from, IReadOnlyList<MixTrack> tracks, MixShape shape = MixShape.Mountain, int fromRun = 1)
     {
         int n = tracks.Count;
         var f = new Features[n];
@@ -154,34 +181,57 @@ internal static class MixPlanner
             var b = Featurize(a);
             anchor = new Features(b.Key, b.Bpm, b.Energy, a.Song is { } s && songs.TryGetValue(s, out int same) ? same : -1);
         }
-        var ideal = Mountain(known, anchor is { Energy: >= 0 } an ? an.Energy : null);
-        int m = ideal.Count;
+        var ideal = Ideal(shape, known, anchor is { Energy: >= 0 } an ? an.Energy : null);
 
-        var used = new bool[n];
         var order = new int[n];
+        var used = new bool[n];
+        if (shape == MixShape.BigFinish)
+        {
+            // From the end back: a chain leaves its misfits for last, and this shape needs its best songs there. The song
+            // after the playing one is picked first, by the normal rule, so what the DJ hears next still fits.
+            int opener = anchor != null && n > 0 ? 1 : 0;
+            if (opener == 1) Chain(f, ideal, order, used, 0, 1, 1, anchor, fromRun);
+            Chain(f, ideal, order, used, n - 1, opener - 1, -1, null, 1);
+        }
+        else Chain(f, ideal, order, used, 0, n, 1, anchor, fromRun);
+
         int jumps = 0;
-        Features? prev = anchor;
-        for (int pos = 0; pos < n; pos++)
+        var prev = anchor;
+        foreach (int i in order)
+        {
+            if (prev is { } p && IsJump(p, f[i])) jumps++;
+            prev = f[i];
+        }
+        return new MixOrder(order, jumps);
+    }
+
+    /// <summary>
+    /// Fills the positions from <paramref name="start"/> up to but not including <paramref name="end"/>, each with the cheapest
+    /// song left next to the one placed before it. Ties go to the row already nearest that end, so a second run changes nothing.
+    /// </summary>
+    private static void Chain(Features[] f, IReadOnlyList<int> ideal, int[] order, bool[] used, int start, int end, int step, Features? prev, int run)
+    {
+        int n = f.Length, m = ideal.Count;
+        for (int pos = start; pos != end; pos += step)
         {
             int target = -1;
             if (m > 0) target = ideal[n > 1 ? (int)Math.Round((double)pos * (m - 1) / (n - 1), MidpointRounding.AwayFromZero) : 0];
             int best = -1, bestCost = int.MaxValue;
-            for (int j = 0; j < n; j++)
+            for (int j = step > 0 ? 0 : n - 1; j >= 0 && j < n; j += step)
             {
                 if (used[j]) continue;
                 int cost = ShapeCost(f[j].Energy, target);
-                if (prev is { } p)
-                {
-                    cost += KeyCost(p.Key, f[j].Key) + BpmCost(p.Bpm, f[j].Bpm);
-                    if (p.Song >= 0 && p.Song == f[j].Song) cost += RepeatSong;
-                }
+                if (prev is { } p) cost += StepCost(p, run, f[j]);
                 if (cost < bestCost) { bestCost = cost; best = j; }
             }
-            if (prev is { } pp && IsJump(pp, f[best])) jumps++;
+            run = prev is { Key: >= 0 } q && q.Key == f[best].Key ? run + 1 : 1;
             used[best] = true;
             order[pos] = best;
             prev = f[best];
         }
-        return new MixOrder(order, jumps);
     }
+
+    /// <summary>Two songs side by side, in either direction; <paramref name="run"/> is the same-key run that ends with <paramref name="a"/>.</summary>
+    private static int StepCost(Features a, int run, Features b) =>
+        KeyCost(a.Key, b.Key, run) + BpmCost(a.Bpm, b.Bpm) + (a.Song >= 0 && a.Song == b.Song ? RepeatSong : 0);
 }

@@ -440,12 +440,48 @@
     "description": "Button label shown after the first click of Auto mix; a second click confirms. Keep it short."
   },
   "Main.AutoMixTip": {
-    "message": "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then close BPM, with energy building to a peak and easing off. A few jumps may remain. The playing song and the rows above it stay put. Once every song has played, it mixes the whole queue. Can't be undone: save the queue first to keep this order.",
+    "message": "Click twice to reorder the songs still to play so each one mixes into the next: compatible keys first, then BPM, with energy following the shape picked with the arrow beside this button. It avoids more than 2 songs in a row in one key when another good match is left. A few jumps may remain. The playing song and the rows above it stay put. Once every song has played, it mixes the whole queue. Can't be undone: save the queue first to keep this order.",
     "description": "Tooltip of the Auto mix button. 'Keys' are musical keys (Camelot wheel); BPM is beats per minute."
   },
   "Main.AutoMixNeedsSongs": {
     "message": "Needs at least 2 playable songs still to play that have a key, BPM or energy.",
     "description": "Tooltip of the disabled Auto mix button."
+  },
+  "Main.ShapeMountain": {
+    "message": "Mountain",
+    "description": "Menu item: an energy shape for Auto mix. Energy rises to a peak, then falls. Keep it short."
+  },
+  "Main.ShapeExplosive": {
+    "message": "Explosive start",
+    "description": "Menu item: an energy shape for Auto mix. The set opens with its most energetic songs. Keep it short."
+  },
+  "Main.ShapeBigFinish": {
+    "message": "Big finish",
+    "description": "Menu item: an energy shape for Auto mix. The set ends with its most energetic songs. Keep it short."
+  },
+  "Main.ShapeWaves": {
+    "message": "Waves",
+    "description": "Menu item: an energy shape for Auto mix. Energy rises and falls several times. Keep it short."
+  },
+  "Main.ShapeMountainTip": {
+    "message": "Builds to a peak about two thirds through, then eases off.",
+    "description": "Tooltip of the Mountain shape."
+  },
+  "Main.ShapeExplosiveTip": {
+    "message": "Opens with the highest energy and eases down.",
+    "description": "Tooltip of the Explosive start shape."
+  },
+  "Main.ShapeBigFinishTip": {
+    "message": "Saves the highest energy for the end.",
+    "description": "Tooltip of the Big finish shape."
+  },
+  "Main.ShapeWavesTip": {
+    "message": "Rises and falls about every 6 to 8 songs. With fewer than 12 songs that have energy, it makes one plain mountain.",
+    "description": "Tooltip of the Waves shape. 'Mountain' is the shape of that name."
+  },
+  "Main.MixShape.Fmt": {
+    "message": "Energy shape: {0}",
+    "description": "Tooltip of the arrow beside Auto mix, and the last line of Auto mix's tooltip. {0} = the shape's name."
   },
   "Main.Delete": {
     "message": "Delete",

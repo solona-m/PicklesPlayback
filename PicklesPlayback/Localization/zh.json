@@ -440,11 +440,47 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "点击两次，将尚未播放的歌曲重新排序，让每首都能衔接到下一首：先看调性是否相容，再看BPM是否接近，能量逐渐升到高峰再回落。可能仍会留下少量跳跃。正在播放的歌曲及其上方的行保持不动。所有歌曲都播放过后，会重新排序整个队列。无法撤销：如需保留当前顺序，请先保存队列。",
+    "message": "点击两次，将尚未播放的歌曲重新排序，让每首都能衔接到下一首：先看调性是否相容，再看BPM，能量按此按钮旁的箭头所选的形状变化。只要还有其他合适的歌曲，就会避免同一调性连续超过 2 首。可能仍会留下少量跳跃。正在播放的歌曲及其上方的行保持不动。所有歌曲都播放过后，会重新排序整个队列。无法撤销：如需保留当前顺序，请先保存队列。",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
     "message": "需要至少 2 首尚未播放、可播放且带有调性、BPM 或能量的歌曲。",
+    "description": ""
+  },
+  "Main.ShapeMountain": {
+    "message": "山峰",
+    "description": ""
+  },
+  "Main.ShapeExplosive": {
+    "message": "爆发开场",
+    "description": ""
+  },
+  "Main.ShapeBigFinish": {
+    "message": "盛大收尾",
+    "description": ""
+  },
+  "Main.ShapeWaves": {
+    "message": "波浪",
+    "description": ""
+  },
+  "Main.ShapeMountainTip": {
+    "message": "在大约三分之二处升到高峰，然后回落。",
+    "description": ""
+  },
+  "Main.ShapeExplosiveTip": {
+    "message": "以最高能量开场，然后逐渐回落。",
+    "description": ""
+  },
+  "Main.ShapeBigFinishTip": {
+    "message": "把最高能量留到最后。",
+    "description": ""
+  },
+  "Main.ShapeWavesTip": {
+    "message": "大约每 6 到 8 首歌起伏一次。带有能量的歌曲少于 12 首时，只形成一座山峰。",
+    "description": ""
+  },
+  "Main.MixShape.Fmt": {
+    "message": "能量形状：{0}",
     "description": ""
   },
   "Main.Delete": {

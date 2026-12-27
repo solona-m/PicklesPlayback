@@ -11,8 +11,10 @@ public abstract record EditCommand
     public sealed record MoveEntry(Guid EntryId, int Delta) : EditCommand;
     public sealed record MoveEntryTo(Guid EntryId, int Index) : EditCommand;
     public sealed record SortQueue(SongSort By, bool Descending) : EditCommand;
-    /// <summary>Auto mix: reorders the songs still to play by key, BPM and an energy mountain.</summary>
+    /// <summary>Auto mix: reorders the songs still to play by key, BPM and the chosen energy shape.</summary>
     public sealed record AutoMixQueue : EditCommand;
+    /// <summary>How the energy moves through an Auto mix. Only the setting: it never mixes by itself.</summary>
+    public sealed record SetAutoMixShape(MixShape Shape) : EditCommand;
     public sealed record QueueNext(IReadOnlyList<SongKey> Keys) : EditCommand;
     /// <summary>Inserts the songs as a block before this entry, or at the end when null or gone.</summary>
     public sealed record InsertBefore(IReadOnlyList<SongKey> Keys, Guid? Before) : EditCommand;

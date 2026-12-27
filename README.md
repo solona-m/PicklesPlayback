@@ -77,7 +77,12 @@ full window, ends it (a tour paused by the mini player waits for the full window
   name and artist stay, and songs missing any of these are hidden; a song with no energy clears the energy range). The header shows the queue's total time (with the autoplay delay between songs; songs with no length in their name are
   counted as unknown) and the time left. The playing song can't be removed; use Next or Stop. Clear needs a second
   click. Auto mix (two clicks) reorders the songs still to play so each mixes into the next: compatible keys first,
-  then close BPM, with energy rising to a peak and easing off. Songs with no key, BPM or energy go after the mixed ones,
+  then BPM, with energy following the shape you pick with the arrow beside the button. It avoids more than 2 songs in a
+  row in one key when another good match is left. The shapes: Mountain (the default: builds to a peak, then eases off),
+  Explosive start (opens at the top and eases down), Big finish (saves the highest energy for the end; after a song that
+  has played, it may start roughly) and Waves (rises and falls about every 6 to 8 songs; one mountain with fewer than 12
+  songs that have energy). A set in many different keys will follow a shape more loosely, because avoiding clashes comes
+  first. Songs with no key, BPM or energy go after the mixed ones,
   and songs that can't play stay where they are. The status line shows how many known key or BPM jumps were left. It
   can't be undone, so save the queue first to keep an order. Save the queue under a name, then Load, Append or Delete saved queues. Load is only available while stopped,
   so a saved queue can't replace a set mid-song; Append works any time.

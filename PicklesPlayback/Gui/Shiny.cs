@@ -189,6 +189,16 @@ internal static class Shiny
         ImGui.Dummy(new Vector2(0, 4));
     }
 
+    /// <summary>A tooltip for the last item that wraps long text, which SetTooltip draws as one line.</summary>
+    public static void WrappedTooltip(string text)
+    {
+        ImGui.BeginTooltip();
+        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
+        ImGui.TextUnformatted(text);
+        ImGui.PopTextWrapPos();
+        ImGui.EndTooltip();
+    }
+
     private const string HelpMark = "(?)";
 
     /// <summary>

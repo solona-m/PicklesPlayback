@@ -21,6 +21,7 @@ internal sealed class MainWindow : Window
     private float settingsWidth = 120;
     private float clearWidth = 80;
     private float autoMixWidth = 90;
+    private float mixShapeWidth = 24;
     private readonly LibraryViewModel library;
     private readonly QueueViewModel queue;
     private Shiny.SeekDrag seekDrag;   // the progress bar's press, while held
@@ -1000,7 +1001,7 @@ internal sealed class MainWindow : Window
         bool canMix = QueueViewModel.CanAutoMix(s);
         bool mixArmed = canMix && queue.AutoMixArmed(now);
         // RightAlign, not ...OrWrap: arming widens the label, and a wrap would move the button out from under the second click.
-        RightAlign(autoMixWidth + ImGui.GetStyle().ItemSpacing.X + clearWidth);
+        RightAlign(autoMixWidth + ImGui.GetStyle().ItemInnerSpacing.X + mixShapeWidth + ImGui.GetStyle().ItemSpacing.X + clearWidth);
         ImGui.BeginDisabled(!canMix);
         if (mixArmed) ImGui.PushStyleColor(ImGuiCol.Button, p.Accent);
         ImGui.PushID("queue-automix");
@@ -1010,7 +1011,26 @@ internal sealed class MainWindow : Window
         ImGui.EndDisabled();
         autoMixWidth = ImGui.GetItemRectSize().X;
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip(canMix ? Strings.Main.AutoMixTip : Strings.Main.AutoMixNeedsSongs);
+            Shiny.WrappedTooltip(QueueViewModel.AutoMixTooltip(s));
+        ImGui.SameLine(0, ImGui.GetStyle().ItemInnerSpacing.X);
+        ImGui.PushID("queue-automix-shape");
+        bool pickShape = ImGuiComponents.IconButton(FontAwesomeIcon.CaretDown);
+        ImGui.PopID();
+        mixShapeWidth = ImGui.GetItemRectSize().X;
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(string.Format(Strings.Main.MixShapeFmt, QueueViewModel.ShapeName(s.AutoMixShape)));
+        if (pickShape) ImGui.OpenPopup("##mixshape");
+        if (ImGui.BeginPopup("##mixshape"))
+        {
+            if (ImGui.MenuItem(Strings.Main.ShapeMountainItem, "", s.AutoMixShape == MixShape.Mountain)) queue.PickMixShape(s, MixShape.Mountain);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.ShapeMountainTip);
+            if (ImGui.MenuItem(Strings.Main.ShapeExplosiveItem, "", s.AutoMixShape == MixShape.ExplosiveStart)) queue.PickMixShape(s, MixShape.ExplosiveStart);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.ShapeExplosiveTip);
+            if (ImGui.MenuItem(Strings.Main.ShapeBigFinishItem, "", s.AutoMixShape == MixShape.BigFinish)) queue.PickMixShape(s, MixShape.BigFinish);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.ShapeBigFinishTip);
+            if (ImGui.MenuItem(Strings.Main.ShapeWavesItem, "", s.AutoMixShape == MixShape.Waves)) queue.PickMixShape(s, MixShape.Waves);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(Strings.Main.ShapeWavesTip);
+            ImGui.EndPopup();
+        }
         ImGui.SameLine();
         ImGui.BeginDisabled(s.Queue.Count == 0);
         if (armed) ImGui.PushStyleColor(ImGuiCol.Button, p.Danger);

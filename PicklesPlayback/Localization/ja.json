@@ -440,11 +440,47 @@
     "description": ""
   },
   "Main.AutoMixTip": {
-    "message": "2回クリックすると、これから再生する曲を次の曲へつながるように並べ替えます。相性の良いキーを優先し、次にBPMの近さ、エネルギーは山のように盛り上げてから落ち着かせます。いくつかのジャンプは残ることがあります。再生中の曲とその上の行はそのままです。すべての曲を再生し終えると、キュー全体を並べ替えます。元に戻せません。今の順番を残すには先にキューを保存してください。",
+    "message": "2回クリックすると、これから再生する曲を次の曲へつながるように並べ替えます。相性の良いキーを優先し、次にBPM、エネルギーはこのボタンの横の矢印で選んだ形に沿わせます。ほかに相性の良い曲が残っていれば、同じキーの曲が3曲以上続かないようにします。いくつかのジャンプは残ることがあります。再生中の曲とその上の行はそのままです。すべての曲を再生し終えると、キュー全体を並べ替えます。元に戻せません。今の順番を残すには先にキューを保存してください。",
     "description": ""
   },
   "Main.AutoMixNeedsSongs": {
     "message": "キー、BPM、エネルギーのいずれかを持つ再生可能な未再生の曲が2曲以上必要です。",
+    "description": ""
+  },
+  "Main.ShapeMountain": {
+    "message": "山型",
+    "description": ""
+  },
+  "Main.ShapeExplosive": {
+    "message": "爆発スタート",
+    "description": ""
+  },
+  "Main.ShapeBigFinish": {
+    "message": "グランドフィナーレ",
+    "description": ""
+  },
+  "Main.ShapeWaves": {
+    "message": "波型",
+    "description": ""
+  },
+  "Main.ShapeMountainTip": {
+    "message": "全体の3分の2あたりで頂点に達し、そのあと落ち着きます。",
+    "description": ""
+  },
+  "Main.ShapeExplosiveTip": {
+    "message": "最も高いエネルギーで始まり、徐々に下がります。",
+    "description": ""
+  },
+  "Main.ShapeBigFinishTip": {
+    "message": "最も高いエネルギーを最後に取っておきます。",
+    "description": ""
+  },
+  "Main.ShapeWavesTip": {
+    "message": "約6～8曲ごとに上がり下がりします。エネルギーのある曲が12曲未満の場合は、1つの山になります。",
+    "description": ""
+  },
+  "Main.MixShape.Fmt": {
+    "message": "エネルギーの形: {0}",
     "description": ""
   },
   "Main.Delete": {

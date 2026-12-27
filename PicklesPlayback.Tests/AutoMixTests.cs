@@ -16,24 +16,24 @@ public class AutoMixTests
     private static MixTrack T(string? code, int? bpm, int? energy = null) => MixTrack.Of(code, bpm, energy);
 
     // F1: a realistic set, two compatible keys and close BPMs (pinned; input order not sorted by energy).
-    private static readonly (string Code, int Bpm, int E)[] F1 =
+    internal static readonly (string Code, int Bpm, int E)[] F1 =
     [
         ("8A", 120, 5), ("9A", 118, 9), ("8A", 121, 2), ("9A", 122, 7), ("8A", 119, 10), ("9A", 120, 1), ("8A", 118, 6), ("9A", 121, 4), ("8A", 122, 8),
         ("9A", 119, 3), ("8A", 120, 7), ("9A", 118, 2), ("8A", 121, 9), ("9A", 122, 5), ("8A", 119, 4), ("9A", 120, 8), ("8A", 118, 3), ("9A", 121, 6),
     ];
 
     // F2: a harder set, four key clusters spread over the wheel and BPMs 106..122 (pinned).
-    private static readonly (string Code, int Bpm, int E)[] F2 =
+    internal static readonly (string Code, int Bpm, int E)[] F2 =
     [
         ("8A", 112, 6), ("3B", 120, 2), ("11B", 116, 9), ("5A", 108, 4), ("9A", 114, 7), ("8A", 118, 1), ("3B", 110, 8), ("11B", 122, 3), ("5A", 116, 10),
         ("9A", 120, 5), ("8A", 106, 3), ("3B", 114, 7), ("11B", 110, 6), ("5A", 120, 2), ("9A", 108, 8), ("8A", 116, 4), ("4B", 118, 9), ("10B", 112, 5),
     ];
 
-    private static List<MixTrack> Tracks((string Code, int Bpm, int E)[] rows) => rows.Select(r => T(r.Code, r.Bpm, r.E)).ToList();
+    internal static List<MixTrack> Tracks((string Code, int Bpm, int E)[] rows) => rows.Select(r => T(r.Code, r.Bpm, r.E)).ToList();
 
     private static int[] EnergiesInOrder(IReadOnlyList<MixTrack> tracks, MixOrder o) => o.Order.Select(i => tracks[i].Energy!.Value).ToArray();
 
-    private static double Pearson(IReadOnlyList<int> a, IReadOnlyList<int> b)
+    internal static double Pearson(IReadOnlyList<int> a, IReadOnlyList<int> b)
     {
         double ma = a.Average(), mb = b.Average(), num = 0, da = 0, db = 0;
         for (int i = 0; i < a.Count; i++) { num += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) * (a[i] - ma); db += (b[i] - mb) * (b[i] - mb); }
@@ -58,9 +58,9 @@ public class AutoMixTests
         Assert.Equal(MixPlanner.KeyJump, MixPlanner.KeyCost("8A", "3B"));
         Assert.True(MixPlanner.IsJump(T("12A", null), T("1B", null)));
         Assert.False(MixPlanner.IsJump(T("12A", null), T("1A", null)));
-        Assert.Equal((0, 0, 3, 24, 106, 300, 60), (MixPlanner.BpmCost(120, 122), MixPlanner.BpmCost(120, 118), MixPlanner.BpmCost(120, 123),
+        Assert.Equal((0, 0, 3, 24, 186, 380, 75), (MixPlanner.BpmCost(120, 122), MixPlanner.BpmCost(120, 118), MixPlanner.BpmCost(120, 123),
             MixPlanner.BpmCost(120, 130), MixPlanner.BpmCost(120, 131), MixPlanner.BpmCost(60, 200), MixPlanner.BpmCost(null, 120)));
-        Assert.Equal((0, 18, 6, 0), (MixPlanner.ShapeCost(5, 5), MixPlanner.ShapeCost(1, 10), MixPlanner.ShapeCost(null, 5), MixPlanner.ShapeCost(3, null)));
+        Assert.Equal((0, 36, 12, 0), (MixPlanner.ShapeCost(5, 5), MixPlanner.ShapeCost(1, 10), MixPlanner.ShapeCost(null, 5), MixPlanner.ShapeCost(3, null)));
     }
 
     [Fact] // [AC-auto-mix-4]
@@ -89,12 +89,12 @@ public class AutoMixTests
         Assert.Equal(new[] { 1, 0 }, MixPlanner.Order(T("8A", 120), tracks).Order);
     }
 
-    [Fact] // [AC-auto-mix-5][AC-auto-mix-7]
-    public void CloserBpm_BeatsBetterEnergyFit()
+    [Fact] // [AC-auto-mix-5][AC-auto-mix-7][AC-mix-shapes-2]
+    public void EnergyMayOutweighBpmWithinTen_NeverAJump()
     {
-        // The opener's target is 1 (the mountain over {1, 9}): B fits it perfectly but is 9 BPM away.
-        var tracks = new[] { T("8A", 121, 9), T("8A", 129, 1) };
-        Assert.Equal(new[] { 0, 1 }, MixPlanner.Order(T("8A", 120), tracks).Order);
+        // The opener's target is 1 (the mountain over {1, 9}): B fits it perfectly but is 9 BPM away, then 11 (a jump).
+        Assert.Equal(new[] { 1, 0 }, MixPlanner.Order(T("8A", 120), new[] { T("8A", 121, 9), T("8A", 129, 1) }).Order);
+        Assert.Equal(new[] { 0, 1 }, MixPlanner.Order(T("8A", 120), new[] { T("8A", 121, 9), T("8A", 131, 1) }).Order);
     }
 
     [Fact] // [AC-auto-mix-7]
@@ -138,7 +138,7 @@ public class AutoMixTests
         Assert.InRange(peak, n / 3.0, n - 2);
         Assert.True(e[0] <= max - 3 && e[^1] <= max - 3, string.Join(",", e));
         // Regression guard on the weights (a change here is a re-plan, not a fixture edit).
-        Assert.Equal(new[] { 6, 12, 10, 8, 14, 18, 4, 16, 2, 11, 13, 5, 9, 1, 7, 15, 17, 3 }, o.Order.Select(i => i + 1));
+        Assert.Equal(new[] { 6, 12, 17, 10, 8, 1, 7, 18, 4, 9, 13, 2, 5, 11, 16, 14, 15, 3 }, o.Order.Select(i => i + 1));
     }
 
     [Fact] // [AC-auto-mix-6][EDGE-auto-mix-22]
@@ -259,9 +259,9 @@ public class AutoMixTests
 
     // ------------------------------------------------------------------ QueueModel
 
-    private static SongKey K(string o) => new("M", "P", o);
+    internal static SongKey K(string o) => new("M", "P", o);
 
-    private static string Name(string id, string? code, int? bpm, int? e) =>
+    internal static string Name(string id, string? code, int? bpm, int? e) =>
         id + (e is { } en ? $" [E{en}]" : "") + (bpm is { } b ? $" ({b} BPM)" : "") + (code is { } c ? $" [{c}]" : "");
 
     private static SongKey KR(string id, (string Code, int Bpm, int E) r) => K(Name(id, r.Code, r.Bpm, r.E));
@@ -439,7 +439,7 @@ public class AutoMixTests
 
     // ------------------------------------------------------------------ controller
 
-    private static ControllerRig MixRig(params string[] options)
+    internal static ControllerRig MixRig(params string[] options)
     {
         var r = new ControllerRig(new Configuration { SongModsChosen = true, SongModDirectories = ["Muzik", "Mix"] });
         var opts = new List<string> { Off() };
@@ -453,7 +453,7 @@ public class AutoMixTests
         return r;
     }
 
-    private static readonly string[] Set =
+    internal static readonly string[] Set =
     {
         "s0 [E5] (120 BPM) [8A] (00:01:00)", "s1 [E9] (121 BPM) [8A] (00:01:00)", "s2 [E1] (119 BPM) [9A] (00:01:00)",
         "s3 [E7] (122 BPM) [8A] (00:01:00)", "s4 [E3] (120 BPM) [9A] (00:01:00)", "s5 [E8] (118 BPM) [8A] (00:01:00)",
@@ -463,7 +463,9 @@ public class AutoMixTests
     {
         static MixTrack Of(string n) { var p = SongNameParser.Parse(n); return MixTrack.Of(p.CamelotCode, p.Bpm, p.Energy); }
         var rest = queued.Skip(anchor + 1).ToList();
-        var o = MixPlanner.Order(Of(queued[anchor]), rest.Select(Of).ToList());
+        int run = 1;   // the anchor and the songs right above it in its key
+        while (run <= anchor && Of(queued[anchor - run]).Code == Of(queued[anchor]).Code) run++;
+        var o = MixPlanner.Order(Of(queued[anchor]), rest.Select(Of).ToList(), MixShape.Mountain, run);
         return queued.Take(anchor + 1).Concat(o.Order.Select(i => rest[i])).ToArray();
     }
 
@@ -518,10 +520,10 @@ public class AutoMixTests
         Assert.Equal(new[] { Set[0], "plain (00:01:00)" }, few.Snap.Queue.Select(q => q.Key.OptionName));
     }
 
-    private static string[] ExpectedAfterWhole(string[] queued)
+    internal static string[] ExpectedAfterWhole(string[] queued, MixShape shape = MixShape.Mountain)
     {
         static MixTrack Of(string n) { var p = SongNameParser.Parse(n); return MixTrack.Of(p.CamelotCode, p.Bpm, p.Energy); }
-        var o = MixPlanner.Order(null, queued.Select(Of).ToList());
+        var o = MixPlanner.Order(null, queued.Select(Of).ToList(), shape);
         return o.Order.Select(i => queued[i]).ToArray();
     }
 

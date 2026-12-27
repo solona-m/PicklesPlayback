@@ -282,6 +282,24 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
         else { mixArmedAt = now; clearArmedAt = null; }
     }
 
+    /// <summary>Picks the energy shape. It never mixes, and it disarms Auto mix: the armed click was meant for the old shape.</summary>
+    public void PickMixShape(ControllerSnapshot s, MixShape shape)
+    {
+        mixArmedAt = null;
+        if (shape != s.AutoMixShape) postEdit(new EditCommand.SetAutoMixShape(shape));
+    }
+
+    public static string ShapeName(MixShape shape) => shape switch
+    {
+        MixShape.ExplosiveStart => Strings.Main.ShapeExplosive,
+        MixShape.BigFinish => Strings.Main.ShapeBigFinish,
+        MixShape.Waves => Strings.Main.ShapeWaves,
+        _ => Strings.Main.ShapeMountain,
+    };
+
+    public static string AutoMixTooltip(ControllerSnapshot s) =>
+        CanAutoMix(s) ? Strings.Main.AutoMixTip + "\n\n" + string.Format(Strings.Main.MixShapeFmt, ShapeName(s.AutoMixShape)) : Strings.Main.AutoMixNeedsSongs;
+
     /// <summary>Saves under <see cref="SaveName"/>; an existing name waits for <see cref="ConfirmOverwrite"/>.</summary>
     public void Save(ControllerSnapshot s)
     {
