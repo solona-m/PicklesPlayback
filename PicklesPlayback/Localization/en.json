@@ -645,7 +645,7 @@
   },
   "Library.Preview.PlayTip": {
     "message": "Headphone mode: play this song on your own computer. Other players don't hear it, and the queue keeps playing.",
-    "description": "Tooltip on the small play button at the start of each library song."
+    "description": "Tooltip on the small play button at the start of each library song, and on the headphones button at the start of each queued song."
   },
   "Library.Preview.SeekTip": {
     "message": "Click or drag to jump in the song playing in your headphones.",
@@ -653,15 +653,15 @@
   },
   "Library.Preview.StopTip": {
     "message": "Stop the headphone preview.",
-    "description": "Tooltip on the stop button of the song being previewed, and on the headphone line's stop button."
+    "description": "Tooltip on the stop button of the song being previewed (in the library and the queue), and on the headphone line's stop button."
   },
   "Library.Preview.NoFileTip": {
     "message": "This song has no sound file to preview.",
-    "description": "Tooltip on a disabled preview button."
+    "description": "Tooltip on a disabled preview button (library or queue)."
   },
   "Library.Preview.NoRootTip": {
     "message": "Headphone mode is waiting for Penumbra's mod folder.",
-    "description": "Tooltip on a disabled preview button while Penumbra hasn't answered yet."
+    "description": "Tooltip on a disabled preview button (library or queue) while Penumbra hasn't answered yet."
   },
   "Library.Preview.Idle": {
     "message": "Headphone mode: press a song's play button to hear it yourself.",
