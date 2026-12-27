@@ -138,7 +138,8 @@ public class MixShapeTests
     [Fact] // [AC-mix-shapes-2]
     public void CostBands_KeepGuarantees()
     {
-        const int shape = 9 * MixPlanner.ShapePerStep;
+        const int shape = MixPlanner.MaxShapeCost;
+        Assert.Equal(MixPlanner.ShapeCost(1, 10), shape);
         int near = MixPlanner.BpmCost(120, 130), leastJump = MixPlanner.BpmCost(120, 131);
         int clean = MixPlanner.CompatibleKey + near + shape;
         Assert.Equal(2, MixPlanner.MaxKeyRun);
@@ -323,6 +324,35 @@ public class MixShapeTests
         var tracks = new[] { T("8A", 130, 8), T("8A", 125, 6), T("8A", 125, 9), T("8A", 130, 3), T("8A", 124, 2) };
         Assert.Equal(new[] { 2, 1, 0, 3, 4 }, MixPlanner.Order(null, tracks, MixShape.ExplosiveStart).Order);
         Assert.Equal(new[] { 4, 3, 0, 1, 2 }, MixPlanner.Order(null, tracks, MixShape.BigFinish).Order);
+    }
+
+    [Fact] // [EDGE-mix-shapes-19]
+    public void LoudSongThatCantFollow_DoesNotPullSongsWithoutEnergyForward()
+    {
+        // The loudest song clashes with everything (by key, then by BPM), or has no key or no BPM to match: the others still ease down, before the songs without energy.
+        foreach (var loud in new[] { T("3B", 126, 10, "loud"), T("8A", 150, 10, "loud"), T(null, 126, 10, "loud"), T("8A", null, 10, "loud") })
+        {
+            var tracks = new[] { T("8A", 126, null, "a"), loud, T("9A", 126, 5, "b"), T("9A", 126, null, "c"), T("8A", 126, 6, "d"),
+                                 T("9A", 126, 2, "e"), T("8A", 126, null, "f"), T("8A", 126, 4, "g"), T("9A", 126, null, "h") };
+            var e = MixPlanner.Order(T("8A", 126, 5, "playing"), tracks, MixShape.ExplosiveStart).Order.Select(i => tracks[i].Energy).ToArray();
+            Assert.True(e.SequenceEqual(new int?[] { 6, 5, 4, 2, null, null, null, null, 10 }), string.Join(" ", e.Select(x => x?.ToString() ?? "?")));
+        }
+
+        // Two 8A have played, so a third waits for a 9A: it doesn't hold the energy up either.
+        var held = new[] { T("8A", 126, 10, "loud"), T("9A", 126, null, "a"), T("9A", 126, 6, "b") };
+        Assert.Equal(new[] { 2, 0, 1 }, MixPlanner.Order(T("8A", 126, 5, "playing"), held, MixShape.ExplosiveStart, 2).Order);
+
+        // And over random sets: 14 songs up to E7, a third without energy, plus one E10 in a clashing key.
+        var rng = new Random(19);
+        int early = 0;
+        for (int k = 0; k < 500; k++)
+        {
+            var tracks = Enumerable.Range(0, 14).Select(i => T(rng.Next(2) == 0 ? "8A" : "9A", rng.Next(124, 131), rng.Next(3) == 0 ? null : rng.Next(1, 8), "s" + i))
+                                   .Append(T("3B", 126, 10, "loud")).ToList();
+            var o = MixPlanner.Order(T("8A", 126, 5, "playing"), tracks, MixShape.ExplosiveStart).Order;
+            if (o.Take(4).Count(i => tracks[i].Energy == null) >= 2) early++;
+        }
+        Assert.True(early <= 25, $"{early} of 500 sets open with songs without energy");
     }
 
     [Fact] // [EDGE-mix-shapes-7]
