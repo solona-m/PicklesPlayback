@@ -71,6 +71,12 @@ its title until the next song. Then:
    (`Very Long Song Ti... - Artist`), if at least 4 text elements of the title are left.
 4. Otherwise the end is cut: whole text elements within 29 units, trailing spaces and dashes trimmed, then `...`.
    Nothing kept means no title.
+5. A result the sync servers would take for a URL loses the dots that make it one. The Mare-derived servers refuse all
+   of a player's data ("Your data was not pushed: The usage of URLs the Honorific titles is prohibited") while the
+   title, after NFKD, matches their `UrlRegex`: plain text without spaces that has a dot or comma before one to six
+   letters or digits, so `P.I.M.P.` with no artist does. Initials close up (`PIMP`); otherwise each such dot or comma becomes a space
+   (`Mr.Blue` is `Mr Blue`). Checked after the cut, which can itself leave such a text. The title scroller
+   isn't affected and keeps the dots.
 
 Cuts never split a surrogate pair, flag, ZWJ sequence or combining sequence (`StringInfo` text elements). The ellipsis
 is three ASCII dots, not U+2026, because the nameplate font's glyph coverage isn't verified.

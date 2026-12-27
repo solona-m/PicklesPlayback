@@ -179,6 +179,34 @@ public class SongTitleTextTests
         Assert.Equal("A-", F("A-"));   // a dash that is part of the name stays
     }
 
+    [Theory] // sync servers refuse all of a player's data while the title looks like a URL
+    [InlineData("P.I.M.P.", "PIMP")]
+    [InlineData("P.I.M.P", "PIMP")]
+    [InlineData("S.O.S", "SOS")]
+    [InlineData("Mr.Blue", "Mr Blue")]
+    [InlineData("will.i.am", "will i am")]
+    [InlineData("10,000", "10 000")]
+    [InlineData("example.com/abc", "example com/abc")]
+    [InlineData("Wait\u2026What", "Wait What")]                       // the servers normalize first: one ellipsis is three dots
+    [InlineData("\uFF33\uFF0E\uFF2F\uFF0E\uFF33", "SOS")]            // full-width S.O.S
+    [InlineData("Abcdefghijklmnopqrstuvwxyz.Brightside Two", "Abcdefghijklmnopqrstuvwxyz Br...")]   // only the cut makes it one
+    public void Format_NameLikeUrl_LosesTheDots(string name, string expected)
+    {
+        string title = F(name)!;
+        Assert.Equal(expected, title);
+        Assert.False(SongTitleText.LooksLikeUrl(title, out _));
+        AssertHonorificValid(title);
+    }
+
+    [Theory]
+    [InlineData("PIMP")]
+    [InlineData("P.I.M.P. - 50 Cent")]
+    [InlineData("Mr. Brightside")]
+    [InlineData("Mr.Brightside")]   // over six letters after the dot: the servers let it through
+    [InlineData("Wait...")]
+    [InlineData("a.b\uD800")]   // a lone surrogate can't be normalized
+    public void Format_NameNotLikeUrl_KeepsTheDots(string name) => Assert.Equal(name, F(name));
+
     [Fact] // [EDGE-honorific-title-2]
     public void Format_EmptyOrWhitespace_IsNull()
     {
