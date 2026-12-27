@@ -555,12 +555,17 @@ public class PlaybackControllerTests
         r.Start();
         r.Add("a (00:01:00)", "b (00:01:00)", "c (00:01:00)");
         r.Update();
+        r.Controller.Post(new EditCommand.SetDelay(0f));
+        r.Update();
         Assert.Equal(TimeSpan.FromMinutes(3), r.Snap.RemainingKnown);
+        r.Controller.Post(new EditCommand.SetDelay(5f));   // counted at once, between the songs only
+        r.Update();
+        Assert.Equal(new TimeSpan(0, 3, 10), r.Snap.RemainingKnown);
         r.Controller.Post(new Cmd.Next());
         r.Update();
         r.Controller.Post(new Cmd.Next());
         r.Update();
-        Assert.Equal(TimeSpan.FromMinutes(2), r.Snap.RemainingKnown);
+        Assert.Equal(new TimeSpan(0, 2, 5), r.Snap.RemainingKnown);
     }
 
     [Fact] // [EDGE-playback-plugin-42]

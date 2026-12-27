@@ -1302,7 +1302,7 @@ internal sealed class PlaybackController : IDisposable
             rows = BuildRows(pb);
         }
         Guid? from = pb.CurrentEntryId ?? NextAfterLast(pb.LastPlayedEntryId);
-        var (known, unknown) = Queue.RemainingTime(k => library.Get(k)?.Parsed.Length, from);
+        var (known, unknown) = Queue.RemainingTime(k => library.Get(k)?.Parsed.Length, from, config.SwitchDelaySeconds);
         if (from == null && pb.LastPlayedEntryId != null) (known, unknown) = (TimeSpan.Zero, 0);
 
         snapshot = new ControllerSnapshot(pb, rows, library, penumbra.Status, collection, editMessage, scan != null || scanPending,

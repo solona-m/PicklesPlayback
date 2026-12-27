@@ -262,9 +262,11 @@ public class CompatEnergyPlaytimeTests
             Row(null),
             Row(TimeSpan.FromMinutes(9), EntryStatus.Stale),
             Row(null, EntryStatus.Unplayable),
-            Row(TimeSpan.FromMinutes(9), EntryStatus.Failed));
+            Row(TimeSpan.FromMinutes(9), EntryStatus.Failed)) with { DelaySeconds = 0f };
         Assert.Equal((TimeSpan.FromMinutes(12), 1), vm.Total(s));
         Assert.Equal(("Total 12:00 + 1 unknown", "1 song has no length in its name, so it isn't counted."), vm.TotalLabel(s));
+        // a changed delay counts at once, on the same row list: three gaps between the four songs that can play
+        Assert.Equal((new TimeSpan(0, 12, 6), 1), vm.Total(s with { DelaySeconds = 2f }));
     }
 
     [Fact] // [EDGE-compat-energy-playtime-20]

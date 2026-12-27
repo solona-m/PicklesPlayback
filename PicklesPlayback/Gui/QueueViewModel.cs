@@ -327,31 +327,39 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public static string Remaining(ControllerSnapshot s) =>
         Format.Left(!s.LibraryLoaded && s.Queue.Count > 0 ? null : s.RemainingKnown, more: s.LibraryLoaded && s.RemainingUnknown > 0);
 
-    private (IReadOnlyList<QueueRow>? Rows, bool Loaded, int Generation, TimeSpan? Known, int Unknown, string Text, string? Tip) totalFor = (null, false, -1, null, 0, "", null);
+    private (IReadOnlyList<QueueRow>? Rows, bool Loaded, int Generation, float Delay, TimeSpan? Known, int Unknown, string Text, string? Tip) totalFor = (null, false, -1, 0f, null, 0, "", null);
 
-    /// <summary>The header's total text and its tooltip, formatted once per row list.</summary>
+    /// <summary>The header's total text and its tooltip, formatted once per row list and delay.</summary>
     public (string Text, string? Tip) TotalLabel(ControllerSnapshot s)
     {
         Total(s);
         return (totalFor.Text, totalFor.Tip);
     }
 
-    /// <summary>The length of the songs that can play (played ones too); unknown until the library is read. Cached per row list.</summary>
+    /// <summary>
+    /// The length of the songs that can play (played ones too) with the autoplay delays between them; unknown until the
+    /// library is read. Cached per row list and delay.
+    /// </summary>
     public (TimeSpan? Known, int Unknown) Total(ControllerSnapshot s)
     {
-        if (ReferenceEquals(totalFor.Rows, s.Queue) && totalFor.Loaded == s.LibraryLoaded && totalFor.Generation == Strings.Generation)
+        if (ReferenceEquals(totalFor.Rows, s.Queue) && totalFor.Loaded == s.LibraryLoaded && totalFor.Generation == Strings.Generation
+            && totalFor.Delay == s.DelaySeconds)
             return (totalFor.Known, totalFor.Unknown);
         TimeSpan? known = TimeSpan.Zero;
-        int unknown = 0;
+        int unknown = 0, songs = 0;
         if (!s.LibraryLoaded && s.Queue.Count > 0) known = null;
         else
+        {
             foreach (var r in s.Queue)
             {
                 if (r.Status != EntryStatus.Ok) continue;
+                songs++;
                 if (r.Length is { } l) known += l;
                 else unknown++;
             }
-        totalFor = (s.Queue, s.LibraryLoaded, Strings.Generation, known, unknown, Format.Total(known, unknown), Format.TotalTooltip(unknown));
+            known += QueueModel.DelayTime(songs, s.DelaySeconds);
+        }
+        totalFor = (s.Queue, s.LibraryLoaded, Strings.Generation, s.DelaySeconds, known, unknown, Format.Total(known, unknown), Format.TotalTooltip(unknown));
         return (known, unknown);
     }
 
