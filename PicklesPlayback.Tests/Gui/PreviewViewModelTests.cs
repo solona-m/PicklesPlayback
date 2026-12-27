@@ -180,6 +180,162 @@ public class PreviewViewModelTests
         Assert.DoesNotContain("only you", Strings.Library.PreviewPlayTip, StringComparison.OrdinalIgnoreCase);
     }
 
+    // ---- the queue rows' headphones button
+
+    private static QueueRow Row(Song? song, SongKey? key = null, EntryStatus status = EntryStatus.Ok, string? reason = null) =>
+        new(Guid.NewGuid(), key ?? song!.Key, "x", "", "x", null, null, status, reason, false, false, Song: song);
+
+    private (bool Stop, bool Enabled, string Tip) QueueButton(QueueRow row) => Vm.QueueButton(row, Root, libraryLoaded: true, scanning: false);
+
+    private void PlayFromQueue(QueueRow row)
+    {
+        Vm.PressQueue(row, Root);
+        Runner.RunAll();
+        Vm.Frame(Snap(50));
+    }
+
+    [Fact] // [AC-headphone-queue-1]
+    public void PressQueue_PlaysTheRowsSong_PostsNothing()
+    {
+        var row = Row(SongN(1));
+        Assert.Equal((false, true, Strings.Library.PreviewPlayTip), QueueButton(row));
+        PlayFromQueue(row);
+        Assert.Equal(PreviewState.Playing, Preview.View.State);
+        Assert.Equal(row.Key, Preview.View.Key);
+        Assert.Single(Audio.Sounds);
+        Assert.Empty(Posted);
+    }
+
+    [Fact] // [AC-headphone-queue-2][EDGE-headphone-queue-1]
+    public void QueueButton_ActiveSong_StopOnEveryRowOfItAndTheLibrary_PressStops_OtherSwitches()
+    {
+        Song one = SongN(1), two = SongN(2);
+        QueueRow a = Row(one), again = Row(one), other = Row(two);
+        var stop = (true, true, Strings.Library.PreviewStopTip);
+        Vm.PressQueue(a, Root);
+        Assert.Equal(stop, QueueButton(a));   // loading already
+        Runner.RunAll();
+        Vm.Frame(Snap(50));
+        Assert.Equal(stop, QueueButton(a));
+        Assert.Equal(stop, QueueButton(again));
+        Assert.Equal(stop, Vm.Button(one, Root));
+        Assert.False(QueueButton(other).Stop);
+        PlayFromQueue(other);   // switches
+        Assert.Equal(two.Key, Preview.View.Key);
+        Assert.False(QueueButton(a).Stop);
+        Assert.Equal(stop, QueueButton(other));
+        Assert.Contains("dispose 1", Audio.Events);   // one sound at a time
+        PlayNow(one);           // from the library: the queue rows follow
+        Assert.Equal(stop, QueueButton(again));
+        Vm.PressQueue(again, Root);
+        Assert.Equal(PreviewState.Idle, Preview.View.State);
+        Assert.False(QueueButton(a).Stop);
+    }
+
+    [Fact] // [AC-headphone-queue-2]
+    public void QueueButtonLabel_HeadphonesAndStop_EndInPreviewId()
+    {
+        Assert.Equal(FontAwesomeIcon.Headphones.ToIconString() + "###preview", PreviewViewModel.QueueButtonLabel(false));
+        Assert.Equal(FontAwesomeIcon.Stop.ToIconString() + "###preview", PreviewViewModel.QueueButtonLabel(true));
+        Assert.NotEqual(PreviewViewModel.ButtonLabel(false), PreviewViewModel.QueueButtonLabel(false));   // not the "Play this now" triangle
+    }
+
+    [Fact] // [AC-headphone-queue-3]
+    public void PressQueue_LineNamesTheSong_ProgressAndStopWork()
+    {
+        var song = SongN(1);
+        PlayFromQueue(Row(song));
+        Assert.Equal((string.Format(Strings.Library.PreviewPlayingFmt, song.Parsed.Base), Tone.Ok, true), Vm.Line());
+        Audio.Sounds[0].Length = TimeSpan.FromSeconds(10);
+        Assert.NotNull(Vm.Progress());
+        Vm.Stop();
+        Assert.Equal((Strings.Library.PreviewIdle, Tone.Info, false), Vm.Line());
+    }
+
+    [Fact] // [AC-headphone-queue-4][EDGE-headphone-queue-2][EDGE-headphone-queue-3]
+    public void QueueButton_NoSong_DisabledWithReason()
+    {
+        var gone = Row(null, SongN(1).Key);
+        Assert.Equal((false, false, Strings.Main.ReadingSongMods), Vm.QueueButton(gone, null, libraryLoaded: false, scanning: true));
+        Assert.Equal((false, false, Strings.Library.PreviewNoRootTip), Vm.QueueButton(gone, null, libraryLoaded: false, scanning: false));
+        Assert.Equal((false, false, "It left the mod."), QueueButton(Row(null, SongN(1).Key, EntryStatus.Stale, "It left the mod.")));
+        Assert.Equal((false, false, Strings.Library.PreviewNoFileTip), QueueButton(gone));
+        Assert.Equal((false, false, Strings.Library.PreviewNoFileTip), QueueButton(Row(SongN(2, scd: false))));
+        Vm.PressQueue(gone, Root);
+        Assert.Equal(PreviewState.Idle, Preview.View.State);
+        Assert.Equal(0, Runner.Invoked);
+        Assert.False(new PreviewViewModel(null, Posted.Add).QueueButton(Row(SongN(1)), Root, true, false).Enabled);
+    }
+
+    [Fact] // [AC-headphone-queue-5][EDGE-headphone-queue-10][EDGE-headphone-queue-11]
+    public void QueueButton_Failed_TipGivesReason_OnlyOnThatSong_PressRetries()
+    {
+        QueueRow row = Row(SongN(1)), other = Row(SongN(2));
+        PlayFromQueue(row);
+        Audio.Sounds[0].Failed = true;
+        Vm.Frame(Snap(50));
+        var (stop, enabled, tip) = QueueButton(row);
+        Assert.False(stop);
+        Assert.True(enabled);
+        Assert.Equal(Vm.Line().Text + "\n" + Strings.Library.PreviewPlayTip, tip);
+        Assert.Contains(Strings.Library.PreviewReasonPlaybackFailed, tip);
+        Assert.Equal(Strings.Library.PreviewPlayTip, QueueButton(other).Tip);
+        PlayFromQueue(row);
+        Assert.Equal((true, true, Strings.Library.PreviewStopTip), QueueButton(row));
+    }
+
+    [Fact] // [EDGE-headphone-queue-4]
+    public void QueueButton_SongGoneWhilePlaying_StillStops()
+    {
+        PlayFromQueue(Row(SongN(1)));
+        var gone = Row(null, SongN(1).Key, EntryStatus.Stale, "It left the mod.");
+        Assert.Equal((true, true, Strings.Library.PreviewStopTip), QueueButton(gone));
+        Vm.PressQueue(gone, null);
+        Assert.Equal(PreviewState.Idle, Preview.View.State);
+    }
+
+    [Fact] // [EDGE-headphone-queue-5]
+    public void QueueButton_UnplayableRowWithSong_Enabled()
+    {
+        Assert.True(QueueButton(Row(SongN(1, SongFlag.NotLoaded), status: EntryStatus.Unplayable, reason: "Not loaded.")).Enabled);
+        Assert.True(QueueButton(Row(SongN(1), status: EntryStatus.Failed, reason: "It failed.")).Enabled);
+    }
+
+    [Fact] // [EDGE-headphone-queue-7]
+    public void PressQueue_Twice_StartsThenStops()
+    {
+        var row = Row(SongN(1));
+        Vm.PressQueue(row, Root);
+        Assert.Equal(PreviewState.Loading, Preview.View.State);
+        Vm.PressQueue(row, Root);
+        Runner.RunAll();
+        Vm.Frame(Snap(50));
+        Assert.Equal(PreviewState.Idle, Preview.View.State);
+        Assert.Empty(Posted);
+    }
+
+    [Fact] // [AC-headphone-queue-6][EDGE-headphone-queue-7]
+    public void QueueButtonJustClicked_OnlyWithinTheDoubleClickTime()
+    {
+        Assert.False(Vm.QueueButtonJustClicked(0.1, 0.3));   // never clicked
+        Vm.QueueButtonClicked(10);
+        Assert.True(Vm.QueueButtonJustClicked(10.2, 0.3));    // the second click slid onto the name
+        Assert.False(Vm.QueueButtonJustClicked(10.5, 0.3));   // a double-click of its own
+    }
+
+    [Theory] // [AC-headphone-queue-8][EDGE-headphone-queue-16]
+    [InlineData(59, true)]
+    [InlineData(70, true)]
+    [InlineData(90, true)]
+    [InlineData(58, false)]
+    [InlineData(25, false)]
+    [InlineData(0, false)]
+    public void QueueButtonFits_NeedsTwoButtonWidthsForTheName(float cell, bool fits)
+    {
+        Assert.Equal(fits, PreviewViewModel.QueueButtonFits(cell, 17, 8));
+        Assert.Equal(fits, PreviewViewModel.QueueButtonFits(cell * 2, 34, 16));   // 200% scale
+    }
+
     [Fact] // [AC-headphone-mode-2]
     public void NoPreview_ButtonsDisabled_NothingThrows()
     {

@@ -77,6 +77,100 @@ public class HeadphoneModeSourceTests
         Assert.DoesNotContain("library.", pressLine);
     }
 
+    private static string QueueRow => Method(MainWindow, "private void DrawQueueRow(ControllerSnapshot s, QueueRow row, int index, bool transport)");
+    private const string QueueSelectable = "bool clicked = ImGui.Selectable(";
+    private const string QueueButton = "bool pressed = ImGuiComponents.IconButton(PreviewViewModel.QueueButtonLabel(stop), new Vector2(previewSize / ImGuiHelpers.GlobalScale));";
+
+    [Fact] // [AC-headphone-queue-6][EDGE-headphone-queue-7]
+    public void QueueRow_ButtonBesideTheSelectable_NoSpanAllColumns_DrawnAfterItsItemChecks()
+    {
+        string row = QueueRow;
+        int offset = Needle.At(row, "ImGui.SetCursorPosX(cellX + previewSize + ImGui.GetStyle().ItemSpacing.X);");
+        int selectable = Needle.At(row, QueueSelectable);
+        int menu = Needle.At(row, "if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);", selectable);
+        int back = Needle.At(row, "ImGui.SetCursorPosX(cellX);", menu);
+        int button = Needle.At(row, QueueButton);
+        int key = Needle.At(row, "Shiny.KeyChip(p, row.Code);");
+        Assert.True(offset < selectable && selectable < menu && menu < back && back < button && button < key);
+        Assert.DoesNotContain("SpanAllColumns", row);   // it would reach under the button
+        string pressLine = row.Split('\n').Single(l => l.Contains("if (pressed)"));
+        Assert.Equal("if (pressed) previewVm.PressQueue(row, s.ModRoot);", pressLine.Trim());
+    }
+
+    [Fact] // [AC-headphone-queue-6][EDGE-headphone-queue-7]
+    public void QueueRow_DoubleClickBegunOnTheButton_NeverPerformsTheSong()
+    {
+        string row = QueueRow;
+        int guard = Needle.At(row, "if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && previewVm.QueueButtonJustClicked(ImGui.GetTime(), ImGui.GetIO().MouseDoubleClickTime)) clicked = false;");
+        Assert.True(Needle.At(row, QueueSelectable) < guard && guard < Needle.At(row, "queue.Play(s, row.EntryId);"));
+        int end = Needle.At(row, "ImGui.EndDisabled();", Needle.At(row, QueueButton));
+        int clicked = Needle.At(row, "if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) previewVm.QueueButtonClicked(ImGui.GetTime());");
+        Assert.True(end < clicked && clicked < Needle.At(row, "ImGui.TableNextColumn();", end), "read while the button is the last item, disabled or not");
+    }
+
+    [Fact] // [EDGE-headphone-queue-8]
+    public void QueueRow_DragLeftOfTheName_CountsAsTheRow()
+    {
+        string row = QueueRow;
+        int own = Needle.At(row, "if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);");
+        int strip = Needle.At(row, "ImGui.IsMouseHoveringRect(new Vector2(cellLeft, ImGui.GetItemRectMin().Y), new Vector2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y))) queue.HoverDrop(index);");
+        Assert.True(Needle.At(row, QueueSelectable) < own && own < strip && strip < Needle.At(row, QueueButton));
+        Assert.True(strip < Needle.At(row, "Shiny.DropLine("), "the line shows on the same frame");
+    }
+
+    [Fact] // [EDGE-headphone-queue-10]
+    public void QueueRow_ButtonPress_DoesNotTouchTheSelection()
+    {
+        string row = QueueRow;
+        Assert.Contains("else if (clicked && cue.Open && queue.Dragging == null) queue.Click(", row);
+        Assert.Equal(1, row.Split("queue.Click(").Length - 1);
+    }
+
+    [Fact] // [EDGE-headphone-queue-14]
+    public void QueueRow_ButtonTooltip_HiddenDuringDrags_ShownWhenDisabled()
+    {
+        string row = QueueRow;
+        int disabled = Needle.At(row, "ImGui.BeginDisabled(!enabled);");
+        int button = Needle.At(row, QueueButton);
+        int end = Needle.At(row, "ImGui.EndDisabled();", button);
+        int tip = Needle.At(row, "if (queue.Dragging == null && !library.Dragging && cue.Dragging == null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);");
+        Assert.True(disabled < button && button < end && end < tip);
+    }
+
+    [Fact] // [EDGE-headphone-queue-15]
+    public void QueueRow_Button_NoVerticalFramePadding()
+    {
+        string row = QueueRow;
+        int push = Needle.At(row, "ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(ImGui.GetStyle().FramePadding.X, 0));");
+        int button = Needle.At(row, QueueButton);
+        int pop = Needle.At(row, "ImGui.PopStyleVar();", button);
+        Assert.True(push < button && button < pop && pop < Needle.At(row, "if (pressed)"));
+    }
+
+    [Fact] // [AC-headphone-queue-8][EDGE-headphone-queue-16]
+    public void QueueRow_NarrowCell_NoButtonNoOffset()
+    {
+        string row = QueueRow;
+        int fits = Needle.At(row, "bool headphones = PreviewViewModel.QueueButtonFits(ImGui.GetContentRegionAvail().X, previewSize, ImGui.GetStyle().ItemSpacing.X);");
+        int offset = Needle.At(row, "if (headphones) ImGui.SetCursorPosX(cellX + previewSize + ImGui.GetStyle().ItemSpacing.X);");
+        int strip = Needle.At(row, "if (headphones && queue.Dragging != null && ImGui.IsMouseHoveringRect(");
+        int block = Needle.At(row, "if (headphones)\n        {", strip);
+        Assert.True(fits < offset && offset < strip && strip < block && block < Needle.At(row, QueueButton));
+    }
+
+    [Fact] // [AC-headphone-queue-7]
+    public void Docs_CoverTheQueue_AndNoLongerDenySeeking()
+    {
+        string readme = Read("README.md"), design = Read("docs/design/headphone-mode.md");
+        string bullet = readme[Needle.At(readme, "- **Headphone mode**")..Needle.At(readme, "- **Queue** (right)")];
+        Assert.Contains("headphones button", bullet);
+        Assert.Contains("Play this now", bullet);
+        Assert.Contains("queued song", design);
+        Assert.Contains("headphones button", design);
+        Assert.DoesNotContain("No pause or jump", readme);
+        Assert.DoesNotContain("no pause or seek", design);
+    }
+
     [Fact] // [AC-headphone-mode-5]
     public void AfterTable_Order_EndTable_TourMark_Menu_PreviewLine()
     {
@@ -102,7 +196,7 @@ public class HeadphoneModeSourceTests
         Assert.Contains("PreviewVolumeSlider = PreviewVolume + \"###previewvolume\";", Read("PicklesPlayback/Localization/Strings.cs"));
     }
 
-    [Fact] // [AC-headphone-mode-8][EDGE-headphone-mode-20]
+    [Fact] // [AC-headphone-mode-8][EDGE-headphone-mode-20][EDGE-headphone-queue-13]
     public void OnCloseAndEnterMini_StopPreview()
     {
         string src = MainWindow;

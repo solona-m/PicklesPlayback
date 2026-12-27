@@ -63,14 +63,18 @@ full window, ends it (a tour paused by the mini player waits for the full window
   circular-arrow button on the song-count row puts them back in Penumbra's order (the order each mod lists its options),
   which is also how the library starts. Folders keep their order: each mod's groups in order, mods by folder name.
 - **Headphone mode**: the play button at the start of each library song plays it on your PC's own speakers or
-  headphones, so you can hear a song before queueing it. It doesn't touch the queue or Penumbra: a song being performed
+  headphones, so you can hear a song before queueing it. Each queued song has a headphones button at its start that does
+  the same; the triangle at the row's end, Play this now, performs the song to everyone instead. (A very narrow queue
+  hides the headphones button: widen the Song column.) It doesn't touch the queue or Penumbra: a song being performed
   keeps playing for everyone else, other players don't hear the preview, and nothing is queued. While a song plays, the
   game's music is muted, as /bgm does, and comes back when it stops. If you had muted it yourself, or turn it back on
   during the preview, Cue-cumber leaves it as you set it. Press the button again (it shows Stop while that
   song plays), or the stop button on the line under the songs, to stop; pressing another song's button switches to it.
-  That line shows what's playing (or why a song couldn't play) and has its own volume (50% by default, saved).
+  That line shows what's playing (or why a song couldn't play) and has its own volume (50% by default, saved); click or
+  drag the bar under it to jump. If you're performing, you won't hear your own set meanwhile (see Limits).
   Closing the window or switching to the mini player stops it.
-- **Queue** (right): each row shows the song's full name. Double-click a row to play it now. Drag rows to reorder
+- **Queue** (right): each row shows the song's full name, after a headphones button to hear it
+  yourself. Double-click a row to play it now. Drag rows to reorder
   them, or click a Song, Key, BPM or Length header to sort. Drag a header border to resize a column, in the queue or
   the library (widths reset on restart). Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and the
   Energy either side setting (3 by default, one wider if fewer than 20 songs show), in its key or a compatible key;
@@ -275,7 +279,7 @@ language, which is when Dalamud loads those glyphs.
 - Headphone mode plays on Windows' default output device; there's no choice of device yet, so set the default you want
   (the headphones) in Windows. Other players and sync plugins never get it, but anything that records or shares your
   PC's sound (stream, screen share, a recording) picks it up along with the game. It shows as a separate FFXIV entry in
-  the Windows volume mixer. No pause or jump: it plays the song once from the start. It keeps playing while the game's UI
+  the Windows volume mixer. It plays the song once, with no pause; the bar under the headphone line jumps. It keeps playing while the game's UI
   is hidden. Only unencrypted Ogg song files, as playlist songs are, can play; other songs say why they can't. Muting
   the game's music (also with /bgm or in the sound settings) silences a song you're performing on your own PC too, as
   it plays as the game's music; the people synced to you still hear it.

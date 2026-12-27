@@ -62,7 +62,7 @@ internal sealed class MainWindow : Window
     public Action? ShowSettings { get; set; }
     private float effectsButtonWidth = 80;   // measured last frame
     private readonly CueNoticeViewModel notice;
-    private readonly PreviewViewModel previewVm;   // headphone mode: the library rows' play buttons and the line under the songs
+    private readonly PreviewViewModel previewVm;   // headphone mode: the library and queue rows' buttons and the line under the songs
     private float collapseButtonWidth = 24;  // measured last frame
     private float sortButtonWidth = 24;      // measured last frame
     private Vector2 windowPos, workPos, workSize;   // the top-level window's, from the last Draw
@@ -1141,8 +1141,18 @@ internal sealed class MainWindow : Window
         bool dragged = queue.Dragging == row.EntryId;
         bool picked = cue.Open && queue.Selection.Contains(row.EntryId);   // the panel's target
         if (dragged) color = color with { W = 0.35f };   // its slot shows as a ghost while it floats
+        // Headphone mode's button sits at the start of the cell, beside the Selectable (which covers only this cell), never
+        // under it: a press can't reach the row. It is drawn after everything that reads the Selectable as the last item.
+        // A cell too narrow for both keeps the name only.
+        float cellX = ImGui.GetCursorPosX();
+        float cellLeft = ImGui.GetCursorScreenPos().X - ImGui.GetStyle().CellPadding.X;
+        float previewSize = ImGui.GetFontSize();
+        bool headphones = PreviewViewModel.QueueButtonFits(ImGui.GetContentRegionAvail().X, previewSize, ImGui.GetStyle().ItemSpacing.X);
+        if (headphones) ImGui.SetCursorPosX(cellX + previewSize + ImGui.GetStyle().ItemSpacing.X);
         ImGui.PushStyleColor(ImGuiCol.Text, color);
         bool clicked = ImGui.Selectable((row.IsCurrent ? "> " : "") + LibraryViewModel.Label(row.Shown) + "##q", dragged || picked, ImGuiSelectableFlags.AllowDoubleClick);
+        // a double-click whose first click was on a headphones button and slid over here isn't one on the song
+        if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) && previewVm.QueueButtonJustClicked(ImGui.GetTime(), ImGui.GetIO().MouseDoubleClickTime)) clicked = false;
         if (clicked && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
         {
             if (transport && row.Status == EntryStatus.Ok) queue.Play(s, row.EntryId);   // double-click skips to this song
@@ -1154,6 +1164,8 @@ internal sealed class MainWindow : Window
         if (library.Dragging) queue.RowSpans.Add((ImGui.GetItemRectMin().Y, ImGui.GetItemRectMax().Y));
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) queue.BeginDrag(row.EntryId);
         if (queue.Dragging != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) queue.HoverDrop(index);
+        // a drag over the headphones button is still over this row
+        if (headphones && queue.Dragging != null && ImGui.IsMouseHoveringRect(new Vector2(cellLeft, ImGui.GetItemRectMin().Y), new Vector2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y))) queue.HoverDrop(index);
         if (dragged) Shiny.DragCard(p, LibraryViewModel.Safe(row.Shown));
         if (queue.Dragging != null && queue.DropIndex == index && !dragged && QueueViewModel.DropBelow(s, queue.Dragging.Value, index) is { } below)
         {
@@ -1171,6 +1183,21 @@ internal sealed class MainWindow : Window
             ImGui.SetTooltip(info + "\n" + QueueViewModel.RowHint(s.AutoFilterCompatible));
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
+        if (headphones)
+        {
+            var (stop, enabled, tip) = previewVm.QueueButton(row, s.ModRoot, s.LibraryLoaded, s.Scanning);
+            ImGui.SameLine();
+            ImGui.SetCursorPosX(cellX);
+            ImGui.BeginDisabled(!enabled);
+            // no vertical padding: it would push down the text of the cells after this one
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(ImGui.GetStyle().FramePadding.X, 0));
+            bool pressed = ImGuiComponents.IconButton(PreviewViewModel.QueueButtonLabel(stop), new Vector2(previewSize / ImGuiHelpers.GlobalScale));
+            ImGui.PopStyleVar();
+            if (pressed) previewVm.PressQueue(row, s.ModRoot);
+            ImGui.EndDisabled();
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) previewVm.QueueButtonClicked(ImGui.GetTime());
+            if (queue.Dragging == null && !library.Dragging && cue.Dragging == null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
+        }
         ImGui.TableNextColumn();
         Shiny.KeyChip(p, row.Code);
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) QueueRightClick(s, row);
