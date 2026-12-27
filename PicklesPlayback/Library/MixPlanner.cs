@@ -23,8 +23,8 @@ public enum MixShape { Mountain, ExplosiveStart, BigFinish, Waves }
 /// <summary>
 /// Auto mix: orders songs so each one mixes into the next. A greedy chain: each step takes the song with the lowest
 /// key + BPM + energy-shape cost, and a third song in a row in one key costs more than moving to a compatible one.
-/// Mountain and Waves aim for an energy per position; Explosive start and Big finish for the loudest song left that could be
-/// next, so one that is skipped keeps its pull. Big finish is built from its last song back, except its opener after a played
+/// Mountain and Waves aim for an energy per position; Explosive start and Big finish for the loudest song left, so
+/// one that is skipped keeps its pull. Big finish is built from its last song back, except its opener after a played
 /// song: that is picked first and aims for the lowest energy. Ties keep the row order, so the result is deterministic and a
 /// second run keeps it.
 /// </summary>
@@ -36,8 +36,9 @@ internal static class MixPlanner
     public const int MaxKeyRun = 2;
     // BPM: Δ ≤ 2 free, 3..10 costs 3 per step, past 10 (a jump) 180 + 6 per step, capped. Unknown 75.
     public const int UnknownBpm = 75, BpmJumpBase = 180, BpmCap = 380;
-    // Energy: 4 per step away from the shape's target; a song without energy costs a neutral 12.
-    public const int ShapePerStep = 4, NoEnergy = 12, MaxShapeCost = 9 * ShapePerStep;
+    // Energy: 4 per step away from the shape's target. A song without energy costs a neutral 12, or as much as the set's
+    // quietest song where a shape aims for the loudest.
+    public const int ShapePerStep = 4, NoEnergy = 12, TopEnergy = 10;
     /// <summary>The same ±10 BPM that Filter compatible uses; past it a transition counts as a jump.</summary>
     public const int CompatibleBpmGap = 10;
     /// <summary>The same song again right after itself: worse than any key or BPM jump, so copies only meet when nothing else is left.</summary>
@@ -150,8 +151,8 @@ internal static class MixPlanner
     /// The energies laid out in the chosen shape, always a permutation of the input. Mountain is <see cref="Mountain"/>, and only
     /// it uses <paramref name="startAt"/>. Waves deals the sorted energies out to one mountain per 6 songs, so each spans the
     /// whole range; under 12 energies there is just the one mountain. Explosive start and Big finish are what those two reach
-    /// when key and BPM don't interfere: <see cref="Order"/> aims them at the loudest song left that could be next, not at a
-    /// position's energy, except Big finish's opener after a played song, which aims for the lowest.
+    /// when key and BPM don't interfere: <see cref="Order"/> aims them at the loudest song left, not at a position's energy,
+    /// except Big finish's opener after a played song, which aims for the lowest.
     /// </summary>
     internal static IReadOnlyList<int> Ideal(MixShape shape, IReadOnlyList<int> energies, int? startAt = null)
     {
@@ -214,36 +215,26 @@ internal static class MixPlanner
     /// <summary>
     /// Fills the positions from <paramref name="start"/> up to but not including <paramref name="end"/>, each with the cheapest
     /// song left next to the one placed before it. The energy aimed for is <paramref name="ideal"/>'s at that position, stretched
-    /// over all the songs. Without one it is the highest among the songs left that energy can still win for: those whose key and
-    /// BPM cost is within the largest energy cost of the cheapest. A louder one that can't be next would only hold the target up
-    /// and let songs without energy, at their flat cost, go first. Ties go to the row nearest <paramref name="start"/>, the one
-    /// already in that place on a second run, so a second run changes nothing.
+    /// over all the songs. Without one it is always the top of the scale, so the louder of two songs is ahead by the same amount
+    /// at every pick, and a song without energy counts as the set's quietest: a flat cost would put it first whenever the loudest
+    /// song has to wait. Ties go to the row nearest <paramref name="start"/>, the one already in that place on a second run, so a
+    /// second run changes nothing.
     /// </summary>
     private static void Chain(Features[] f, IReadOnlyList<int>? ideal, int[] order, bool[] used, int start, int end, int step, Features? prev, int run)
     {
-        int n = f.Length, m = ideal?.Count ?? 0;
-        var steps = new int[n];
+        int n = f.Length, m = ideal?.Count ?? 0, noEnergy = NoEnergy;
+        if (ideal == null && f.Any(x => x.Energy >= 0))
+            noEnergy = f.Where(x => x.Energy >= 0).Max(x => ShapeCost(x.Energy, TopEnergy));
         for (int pos = start; pos != end; pos += step)
         {
-            int cheapest = int.MaxValue;
-            for (int j = 0; j < n; j++)
-            {
-                if (used[j]) continue;
-                steps[j] = prev is { } p ? StepCost(p, run, f[j]) : 0;
-                cheapest = Math.Min(cheapest, steps[j]);
-            }
-            int target = -1;   // no target when no energy is known
-            if (ideal == null)
-            {
-                for (int j = 0; j < n; j++)
-                    if (!used[j] && steps[j] - cheapest <= MaxShapeCost) target = Math.Max(target, f[j].Energy);
-            }
-            else if (m > 0) target = ideal[n > 1 ? (int)Math.Round((double)pos * (m - 1) / (n - 1), MidpointRounding.AwayFromZero) : 0];
+            int target = ideal == null ? TopEnergy : -1;
+            if (m > 0) target = ideal![n > 1 ? (int)Math.Round((double)pos * (m - 1) / (n - 1), MidpointRounding.AwayFromZero) : 0];
             int best = -1, bestCost = int.MaxValue;
             for (int j = step > 0 ? 0 : n - 1; j >= 0 && j < n; j += step)
             {
                 if (used[j]) continue;
-                int cost = steps[j] + ShapeCost(f[j].Energy, target);
+                int cost = target >= 0 && f[j].Energy < 0 ? noEnergy : ShapeCost(f[j].Energy, target);
+                if (prev is { } p) cost += StepCost(p, run, f[j]);
                 if (cost < bestCost) { bestCost = cost; best = j; }
             }
             run = prev is { Key: >= 0 } q && q.Key == f[best].Key ? run + 1 : 1;
