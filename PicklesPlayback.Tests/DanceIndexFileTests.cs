@@ -47,17 +47,17 @@ public class DanceIndexFileTests : IDisposable
         File.WriteAllText(PathOf, "{ not json");
         Assert.Null(file.Load());
 
-        File.WriteAllText(PathOf, """{ "Version": 2, "Root": "x", "Mods": [] }""");
+        File.WriteAllText(PathOf, """{ "Version": 1, "Root": "x", "Mods": [] }""");
         Assert.Null(file.Load());
 
-        File.WriteAllText(PathOf, """{ "Version": 1, "Root": "x", "Mods": "nope" }""");
+        File.WriteAllText(PathOf, """{ "Version": 2, "Root": "x", "Mods": "nope" }""");
         Assert.Null(file.Load());
 
         using (var fs = new FileStream(PathOf, FileMode.Create)) fs.SetLength(DanceIndexFile.MaxBytes + 1);
         Assert.Null(file.Load());
 
         // A BOM and comments are fine.
-        File.WriteAllText(PathOf, "// saved\n{ \"Version\": 1, \"Root\": \"x\", \"Mods\": [], }", new System.Text.UTF8Encoding(true));
+        File.WriteAllText(PathOf, "// saved\n{ \"Version\": 2, \"Root\": \"x\", \"Mods\": [], }", new System.Text.UTF8Encoding(true));
         Assert.NotNull(file.Load());
     }
 
@@ -67,7 +67,7 @@ public class DanceIndexFileTests : IDisposable
         Directory.CreateDirectory(dir);
         string many = string.Join(",", Enumerable.Range(0, DanceIndex.Limits.MaxOptions + 1).Select(i => $"\"o{i}\""));
         File.WriteAllText(PathOf, $$"""
-            { "Version": 1, "Root": "x", "Mods": [
+            { "Version": 2, "Root": "x", "Mods": [
               { "Dir": "Ok", "Name": "Ok", "Stamp": { "DirTicks": 1 }, "Groups": [ { "Name": "Dances", "Options": [ "A" ] } ] },
               { "Dir": "Big", "Name": "Big", "Stamp": { "DirTicks": 1 }, "Groups": [ { "Name": "Dances", "Options": [ {{many}} ] } ] },
               { "Dir": "Broken", "Name": "Broken", "Groups": [] },
