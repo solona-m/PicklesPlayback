@@ -74,7 +74,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
   them, or click a Song, Key, BPM or Length header to sort. Drag a header border to resize a column, in the queue or
   the library (widths reset on restart). Right-click a row: Delete, or Filter compatible (the library shows songs within 10 BPM and the
   Energy either side setting (3 by default, one wider if fewer than 20 songs show), in its key or a compatible key;
-  name and artist stay, and songs missing any of these are hidden; a song with no energy clears the energy range). The header shows the queue's total time (songs with no length in their name are
+  name and artist stay, and songs missing any of these are hidden; a song with no energy clears the energy range). The header shows the queue's total time (with the autoplay delay between songs; songs with no length in their name are
   counted as unknown) and the time left. The playing song can't be removed; use Next or Stop. Clear needs a second
   click. Auto mix (two clicks) reorders the songs still to play so each mixes into the next: compatible keys first,
   then close BPM, with energy rising to a peak and easing off. Songs with no key, BPM or energy go after the mixed ones,

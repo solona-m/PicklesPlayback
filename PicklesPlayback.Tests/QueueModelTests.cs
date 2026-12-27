@@ -117,10 +117,11 @@ public class QueueModelTests
         var q = new QueueModel();
         q.Add(new[] { K("a"), K("b"), K("c") });
         var lengths = new Dictionary<string, TimeSpan?> { ["a"] = TimeSpan.FromMinutes(3), ["b"] = null, ["c"] = TimeSpan.FromMinutes(2) };
-        var (known, unknown) = q.RemainingTime(k => lengths[k.OptionName], q.Entries[0].EntryId);
-        Assert.Equal(TimeSpan.FromMinutes(5), known);
+        var (known, unknown) = q.RemainingTime(k => lengths[k.OptionName], q.Entries[0].EntryId, 2f);
+        Assert.Equal(new TimeSpan(0, 5, 4), known);   // two delays between three songs, the one with no length included
         Assert.Equal(1, unknown);
-        Assert.Equal(TimeSpan.FromMinutes(2), q.RemainingTime(k => lengths[k.OptionName], q.Entries[2].EntryId).Known);
+        Assert.Equal(TimeSpan.FromMinutes(2), q.RemainingTime(k => lengths[k.OptionName], q.Entries[2].EntryId, 2f).Known);   // no delay after the last song
+        Assert.Equal(TimeSpan.FromMinutes(5), q.RemainingTime(k => lengths[k.OptionName], null, 0f).Known);
     }
 
     [Fact] // [AC-playback-plugin-4][EDGE-playback-plugin-21]

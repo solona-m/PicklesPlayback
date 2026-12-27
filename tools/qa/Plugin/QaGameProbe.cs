@@ -99,7 +99,7 @@ internal sealed unsafe class QaGameProbe(GameSongEmitter emitters, IGameConfig c
         return new JsonObject
         {
             ["disabled"] = m->Disabled, ["masterVolume"] = m->MasterVolume, ["activeVolume"] = m->ActiveVolume, ["windowInactive"] = m->WindowInactive,
-            ["playWhenInactive"] = m->PlaySoundsWhenWindowInactive, ["busVolume"] = volumes, ["busMuted"] = muted,
+            ["muteWhenInactive"] = m->MuteSoundsWhenWindowInactive, ["busVolume"] = volumes, ["busMuted"] = muted,
         };
     }
 

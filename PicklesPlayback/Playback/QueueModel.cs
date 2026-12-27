@@ -324,19 +324,27 @@ internal sealed class QueueModel
         Version++;
     }
 
-    /// <summary>Known lengths summed from an entry on (inclusive), plus how many entries have no known length.</summary>
-    public (TimeSpan Known, int Unknown) RemainingTime(Func<SongKey, TimeSpan?> length, Guid? from)
+    /// <summary>The autoplay delay's share of a set of this many songs: one delay between each two.</summary>
+    public static TimeSpan DelayTime(int songs, float delaySeconds) =>
+        songs < 2 ? TimeSpan.Zero : TimeSpan.FromSeconds(Configuration.ClampDelay(delaySeconds)) * (songs - 1);
+
+    /// <summary>
+    /// Known lengths summed from an entry on (inclusive) with the autoplay delays between those songs, plus how many
+    /// entries have no known length (their delays count).
+    /// </summary>
+    public (TimeSpan Known, int Unknown) RemainingTime(Func<SongKey, TimeSpan?> length, Guid? from, float delaySeconds)
     {
         int start = from is { } f ? Math.Max(0, IndexOf(f)) : 0;
         var total = TimeSpan.Zero;
-        int unknown = 0;
+        int unknown = 0, songs = 0;
         for (int i = start; i < entries.Count; i++)
         {
             if (!entries[i].Playable) continue;
+            songs++;
             if (length(entries[i].Key) is { } l) total += l;
             else unknown++;
         }
-        return (total, unknown);
+        return (total + DelayTime(songs, delaySeconds), unknown);
     }
 
     public List<QueueItemData> ToData() => entries.Select(e =>
