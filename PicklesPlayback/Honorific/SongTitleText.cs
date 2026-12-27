@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using PicklesPlayback.Library;
 
 namespace PicklesPlayback.Honorific;
@@ -11,9 +12,10 @@ namespace PicklesPlayback.Honorific;
 /// can't reorder or hide text on the nameplate other players see; the joiners (ZWJ for emoji, ZWNJ for Persian and
 /// Indic scripts) stay. Then cut to Honorific's limit (32 UTF-16 units; a longer or control-character title is silently not
 /// shown). A long name keeps a short artist and shortens the part before it; otherwise its end is cut. Cuts never split
-/// a text element (surrogate pair, flag, ZWJ sequence, combining mark) and end in ASCII "...".
+/// a text element (surrogate pair, flag, ZWJ sequence, combining mark) and end in ASCII "...". A title the sync servers
+/// would take for a URL ("P.I.M.P.") loses the dots that make it one (<see cref="LooksLikeUrl"/>).
 /// </summary>
-internal static class SongTitleText
+internal static partial class SongTitleText
 {
     public const int MaxLength = 32;
     public const int MaxKeptArtist = 14;
@@ -40,7 +42,46 @@ internal static class SongTitleText
     /// <summary>The title for this base name, or null when nothing is left to show.</summary>
     internal static string? Format(string baseName)
     {
-        string text = Clean(baseName);
+        string? title = Shorten(Clean(baseName));
+        // Checked after the cut, which can itself leave a URL-like start of a longer name.
+        return title != null && LooksLikeUrl(title, out string ascii) ? Shorten(WithoutUrlDots(ascii)) : title;
+    }
+
+    /// <summary>
+    /// Whether a sync server would refuse this title. The Mare-derived servers push none of a player's data while their
+    /// Honorific title matches this pattern after NFKD, and it matches a plain name without spaces that has a dot or comma
+    /// before one to six letters or digits. <paramref name="ascii"/> is the normalized title; a match is always plain ASCII.
+    /// </summary>
+    internal static bool LooksLikeUrl(string title, out string ascii)
+    {
+        ascii = title;
+        try
+        {
+            ascii = title.Normalize(NormalizationForm.FormKD);
+        }
+        catch (System.ArgumentException)
+        {
+            return false;   // a lone surrogate, which the pattern can't match
+        }
+        return SyncServerUrl().IsMatch(ascii);
+    }
+
+    /// <summary>Initials close up ("P.I.M.P." is "PIMP"); in any other name the dots and commas before a letter or digit become a space.</summary>
+    private static string WithoutUrlDots(string ascii) =>
+        Initials().IsMatch(ascii) ? ascii.Replace(".", "") : UrlDots().Replace(ascii, " ").Trim();
+
+    // Copied from the servers' UserPushData check (MareHub.User.cs, UrlRegex): keep it identical.
+    [GeneratedRegex(@"^[-a-zA-Z0-9@:%._\+~#=]{1,256}[\.,][a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)$")]
+    private static partial Regex SyncServerUrl();
+
+    [GeneratedRegex(@"^[a-zA-Z](?:\.[a-zA-Z])+\.*$")]
+    private static partial Regex Initials();
+
+    [GeneratedRegex(@"[.,]+(?=[a-zA-Z0-9()])")]
+    private static partial Regex UrlDots();
+
+    private static string? Shorten(string text)
+    {
         if (text.Length == 0) return null;
         if (text.Length <= MaxLength) return text;
 
