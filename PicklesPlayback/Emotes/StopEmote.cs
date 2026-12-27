@@ -7,10 +7,13 @@ namespace PicklesPlayback.Emotes;
 /// <summary>
 /// The emote done when Stop is pressed, or the queue runs out (which acts as Stop), while the character is still in the On Play emote Cue-cumber started. It runs
 /// through the game, so people synced to the DJ see the dance end too; ending the loop locally only changes the DJ's own
-/// screen. The loop is ended locally before the Stop redraw, which then waits <see cref="EffectStop"/>: when a dance ends, the
+/// screen. So it runs at once, while the character is still in the loop: run after a local end, it left synced players
+/// seeing the dance go on, and their sync plugin's redraw started its effects again (a synced player's log, build 29).
+/// If it can't run then, the loop is ended locally and the emote tried after the redraw.
+/// Either way the loop has ended before the Stop redraw, which waits <see cref="EffectStop"/>: when a dance ends, the
 /// game signals its effects (trigger 0, which runs the effect's own kill clip), partly on later frames. A redraw
 /// on the very next frame likely loses that signal, and an effect that never got it stays on the character.
-/// The emote waits 1 s after the Stop redraw and gives up 2 s after it. Outcomes are logged at Info, for saved logs.
+/// Tried after the redraw, the emote waits 1 s and gives up 2 s after it. Outcomes are logged at Info, for saved logs.
 /// None of its methods throw.
 /// </summary>
 internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, IClock clock, IGameState game, ILogSink log, EmoteGuard guard)
@@ -20,6 +23,9 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     /// <summary>How long the Stop redraw waits after the dance was ended, for its effects to get the game's stop signal.</summary>
     public static readonly TimeSpan EffectStop = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>After the emote ran from the loop, how long the game has to leave the loop itself before it is ended locally.</summary>
+    public static readonly TimeSpan LoopCheck = TimeSpan.FromSeconds(0.4);
 
     // Skip reasons: fixed text, emote ids only.
     internal const string NoCharacter = "no character";
@@ -35,6 +41,7 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     private (ushort Loop, ushort Emote)? pending;
     private TimeSpan? anchor;   // the first frame after the switch to silence (the Stop redraw)
+    private (ushort Loop, TimeSpan At)? check;   // the emote ran from the loop: end it locally then if it is still on
     private bool ended;         // the dance was ended locally before the Stop redraw
     private bool movedOn;       // since that redraw the DJ walked off or did something else (kept, even if they stop again)
     private bool danceEnded;    // a local stop went through since the last TakeDanceEnded
@@ -88,6 +95,7 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// <param name="playbackResumed">Play, Next, Prev or a row's Play made playback active again.</param>
     public void Tick(bool stopSwitching, bool playbackResumed)
     {
+        CheckLoop();
         if (pending is not { } p) return;
         if (guard.Off) { pending = null; return; }
         // Next, Prev or a Play don't always re-run the On Play emote: end the dance locally, as Stop did before.
@@ -128,7 +136,11 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     }
 
     /// <summary>Unload: drop a pending Stop emote with no game call.</summary>
-    public void Cancel() => pending = null;
+    public void Cancel()
+    {
+        pending = null;
+        check = null;
+    }
 
     public void MarkUnlockStale()
     {
@@ -161,10 +173,33 @@ internal sealed class StopEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     {
         if (!game.PlayerPresent) { Drop(p.Emote, NoCharacter); return; }
         if (ended) return;
+        if (!Call(() => player.IsDoing(p.Loop), out bool doing)) return;
+        if (!doing) { Drop(p.Emote, EndedBeforeRun); return; }
+        if (!Call(() => player.IsUnlocked(p.Emote), out bool isUnlocked)) return;
+        if (!isUnlocked) { Fallback(p, NotUnlocked); return; }
+        if (!Call(() => player.CanPlay(p.Emote), out bool can)) return;
+        if (can)
+        {
+            pending = null;   // exactly one Play, even if it returns false
+            if (!guard.Try(() => player.Play(p.Emote), out bool started)) return;
+            if (!started) { Fallback(p, DidNotStart); return; }
+            danceEnded = true;
+            check = (p.Loop, clock.Now + LoopCheck);
+            log.Info($"[Pickles] Stop emote {p.Emote} ran before the redraw, from the dance.");
+            return;
+        }
         if (!Call(() => player.StopIfDoing(p.Loop), out bool stopped)) return;
         if (!stopped) { Drop(p.Emote, EndedBeforeRun); return; }
         ended = danceEnded = true;
         log.Info($"[Pickles] Emote {p.Loop} stopped.");
+    }
+
+    // The redraw would start a loop that is still on again, with its effects. Ending it here holds the redraw again.
+    private void CheckLoop()
+    {
+        if (check is not { } c || clock.Now < c.At) return;
+        check = null;
+        if (!guard.Off && game.PlayerPresent) LocalStop(c.Loop);
     }
 
     // A failed call drops the wait, whether it threw or the player turned itself off and answered false.

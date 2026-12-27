@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "Un segundo después de Detener, si sigues haciendo el emote de Al reproducir, para que quienes están sincronizados contigo vean terminar el baile. Elige un emote corto. Si no se puede hacer, el baile termina solo en tu pantalla. Las expresiones se eligen en Expresión.",
+    "message": "Justo al pulsar Detener, si sigues haciendo el emote de Al reproducir, para que quienes están sincronizados contigo vean terminar el baile. Elige un emote corto. Si no se puede hacer, el baile termina solo en tu pantalla. Las expresiones se eligen en Expresión.",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {

@@ -469,6 +469,7 @@ public class StopRemovesTempTests
     public void Controller_Stop_BowAfterRestoreRedraw()
     {
         using var r = Dancing();
+        r.Emote.BusyAtStop = true;   // the emote waits for after the redraw
         int mark = r.Pen.Calls.Count;
         r.Controller.Post(StopCmd);
         r.Update();
@@ -487,6 +488,7 @@ public class StopRemovesTempTests
     public void Controller_QueueEnd_RestoreThenRedrawThenBow()
     {
         using var r = Dancing();
+        r.Emote.BusyAtStop = true;   // the emote waits for after the redraw
         for (int i = 0; i < 2000 && !r.Snap.Playback.Stopping; i++) { r.Clock.Advance(0.25); r.Update(); }
         int restore = r.Pen.Calls.LastIndexOf("Restore");
         Assert.True(restore >= 0);

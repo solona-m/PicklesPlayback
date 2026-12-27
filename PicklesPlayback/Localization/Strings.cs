@@ -87,7 +87,7 @@ internal sealed class MessageStrings
     public readonly string EmotesOff = PicklesLoc.Localize("Messages.EmotesOff", "Emotes are off until the plugin reloads (a game error).");
     public readonly string EmoteNotInGameFmt = PicklesLoc.Localize("Messages.EmoteNotInGame.Fmt", "Emote #{0} isn't in this game version. Pick another.");
     public readonly string StopEmoteLabel = PicklesLoc.Localize("Messages.StopEmoteLabel", "Do an emote when I press Stop");
-    public readonly string StopEmoteHelp = PicklesLoc.Localize("Messages.StopEmoteHelp", "About a second after Stop, if you're still doing the On Play emote, so people synced to you see the dance end. Pick a short emote. If it can't run, the dance ends on your screen only. Expressions are picked under Expression.");
+    public readonly string StopEmoteHelp = PicklesLoc.Localize("Messages.StopEmoteHelp", "Right when you press Stop, if you're still doing the On Play emote, so people synced to you see the dance end. Pick a short emote. If it can't run, the dance ends on your screen only. Expressions are picked under Expression.");
     public readonly string StopEmoteDefaultMissing = PicklesLoc.Localize("Messages.StopEmoteDefaultMissing", "Bow wasn't found in the game data. Pick an emote.");
     public readonly string StopEmoteSameAsPlay = PicklesLoc.Localize("Messages.StopEmoteSameAsPlay", "This is also your On Play emote, so Stop ends the dance on your screen only. Pick another.");
     public readonly string ExpressionEmoteLabel = PicklesLoc.Localize("Messages.ExpressionEmoteLabel", "Do an expression when each song starts");

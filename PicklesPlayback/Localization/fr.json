@@ -120,7 +120,7 @@
     "description": ""
   },
   "Messages.StopEmoteHelp": {
-    "message": "Environ une seconde après Arrêter, si tu fais encore l'emote de À la lecture, pour que les personnes synchronisées avec toi voient la danse s'arrêter. Choisis une emote courte. Si elle ne peut pas être jouée, la danse s'arrête sur ton écran seulement. Les expressions se choisissent sous Expression.",
+    "message": "Dès que tu appuies sur Arrêter, si tu fais encore l'emote de À la lecture, pour que les personnes synchronisées avec toi voient la danse s'arrêter. Choisis une emote courte. Si elle ne peut pas être jouée, la danse s'arrête sur ton écran seulement. Les expressions se choisissent sous Expression.",
     "description": ""
   },
   "Messages.StopEmoteDefaultMissing": {

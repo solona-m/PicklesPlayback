@@ -237,11 +237,12 @@ public class EndAsStopTests
     public void Controller_QueueRunsOutWhileDancing_DanceEnded_BowOneSecondAfterSilenceRedraw()
     {
         using var r = Dancing();
+        r.Emote.BusyAtStop = true;   // the emote waits for after the redraw
         Assert.Equal(new[] { StepDance }, r.Emote.Played);
         int isDoing = r.Emote.IsDoingCalls;
         int redraws = r.Pen.Redraws;
         UntilQueueEnd(r);
-        Assert.Equal(isDoing + 1, r.Emote.IsDoingCalls);   // checked at the queue's end, before the redraw
+        Assert.Equal(isDoing + 2, r.Emote.IsDoingCalls);   // checked at the queue's end, before the redraw
         Assert.Equal(redraws, r.Pen.Redraws);
         r.Clock.Advance(StopEmote.EffectStop.TotalSeconds);
         r.Update();
@@ -317,6 +318,7 @@ public class EndAsStopTests
     public void Controller_QueueEnd_HeldSilenceRedraw_StillHappens_NoBow()
     {
         using var r = Dancing();
+        r.Emote.BusyAtStop = true;   // the emote waits for after the redraw
         UntilQueueEnd(r);
         r.Game.PlayerPresent = false;
         int redraws = r.Pen.Redraws;
@@ -376,6 +378,7 @@ public class EndAsStopTests
     public void Controller_PlayDuringBowWaitAfterQueueEnd_CancelsBow_OnPlayRunsAgain()
     {
         using var r = Dancing();
+        r.Emote.BusyAtStop = true;   // the emote waits for after the redraw
         UntilQueueEnd(r);
         r.Update();
         r.Wait(0.5);
@@ -390,6 +393,7 @@ public class EndAsStopTests
     public void Controller_NextDuringBowWaitAfterQueueEnd_NoBow_LocalStop()
     {
         using var r = Dancing(new[] { A, B });
+        r.Emote.BusyAtStop = true;   // the emote waits for after the redraw
         UntilQueueEnd(r);   // a, then b: the queue ran out
         r.Update();
         r.Wait(0.5);

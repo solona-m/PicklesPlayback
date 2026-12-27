@@ -103,8 +103,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   listed under it). With one or two song mods installed they're picked for you.
 - **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
   stopped; it replaces any emote you're doing, and Stop or the end of the queue ends it (see On Stop). Untick it in Settings to turn it off.
-- **On Stop**: when you press Stop, or the queue runs out, while still doing the On Play emote, a short emote (Bow by default) runs about a
-  second after the redraw, which ends the dance for people synced to you too. It's a normal emote, so people near you
+- **On Stop**: when you press Stop, or the queue runs out, while still doing the On Play emote, a short emote (Bow by default) runs right
+  away, before the redraw, which ends the dance for people synced to you too. It's a normal emote, so people near you
   see it, and its chat text, as when you type it. Pick a short emote: a looping one keeps you dancing. If it's
   unticked in Settings, or can't run within 2 seconds (not unlocked, mounted, in combat, in a cutscene), Stop ends the
   dance on your screen only.
@@ -329,9 +329,10 @@ language, which is when Dalamud loads those glyphs.
   character is there.
 - The emotes run on your own character; people synced to you may see the On Play emote cut short by the redraw, and
   keep dancing after Stop when the On Stop emote is off or can't run (or at the end of the queue, which acts as Stop).
-  On your own screen the dance ends as soon as you press Stop, and the redraw follows half a second later, so the dance's
-  effects get the game's signal to stop first. The On Stop emote runs about a second after that, unless you've moved or
-  started another emote. People synced to you don't see the dance end early, so an effect may still stay on for them.
+  The On Stop emote runs as soon as you press Stop, and the redraw follows about half a second later, so the dance's
+  effects get the game's signal to stop first; the redraw may cut the emote short on your own screen. If the emote can't
+  run right then, the dance ends on your screen and the emote is tried about a second after the redraw, unless you've
+  moved or started another emote; an effect may then stay on for people synced to you.
   Emotes are skipped when they can't run (not
   unlocked, mounted, in combat, in a cutscene).
 - The Expression shows on your own screen; people synced to you may lose it when they redraw you.
