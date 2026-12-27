@@ -24,7 +24,8 @@ public enum MixShape { Mountain, ExplosiveStart, BigFinish, Waves }
 /// Auto mix: orders songs so each one mixes into the next. A greedy chain: each step takes the song with the lowest
 /// key + BPM + energy-shape cost, and a third song in a row in one key costs more than moving to a compatible one.
 /// Mountain and Waves aim for an energy per position; Explosive start and Big finish for the loudest song left, so one that
-/// is skipped keeps its pull. Big finish is built from its last song back. Ties keep the row order, so the result is deterministic and a second run keeps it.
+/// is skipped keeps its pull. Big finish is built from its last song back, except its opener after a played song: that is
+/// picked first and aims for the lowest energy. Ties keep the row order, so the result is deterministic and a second run keeps it.
 /// </summary>
 internal static class MixPlanner
 {
@@ -148,7 +149,8 @@ internal static class MixPlanner
     /// The energies laid out in the chosen shape, always a permutation of the input. Mountain is <see cref="Mountain"/>, and only
     /// it uses <paramref name="startAt"/>. Waves deals the sorted energies out to one mountain per 6 songs, so each spans the
     /// whole range; under 12 energies there is just the one mountain. Explosive start and Big finish are what those two reach
-    /// when key and BPM don't interfere: <see cref="Order"/> aims them at the loudest song left, not at a position's energy.
+    /// when key and BPM don't interfere: <see cref="Order"/> aims them at the loudest song left, not at a position's energy,
+    /// except Big finish's opener after a played song, which aims for the lowest.
     /// </summary>
     internal static IReadOnlyList<int> Ideal(MixShape shape, IReadOnlyList<int> energies, int? startAt = null)
     {
@@ -191,7 +193,7 @@ internal static class MixPlanner
         if (shape == MixShape.BigFinish)
         {
             // From the end back: a chain leaves its misfits for last, and this shape needs its best songs there. The song
-            // after the playing one is picked first, by the normal rule, so what the DJ hears next still fits.
+            // after the playing one is picked first, forwards and for the lowest energy, so what the DJ hears next still fits.
             int opener = anchor != null && n > 0 ? 1 : 0;
             if (opener == 1) Chain(f, ideal, order, used, 0, 1, 1, anchor, fromRun);
             Chain(f, null, order, used, n - 1, opener - 1, -1, null, 1);
