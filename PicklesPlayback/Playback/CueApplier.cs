@@ -33,7 +33,7 @@ internal sealed record CueSkip(CueSkipKind Kind, string Mod, string? Group = nul
 
 /// <summary>What a cue apply or a restore did, for the change log, the warnings and the emote.</summary>
 /// <param name="Skipped">What wasn't done, and why (the change log words it).</param>
-/// <param name="DanceChanged">Some Dance group's effective value changed (the emote's loop restarts after the redraw).</param>
+/// <param name="DanceChanged">A Dance group's effective value changed, or a VFX group's between options that bring dance files (the emote's loop restarts after the redraw).</param>
 /// <param name="Wrote">At least one write was accepted.</param>
 internal sealed record CueResult(IReadOnlyList<PenumbraWrite> Writes, IReadOnlyList<string> Warnings,
                                  IReadOnlyList<(string ModDirectory, string Group)> NoOffGroups, IReadOnlyList<CueSkip> Skipped,
@@ -210,11 +210,17 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             }
             wrote = true;
             baseline[dir].Touched.UnionWith(changes.Keys);
-            foreach (var g in mod.Groups.Where(g => g.Role == CueRole.Dance && fold.Domain.Contains((dir, g.Name))))
+            foreach (var g in mod.Groups.Where(g => g.Role != CueRole.LeaveAlone && fold.Domain.Contains((dir, g.Name))))
             {
                 var before = now ? readValues.Get(dir, g.Name) ?? g.DefaultOptions : Array.Empty<string>();
                 var after = target ? fold.Get(dir, g.Name) ?? g.DefaultOptions : Array.Empty<string>();
                 if (CueValues.SameOptions(before, after)) continue;
+                if (g.Role != CueRole.Dance)
+                {
+                    // A VFX selector that refits the dance (a booth switch, a wing height): the emote restarts, but it isn't the dance.
+                    danceChanged |= before.Concat(after).Any(o => g.Option(o)?.MovesDance == true);
+                    continue;
+                }
                 danceChanged = true;
                 if (g.SelectsFiles(after)) lastDanceMod = dir;
             }

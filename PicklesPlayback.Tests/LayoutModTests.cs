@@ -156,7 +156,7 @@ public class LayoutModTests : IDisposable
     }
 
     [Fact] // [AC-cue-layout-mods-6][EDGE-cue-layout-mods-26]
-    public void AndGatedPap_SelectorDanceNoPaths_LoneGetsPaths_GateNeverConflictSwitched()
+    public void AndGatedPap_LoneGetsPaths_GateIsVfx_NeverConflictSwitched()
     {
         const string P1 = "chara/human/c0101/animation/a0001/bt_common/emote/one.pap";
         const string P2 = "chara/human/c0101/animation/a0001/bt_common/emote/two.pap";
@@ -169,10 +169,11 @@ public class LayoutModTests : IDisposable
         var dances = cat.Find("M", "Dances")!;
         Assert.Equal(CueRole.Dance, dances.Role);
         Assert.True(dances.Option("Spin")!.HasFiles);
-        Assert.Empty(dances.Option("Spin")!.DancePaths);              // And-gated: guessed Dance, no conflict paths
+        Assert.Empty(dances.Option("Spin")!.DancePaths);              // And-gated: no conflict paths
         Assert.Equal(new[] { P2.ToLowerInvariant() }, dances.Option("Hop")!.DancePaths);   // alone in an Or branch
         var gate = cat.Find("M", "Gate")!;
-        Assert.Equal(CueRole.Dance, gate.Role);
+        Assert.Equal(CueRole.Vfx, gate.Role);
+        Assert.True(gate.Option("On")!.MovesDance);
         Assert.All(gate.Options, o => Assert.Empty(o.DancePaths));
         // A dance overlapping both routes' paths: Dances (Hop has P2) goes Off, the gate never does.
         var init = Initial(cat, ("M", On(("Dances", new[] { "Hop" }), ("Gate", new[] { "On" }), ("Other", new[] { "Off" }))));
@@ -181,6 +182,43 @@ public class LayoutModTests : IDisposable
         Assert.Equal(new[] { "On" }, folded.Get("M", "Gate"));
         var p1 = CueFolding.Fold(new[] { C(Set("M", "Other", "X1")) }, 0, cat, init);
         Assert.Equal(new[] { "On" }, p1.Get("M", "Gate"));
+    }
+
+    [Fact]
+    public void SelectorsSharingDanceRoutes_AreVfx_AndRestartTheEmote()
+    {
+        // 6.588: the booth switch refits the dance (.pap), and wing height/depth together pick a .tmb.
+        const string Pap = "chara/human/c0101/animation/a0001/bt_common/emote/dance_male_loop.pap";
+        const string Tmb = "chara/action/emote/dance_male_loop.tmb";
+        var r = V4(IdGroup("Dances", 1, "Single", null, null, IdOption("A", 10, $$"""{ {{Q(Pap)}}: "a.pap" }"""), IdOption("B", 11, $$"""{ {{Q(Pap)}}: "b.pap" }""")),
+                   IdGroup("Booth", 2, "Single", null, null, IdOption("Off", 20), IdOption("On", 21)),
+                   IdGroup("Height", 3, "Single", null, null, IdOption("Low", 30), IdOption("High", 31)),
+                   IdGroup("Depth", 4, "Single", null, null, IdOption("Near", 40), IdOption("Far", 41)),
+                   IdGroup("Glow", 5, "Single", null, null, IdOption("Off", 50), IdOption("On", 51, """{ "vfx/glow.avfx": "g.avfx" }""")),
+                   Route("fit", And(Setting(10), Setting(21)), Pap),
+                   Route("booth", Setting(21), "vfx/booth.avfx"),
+                   Route("wing 1", And(Setting(30), Setting(41)), Tmb),
+                   Route("wing 2", And(Setting(31), Setting(40)), Tmb));
+        var cat = Cat(r);
+        Assert.Equal(new[] { "Dances" }, cat.DanceGroups.Select(g => g.Name));
+        Assert.Equal(new[] { "Booth", "Height", "Depth", "Glow" }, cat.VfxGroups.Select(g => g.Name));
+        Assert.Equal(new[] { "Dances" }, DanceIndex.FromRead(r, default).Groups.Select(g => g.Name));
+
+        bool Restarts(string group, string option)
+        {
+            var pen = new FakePenumbra();
+            pen.Mods["M"] = On(("Dances", new[] { "A" }), ("Booth", new[] { "On" }), ("Height", new[] { "Low" }), ("Depth", new[] { "Near" }), ("Glow", new[] { "Off" }));
+            var q = new QueueModel();
+            q.Add(new[] { new SongKey("Muzik", "Love", "a") });
+            q.EditCue(new[] { q.Entries[0].EntryId }, new CueEdit.Replace(new Cue(new[] { Set("M", group, option) })), cat, 0);
+            var res = new CueApplier(pen, () => cat).Apply(q, q.Entries[0].EntryId);
+            Assert.True(res.Wrote);
+            return res.DanceChanged;
+        }
+        Assert.True(Restarts("Dances", "B"));
+        Assert.True(Restarts("Booth", "Off"));
+        Assert.True(Restarts("Height", "High"));
+        Assert.False(Restarts("Glow", "On"));
     }
 
     [Fact] // [AC-cue-layout-mods-7]

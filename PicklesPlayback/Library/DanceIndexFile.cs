@@ -30,7 +30,7 @@ internal sealed class NullDanceIndexFile : IDanceIndexFile
 /// </summary>
 internal sealed class DanceIndexFile(string path) : IDanceIndexFile
 {
-    public const int Version = 1;
+    public const int Version = 2;   // 2: selectors that only share dance routes are VFX, so a version 1 index is rebuilt
     public const long MaxBytes = 16L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions ReadOptions = new()

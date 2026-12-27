@@ -13,7 +13,12 @@ public enum CueRole { LeaveAlone, Dance, Vfx }
 /// <param name="Companions">Choices other groups must have for it to show (an event jar's show needs its jar): a cue that picks
 /// it sets them too (docs/design/dances-and-vfx.md, "Jar gates").</param>
 internal sealed record CueOption(string Name, IReadOnlyList<string> DancePaths, bool HasFiles, bool Refreshable = false,
-                                 IReadOnlyList<OptionCompanion>? Companions = null);
+                                 IReadOnlyList<OptionCompanion>? Companions = null)
+{
+    /// <summary>It brings dance files, its own or a route's, even one it shares with other selectors (then <see cref="DancePaths"/>
+    /// is empty and its group may be VFX): changing it restarts the dance emote.</summary>
+    public bool MovesDance { get; init; }
+}
 
 /// <summary>
 /// A group of a ticked dance &amp; VFX mod. <see cref="Role"/> is the DJ's override, else <see cref="Guess"/>; a
@@ -130,7 +135,10 @@ internal sealed class CueModCatalog
                 if (t.AutoTicked && guess != CueRole.Dance) (guess, locked) = (CueRole.LeaveAlone, true);
                 bool hasOverride = !locked && !t.AutoTicked && overrides.ContainsKey(g.Name);
                 var role = hasOverride ? overrides[g.Name] : guess;
-                var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles, o.DanceVfxOnly, o.Companions)).ToList();
+                var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles, o.DanceVfxOnly, o.Companions)
+                {
+                    MovesDance = (o.Kinds & FileKinds.Dance) != 0,
+                }).ToList();
                 groups.Add(new CueGroup(t.ModDirectory, g.Name, g.Type, role, locked, !hasOverride, options, OffOf(g.Type, options),
                                         g.DefaultOptions ?? DefaultFirst(g.Type, options), guess));
             }
@@ -144,14 +152,15 @@ internal sealed class CueModCatalog
 
     /// <summary>
     /// The role guessed from a group's files, in this order: songs → Leave alone (locked); one option or fewer → Leave
-    /// alone (locked); .pap/.tmb → Dance; .avfx/.atex/.atch → VFX; anything else → Leave alone.
+    /// alone (locked); .pap/.tmb → Dance; .avfx/.atex/.atch → VFX; anything else → Leave alone. In a Layout mod, dance files that
+    /// only come from routes shared with other selectors (a booth switch or wing height that refits the dance) make it VFX.
     /// </summary>
     public static (CueRole Role, bool Locked) Guess(SongGroup g)
     {
         if (g.Options.Any(o => (o.Kinds & FileKinds.Song) != 0)) return (CueRole.LeaveAlone, true);
         if (g.Options.Count <= 1) return (CueRole.LeaveAlone, true);
-        if (g.Options.Any(o => (o.Kinds & FileKinds.Dance) != 0)) return (CueRole.Dance, false);
-        if (g.Options.Any(o => (o.Kinds & FileKinds.Vfx) != 0)) return (CueRole.Vfx, false);
+        if (g.Options.Any(o => o.Dances.Count > 0)) return (CueRole.Dance, false);
+        if (g.Options.Any(o => (o.Kinds & (FileKinds.Dance | FileKinds.Vfx)) != 0)) return (CueRole.Vfx, false);
         return (CueRole.LeaveAlone, false);
     }
 

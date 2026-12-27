@@ -58,10 +58,11 @@ option can bring which files. All of this lives in `ModConditions`.
   couldn't be set.
 - **Credit**: a route's kinds and files go to every option its condition names outside a `Not` (the union over `And`
   and `Or`), so `V5 Fog Color = Red` is a VFX option. Its dance **paths** (dance conflicts) go only to an option that
-  selects it alone: the only positive term of an `And`, or alone in an `Or` branch. A gate And-ed into dance routes
-  may be guessed Dance and show in the Dance tab, but it never has paths, so a conflict never switches it Off; set it
-  to Leave alone if it's noise. A selector whose dance routes are all And-gated has no paths either, so its conflicts
-  aren't detected (mod priority decides, as for groups with no Off).
+  selects it alone: the only positive term of an `And`, or alone in an `Or` branch. A group with no dance paths, whose
+  dance files all come from shared routes, is guessed **VFX**: 6.588 And-s `v6 Booth` into its "dance fit" `.pap`
+  routes and the wing height, depth and scale into `.tmb` ones, and as Dance they left the VFX tab. A conflict never
+  switches such a group Off, but changing it still restarts the emote (`CueOption.MovesDance`). A real dance selector
+  whose routes are all And-gated lands in the VFX tab too; set it to Dance in Settings.
 - **Off**: an option named Off in a Single group takes no credit (6.54 And-s `V5 DJ Table = Off` into its fog
   routes); it stays the group's Off and never turns the mod on. A Multi group's "Off" is a real checkbox and is credited.
 - **Gated kinds**: every option a condition names, either way, gets what the owner can switch as

@@ -14,7 +14,7 @@ a mod's VFX and role overrides are used.
 - **Stamp (`ModStamp`):** the mod folder's and `meta.json`'s write times, `meta.json`'s length, and the group files'
   count, newest write time, total length and a hash of their names. A missing folder or one outside the mod root has
   none. Equal stamps mean the mod isn't read again.
-- **File:** `dance-index.json` in the plugin's config folder (version 1, at most 16 MB, System.Text.Json with depth 64).
+- **File:** `dance-index.json` in the plugin's config folder (version 2, at most 16 MB, System.Text.Json with depth 64).
   Saved through a temp file and a move. A malformed, oversized or wrong-version file is ignored; the next pass rebuilds it.
 - **Store (`DanceIndexStore`):** one background pass at a time, like `SongTagStore`. The first pass of a session loads
   the file and publishes it at once; then a stamp pass reads only new, changed, event-named or (when forced) all mods.
