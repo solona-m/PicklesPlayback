@@ -43,7 +43,11 @@ internal sealed class PreviewViewModel(SongPreview? preview, Action<EditCommand>
 
     /// <summary>A queue row button's label. Headphones, not the library's triangle: the row's "Play this now" triangle performs
     /// the song to everyone.</summary>
-    public static string QueueButtonLabel(bool stop) => (stop ? FontAwesomeIcon.Stop : FontAwesomeIcon.Headphones).ToIconString() + "###preview";
+    public static string QueueButtonLabel(bool stop) => stop ? QueueStop : QueueHeadphones;
+
+    // built once: every queue row asks each frame, up to the whole queue
+    private static readonly string QueueStop = FontAwesomeIcon.Stop.ToIconString() + "###preview";
+    private static readonly string QueueHeadphones = FontAwesomeIcon.Headphones.ToIconString() + "###preview";
 
     /// <summary>Whether a queue row's song cell has room for the button: the name (the row's click and drag target) keeps at
     /// least two button widths, otherwise the row is drawn without it.</summary>
