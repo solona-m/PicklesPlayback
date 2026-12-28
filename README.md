@@ -243,6 +243,11 @@ that were left behind by an earlier update are put right at the next check. If o
 Not using Cue-cumber for updates, or the booth looks out of place? Install the full DJ mod again, then add the picture again in
 the Playlist Editor: adding it again on its own keeps the old place.
 
+Dances you added before V6.588 can still have the old wings, which then show as a second pair. Settings lists those dances, and
+**Remove the old wings** takes only the wings out, when no song is playing. The originals are kept in Cue-cumber's config folder,
+under `mod-update/old-dances`. To put one back, copy it from there to the same place in the DJ mod's folder: the path after
+the folder with the 8-character name is its path in the mod. A dance that can't be changed is listed too: add the original again with the Playlist Editor.
+
 ### Effects
 
 **Add Effects** on the main window (or `/pickles effects`) shows every DJ Pickles effect with a preview. **Add** puts one

@@ -443,6 +443,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>The last update notice the player closed (release seq).</summary>
     public int ModUpdateNoticeSeenSeq { get; set; }
 
+    /// <summary>The dances with old wings the player was last told about in chat, as a hash.</summary>
+    public string OldWingsTold { get; set; } = "";
+
     // A malformed override list or dance &amp; VFX mod list is dropped on its own; any other bad setting still fails the
     // load as before. Bad cues are handled per item (QueueItemData), so one can't drop a whole queue.
     [OnError]

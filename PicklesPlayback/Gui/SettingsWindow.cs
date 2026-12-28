@@ -90,6 +90,13 @@ internal sealed class SettingsWindow : Window
         var (status, warn) = m.StatusText();
         Wrapped(warn ? p.Warn : p.Text, status);
         if (m.ReviewText is { } review) Wrapped(p.Warn, review);
+        if (m.OldWingsText is { } oldWings) Wrapped(p.Warn, oldWings);
+        if (m.ShowRemoveOldWings)
+        {
+            if (ImGui.Button(Strings.ModUpdate.OldWingsButton)) m.RemoveOldWings();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(m.RemoveOldWingsTip);
+        }
+        if (m.OldWingsKeptText is { } oldKept) Wrapped(p.TextDim, oldKept);
         bool auto = m.Auto;
         if (ImGui.Checkbox(Strings.ModUpdate.AutoCheck, ref auto)) m.ToggleAuto();
         using (ImRaii.Disabled(!m.CheckNowEnabled))

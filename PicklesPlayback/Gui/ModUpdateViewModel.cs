@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PicklesPlayback.Localization;
 using PicklesPlayback.ModUpdate;
+using PicklesPlayback.ModUpdate.Wings;
 
 namespace PicklesPlayback.Gui;
 
@@ -14,6 +16,7 @@ internal interface IModUpdateControl
     void UpdateNow();
     void ChooseCopy(string folder);
     void DismissNotice();
+    void RemoveOldWings();
 }
 
 internal sealed class ModUpdaterControl(ModUpdater updater) : IModUpdateControl
@@ -24,6 +27,7 @@ internal sealed class ModUpdaterControl(ModUpdater updater) : IModUpdateControl
     public void UpdateNow() => updater.UpdateNow();
     public void ChooseCopy(string folder) => updater.ChooseCopy(folder);
     public void DismissNotice() => updater.DismissNotice();
+    public void RemoveOldWings() => updater.RemoveOldWings();
 }
 
 /// <summary>Settings → DJ mod updates: the status line and buttons.</summary>
@@ -56,6 +60,31 @@ internal sealed class ModUpdateViewModel(IModUpdateControl control, Configuratio
 
     /// <summary>Booth pictures the updater couldn't move and left as they were, or null when there are none.</summary>
     public string? ReviewText => control.Status.Review is > 0 and var n ? string.Format(Strings.ModUpdate.BoothReviewFmt, n) : null;
+
+    private const int NamesShown = 8;
+
+    /// <summary>The player's dances with old wings that can be changed, or null. Hidden while something else is going on.</summary>
+    public string? OldWingsText => Listed(Strings.ModUpdate.OldWingsFmt, fixable: true);
+
+    /// <summary>Those that can't be changed, and what to do about them.</summary>
+    public string? OldWingsKeptText => Listed(Strings.ModUpdate.OldWingsKeptFmt, fixable: false);
+
+    public bool ShowRemoveOldWings => OldWingNames(fixable: true).Count > 0;
+
+    /// <summary>The button's tip: every dance it changes.</summary>
+    public string RemoveOldWingsTip => Strings.ModUpdate.RemoveOldWingsTip + "\n" + string.Join("\n", OldWingNames(fixable: true));
+
+    public void RemoveOldWings() => control.RemoveOldWings();
+
+    private string? Listed(string format, bool fixable)
+    {
+        var names = OldWingNames(fixable);
+        return names.Count == 0 ? null : string.Format(format, names.Count, string.Join(", ", names.Take(NamesShown)) + (names.Count > NamesShown ? ", …" : ""));
+    }
+
+    private List<string> OldWingNames(bool fixable) =>
+        control.Status is { Phase: UpdatePhase.UpToDate or UpdatePhase.Applied or UpdatePhase.Failed, OldWings: { } dances }
+            ? dances.Where(d => d.Fixable == fixable).Select(d => LibraryViewModel.Safe(d.Name)).ToList() : [];
 
     /// <summary>The status line, and whether it's a warning.</summary>
     public (string Text, bool Warn) StatusText()
@@ -143,6 +172,7 @@ internal sealed class ModUpdateNoticeViewModel(IModUpdateControl control)
             }
             if (n.Repaired > 0) lines.Add((string.Format(t.NoticeRepairedFmt, n.Repaired), false));
             if (n.Rebased > 0) lines.Add((string.Format(t.NoticeBoothFmt, n.Rebased), false));
+            if (n.OldWings > 0) lines.Add((string.Format(t.NoticeOldWingsFmt, n.OldWings), false));
             foreach (var panel in n.Panels)
             {
                 string name = panel switch { FilePlanner.TablePanel => t.PanelTable, FilePlanner.LaptopPanel => t.PanelLaptop, _ => panel };

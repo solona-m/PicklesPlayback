@@ -1899,6 +1899,30 @@
     "message": "{0} vom Playlist Editor geänderte Pult-Effekte konnten nicht auf das aktuelle DJ-Pult übertragen werden und wurden beibehalten. Wenn das Pult verschoben aussieht, installiere den DJ-Mod neu und füge das Bild noch einmal hinzu.",
     "description": ""
   },
+  "ModUpdate.OldWings.Fmt": {
+    "message": "{0} von dir hinzugefügte Tänze haben noch die alten Flügel, die als zweites Paar erscheinen: {1}",
+    "description": ""
+  },
+  "ModUpdate.OldWingsKept.Fmt": {
+    "message": "{0} Tänze mit den alten Flügeln können nicht geändert werden: {1}. Füge dafür den Originaltanz mit dem Playlist Editor noch einmal hinzu.",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWings": {
+    "message": "Alte Flügel entfernen",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWingsTip": {
+    "message": "Entfernt nur die alten Flügel aus diesen Tänzen und behält die Originale im Konfigurationsordner von Cue-cumber unter mod-update/old-dances. Die eigenen Flügel deines DJ-Mods bleiben. Tänze:",
+    "description": ""
+  },
+  "ModUpdate.Notice.OldWings.Fmt": {
+    "message": "Alte Flügel aus {0} Tänzen entfernt.",
+    "description": ""
+  },
+  "ModUpdate.OldWingsChat.Fmt": {
+    "message": "{0} von dir hinzugefügte Tänze haben noch die alten Flügel. Du kannst sie in den Einstellungen → {1} entfernen.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Bleibt gelöscht: {0}",
     "description": ""

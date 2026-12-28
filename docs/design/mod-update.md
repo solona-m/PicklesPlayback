@@ -87,6 +87,19 @@ The release is recorded before any repair, so effects can be added while one wai
 With automatic updates off, a staged repair waits for *Update now* like a staged update, and a newer release isn't
 noticed until then.
 
+### Old wings (ADR 0005)
+
+Last, and only when nothing else is to be done (`Wings/`):
+
+1. `OldWingsStep.Look` finds the player's dances with the old wing event. Settings and one chat line per set of dances
+   show them. When it can't read a file, the last offer stays.
+2. Dances the player clicked to change, with every file as it was then, go to `OldWingsStep.Make`: it keeps the originals in
+   `old-dances/` and puts the new files in the object store. They are staged with `meta.json` as it is.
+
+A removal applies like an update, but doesn't wait for **Update now** and leaves the release's record and open notice alone.
+Three failed applies end the approval; the offer stays. After a release or booth repair, a mod with dances of the player's is
+checked again right away (at most twice in a row), which also picks up a click that had to wait.
+
 ## Apply (framework thread)
 
 Waits while a song plays, the Playlist Editor runs, Penumbra is unavailable, or another plugin holds a temporary

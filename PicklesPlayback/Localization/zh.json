@@ -1899,6 +1899,30 @@
     "message": "有 {0} 个由 Playlist Editor 修改的 DJ 台特效无法移到当前的 DJ 台，因此已保留原样。如果 DJ 台看起来错位，请重新安装 DJ 模组并再次添加图片。",
     "description": ""
   },
+  "ModUpdate.OldWings.Fmt": {
+    "message": "你添加的 {0} 个舞蹈仍带有旧翅膀，会显示成第二对翅膀：{1}",
+    "description": ""
+  },
+  "ModUpdate.OldWingsKept.Fmt": {
+    "message": "{0} 个带旧翅膀的舞蹈无法更改：{1}。要修复，请用 Playlist Editor 重新添加原来的舞蹈。",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWings": {
+    "message": "移除旧翅膀",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWingsTip": {
+    "message": "只从这些舞蹈中移除旧翅膀，原文件保存在 Cue-cumber 配置文件夹的 mod-update/old-dances 中。DJ 模组自己的翅膀会保留。舞蹈：",
+    "description": ""
+  },
+  "ModUpdate.Notice.OldWings.Fmt": {
+    "message": "已从 {0} 个舞蹈中移除旧翅膀。",
+    "description": ""
+  },
+  "ModUpdate.OldWingsChat.Fmt": {
+    "message": "你添加的 {0} 个舞蹈仍带有旧翅膀。可以在 设置 → {1} 中移除。",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "保持删除：{0}",
     "description": ""

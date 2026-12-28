@@ -95,6 +95,8 @@ a mod's VFX and role overrides are used.
 - **Whole-mod dances:** a mod whose dance is its always-on content (no group, or a group with one default option) is
   not listed. Turning such a mod on and off per song would need the mod's enabled state managed, which the cue model
   only does for ticked mods' groups. Deferred; the Dance tab's hint line says so.
+- **Old wings in other mods:** a dance with DJ Pickles' old wings in a mod of its own still plays them, a second pair on
+  V6.588. Only dances inside the DJ mod can be changed (ADR 0005).
 
 ## In-game checks (UNVERIFIED until done)
 
