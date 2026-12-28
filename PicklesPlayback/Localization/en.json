@@ -1903,6 +1903,30 @@
     "message": "{0} booth effects changed by the Playlist Editor couldn't be moved to the current booth, so they were kept. If the booth looks out of place, reinstall the DJ mod and add the picture again.",
     "description": "Settings warning. {0} = number of effect files left as they were."
   },
+  "ModUpdate.OldWings.Fmt": {
+    "message": "{0} dances you added still have the old wings, which show as a second pair: {1}",
+    "description": "{0} = number of dances, {1} = their names. Settings, above the button that removes the old wings."
+  },
+  "ModUpdate.OldWingsKept.Fmt": {
+    "message": "{0} dances with the old wings can't be changed: {1}. To fix them, add the original dance again with the Playlist Editor.",
+    "description": "{0} = number of dances, {1} = their names. Settings: dances whose old wings can't be removed."
+  },
+  "ModUpdate.RemoveOldWings": {
+    "message": "Remove the old wings",
+    "description": "Settings button."
+  },
+  "ModUpdate.RemoveOldWingsTip": {
+    "message": "Takes only the old wings out of these dances and keeps the originals in Cue-cumber's config folder, under mod-update/old-dances. Your DJ mod's own wings stay. Dances:",
+    "description": "Tooltip of the button; the dance names follow on their own lines."
+  },
+  "ModUpdate.Notice.OldWings.Fmt": {
+    "message": "Removed the old wings from {0} dances.",
+    "description": "{0} = number of dances. Update notice and chat line."
+  },
+  "ModUpdate.OldWingsChat.Fmt": {
+    "message": "{0} dances you added still have the old wings. You can remove them in Settings → {1}.",
+    "description": "{0} = number of dances, {1} = the Mods tab's name in Settings. Chat line."
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Stays deleted: {0}",
     "description": "{0} = a menu or option the player deleted and the update didn't bring back."

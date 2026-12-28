@@ -745,6 +745,12 @@ internal sealed class ModUpdateStrings
     public readonly string NoticeRepairedFmt = PicklesLoc.Localize("ModUpdate.Notice.Repaired.Fmt", "Repaired {0} files.");
     public readonly string NoticeBoothFmt = PicklesLoc.Localize("ModUpdate.Notice.Booth.Fmt", "Moved your booth pictures onto the current booth in {0} effects.");
     public readonly string BoothReviewFmt = PicklesLoc.Localize("ModUpdate.BoothReview.Fmt", "{0} booth effects changed by the Playlist Editor couldn't be moved to the current booth, so they were kept. If the booth looks out of place, reinstall the DJ mod and add the picture again.");
+    public readonly string OldWingsFmt = PicklesLoc.Localize("ModUpdate.OldWings.Fmt", "{0} dances you added still have the old wings, which show as a second pair: {1}");
+    public readonly string OldWingsKeptFmt = PicklesLoc.Localize("ModUpdate.OldWingsKept.Fmt", "{0} dances with the old wings can't be changed: {1}. To fix them, add the original dance again with the Playlist Editor.");
+    public readonly string RemoveOldWings = PicklesLoc.Localize("ModUpdate.RemoveOldWings", "Remove the old wings");
+    public readonly string RemoveOldWingsTip = PicklesLoc.Localize("ModUpdate.RemoveOldWingsTip", "Takes only the old wings out of these dances and keeps the originals in Cue-cumber's config folder, under mod-update/old-dances. Your DJ mod's own wings stay. Dances:");
+    public readonly string NoticeOldWingsFmt = PicklesLoc.Localize("ModUpdate.Notice.OldWings.Fmt", "Removed the old wings from {0} dances.");
+    public readonly string OldWingsChatFmt = PicklesLoc.Localize("ModUpdate.OldWingsChat.Fmt", "{0} dances you added still have the old wings. You can remove them in Settings → {1}.");
     public readonly string NoticeStayedDeletedFmt = PicklesLoc.Localize("ModUpdate.Notice.StayedDeleted.Fmt", "Stays deleted: {0}");
     public readonly string NoticeRenamedFmt = PicklesLoc.Localize("ModUpdate.Notice.Renamed.Fmt", "Renamed: {0}");
     public readonly string PanelTable = PicklesLoc.Localize("ModUpdate.Panel.Table", "table");
@@ -756,12 +762,14 @@ internal sealed class ModUpdateStrings
     public readonly string AutoCheck;
     public readonly string CheckNowButton;
     public readonly string UpdateNowButton;
+    public readonly string OldWingsButton;
 
     public ModUpdateStrings()
     {
         AutoCheck = Auto + "###modupdate-auto";
         CheckNowButton = CheckNow + "###modupdate-check";
         UpdateNowButton = UpdateNow + "###modupdate-now";
+        OldWingsButton = RemoveOldWings + "###modupdate-oldwings";
         _ = string.Format(StatusDownloadingFmt, "6.46") + string.Format(NoticeSameVersionFmt, "6.46", 2) + string.Format(ChatFmt, "6.46");
     }
 

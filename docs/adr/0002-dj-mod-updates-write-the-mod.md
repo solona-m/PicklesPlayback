@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. ADR 0004 adds one kind of file it may write: a published booth file with the player's own picture on it.
+Accepted. ADR 0004 adds one kind of file it may write: a published booth file with the player's own picture on it. ADR 0005 adds another,
+on request: the player's own dances, without their old wings.
 
 ## Context
 

@@ -1899,6 +1899,30 @@
     "message": "Не удалось перенести на текущую стойку эффекты, изменённые в Playlist Editor ({0}), поэтому они оставлены как есть. Если стойка выглядит смещённой, переустановите DJ-мод и добавьте изображение снова.",
     "description": ""
   },
+  "ModUpdate.OldWings.Fmt": {
+    "message": "В добавленных вами танцах остались старые крылья, они видны как вторая пара. Танцев: {0} ({1})",
+    "description": ""
+  },
+  "ModUpdate.OldWingsKept.Fmt": {
+    "message": "Танцы со старыми крыльями, которые нельзя изменить: {0} ({1}). Чтобы исправить, добавьте исходный танец ещё раз через Playlist Editor.",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWings": {
+    "message": "Убрать старые крылья",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWingsTip": {
+    "message": "Убирает из этих танцев только старые крылья и хранит оригиналы в папке настроек Cue-cumber, в mod-update/old-dances. Крылья самого DJ-мода остаются. Танцы:",
+    "description": ""
+  },
+  "ModUpdate.Notice.OldWings.Fmt": {
+    "message": "Старые крылья убраны. Танцев: {0}.",
+    "description": ""
+  },
+  "ModUpdate.OldWingsChat.Fmt": {
+    "message": "В добавленных вами танцах остались старые крылья. Танцев: {0}. Их можно убрать в Настройки → {1}.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Остаётся удалённым: {0}",
     "description": ""

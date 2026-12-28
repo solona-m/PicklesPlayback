@@ -1,6 +1,7 @@
 using PicklesPlayback.Gui;
 using PicklesPlayback.Localization;
 using PicklesPlayback.ModUpdate;
+using PicklesPlayback.ModUpdate.Wings;
 using PicklesPlayback.Tests.Support;
 using Xunit;
 using static PicklesPlayback.Tests.Support.UpdateFixtures;
@@ -17,6 +18,7 @@ internal sealed class FakeUpdateControl : IModUpdateControl
     public void UpdateNow() => Calls.Add("now");
     public void ChooseCopy(string folder) => Calls.Add("copy " + folder);
     public void DismissNotice() { Calls.Add("dismiss"); Notice = null; }
+    public void RemoveOldWings() => Calls.Add("old wings");
 }
 
 /// <summary>Settings → DJ mod updates, as its view model drives it.</summary>
@@ -52,6 +54,55 @@ public class ModUpdateViewModelTests
         Assert.DoesNotContain(new ModUpdateNoticeViewModel(control).Lines, l => l.Text.Contains("booth"));
         control.Notice = control.Notice with { Rebased = 12 };
         Assert.Contains(new ModUpdateNoticeViewModel(control).Lines, l => l.Text == "Moved your booth pictures onto the current booth in 12 effects." && !l.Warn);
+    }
+
+    private static OldWingDance Dance(string name, bool fixable = true) => new(name, [], fixable);
+
+    [Fact] // [AC-old-dance-wings-1]
+    public void OldWingsOffer_ShowsOnlyWhenNothingIsPending()
+    {
+        foreach (var phase in Enum.GetValues<UpdatePhase>())
+        {
+            control.Status = new UpdateStatus(phase, OldWings: [Dance("Waltz"), Dance("Tango"), Dance("Kept", false)]);
+            bool shown = phase is UpdatePhase.UpToDate or UpdatePhase.Applied or UpdatePhase.Failed;
+            Assert.Equal(shown, vm.ShowRemoveOldWings);
+            Assert.Equal(shown ? "2 dances you added still have the old wings, which show as a second pair: Waltz, Tango" : null, vm.OldWingsText);
+        }
+        control.Status = new UpdateStatus(UpdatePhase.UpToDate);
+        Assert.False(vm.ShowRemoveOldWings);
+        Assert.Null(vm.OldWingsText);
+    }
+
+    [Fact] // [AC-old-dance-wings-1]
+    public void RemoveOldWings_CallsTheUpdater()
+    {
+        vm.RemoveOldWings();
+        Assert.Equal(["old wings"], control.Calls);
+    }
+
+    [Fact] // [AC-old-dance-wings-6]
+    public void KeptDances_SayWhatToDo()
+    {
+        control.Status = new UpdateStatus(UpdatePhase.UpToDate, OldWings: [Dance("Waltz", false)]);
+        Assert.False(vm.ShowRemoveOldWings);
+        Assert.Contains("Waltz", vm.OldWingsKeptText);
+        Assert.Contains("Playlist Editor", vm.OldWingsKeptText);
+    }
+
+    [Fact] // [EDGE-old-dance-wings-22]
+    public void LongLists_AreCapped_TipHasAll()
+    {
+        control.Status = new UpdateStatus(UpdatePhase.UpToDate, OldWings: Enumerable.Range(1, 30).Select(i => Dance($"Dance{i:00}")).ToList());
+        Assert.StartsWith("30 dances", vm.OldWingsText);
+        Assert.EndsWith("Dance08, …", vm.OldWingsText);
+        Assert.EndsWith("Dance30", vm.RemoveOldWingsTip);
+    }
+
+    [Fact] // [AC-old-dance-wings-9] [EDGE-old-dance-wings-21]
+    public void NoticeCountsDances_NotAsBoothPictures()
+    {
+        control.Notice = new AppliedNotice("6.588", 7, true, "", [], [], 0, [], OldWings: 3);
+        Assert.Equal([("Removed the old wings from 3 dances.", false)], new ModUpdateNoticeViewModel(control).Lines);
     }
 
     [Theory] // [AC-dj-mod-autoupdate-11]

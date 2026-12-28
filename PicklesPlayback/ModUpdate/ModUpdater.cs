@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using PicklesPlayback.Logging;
 using PicklesPlayback.ModUpdate.Booth;
+using PicklesPlayback.ModUpdate.Wings;
 using PicklesPlayback.Penumbra;
 
 namespace PicklesPlayback.ModUpdate;
@@ -20,12 +21,12 @@ public enum WaitReason { None, Song, Editor, Penumbra, OtherTemp, TryMod }
 public sealed record UpdateStatus(UpdatePhase Phase, WaitReason Wait = WaitReason.None, string WaitSource = "",
                                   UpdateProblem Problem = UpdateProblem.None, string? Version = null, int Seq = 0,
                                   long NeedBytes = 0, IReadOnlyList<string>? Copies = null, bool OverrideAvailable = false,
-                                  int Review = 0);
+                                  int Review = 0, IReadOnlyList<OldWingDance>? OldWings = null);
 
 /// <summary>The "DJ mod updated" notice.</summary>
 public sealed record AppliedNotice(string Version, int Seq, bool SameVersion, string Notes, IReadOnlyList<string> Kept,
                                    IReadOnlyList<string> Panels, int Repaired, IReadOnlyList<MergeNote> MergeNotes,
-                                   int Rebased = 0);
+                                   int Rebased = 0, int OldWings = 0);
 
 /// <summary>The updater's view of the game and plugin.</summary>
 public sealed class ModUpdaterHost
@@ -113,6 +114,12 @@ public sealed partial class ModUpdater : IDisposable
     private volatile int review;        // booth pictures left where they were: shown with every status
     private const int PacksBusyLimit = 2;
     private int packsBusy;              // checks in a row that ended on busy packs which brought nothing
+    private WingOffer? wings;           // dances of the player's with old wings: shown with every status
+    private HashSet<(string Key, string Sha)>? wingsApproved;   // what the player clicked to change, in wings' folder
+    private int wingFailures;           // applies of a removal that failed in a row
+    private const int WingFailureLimit = 3;
+    private int followUps;              // checks in a row that an apply asked for
+    private const int FollowUpLimit = 2;
     private bool skipRepairs;           // an apply with booth repairs failed: the next check does without them, once
     private DateTimeOffset? otherTempSince;
     private int otherTempChecks;
@@ -134,7 +141,10 @@ public sealed partial class ModUpdater : IDisposable
     /// <summary>The mod folder holding staged files, so a restart cleans them even before the first update is installed.</summary>
     private string StagingFile => Path.Combine(host.StateDirectory, "staging.txt");
 
-    public UpdateStatus Status { get { lock (sync) return status.Review == review ? status : status with { Review = review }; } }
+    public UpdateStatus Status
+    {
+        get { lock (sync) return status.Review == review && status.OldWings == wings?.Dances ? status : status with { Review = review, OldWings = wings?.Dances }; }
+    }
 
     public AppliedNotice? Notice { get { lock (sync) return notice; } }
 
@@ -185,6 +195,7 @@ public sealed partial class ModUpdater : IDisposable
         lock (sync)
         {
             checkRequested = true;
+            followUps = 0;
             nextGate = DateTimeOffset.MinValue;
             if (status.Wait == WaitReason.OtherTemp) otherTempChecks++;
         }
@@ -199,6 +210,19 @@ public sealed partial class ModUpdater : IDisposable
             if (status.OverrideAvailable) overrideAccepted = true;
             nextGate = DateTimeOffset.MinValue;
         }
+    }
+
+    /// <summary>Settings' button: takes the old wings out of the dances offered now, at the next moment an update could apply.</summary>
+    public void RemoveOldWings()
+    {
+        lock (sync)
+        {
+            var files = wings?.Dances.Where(d => d.Fixable).SelectMany(d => d.Files).Select(f => (f.Key, f.Sha)).ToHashSet();
+            if (files is not { Count: > 0 }) return;
+            wingsApproved = files;
+            wingFailures = 0;
+        }
+        CheckNow();
     }
 
     public void ChooseCopy(string folder)
@@ -237,6 +261,7 @@ public sealed partial class ModUpdater : IDisposable
             var name = host.Penumbra.ModList()?.GetValueOrDefault(dir);
             if (name != null) host.Penumbra.Reload(dir, name);
         }
+        TellOldWings();
         if (TickEffect(now)) return;   // an effect change owns the updater until it is applied or given up
         bool due;
         lock (sync) due = running == null && pending == null && (checkRequested || now >= nextCheck);
@@ -256,6 +281,7 @@ public sealed partial class ModUpdater : IDisposable
         var mods = host.Penumbra.ModList();
         lock (sync)
         {
+            if (!checkRequested) followUps = 0;   // a scheduled check
             checkRequested = false;
             nextCheck = now + CheckEvery;
             if (string.IsNullOrEmpty(root) || mods == null) { nextCheck = now + FirstBackoff; return; }
@@ -270,7 +296,16 @@ public sealed partial class ModUpdater : IDisposable
 
     private sealed record Pending(Candidate Mod, Manifest Upstream, byte[] UpstreamMeta, UpdatePlan Plan, IReadOnlyList<MergeNote> Notes,
                                   byte[] LocalMeta, string LocalMetaSha, byte[] MergedMeta, string? PreviousVersion,
-                                  EditorBoothState Editor, IReadOnlyList<BoothRepair> Repairs);
+                                  EditorBoothState Editor, IReadOnlyList<BoothRepair> Repairs, IReadOnlyList<OldWingDance> Removed, bool CheckAgain);
+
+    /// <summary>The object store's lock, once a check needs it. It can't be taken twice.</summary>
+    private sealed class StoreHold : IDisposable
+    {
+        public IDisposable? Lock { get; set; }
+        public void Dispose() => Lock?.Dispose();
+    }
+
+    private sealed record WingOffer(string Folder, IReadOnlyList<OldWingDance> Dances);
 
     /// <summary>The background check: enrol, plan, download, stage. Public for tests.</summary>
     public async Task CheckAsync(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
@@ -282,6 +317,8 @@ public sealed partial class ModUpdater : IDisposable
         try
         {
             mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
+            lock (sync)
+                if (wings != null && (mod == null || !SameFolder(wings.Folder, mod.Folder))) { wings = null; wingsApproved = null; }
             if (mod == null) { review = 0; return; }
             var source = host.SourceFor(mod.Channel);
             var channel = UpdateFormats.ParseChannel(await source.Get("channel.json", UpdateFormats.MaxChannelBytes, ct).ConfigureAwait(false));
@@ -339,7 +376,9 @@ public sealed partial class ModUpdater : IDisposable
                     (known.TryGetValue(key, out var set) ? set : known[key] = new HashSet<string>(StringComparer.Ordinal)).Add(sha);
 
             // a placeholder is a group an effect change removed: the merge sees it as deleted, and it stays where it was
-            var merge = MetaMerge.Merge(MetaFormat.Parse(baseMeta), Effects.GroupPlaceholders.Strip(localJson), MetaFormat.Parse(upMeta), mod.Identifier, upstream.Version);
+            var upJson = MetaFormat.Parse(upMeta);
+            var releaseOptions = Effects.MetaIndex.AllOptionIds(upJson);
+            var merge = MetaMerge.Merge(MetaFormat.Parse(baseMeta), Effects.GroupPlaceholders.Strip(localJson), upJson, mod.Identifier, upstream.Version);
             Effects.GroupPlaceholders.Keep(localJson, merge.Merged, onlyPlaceholders: true);
             var plan = FilePlanner.Plan(baseFiles, known, upstream, disk, merge.Merged);
             bool metaChanged = !MetaNormalizer.Same(merge.Merged, localJson);
@@ -363,7 +402,8 @@ public sealed partial class ModUpdater : IDisposable
 
             // With nothing to fetch or make, the store isn't needed: a check doesn't wait for an effect's download. Else it is
             // held to the end of the staging, so nothing clears what was fetched or made here before it is copied.
-            using var held = step.HasWork || !plan.Empty || metaChanged ? await objects.Lock(ct).ConfigureAwait(false) : null;
+            using var held = new StoreHold();
+            if (step.HasWork || !plan.Empty || metaChanged) held.Lock = await objects.Lock(ct).ConfigureAwait(false);
             if (step.HasWork)
             {
                 booth = await step.Move(plan, source, ct).ConfigureAwait(false);
@@ -377,6 +417,35 @@ public sealed partial class ModUpdater : IDisposable
                 }
                 else plan = moved;
             }
+            IReadOnlyList<OldWingDance> removed = [];
+            if (plan.Empty && !metaChanged)
+            {
+                var oldWings = new OldWingsStep(host, mod.Folder, mod.Identifier, objects);
+                var found = oldWings.Look(localJson, releaseOptions, upstream, known, disk, ct);
+                bool waiting;
+                lock (sync) waiting = wingsApproved != null;
+                if (found.Dances == null && waiting)
+                {   // the click stays, and is tried again soon
+                    Set(new UpdateStatus(UpdatePhase.Failed, Problem: found.Problem));
+                    Reschedule(true);
+                    return;
+                }
+                var approved = OfferOldWings(mod.Folder, found.Dances);
+                if (approved.Count > 0)
+                {
+                    held.Lock ??= await objects.Lock(ct).ConfigureAwait(false);
+                    var made = oldWings.Make(approved, ct);
+                    if (made.Writes.Count == 0)
+                    {
+                        Set(new UpdateStatus(UpdatePhase.Failed, Problem: made.Problem, NeedBytes: made.NeedBytes));
+                        Reschedule(true);
+                        return;
+                    }
+                    removed = made.Dances;
+                    plan = plan with { Writes = made.Writes };
+                    if (booth.Problem != UpdateProblem.None) Reschedule(true);
+                }
+            }
             if (plan.Empty && !metaChanged)
             {
                 if (booth.Problem != UpdateProblem.None)
@@ -389,7 +458,7 @@ public sealed partial class ModUpdater : IDisposable
                 Reschedule(false);
                 return;
             }
-            byte[] merged = MetaFormat.Write(merge.Merged, localMeta);
+            byte[] merged = removed.Count > 0 ? localMeta : MetaFormat.Write(merge.Merged, localMeta);
 
             var missing = plan.Downloads.Where(d => !objects.Has(d.Sha256, d.Size)).ToList();
             long download = missing.Sum(d => d.Size);
@@ -410,8 +479,14 @@ public sealed partial class ModUpdater : IDisposable
             lock (sync)
             {
                 pending = new Pending(mod, upstream, upMeta, plan, merge.Notes, localMeta, UpdateFormats.Sha256(localMeta), merged,
-                                      localJson["Version"]?.ToString(), editor, booth.Repairs);
+                                      localJson["Version"]?.ToString(), editor, booth.Repairs, removed,
+                                      removed.Count == 0 && OldWingsStep.Dances(merge.Merged, releaseOptions).Any());
                 status = new UpdateStatus(UpdatePhase.Ready, Version: upstream.Version, Seq: upstream.Seq);
+            }
+            if (removed.Count > 0)
+            {   // its backoff stays: a removal that keeps failing is tried less and less often
+                host.Log.Info($"[Pickles] Old wings: {removed.Count} dance(s) ready, {plan.Writes.Count} file(s) to write.");
+                return;
             }
             lock (sync) backoff = FirstBackoff;
             host.Log.Info($"[Pickles] DJ mod update {upstream.Version} (release {upstream.Seq}) ready: {plan.Writes.Count} file(s) to write, "
@@ -630,7 +705,7 @@ public sealed partial class ModUpdater : IDisposable
     {
         bool manual;
         lock (sync) manual = updateNowRequested;
-        if (!host.Config.ModUpdateAuto && !manual)
+        if (!host.Config.ModUpdateAuto && !manual && p.Removed.Count == 0)   // a removal was asked for
         {
             Set(new UpdateStatus(UpdatePhase.Ready, Version: p.Upstream.Version, Seq: p.Upstream.Seq));
             return;
@@ -744,6 +819,7 @@ public sealed partial class ModUpdater : IDisposable
         lock (sync)
         {
             if (problem != UpdateProblem.None && pending is { Repairs.Count: > 0 }) skipRepairs = true;
+            if (problem != UpdateProblem.None && pending is { Removed.Count: > 0 } && ++wingFailures >= WingFailureLimit) wingsApproved = null;
             pending = null;
             updateNowRequested = false;
             checkRequested = problem == UpdateProblem.None;
@@ -794,6 +870,8 @@ public sealed partial class ModUpdater : IDisposable
         }
         TryDelete(StagingFile);
 
+        if (p.Removed.Count > 0) { RemovedOldWings(p); return; }
+
         var oldMeta = MetaFormat.Parse(p.LocalMeta);
         var newMeta = MetaFormat.Parse(p.MergedMeta);
         foreach (var (collection, settings) in before)
@@ -822,10 +900,84 @@ public sealed partial class ModUpdater : IDisposable
             otherTempSince = null;
             otherTempChecks = 0;
             notice = applied;
+            if (p.CheckAgain && followUps < FollowUpLimit)
+            {   // dances of the player's may have old wings
+                followUps++;
+                checkRequested = true;
+            }
             status = new UpdateStatus(UpdatePhase.Applied, Version: p.Upstream.Version, Seq: p.Upstream.Seq);
         }
         host.Chat(Localization.Strings.ModUpdate.ChatAppliedLine(applied.Version, applied.SameVersion ? applied.Seq : 0));
         host.Log.Info($"[Pickles] DJ mod updated to {p.Upstream.Version} (release {p.Upstream.Seq}).");
+    }
+
+    /// <summary>After a removal: meta.json is the same, so no menu choice moved and the release stays as recorded.</summary>
+    private void RemovedOldWings(Pending p)
+    {
+        objects.Clear();
+        host.Rescan();
+        int count = p.Removed.Count;
+        lock (sync)
+        {
+            pending = null;
+            updateNowRequested = false;
+            overrideAccepted = false;
+            otherTempSince = null;
+            otherTempChecks = 0;
+            backoff = FirstBackoff;
+            wingsApproved = null;
+            wingFailures = 0;
+            if (wings != null)
+            {
+                var gone = p.Removed.SelectMany(d => d.Files).Select(f => f.Key).ToHashSet();
+                wings = wings with { Dances = wings.Dances.Where(d => !d.Files.Any(f => gone.Contains(f.Key))).ToList() };
+            }
+            host.Config.OldWingsTold = HashOf(wings);
+            notice = notice is { } open ? open with { OldWings = open.OldWings + count }
+                : new AppliedNotice(p.Upstream.Version, p.Upstream.Seq, true, "", [], [], 0, [], OldWings: count);
+            status = new UpdateStatus(UpdatePhase.Applied, Version: p.Upstream.Version, Seq: p.Upstream.Seq);
+        }
+        host.SaveConfig();
+        host.Chat(string.Format(Localization.Strings.ModUpdate.NoticeOldWingsFmt, count));
+        host.Log.Info($"[Pickles] Old wings: removed from {count} dance(s), {p.Plan.Writes.Count} file(s).");
+    }
+
+    /// <summary>
+    /// Shows what a look found, and gives back the dances the player already clicked to change: those with every file in
+    /// the approval as it was then. A look that didn't work (null) changes nothing.
+    /// </summary>
+    private List<OldWingDance> OfferOldWings(string folder, IReadOnlyList<OldWingDance>? found)
+    {
+        lock (sync)
+        {
+            if (found == null) return [];
+            wings = found.Count > 0 ? new WingOffer(folder, found) : null;
+            var approved = wingsApproved is { } ok ? found.Where(d => d.Fixable && d.Files.Count > 0 && d.Files.All(f => ok.Contains((f.Key, f.Sha)))).ToList() : [];
+            if (approved.Count == 0) wingsApproved = null;
+            return approved;
+        }
+    }
+
+    /// <summary>One chat line per set of dances; none when there is nothing to change.</summary>
+    private void TellOldWings()
+    {
+        int count;
+        lock (sync)
+        {
+            if (wings == null || status.Phase is not (UpdatePhase.UpToDate or UpdatePhase.Applied)) return;
+            string hash = HashOf(wings);
+            if (hash.Length == 0 || hash == host.Config.OldWingsTold) return;
+            host.Config.OldWingsTold = hash;
+            count = wings.Dances.Count(d => d.Fixable);
+        }
+        host.SaveConfig();
+        host.Chat(string.Format(Localization.Strings.ModUpdate.OldWingsChatFmt, count, Localization.Strings.Settings.TabMods));
+    }
+
+    private static string HashOf(WingOffer? offer)
+    {
+        var files = offer?.Dances.Where(d => d.Fixable).SelectMany(d => d.Files).Select(f => f.Key + " " + f.Sha).Order(StringComparer.Ordinal).ToList();
+        return files is { Count: > 0 } ? UpdateFormats.Sha256(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', files))) : "";
     }
 
     private void FlushSettingWrites()

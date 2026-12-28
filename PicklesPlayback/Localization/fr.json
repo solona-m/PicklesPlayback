@@ -1899,6 +1899,30 @@
     "message": "{0} effets de cabine modifiés par le Playlist Editor n'ont pas pu être reportés sur la cabine actuelle et ont été conservés. Si la cabine semble décalée, réinstallez le mod DJ et ajoutez à nouveau l'image.",
     "description": ""
   },
+  "ModUpdate.OldWings.Fmt": {
+    "message": "{0} danses que vous avez ajoutées ont encore les anciennes ailes, qui apparaissent en double : {1}",
+    "description": ""
+  },
+  "ModUpdate.OldWingsKept.Fmt": {
+    "message": "{0} danses avec les anciennes ailes ne peuvent pas être modifiées : {1}. Pour les corriger, ajoutez à nouveau la danse d'origine avec le Playlist Editor.",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWings": {
+    "message": "Retirer les anciennes ailes",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWingsTip": {
+    "message": "Retire seulement les anciennes ailes de ces danses et garde les originaux dans le dossier de configuration de Cue-cumber, sous mod-update/old-dances. Les ailes de votre mod DJ restent. Danses :",
+    "description": ""
+  },
+  "ModUpdate.Notice.OldWings.Fmt": {
+    "message": "Anciennes ailes retirées de {0} danses.",
+    "description": ""
+  },
+  "ModUpdate.OldWingsChat.Fmt": {
+    "message": "{0} danses que vous avez ajoutées ont encore les anciennes ailes. Vous pouvez les retirer dans Paramètres → {1}.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "Reste supprimé : {0}",
     "description": ""

@@ -1899,6 +1899,30 @@
     "message": "Playlist Editor で変更されたブースのエフェクト {0} 個は現在のブースに移せなかったため、そのまま残しました。ブースの位置がずれて見える場合は、DJ Modを再インストールして画像をもう一度追加してください。",
     "description": ""
   },
+  "ModUpdate.OldWings.Fmt": {
+    "message": "追加したダンス {0} 個に古い翼が残っていて、二組目の翼として表示されます: {1}",
+    "description": ""
+  },
+  "ModUpdate.OldWingsKept.Fmt": {
+    "message": "古い翼のあるダンス {0} 個は変更できません: {1}。直すには、元のダンスを Playlist Editor でもう一度追加してください。",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWings": {
+    "message": "古い翼を取り除く",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWingsTip": {
+    "message": "これらのダンスから古い翼だけを取り除き、元のファイルを Cue-cumber の設定フォルダーの mod-update/old-dances に残します。DJ Mod 本体の翼はそのままです。ダンス:",
+    "description": ""
+  },
+  "ModUpdate.Notice.OldWings.Fmt": {
+    "message": "{0} 個のダンスから古い翼を取り除きました。",
+    "description": ""
+  },
+  "ModUpdate.OldWingsChat.Fmt": {
+    "message": "追加したダンス {0} 個に古い翼が残っています。設定 → {1} で取り除けます。",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "削除したまま：{0}",
     "description": ""

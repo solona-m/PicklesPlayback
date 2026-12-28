@@ -1899,6 +1899,30 @@
     "message": "Playlist Editor로 변경한 부스 효과 {0}개는 현재 부스로 옮길 수 없어 그대로 두었습니다. 부스 위치가 어긋나 보이면 DJ 모드를 다시 설치하고 그림을 다시 추가하세요.",
     "description": ""
   },
+  "ModUpdate.OldWings.Fmt": {
+    "message": "추가한 춤 {0}개에 예전 날개가 남아 있어 두 번째 날개로 보입니다: {1}",
+    "description": ""
+  },
+  "ModUpdate.OldWingsKept.Fmt": {
+    "message": "예전 날개가 있는 춤 {0}개는 바꿀 수 없습니다: {1}. 고치려면 Playlist Editor로 원본 춤을 다시 추가하세요.",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWings": {
+    "message": "예전 날개 제거",
+    "description": ""
+  },
+  "ModUpdate.RemoveOldWingsTip": {
+    "message": "이 춤들에서 예전 날개만 제거하고 원본을 Cue-cumber 설정 폴더의 mod-update/old-dances에 보관합니다. DJ 모드의 날개는 그대로입니다. 춤:",
+    "description": ""
+  },
+  "ModUpdate.Notice.OldWings.Fmt": {
+    "message": "춤 {0}개에서 예전 날개를 제거했습니다.",
+    "description": ""
+  },
+  "ModUpdate.OldWingsChat.Fmt": {
+    "message": "추가한 춤 {0}개에 예전 날개가 남아 있습니다. 설정 → {1}에서 제거할 수 있습니다.",
+    "description": ""
+  },
   "ModUpdate.Notice.StayedDeleted.Fmt": {
     "message": "삭제된 상태 유지: {0}",
     "description": ""
