@@ -35,5 +35,6 @@ without that click, because these are the player's files.
   has to be made in the other.
 - Checked once against the published releases: V6.588 has shared wings, V6.54 to V6.587 don't. Of the 83 dances V6.588
   changed, 81 can be stripped, and 79 of those are byte for byte Pickles' own V6.588 files. The other 2 are refused.
+  The old and the new dances name the same 33 DJ effects.
 - Dances in other mods aren't looked at.
 - If the channel goes back to a release without shared wings, a changed dance shows none. Its original is the way back.

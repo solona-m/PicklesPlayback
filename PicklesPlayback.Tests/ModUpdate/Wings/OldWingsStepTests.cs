@@ -54,6 +54,27 @@ public class OldWingsStepTests
         OnlyGoodIsFixable(Look(env));
     }
 
+    [Theory] // [EDGE-old-dance-wings-4] [EDGE-old-dance-wings-9]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyAnUnreadableOrMissingFile_NotListed(bool missing)
+    {
+        using var env = WithGood((m, f) =>
+        {
+            AddDance(m, f, "Bad", File("bad/loop.pap", W.Old()[..^40]));
+            if (missing) f.Remove("bad/loop.pap");
+        });
+        OnlyGoodIsFixable(Look(env), badListed: false);
+    }
+
+    [Fact] // [EDGE-old-dance-wings-25]
+    public void PathOver400Characters_ListedAsKept()
+    {
+        string path = string.Join('/', Enumerable.Repeat(new string('d', 100), 4)) + "/loop.pap";
+        using var env = WithGood((m, f) => AddDance(m, f, "Bad", File(path, W.Old())));
+        OnlyGoodIsFixable(Look(env));
+    }
+
     [Theory] // [EDGE-old-dance-wings-6]
     [InlineData("another option")]
     [InlineData("the default data")]

@@ -305,7 +305,8 @@ public sealed partial class ModUpdater : IDisposable
         public void Dispose() => Lock?.Dispose();
     }
 
-    private sealed record WingOffer(string Folder, IReadOnlyList<OldWingDance> Dances);
+    /// <summary>What a look found; <paramref name="Hash"/> names the set that can be changed, empty when there is none.</summary>
+    private sealed record WingOffer(string Folder, IReadOnlyList<OldWingDance> Dances, string Hash);
 
     /// <summary>The background check: enrol, plan, download, stage. Public for tests.</summary>
     public async Task CheckAsync(string modRoot, IReadOnlyDictionary<string, string> mods, CancellationToken ct)
@@ -930,16 +931,18 @@ public sealed partial class ModUpdater : IDisposable
             if (wings != null)
             {
                 var gone = p.Removed.SelectMany(d => d.Files).Select(f => f.Key).ToHashSet();
-                wings = wings with { Dances = wings.Dances.Where(d => !d.Files.Any(f => gone.Contains(f.Key))).ToList() };
+                var left = wings.Dances.Where(d => !d.Files.Any(f => gone.Contains(f.Key))).ToList();
+                wings = new WingOffer(wings.Folder, left, HashOf(left));
             }
-            host.Config.OldWingsTold = HashOf(wings);
+            host.Config.OldWingsTold = wings?.Hash ?? "";
             notice = notice is { } open ? open with { OldWings = open.OldWings + count }
                 : new AppliedNotice(p.Upstream.Version, p.Upstream.Seq, true, "", [], [], 0, [], OldWings: count);
             status = new UpdateStatus(UpdatePhase.Applied, Version: p.Upstream.Version, Seq: p.Upstream.Seq);
         }
-        host.SaveConfig();
         host.Chat(string.Format(Localization.Strings.ModUpdate.NoticeOldWingsFmt, count));
         host.Log.Info($"[Pickles] Old wings: removed from {count} dance(s), {p.Plan.Writes.Count} file(s).");
+        try { host.SaveConfig(); }
+        catch (Exception e) { host.Log.Warning($"[Pickles] Old wings: couldn't save the settings ({UpdateProblems.From(e)})."); }   // the removal is done all the same
     }
 
     /// <summary>
@@ -951,7 +954,7 @@ public sealed partial class ModUpdater : IDisposable
         lock (sync)
         {
             if (found == null) return [];
-            wings = found.Count > 0 ? new WingOffer(folder, found) : null;
+            wings = found.Count > 0 ? new WingOffer(folder, found, HashOf(found)) : null;
             var approved = wingsApproved is { } ok ? found.Where(d => d.Fixable && d.Files.Count > 0 && d.Files.All(f => ok.Contains((f.Key, f.Sha)))).ToList() : [];
             if (approved.Count == 0) wingsApproved = null;
             return approved;
@@ -964,20 +967,18 @@ public sealed partial class ModUpdater : IDisposable
         int count;
         lock (sync)
         {
-            if (wings == null || status.Phase is not (UpdatePhase.UpToDate or UpdatePhase.Applied)) return;
-            string hash = HashOf(wings);
-            if (hash.Length == 0 || hash == host.Config.OldWingsTold) return;
-            host.Config.OldWingsTold = hash;
+            if (wings is not { Hash.Length: > 0 } || wings.Hash == host.Config.OldWingsTold || status.Phase is not (UpdatePhase.UpToDate or UpdatePhase.Applied)) return;
+            host.Config.OldWingsTold = wings.Hash;
             count = wings.Dances.Count(d => d.Fixable);
         }
         host.SaveConfig();
         host.Chat(string.Format(Localization.Strings.ModUpdate.OldWingsChatFmt, count, Localization.Strings.Settings.TabMods));
     }
 
-    private static string HashOf(WingOffer? offer)
+    private static string HashOf(IReadOnlyList<OldWingDance> dances)
     {
-        var files = offer?.Dances.Where(d => d.Fixable).SelectMany(d => d.Files).Select(f => f.Key + " " + f.Sha).Order(StringComparer.Ordinal).ToList();
-        return files is { Count: > 0 } ? UpdateFormats.Sha256(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', files))) : "";
+        var files = dances.Where(d => d.Fixable).SelectMany(d => d.Files).Select(f => f.Key + " " + f.Sha).Order(StringComparer.Ordinal).ToList();
+        return files.Count > 0 ? UpdateFormats.Sha256(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', files))) : "";
     }
 
     private void FlushSettingWrites()

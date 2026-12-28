@@ -245,7 +245,8 @@ the Playlist Editor: adding it again on its own keeps the old place.
 
 Dances you added before V6.588 can still have the old wings, which then show as a second pair. Settings lists those dances, and
 **Remove the old wings** takes only the wings out, when no song is playing. The originals are kept in Cue-cumber's config folder,
-under `mod-update/old-dances`. A dance that can't be changed is listed too: add the original again with the Playlist Editor.
+under `mod-update/old-dances`. To put one back, copy it from there to the same place in the DJ mod's folder: the path after
+the folder with the 8-character name is its path in the mod. A dance that can't be changed is listed too: add the original again with the Playlist Editor.
 
 ### Effects
 

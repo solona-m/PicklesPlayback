@@ -394,6 +394,8 @@ internal sealed class UpdateEnv : IDisposable
         return this;
     }
 
+    public Action SaveConfig { get; set; } = () => { };
+
     /// <summary>What ending an effect try answers (null: yes), and how often it was asked.</summary>
     public Func<bool>? ClearTry;
     public int ClearTryCalls;
@@ -403,7 +405,7 @@ internal sealed class UpdateEnv : IDisposable
         Updater = new ModUpdater(new ModUpdaterHost
         {
             Penumbra = Penumbra, SourceFor = u => { SourceUrls.Add(u); return Source; }, Editor = Editor, SongActive = () => { SongChecks++; return SongProbe?.Invoke(SongChecks) ?? Song; }, LoggedIn = () => true,
-            Now = () => Now, Log = Log, StateDirectory = State, Config = Config, SaveConfig = () => { },
+            Now = () => Now, Log = Log, StateDirectory = State, Config = Config, SaveConfig = () => SaveConfig(),
             SuppressLibrary = (f, on) => Suppressions.Add((f, on)), Rescan = () => Rescans++, Chat = Chat.Add,
             FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : p == EditorTextures ? "editor" : "mod", out var v) ? v : null,
             Background = work => BackgroundHook?.Invoke(work) ?? Sync(work),

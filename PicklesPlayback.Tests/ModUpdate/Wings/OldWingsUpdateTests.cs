@@ -106,6 +106,17 @@ public class OldWingsUpdateTests
         Assert.Equal(W.Clean(), env.ReadFile(Mine));
     }
 
+    [Fact] // [AC-old-dance-wings-3]
+    public void Originals_SurviveAClearedObjectStoreAndARestart()
+    {
+        using var env = Offering();
+        Remove(env);
+        new ObjectStore(Path.Combine(env.State, "objects")).Clear();   // as every effect change ends
+        env.Build();
+        Again(env, 3);
+        Assert.Equal(W.Old(), System.IO.File.ReadAllBytes(Assert.Single(Directory.GetFiles(Originals(env), "*", SearchOption.AllDirectories))));
+    }
+
     [Fact] // [AC-old-dance-wings-4]
     public void SecondCheck_OffersAndWritesNothing()
     {
@@ -266,6 +277,17 @@ public class OldWingsUpdateTests
         Remove(env);
         n = env.Updater.Notice!;
         Assert.Equal(("", 1, 0), (n.Notes, n.OldWings, n.Rebased));
+    }
+
+    [Fact] // [AC-old-dance-wings-9]
+    public void SettingsNotSaved_RemovalStillCounts()
+    {
+        using var env = Offering();
+        env.Penumbra.OnReload = () => env.SaveConfig = () => throw new IOException("full");
+        Remove(env);
+        PhaseIs(UpdatePhase.Applied, env);
+        Assert.Equal(W.Clean(), env.ReadFile(Mine));
+        Assert.Equal(2, env.Chat.Count);
     }
 
     [Fact] // [AC-old-dance-wings-10]
@@ -549,6 +571,9 @@ public class OldWingsUpdateTests
         Assert.Equal(3, env.Penumbra.Reloads);
         Again(env, 30);   // a new request starts over
         Assert.Equal(6, env.Penumbra.Reloads);
+        env.Now += ModUpdater.CheckEvery;   // and so does the schedule
+        env.Run(30);
+        Assert.Equal(9, env.Penumbra.Reloads);
     }
 
     [Fact] // [EDGE-old-dance-wings-28]
