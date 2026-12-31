@@ -6,7 +6,8 @@ namespace PicklesPlayback.Penumbra;
 
 /// <summary>
 /// A mod's full settings for Penumbra.SetTemporaryModSettings. Penumbra resets every group a temporary setting leaves
-/// out to its default, so each write carries the whole map as read, with one change. Never mutates what it was given.
+/// out to its default, so each write carries the whole map as read, with one change; only a mod with very many groups has
+/// its defaults left out (<see cref="WithoutDefaults"/>). Never mutates what it was given.
 /// </summary>
 internal sealed record TemporarySettings(bool Enabled, int Priority, IReadOnlyDictionary<string, IReadOnlyList<string>> Options)
 {
@@ -50,6 +51,23 @@ internal sealed record TemporarySettings(bool Enabled, int Priority, IReadOnlyDi
         foreach (var existing in Options.Keys)
             if (string.Equals(existing, group, StringComparison.OrdinalIgnoreCase)) { key = existing; break; }
         map[key] = new[] { option };
+        return this with { Options = map };
+    }
+
+    /// <summary>Past this many groups a write leaves out the ones at their default.</summary>
+    public const int ManyGroups = 500;
+
+    /// <summary>
+    /// For a mod with more than <see cref="ManyGroups"/> groups, the same settings without the groups known to be at their
+    /// default: Penumbra fills those in itself, and it searches all the mod's groups for each one named, so naming 17,000
+    /// froze the game for two seconds. A group whose default isn't known stays. Null defaults: nothing is left out.
+    /// </summary>
+    public TemporarySettings WithoutDefaults(IReadOnlyDictionary<string, IReadOnlyList<string>>? defaults)
+    {
+        if (defaults == null || Options.Count <= ManyGroups) return this;
+        var map = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (var (group, options) in Options)
+            if (!defaults.TryGetValue(group, out var d) || !options.ToHashSet(StringComparer.Ordinal).SetEquals(d)) map[group] = options;
         return this with { Options = map };
     }
 

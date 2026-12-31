@@ -172,6 +172,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
 
     public PenumbraStatus Status { get; private set; } = PenumbraStatus.Missing;
 
+    /// <summary>A mod's group defaults by folder, as last read, or null when unknown (<see cref="TemporarySettings.WithoutDefaults"/>).</summary>
+    public Func<string, IReadOnlyDictionary<string, IReadOnlyList<string>>?>? GroupDefaults { get; set; }
+
     public PenumbraIpc(IDalamudPluginInterface pi, ILogSink log)
     {
         this.log = log;
@@ -402,6 +405,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
             var (code, current) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false, false, TemporaryKey);
             if (code is not (0 or 1)) return code;
             var settings = change(TemporarySettings.From(current));
+            if (settings.Options.Count > TemporarySettings.ManyGroups) settings = settings.WithoutDefaults(GroupDefaults?.Invoke(modDirectory));
             return setTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, settings.ToWire(), TemporarySource, TemporaryKey);
         });
         if (result.Ok) Track(collection);
