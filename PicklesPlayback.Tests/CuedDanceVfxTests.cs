@@ -347,6 +347,17 @@ public class CuedDanceVfxTests
         Assert.Equal((restarts + 1, redraws + 1), (r.Restarts, r.Pen.Redraws));
     }
 
+    [Fact] // [EDGE-cued-dance-vfx-15]
+    public void DancesOwnFileGone_ItsCopyIsNotUsed()
+    {
+        using var r = new Rig();
+        r.Cue(0, Bibbidiba);
+        File.Delete(r.File("Milk", "bib.pap"));
+        r.Play(0);
+        Assert.Equal([Stone], r.Pen.DanceMap!.Keys);
+        Assert.Equal(PlaybackState.Playing, r.C.Engine.State);
+    }
+
     [Fact] // [EDGE-cued-dance-vfx-9]
     public void RemoveRefused_LastMapStays_Warned_NextSwitchRepairs()
     {
