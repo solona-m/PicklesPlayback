@@ -35,7 +35,7 @@ internal static class CueText
         options.Count == 0 ? Strings.Cue.NoneValue : LibraryViewModel.Safe(string.Join(", ", options));
 
     /// <summary>
-    /// A dance change as words. An option named just "On" reads as its mod's name ("Bibbidiba"), and that group's Off as
+    /// A dance change as words. An option named just "On" reads as its mod's name ("Bibbidiba"; <see cref="CueNames.OnName"/>), and that group's Off as
     /// "Bibbidiba: Off"; anything else as <see cref="Value"/>. <paramref name="installed"/>: for a mod not in the catalog.
     /// </summary>
     public static string DanceValue(CueChange c, CueModCatalog catalog, IReadOnlyList<IndexedMod>? installed = null)
@@ -44,11 +44,14 @@ internal static class CueText
         var group = catalog.Find(c.Mod, c.Group);
         var options = group?.Options.Select(o => o.Name) ?? indexed?.Groups.FirstOrDefault(g => g.Name == c.Group)?.Options;
         if (c.Options.Count == 0 || options?.Any(CueNames.IsGenericOn) != true) return Value(c.Options);
-        string mod = CueNames.Split(catalog.Mod(c.Mod)?.Name ?? indexed!.Name).Short;
+        string mod = catalog.Mod(c.Mod) is { } m ? OnName(m, c.Group) : CueNames.OnName(indexed!.Name, c.Group, indexed.Groups.Select(g => g.Options));
         // The index lists only the options with files, so one it doesn't know is the Off.
         bool IsOff(string o) => group != null ? group.Option(o)?.HasFiles == false : indexed!.Groups.First(g => g.Name == c.Group).Options.Contains(o) == false;
         return LibraryViewModel.Safe(string.Join(", ", c.Options.Select(o => CueNames.IsGenericOn(o) ? mod : IsOff(o) ? string.Format(Strings.Cue.LineFmt, mod, o) : o)));
     }
+
+    internal static string OnName(CueMod mod, string group) =>
+        CueNames.OnName(mod.Name, group, mod.Groups.Where(g => g.Role == CueRole.Dance).Select(g => g.Options.Select(o => o.Name)));
 
     // The options of a dance group that are on and have files, as words.
     internal static string DancesOn(CueGroup g, IReadOnlyList<string> options, CueModCatalog catalog) =>

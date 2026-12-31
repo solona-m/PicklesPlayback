@@ -228,7 +228,7 @@ emote has `EmoteMode.ConditionMode` 3 (sitting and sleeping are 11). A dance tha
 - A dropped dance replaces the song's other dance when both match a dance emote, even on different files.
 - A dance that brings its own sound instead of the DJ song effect plays that: the queued song isn't heard during it.
 
-A dance option called just "On" is shown by its mod's name, and that group's Off as "Bibbidiba: Off".
+A dance option called just "On" is shown by its mod's name (by its group's, when the mod has several such dance groups), and that group's Off as "Bibbidiba: Off".
 
 Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings and temporary mods
 only, never saved, as everywhere else

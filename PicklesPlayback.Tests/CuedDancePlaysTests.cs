@@ -867,6 +867,32 @@ public class CuedDancePlaysTests
         Assert.Contains("Bibbidiba", vm.BarText(s));
     }
 
+    [Theory] // [AC-cued-dance-plays-10]
+    [InlineData(true)]
+    [InlineData(false)]   // from the installed dances' index, not ticked
+    public void SeveralOnGroupsInOneMod_ShowTheirGroups(bool ticked)
+    {
+        using var r = new Rig(setup: c =>
+        {
+            c.Mods.V4("Kpop", "K-pop Loops", ModFixtures.Group("Gambare", Option("ON", (Loop, "g.pap")), Option("OFF")),
+                                             ModFixtures.Group("Anhka", Option("ON", (Loop, "a.pap")), Option("OFF")));
+            c.Pen.List!["Kpop"] = "K-pop Loops";
+            c.Pen.Mods["Kpop"] = On();
+            if (ticked) c.Config.CueMods.Add(new CueModData { ModDirectory = "Kpop" });
+        });
+        r.C.Post(new Edit.WantDanceIndex());
+        r.R.Wait(6);
+        var s = r.R.Snap;
+        Assert.Equal(ticked, s.Cue!.Catalog.Mod("Kpop") != null);
+        var vm = new CuePanelViewModel(_ => { }, new QueueViewModel(_ => { }, _ => { }));
+        var rows = vm.DanceRows(s).Where(x => x.Key.Mod == "Kpop").ToList();
+        Assert.Equal("Gambare", rows.Single(x => x.Key.Group == "Gambare" && x.Key.Option == "ON").Short);
+        Assert.Equal("Anhka", rows.Single(x => x.Key.Group == "Anhka" && x.Key.Option == "ON").Short);
+        if (ticked) Assert.Equal("Anhka: Off", rows.Single(x => x.Key.Group == "Anhka" && x.Kind == DanceRowKind.Off).Short);
+        Assert.Equal("Gambare", CueText.DanceValue(Set("Kpop", "Gambare", "ON"), s.Cue.Catalog, s.Cue.Installed));
+        Assert.Equal("Anhka: OFF", CueText.DanceValue(Set("Kpop", "Anhka", "OFF"), s.Cue.Catalog, s.Cue.Installed));
+    }
+
     [Fact] // [EDGE-cued-dance-plays-26]
     public void UnknownModOrOtherWord_KeepsOption()
     {

@@ -311,7 +311,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
             foreach (var o in g.Options)
             {
                 var kind = o.Name == g.OffOption ? DanceRowKind.Off : DanceRowKind.Dance;
-                all.Add((Row(new DanceKey(g.Mod, g.Name, o.Name), kind, mod.Name, g.Type, g.HasOff, g.Options.Count, g, values, warn, g.Options.Any(x => CueNames.IsGenericOn(x.Name))), mod.Name));
+                all.Add((Row(new DanceKey(g.Mod, g.Name, o.Name), kind, mod.Name, g.Type, g.HasOff, g.Options.Count, g, values, warn, g.Options.Any(x => CueNames.IsGenericOn(x.Name)) ? CueText.OnName(mod, g.Name) : null), mod.Name));
             }
         }
         foreach (var m in view.Installed)
@@ -321,7 +321,8 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
             {
                 var values = t.Select(x => x.Cue.Get(m.Directory, g.Name)?.Options).ToList();
                 foreach (var o in g.Options)
-                    all.Add((Row(new DanceKey(m.Directory, g.Name, o), DanceRowKind.Dance, m.Name, g.Type, g.HasOff, g.Options.Count, null, values, null), m.Name));
+                    all.Add((Row(new DanceKey(m.Directory, g.Name, o), DanceRowKind.Dance, m.Name, g.Type, g.HasOff, g.Options.Count, null, values, null,
+                                 CueNames.OnName(m.Name, g.Name, m.Groups.Select(x => x.Options))), m.Name));
             }
         }
         if (q.Length > 0)
@@ -384,7 +385,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public static bool LookingForDances(ControllerSnapshot s) => (s.Cue ?? CueView.Empty).IndexState == DanceIndexState.Looking;
 
     private static DanceRow Row(DanceKey key, DanceRowKind kind, string modName, GroupType type, bool hasOff, int count, CueGroup? g,
-                                IReadOnlyList<IReadOnlyList<string>?> values, string? warn, bool hasGenericOn = false)
+                                IReadOnlyList<IReadOnlyList<string>?> values, string? warn, string? onName = null)
     {
         bool mixed = values.Distinct(OptionsComparer.Instance).Count() > 1;
         bool selected = values.Count > 0 && !mixed && values[0] is { } v && v.Contains(key.Option);
@@ -397,8 +398,10 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         notes.Add(Strings.Cue.DragNote);
         string tip = string.Format(Strings.Cue.DanceRowTipFmt, mod, group, string.Join(" · ", notes));
         if (kind == DanceRowKind.Off)
-            return new DanceRow(key, kind, hasGenericOn ? string.Format(Strings.Cue.LineFmt, CueNames.Split(modName).Short, Strings.Cue.OffValue) : Strings.Cue.OffValue, null, source, tip, type, g, selected, rowMixed, warn);
-        var (creator, shortName) = CueNames.Split(CueNames.IsGenericOn(key.Option) ? modName : key.Option);   // "On" alone: the mod's name
+            return new DanceRow(key, kind, onName != null ? string.Format(Strings.Cue.LineFmt, onName, Strings.Cue.OffValue) : Strings.Cue.OffValue, null, source, tip, type, g, selected, rowMixed, warn);
+        bool generic = CueNames.IsGenericOn(key.Option);   // "On" alone says nothing
+        var (creator, shortName) = CueNames.Split(generic ? modName : key.Option);
+        if (generic && onName != null) shortName = onName;
         return new DanceRow(key, kind, shortName, creator, source, tip, type, g, selected, rowMixed, warn);
     }
 

@@ -194,6 +194,10 @@ internal static class CueNames
     /// <summary>A dance option named just "On" says nothing: its mod's name is shown instead.</summary>
     public static bool IsGenericOn(string option) => option.Trim().Equals(SongGroup.OnName, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>What a dance group's "On" is called: its mod's name, or the group's own when the mod has several such dance groups.</summary>
+    public static string OnName(string modName, string group, IEnumerable<IEnumerable<string>> danceGroups) =>
+        danceGroups.Count(o => o.Any(IsGenericOn)) > 1 ? group.Trim() : Split(modName).Short;
+
     /// <summary>The creator prefix (when there is one) and the rest of the name.</summary>
     public static (string? Creator, string Short) Split(string name)
     {
