@@ -320,7 +320,7 @@ public class CuedDancePlaysTests
             c.Mods.WriteBytes("Pose", "p.pap", [1]);
             c.Pen.List!["Pose"] = "Poses";
             c.Pen.Mods["Pose"] = On();
-            c.Config.CueMods.Add(new CueModData { ModDirectory = "Pose" });
+            c.Config.CueMods.Add(new CueModData { ModDirectory = "Pose", Roles = [new CueRoleData { GroupName = "Moves", Role = CueRole.Dance }] });
         });
         r.Cue(0, Set("Pose", "Moves", "Hum pose"));
         r.Play(0);
