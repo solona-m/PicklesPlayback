@@ -75,7 +75,8 @@ internal sealed class FakePenumbra : IPenumbraService
         return e;
     }
 
-    public string? ModDirectory() => Root;
+    public int RootAsks { get; private set; }
+    public string? ModDirectory() { RootAsks++; return Root; }
 
     public IReadOnlyDictionary<string, string>? ModList() => List;
 
@@ -289,6 +290,8 @@ internal sealed class FakePenumbra : IPenumbraService
 
     /// <summary>What the dance temporary mod maps; null: there is none.</summary>
     public IReadOnlyDictionary<string, string>? DanceMap { get; set; }
+    public Guid DanceCollection { get; private set; }
+    public Action? AfterDanceSet { get; set; }
     public bool HasDanceRedirect => DanceMap != null;
     public int? FailDanceSet { get; set; }
     /// <summary>With <see cref="FailDanceSet"/>: only for these maps.</summary>
@@ -301,7 +304,7 @@ internal sealed class FakePenumbra : IPenumbraService
 
     public SeekRedirect SetDanceRedirect(Guid collection, IReadOnlyDictionary<string, string> files)
     {
-        if (DanceMap is { } now && now.Count == files.Count && files.All(f => now.GetValueOrDefault(f.Key) == f.Value))
+        if (DanceMap is { } now && collection == DanceCollection && now.Count == files.Count && files.All(f => now.GetValueOrDefault(f.Key) == f.Value))
             return new SeekRedirect(SeekRedirectOutcome.Unchanged, IpcResult.Success);
         Calls.Add("DanceSet");
         DanceMaps.Add(new Dictionary<string, string>(files));
@@ -313,6 +316,8 @@ internal sealed class FakePenumbra : IPenumbraService
             return new SeekRedirect(had ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, new IpcResult(c));
         }
         DanceMap = new Dictionary<string, string>(files);
+        DanceCollection = collection;
+        AfterDanceSet?.Invoke();
         return new SeekRedirect(SeekRedirectOutcome.Set, IpcResult.Success);
     }
 

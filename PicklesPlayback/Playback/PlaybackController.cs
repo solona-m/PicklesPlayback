@@ -185,6 +185,7 @@ internal sealed class PlaybackController : IDisposable
     private readonly DanceMusicStore danceMusic;   // the music the queue's dances bring themselves
     private readonly Func<string, bool> isDanceLoop;
     private (int, int, CueModCatalog)? danceMusicStamp;
+    private TimeSpan? danceMusicRetryAt;
     private readonly PanelDances panel = new();
     private bool danceIndexWanted;
     private bool danceIndexStale = true;
@@ -297,7 +298,7 @@ internal sealed class PlaybackController : IDisposable
     private void ReadDanceMusic()
     {
         var stamp = (Queue.Version, cues.Version, cueCatalog);
-        if (danceMusicStamp != stamp)
+        if (danceMusicStamp != stamp && penumbra.Status == PenumbraStatus.Available && !(danceMusicRetryAt > clock.Now))
         {
             var files = Queue.Cues.Concat(cues.History.Select(h => h.Cue)).SelectMany(c => c.Changes).Concat(cues.CuedDances)
                 .Select(c => (c.Mod, c.Options, Group: cueCatalog.Find(c.Mod, c.Group)))
@@ -306,11 +307,12 @@ internal sealed class PlaybackController : IDisposable
                                   .SelectMany(o => DanceMusic.LoopFiles(o, isDanceLoop)).Select(f => (x.Mod, Source: f.Value)))
                 .Distinct(DanceMusicStore.KeyComparer).ToList();
             string? root = files.Count > 0 ? penumbra.ModDirectory() : null;
-            if (files.Count == 0) danceMusicStamp = stamp;
-            else if (!string.IsNullOrEmpty(root))   // Penumbra isn't there: asked again next frame
+            bool noRoot = files.Count > 0 && string.IsNullOrEmpty(root);
+            danceMusicRetryAt = noRoot ? clock.Now + RefreshInterval : null;   // no per-frame IPC or log spam
+            if (!noRoot)
             {
                 danceMusicStamp = stamp;
-                danceMusic.Request(root, files);
+                if (files.Count > 0) danceMusic.Request(root!, files);
             }
         }
         danceMusic.Poll();

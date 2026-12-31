@@ -59,6 +59,13 @@ public class DanceMusicTests
         Assert.False(DanceMusic.ValidPath("sound/" + new string('a', 246) + ".scd"));
     }
 
+    [Fact] // [EDGE-cued-dance-music-6]
+    public void TooManySounds_OrAHugeName_NotMusic()
+    {
+        Assert.Empty(Of(Enumerable.Repeat(Snd(Stone), 1025).ToArray()));
+        Assert.Equal([Stone], Of(Snd("sound/" + new string('a', 100_000) + ".scd"), Snd(Stone)));
+    }
+
     [Fact] // [EDGE-cued-dance-music-4]
     public void TwoLoopingSounds_SuppliedElseFirst()
     {

@@ -90,7 +90,8 @@ internal sealed class PlaybackEngine
     private bool seekRedrawn;                // taken by the controller on that redraw's frame
     private bool trimAfterRedraw;            // delete every cut file but the current one after the next redraw
     private ChangeCause? seekCause;
-    private IReadOnlyList<string> cutMusic = Array.Empty<string>();   // the dance music paths the jump's mod was given
+    private IReadOnlyList<string> cutMusic = Array.Empty<string>();   // the dance music paths the jump's mod has
+    private Guid? cutEntry;                  // the queue entry the jump was made in
     private string? cleanupWarning;          // the exact "couldn't remove the jump's temporary mod" text shown, if any
 
     // Song swap (docs/design/song-swap.md).
@@ -818,8 +819,10 @@ internal sealed class PlaybackEngine
             return;
         }
         MakeWayForSeek(p.Cause);
-        var r = penumbra.SetSeekRedirect(id, WithDanceMusic(cut));
+        var music = cues?.MusicPaths ?? Array.Empty<string>();
+        var r = penumbra.SetSeekRedirect(id, WithDanceMusic(cut, music));
         changeLog.Seeked(p.Cause, p.Song, cut.Start, r);
+        if (r.Outcome == SeekRedirectOutcome.Set) (cutMusic, cutEntry) = (music, p.EntryId);
         OnRedirect(p.Cause, cut, r);
     }
 
@@ -886,12 +889,11 @@ internal sealed class PlaybackEngine
 
     // The cut's files, and the paths of a cued dance's own music, which play the song too. The jump's mod is above the dance's,
     // which always names the song's own file: with the jump's gone, that one plays again.
-    private IReadOnlyDictionary<string, string> WithDanceMusic(SeekCut cut)
+    private static IReadOnlyDictionary<string, string> WithDanceMusic(SeekCut cut, IReadOnlyList<string> music)
     {
-        cutMusic = cues?.MusicPaths ?? Array.Empty<string>();
-        if (cutMusic.Count == 0 || SongSource.PickSource(cut.Files) is not { } file) return cut.Files;
+        if (music.Count == 0 || SongSource.PickSource(cut.Files) is not { } file) return cut.Files;
         var files = new Dictionary<string, string>(cut.Files, StringComparer.Ordinal);
-        foreach (string path in cutMusic) files.TryAdd(path, file);
+        foreach (string path in music) files.TryAdd(path, file);
         return files;
     }
 
@@ -899,15 +901,20 @@ internal sealed class PlaybackEngine
     private void MapCutMusic(ChangeCause cause)
     {
         if (!seekActive || currentCut is not { } cut || CurrentSong is not { } song || cues!.MusicPaths.SequenceEqual(cutMusic)) return;
+        if (cutEntry != CurrentEntryId)   // an earlier song's jump that Penumbra refused to remove: its cut is not this song
+        {
+            ClearSeek(cause, redrawComing: true);
+            seekAppliedThisFrame = true;
+            return;
+        }
         if (penumbra.PlayerCollection() is not { Ok: true } coll) return;
-        var last = cutMusic;
-        var r = penumbra.SetSeekRedirect(coll.Id, WithDanceMusic(cut));
+        var music = cues.MusicPaths;
+        var r = penumbra.SetSeekRedirect(coll.Id, WithDanceMusic(cut, music));
         changeLog.Seeked(cause, song, cut.Start, r);
         seekAppliedThisFrame = true;   // the redraw comes after this settles
-        if (r.Outcome == SeekRedirectOutcome.Set) return;
+        if (r.Outcome == SeekRedirectOutcome.Set) { cutMusic = music; return; }
         if (r.Outcome == SeekRedirectOutcome.RemoveFailed)   // the jump's last map, and its cut, stay
         {
-            cutMusic = last;
             Message = string.Format(Strings.NowPlaying.SeekRefusedFmt, r.Result.Message);
             return;
         }
@@ -956,7 +963,8 @@ internal sealed class PlaybackEngine
     }
 
     /// <summary>Where in the song the file the game plays starts: the cut's start while a seek is on, else 0.</summary>
-    private TimeSpan MappedStart => seekActive && currentCut != null ? currentCut.Start : TimeSpan.Zero;
+    // A cued dance whose own music plays the song starts there only when the jump's mod has that music too.
+    private TimeSpan MappedStart => seekActive && currentCut != null && (cues?.MusicPaths.All(cutMusic.Contains) ?? true) ? currentCut.Start : TimeSpan.Zero;
 
     private void RequestSeekRedraw(ChangeCause cause)
     {

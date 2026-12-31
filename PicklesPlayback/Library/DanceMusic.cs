@@ -14,7 +14,7 @@ internal static class DanceMusic
 {
     private const string Sound = "C063";
     private const int LoopAt = 4, WholeDance = -1;
-    private const int MaxPath = 255, MaxPaths = 8;
+    private const int MaxPath = 255, MaxPaths = 8, MaxSounds = 1024;   // real dances have a few dozen sounds and effects
 
     /// <summary>The game paths of a timeline's music, in file order; none when it already plays the DJ song (bpm*).
     /// Throws <see cref="WingFormatException"/> for a timeline this app can't read.</summary>
@@ -22,8 +22,11 @@ internal static class DanceMusic
     {
         var t = new TmbTimeline(timeline);
         var music = new List<string>();
-        foreach (var e in t.Entries.Where(e => e.Fields.Count > 0 && (e.Magic == Sound || TmbTimeline.IsEffect(e.Magic))))
+        var sounds = t.Entries.Where(e => e.Fields.Count > 0 && (e.Magic == Sound || TmbTimeline.IsEffect(e.Magic))).Take(MaxSounds + 1).ToList();
+        if (sounds.Count > MaxSounds) return Array.Empty<string>();
+        foreach (var e in sounds)
         {
+            if (t.Data(e, e.Fields[0]).Length > MaxPath) continue;   // no real path, and not worth decoding
             string path = t.EffectPath(e);   // the entry's first field, for a sound too
             if (path[(path.LastIndexOf('/') + 1)..].StartsWith("bpm", StringComparison.OrdinalIgnoreCase)) return Array.Empty<string>();
             if (e.Magic != Sound || t.Int(e, LoopAt) != WholeDance || !ValidPath(path)) continue;

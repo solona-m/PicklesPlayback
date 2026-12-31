@@ -247,7 +247,7 @@ internal sealed class PenumbraChangeLog(ILogSink log)
             PenumbraWriteKind.SetOptions => $"mod \"{w.ModDirectory}\"{(w.Enabled is { } e ? e ? " turned on," : " turned off," : "")} groups "
                 + string.Join("; ", (w.Groups ?? new Dictionary<string, IReadOnlyList<string>?>()).Select(g => $"\"{g.Key}\" -> {Value(g.Value)}"))
                 + (w.Fallback ? " (fallback)" : w.Restore ? " (back as before Play)" : ""),
-            PenumbraWriteKind.SetDanceRedirect => "Cue-cumber's dance temporary mod, so the cued dance's own files win and its music is the song,",
+            PenumbraWriteKind.SetDanceRedirect => "Cue-cumber's dance temporary mod, so the cued dance's own files win" + (w.PlaysSong ? " and its music is the song," : ","),
             PenumbraWriteKind.RemoveDanceRedirect => "remove Cue-cumber's dance temporary mod",
             _ => $"mod \"{w.ModDirectory}\" group \"{w.Group}\" -> \"{w.Option}\"",
         };

@@ -375,7 +375,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         {
             var r = penumbra.SetDanceRedirect(collection, files);
             if (r.Outcome == SeekRedirectOutcome.Unchanged) return r.Outcome;
-            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetDanceRedirect, collection, "", null, null, r.Result));
+            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetDanceRedirect, collection, "", null, null, r.Result) { PlaysSong = music.Count > 0 });
             if (r.Outcome == SeekRedirectOutcome.RemoveFailed && penumbra.HasDanceRedirect) warnings.Add(StaysOn(r.Result));   // the last dance's
             return r.Outcome;
         }

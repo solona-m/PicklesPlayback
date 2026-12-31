@@ -150,6 +150,55 @@ public class CuedDanceMusicTests
         Assert.False(r.C.Engine.DanceLeftOn);
     }
 
+    [Theory] // [AC-cued-dance-music-5][EDGE-cued-dance-music-14]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CollectionChange_NextSwitchMapsNew_AsDanceChangeOnlyWithDanceFiles(bool rival)
+    {
+        using var r = new Rig(rival ? Rival : null);
+        r.Cue(0, Bibbidiba);
+        r.Play(0);
+        var other = new Guid("66666666-7777-8888-9999-aaaaaaaaaaaa");
+        r.Pen.Lookup = CollectionLookup.Found(other);
+        int restarts = r.R.Emote.RestartCalls;
+        r.Do(new Cmd.Next());
+        Assert.Equal(("b.scd", other), (r.Song(), r.Pen.DanceCollection));
+        Assert.Equal(rival, r.R.Emote.RestartCalls > restarts);
+    }
+
+    [Fact] // [AC-cued-dance-music-8]
+    public void PenumbraAway_AskedRarely_ReadOnceItIsBack()
+    {
+        using var r = new Rig();
+        string? root = r.Pen.Root;
+        r.Pen.Root = null;
+        r.Cue(0, Bibbidiba);
+        int asks = r.Pen.RootAsks;
+        r.R.Update(200);
+        Assert.Equal(asks, r.Pen.RootAsks);
+        r.Pen.Status = r.Pen.NextStatus = PenumbraStatus.Missing;
+        asks = r.Pen.RootAsks;
+        r.Cue(1, Bibbidiba);
+        r.R.Wait(12);   // past the retry time: not asked at all while it is away
+        Assert.Equal(asks, r.Pen.RootAsks);
+        (r.Pen.Root, r.Pen.NextStatus) = (root, PenumbraStatus.Available);
+        r.R.Wait(12);
+        r.Play(0);
+        Assert.Equal("a.scd", r.Song());
+    }
+
+    [Fact] // [EDGE-cued-dance-music-17]
+    public void CancelScan_IncludesDanceMusicPass()
+    {
+        var gate = new TaskCompletionSource<Dictionary<(string Mod, string Source), IReadOnlyList<string>>?>();
+        using var r = new Rig(c => c.DanceMusic = new DanceMusicStore(c.Log, f => gate.Task));
+        r.Cue(0, Bibbidiba);
+        var task = r.C.CancelScan();
+        Assert.False(task!.IsCompleted);   // the unload waits for it
+        gate.SetResult(null);
+        Assert.True(task.Wait(TimeSpan.FromSeconds(5)));
+    }
+
     [Fact] // [AC-cued-dance-music-5][EDGE-cued-dance-music-14]
     public void Ipc_CollectionChange_OldMapGone_UnloadRemoves_NothingSaved()
     {
@@ -263,6 +312,71 @@ public class CuedDanceMusicTests
         }
     }
 
+    [Fact] // [EDGE-cued-dance-music-10]
+    public void ApplyNowDuringJump_DanceTurnedOff_ItsMusicLeavesTheJump()
+    {
+        using var r = new Rig();
+        r.Cue(0, Bibbidiba);
+        r.Play(0);
+        r.Jump(0);
+        r.Cue(0, BibOff);
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(3);
+        Assert.Equal((null, "cut-1"), (r.Cut(), r.Cut(SongPath)));
+        Assert.Null(r.Pen.DanceMap);
+    }
+
+    [Fact] // [EDGE-cued-dance-music-10]
+    public void ApplyNowDuringJump_RemoveRefused_TimedFromTheStart_RepairedByTheNextJump()
+    {
+        using var r = new Rig();
+        r.Play(0);
+        r.Jump(0);
+        r.Cue(0, Bibbidiba);
+        r.Pen.FailSeekRemove = 5;
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(3);
+        Assert.True(r.C.Engine.Snapshot().Elapsed < TimeSpan.FromSeconds(5));   // the dance plays the song's own file
+        r.Jump(0);   // refused too: still not counted as mapped
+        Assert.Null(r.Cut());
+        r.Pen.FailSeekRemove = null;
+        r.Cue(0, Bibbidiba, Lights);
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(3);
+        Assert.Equal("cut-1", r.Cut());
+    }
+
+    [Fact] // [EDGE-cued-dance-music-10]
+    public void ApplyNow_AfterARefusedCleanup_NeverMapsTheLastSongsCut()
+    {
+        using var r = new Rig();
+        r.Play(0);
+        r.Jump(0);
+        r.Pen.FailSeekClear = 5;
+        r.Do(new Cmd.Next());
+        Assert.NotEmpty(r.Pen.SeekMods);
+        r.Pen.FailSeekClear = null;
+        r.Cue(1, Bibbidiba);
+        r.C.Post(new Edit.ApplyCueNow(r.Id(1)));
+        r.R.Update(3);
+        Assert.Empty(r.Pen.SeekMods);
+        Assert.Equal("b.scd", r.Song());
+    }
+
+    [Fact] // [EDGE-cued-dance-music-10]
+    public void ApplyNowDuringJump_NoCollectionAtTheSecondLookup_JumpLeftAlone()
+    {
+        using var r = new Rig();
+        r.Play(0);
+        r.Jump(0);
+        r.Cue(0, Bibbidiba);
+        r.Pen.AfterDanceSet = () => r.Pen.Lookup = CollectionLookup.Failed;
+        r.C.Post(new Edit.ApplyCueNow(r.Id(0)));
+        r.R.Update(3);
+        Assert.Equal((null, "cut-1"), (r.Cut(), r.Cut(SongPath)));
+        Assert.DoesNotContain("Discard 1", r.Seeks.Ops);
+    }
+
     // ------------------------------------------------------------------ which dance, which song
 
     [Fact] // [EDGE-cued-dance-music-1]
@@ -311,7 +425,7 @@ public class CuedDanceMusicTests
         r.Play(0);
         r.Do(new Cmd.Next());
         Assert.Equal("b.scd", r.Song(Cat));
-        Assert.True(r.Song() is null or "b.scd");   // never the last song
+        Assert.Equal("b.scd", r.Song());   // still in force on its own emote, and never the last song
         int redraws = r.Pen.Redraws;
         r.Do(new Cmd.Next());
         Assert.Null(r.Pen.DanceMap);
@@ -382,6 +496,23 @@ public class CuedDanceMusicTests
     }
 
     // ------------------------------------------------------------------ refusals and restarts
+
+    [Fact] // [EDGE-cued-dance-music-12]
+    public void RemoveRefused_OldMapStays_Warned_NextSwitchRepairs()
+    {
+        using var r = Swapping();
+        r.Cue(0, Bibbidiba);
+        r.Play(0);
+        r.Pen.FailDanceRemove = 5;
+        r.Do(new Cmd.Next());
+        Assert.Equal(2, r.Pen.DanceMaps.Count);   // one try, not two
+        Assert.Equal("a.scd", r.Song());
+        Assert.Contains(r.C.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
+        Assert.Equal(0, r.Logged("(no redraw)"));   // the music counts as mapped: no swap
+        r.Pen.FailDanceRemove = null;
+        r.Do(new Cmd.Next());
+        Assert.Equal("c.scd", r.Song());
+    }
 
     [Fact] // [EDGE-cued-dance-music-12]
     public void MapRefused_DanceFilesAloneOnce_BothLogged_RetriedNextSwitch()
