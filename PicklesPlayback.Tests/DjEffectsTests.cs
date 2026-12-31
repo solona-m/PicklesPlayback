@@ -13,14 +13,15 @@ public class DjEffectsTests
     {
         byte[] tmb = WingFixtures.Tmb([Enumerable.Repeat((WingItem)"vfx/x.avfx", effects).ToArray()]);
         const int shared = 1 << 20;
-        int at = tmb.Length;
         byte[] big = [.. tmb, .. Enumerable.Repeat((byte)'a', shared), 0];
         BitConverter.TryWriteBytes(big.AsSpan(4), big.Length);
-        foreach (var e in new TmbTimeline(big).Entries.Where(e => e.Magic == "C012"))
+        var t = new TmbTimeline(big);
+        int at = path ? tmb.Length : t.EntriesEnd;   // the lists claim the whole pool, or its unread bytes alone would refuse the file
+        foreach (var e in t.Entries.Where(e => e.Magic == "C012"))
             foreach (var f in e.Fields.Where(f => f.Kind == (path ? TmbFieldKind.String : TmbFieldKind.Floats)))
             {
                 BitConverter.TryWriteBytes(big.AsSpan(e.Body + f.At), at - e.Body);
-                if (!path) BitConverter.TryWriteBytes(big.AsSpan(e.Body + f.CountAt), shared / 4);
+                if (!path) BitConverter.TryWriteBytes(big.AsSpan(e.Body + f.CountAt), (big.Length - at) / 4);
             }
         return big;
     }
