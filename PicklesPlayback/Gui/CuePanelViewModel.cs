@@ -326,7 +326,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
             }
         }
         if (q.Length > 0)
-            all = all.Where(x => x.Row.Key.Option.Contains(q, StringComparison.OrdinalIgnoreCase)
+            all = all.Where(x => x.Row.Key.Option.Contains(q, StringComparison.OrdinalIgnoreCase) || x.Row.Short.Contains(q, StringComparison.OrdinalIgnoreCase)
                                  || (x.Row.Creator?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
                                  || x.ModName.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
 

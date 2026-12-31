@@ -890,6 +890,9 @@ public class CuedDancePlaysTests
         Assert.Equal("Anhka", rows.Single(x => x.Key.Group == "Anhka" && x.Key.Option == "ON").Short);
         if (ticked) Assert.Equal("Anhka: Off", rows.Single(x => x.Key.Group == "Anhka" && x.Kind == DanceRowKind.Off).Short);
         Assert.Equal("Gambare", CueText.DanceValue(Set("Kpop", "Gambare", "ON"), s.Cue.Catalog, s.Cue.Installed));
+        vm.Search = "gambare";   // the search box finds the name shown
+        Assert.Contains(vm.DanceRows(s), x => x.Key == new DanceKey("Kpop", "Gambare", "ON"));
+        Assert.DoesNotContain(vm.DanceRows(s), x => x.Key.Group == "Anhka");
         Assert.Equal("Anhka: OFF", CueText.DanceValue(Set("Kpop", "Anhka", "OFF"), s.Cue.Catalog, s.Cue.Installed));
     }
 
