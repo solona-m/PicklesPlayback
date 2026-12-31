@@ -52,6 +52,9 @@ public sealed record PenumbraWrite(PenumbraWriteKind Kind, Guid Collection, stri
     /// <summary>SetDanceRedirect: the map also has copies of the dance that call the DJ mod's effects.</summary>
     public bool ShowsEffects { get; init; }
 
+    /// <summary>SetDanceRedirect: ...and one of them stands at a venue's booth.</summary>
+    public bool MovesDance { get; init; }
+
     /// <summary>SetOptions: a restore of the values from before Play.</summary>
     public bool Restore { get; init; }
 

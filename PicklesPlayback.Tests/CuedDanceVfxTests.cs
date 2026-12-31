@@ -34,7 +34,7 @@ public class CuedDanceVfxTests
     private static string Option(string name, params (string Path, string File)[] files) =>
         $$"""{ "Name": "{{name}}", "Files": { {{string.Join(",", files.Select(f => $"\"{f.Path}\": \"{f.File}\""))}} } }""";
 
-    private sealed class Rig : IDisposable
+    internal sealed class Rig : IDisposable   // also VenueDancePlaceTests
     {
         public readonly ControllerRig R = new();
         public FakePenumbra Pen => R.Pen;
