@@ -182,6 +182,7 @@ internal sealed class PlaybackController : IDisposable
     private (int, int, SongLibrary, bool, bool, DanceIndex, DanceIndexState)? cueViewStamp;
     // The list of installed dances (docs/design/installed-dances.md): read once wanted, after mod changes, or when forced.
     private readonly DanceIndexStore danceIndex;
+    private readonly DanceCopyStore danceCopies;   // ...and their copies that call the DJ mod's effects
     private readonly DanceMusicStore danceMusic;   // the music the queue's dances bring themselves
     private readonly Func<string, bool> isDanceLoop;
     private (int, int, CueModCatalog)? danceMusicStamp;
@@ -211,7 +212,7 @@ internal sealed class PlaybackController : IDisposable
                               ISeekFiles? seeks = null, IHonorificService? honorific = null,
                               ITitleVfxFiles? titleFiles = null, ITitleTextureFactory? titleTextures = null, Func<string>? titleIds = null,
                               ISongEmitter? songEmitter = null, SongTagStore? songTags = null, DanceIndexStore? danceIndex = null,
-                              ISongStartProbe? songStarts = null, Action? tellSilent = null, DanceMusicStore? danceMusic = null)
+                              ISongStartProbe? songStarts = null, Action? tellSilent = null, DanceMusicStore? danceMusic = null, DanceCopyStore? danceCopies = null)
     {
         this.songTags = songTags ?? new SongTagStore(log);
         this.danceIndex = danceIndex ?? new DanceIndexStore(log);
@@ -241,9 +242,10 @@ internal sealed class PlaybackController : IDisposable
         cueSwapEmote = new CueSwapEmote(player, catalog, emoteGuard);
         this.windowOpen = windowOpen ?? (() => true);
         this.danceMusic = danceMusic ?? new DanceMusicStore(log);
+        this.danceCopies = danceCopies ?? new DanceCopyStore(log);
         var loops = new Dictionary<string, bool>(StringComparer.Ordinal);   // a dance has a path per race, and every queue edit asks for all of them
         isDanceLoop = path => loops.TryGetValue(path, out bool loop) ? loop : loops[path] = catalog.DanceEmotes([path]).Count > 0;
-        cues = new CueApplier(penumbra, () => cueCatalog, () => penumbra.ModDirectory(), isDanceLoop, this.danceMusic.Of);
+        cues = new CueApplier(penumbra, () => cueCatalog, () => penumbra.ModDirectory(), isDanceLoop, this.danceMusic.Of, this.danceCopies.Of);
         titles = new HonorificTitle(honorific ?? new NullHonorific(), log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
@@ -291,7 +293,7 @@ internal sealed class PlaybackController : IDisposable
     public Task? CancelScan()
     {
         scanCts?.Cancel();
-        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel(), danceMusic.Cancel(), seeks?.CancelAll(), scroller?.CancelDrawing() }.OfType<Task>().ToArray();
+        var tasks = new[] { scan, songTags.Cancel(), danceIndex.Cancel(), danceMusic.Cancel(), danceCopies.Cancel(), seeks?.CancelAll(), scroller?.CancelDrawing() }.OfType<Task>().ToArray();
         return tasks.Length switch { 0 => null, 1 => tasks[0], _ => Task.WhenAll(tasks) };
     }
 
@@ -301,22 +303,24 @@ internal sealed class PlaybackController : IDisposable
         var stamp = (Queue.Version, cues.Version, cueCatalog);
         if (danceMusicStamp != stamp && penumbra.Status == PenumbraStatus.Available && !(danceMusicRetryAt > clock.Now))
         {
-            var files = Queue.Cues.Concat(cues.History.Select(h => h.Cue)).SelectMany(c => c.Changes).Concat(cues.CuedDances)
+            var files = cues.CuedDances.Concat(Queue.Cues.Concat(cues.History.Select(h => h.Cue)).SelectMany(c => c.Changes))
                 .SelectMany(c => c.Options.Select(o => (c.Mod, c.Group, Option: o))).Distinct()   // a queue repeats its dances
                 .Select(c => (c.Mod, c.Option, Group: cueCatalog.Find(c.Mod, c.Group)))
                 .Where(x => x.Group is { Role: CueRole.Dance, Type: GroupType.Single })
-                .SelectMany(x => x.Group!.Option(x.Option) is { } o ? DanceMusic.LoopFiles(o, isDanceLoop).Select(f => (x.Mod, Source: f.Value)) : [])
-                .Distinct(DanceMusicStore.KeyComparer).ToList();
+                .SelectMany(x => x.Group!.Option(x.Option) is { } o ? DanceMusic.LoopFiles(o, isDanceLoop).Select(f => (x.Mod, Source: f.Value, Step: DjEffects.IsStepDance(f.Key))) : [])
+                .GroupBy(f => (f.Mod, f.Source), DanceMusicStore.KeyComparer).Select(g => (g.Key.Mod, g.Key.Source, Step: g.Any(f => f.Step))).ToList();
             string? root = files.Count > 0 ? penumbra.ModDirectory() : null;
             bool noRoot = files.Count > 0 && string.IsNullOrEmpty(root);
             danceMusicRetryAt = noRoot ? clock.Now + RefreshInterval : null;   // no per-frame IPC or log spam
             if (!noRoot)
             {
                 danceMusicStamp = stamp;
-                if (files.Count > 0) danceMusic.Request(root!, files);
+                if (files.Count > 0) danceMusic.Request(root!, files.Select(f => (f.Mod, f.Source)).ToList());
+                if (files.Count > 0) danceCopies.Request(root!, files);
             }
         }
         danceMusic.Poll();
+        danceCopies.Poll();
     }
 
     public void OnFrameworkUpdate()
@@ -527,6 +531,7 @@ internal sealed class PlaybackController : IDisposable
             return;
         }
         scanRetryAt = null;
+        danceCopies.SweepLeftovers(root);
         seeks?.SweepLeftovers(root);   // a crash's cut files, once the Penumbra mod folder is known (once per root)
         scanRoot = root;
         scanList = new Dictionary<string, string>(list);

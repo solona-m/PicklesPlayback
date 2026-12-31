@@ -49,6 +49,7 @@ internal sealed class ControllerRig : IDisposable
     public Func<string, (long, DateTime)?>? TagStat;
     // The installed-dances index (CueAllDancesControllerTests): synchronous, so a pass publishes in the frame that starts it.
     public DanceIndexStore? DanceIndex;
+    public DanceCopyStore? DanceCopies;   // CuedDanceVfxTests: synchronous by default
     public DanceMusicStore? DanceMusic;   // CuedDanceMusicTests: synchronous by default
 
     public ControllerRig(Configuration? config = null)
@@ -83,7 +84,8 @@ internal sealed class ControllerRig : IDisposable
             songTags: new SongTagStore(Log, TagRun, TagStat, TagRead),
             danceIndex: DanceIndex ??= new DanceIndexStore(Log, null, f => Task.FromResult(f())),
             songStarts: SongStarts, tellSilent: () => SilentTold++,
-            danceMusic: DanceMusic ??= new DanceMusicStore(Log, f => Task.FromResult(f())));
+            danceMusic: DanceMusic ??= new DanceMusicStore(Log, f => Task.FromResult(f())),
+            danceCopies: DanceCopies ??= new DanceCopyStore(Log, f => Task.FromResult(f())));
         return Controller;
     }
 

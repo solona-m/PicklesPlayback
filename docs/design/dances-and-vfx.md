@@ -256,6 +256,34 @@ that sound to the song's own file. No mod file changes, and the mod's own Sound 
   rewritten instead); (b) a second song with the same dance is heard; (c) the old sound doesn't overlap; (d) a jump lands
   at the right point.
 
+### The DJ mod's effects on other dances
+
+The DJ mod's stages, lasers and fog are started by the dance: the timeline in each of its loop `.pap`s calls the effect slots
+(`vfx/pickles2.avfx` to `pickles30` and a few more), and options such as the large stages only choose what is in a slot.
+Other dances call none, so with one of them on nothing shows. While such a dance is cued and an effect is on, "Cue-cumber
+dance" maps its loop to a copy that also makes the calls. No mod file changes.
+
+- **The calls** are the DJ mod's own list (`DjEffects`), each played once per run of the loop, as its dances do. A dance that
+  calls any slot itself is left alone. `bpmloop-others` isn't added: that one plays the song.
+- **The copies** (`DanceCopyStore`) are made in the background, in a `Cue-cumber dance` folder in Penumbra's mod folder, and named
+  by their content, so sync plugins share them and a dance has one file for every song. Nothing deletes one that may be
+  mapped, by a second game client either: those unused for a day go at a later start. At most 32 MB per dance and 512 MB
+  written per session.
+- **Only when an effect is on:** some slot resolves to a file. Once mapped, a copy stays while its dance does, also when the
+  effects go off: going back would restart the loop, and the song with it.
+- **Only where the dance's own file is what plays**: it would win anyway, or Cue-cumber makes it win ("Which dance wins"). A
+  path another mod has (a race selector, a mod Cue-cumber doesn't list) is left to it. To ask Penumbra, the last song's map is
+  first set to today's without the effects, but only when a setting was written or the path had another dance. A change made
+  by hand in Penumbra between two songs with the same dance isn't noticed.
+- **Step Dance** has a shared timeline (`dance_male_loop.tmb`) that the DJ mod's wings replace. Its copies come with and without
+  the wings' slot (`pickles18`), so the wings never show twice. V5.0.7 has part of a stage in that slot.
+- **Refused or not ready:** the dance plays as it did before, with a log line. The effects are given up first, then the music.
+- The first copy, or the other variant, counts as another dance: the emote's loop runs again once.
+- **Limits:** on a venue stage the DJ mod moves its own dances to fit the booth; others aren't moved. Spotlight's slot plays the song
+  as well, so a silent dance has sound with it. Dances in Multi groups get no effects.
+- UNVERIFIED in game: (a) the stage shows and stays through Bibbidiba's 16 s loop; (b) and on the next song; (c) no echo with
+  Spotlight; (d) the wings show once; (e) people synced to you see it.
+
 A dance option called just "On" is shown by its mod's name (by its group's, when the mod has several such dance groups), and that group's Off as "Bibbidiba: Off".
 
 Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings and temporary mods

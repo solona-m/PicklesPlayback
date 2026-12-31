@@ -387,6 +387,7 @@ internal sealed class FakePenumbra : IPenumbraService
     {
         Calls.Add("Resolve " + gamePath);
         if (ResolveThrows) throw new InvalidOperationException("resolve");
+        if (DanceMap is { } dance && dance.TryGetValue(gamePath, out var d)) return d;   // above every mod
         if (Resolver != null) return Resolver(gamePath);
         if (OtherMappings.TryGetValue(gamePath, out var other)) return other;   // any real mod beats the lowest priority
         if (TitleMods.TryGetValue(Collection, out var mine) && mine.Map.TryGetValue(gamePath, out var p)) return p;

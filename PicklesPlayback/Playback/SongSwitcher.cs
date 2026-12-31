@@ -49,6 +49,9 @@ public sealed record PenumbraWrite(PenumbraWriteKind Kind, Guid Collection, stri
     /// <summary>SetDanceRedirect: the map also points the dance's own music at the song.</summary>
     public bool PlaysSong { get; init; }
 
+    /// <summary>SetDanceRedirect: the map also has copies of the dance that call the DJ mod's effects.</summary>
+    public bool ShowsEffects { get; init; }
+
     /// <summary>SetOptions: a restore of the values from before Play.</summary>
     public bool Restore { get; init; }
 
