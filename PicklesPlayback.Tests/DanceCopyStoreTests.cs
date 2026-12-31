@@ -497,6 +497,24 @@ public sealed class DanceCopyStoreTests : IDisposable
         Assert.Equal(lines, log.Lines.Count);   // not tried every frame
     }
 
+    [Fact] // [EDGE-venue-dance-place-8][EDGE-venue-dance-place-11]
+    public void SecondVariantCouldntBeMade_MovedFileStays_RetriedAfterAMinute()
+    {
+        mods.WriteBytes("M", "a.pap", Movable());
+        var s = Store();
+        string file = Settled(s).Move!.File!;
+        string own = Get(s, step: true).File!;
+        using (File.Open(own, FileMode.Open, FileAccess.Read, FileShare.None)) s.Poll();
+        void Kept() => Assert.Equal((MoveOutcome.NotWritten, true), (s.Of("M", "a.pap")!.Move!.Outcome, s.Of("M", "a.pap")!.IsMoved(file)));
+        Kept();
+        now = now.AddSeconds(59);
+        Settled(s, step: true);
+        Kept();
+        now = now.AddSeconds(2);
+        var move = Settled(s, step: true).Move!;
+        Assert.Equal((MoveOutcome.Moved, file, true), (move.Outcome, move.File, File.Exists(move.WithoutWings)));
+    }
+
     [Fact] // [EDGE-venue-dance-place-6]
     public void MovedFileGone_MadeAgainAfterTheNextPass()
     {

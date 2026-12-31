@@ -121,6 +121,15 @@ public class DanceFitTests
         Assert.Equal(MoveOutcome.Unreadable, Move(havok, out _));
     }
 
+    [Fact] // [AC-venue-dance-place-1]
+    public void QuantizedStepIsNegative_FurthestEndStillFound()
+    {
+        byte[] havok = HavokFixtures.Make(Fmt.Quantized, change: f => (f.Front, f.Back) = (f.Back, f.Front));
+        Assert.Equal(0.1f, DanceFit.Hips(havok).Forward.Max, 0.001f);
+        Assert.Equal(MoveOutcome.Moved, Move(havok, out _));
+        Assert.Equal(0.32f, DanceFit.Hips(havok).Forward.Max, 0.001f);
+    }
+
     [Theory] // [EDGE-venue-dance-place-15]
     [InlineData(1, 2, 3)]
     [InlineData(2, 3, 1)]
