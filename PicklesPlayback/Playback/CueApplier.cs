@@ -25,7 +25,7 @@ internal sealed record CueBaselineMod(Guid Collection, string ModDirectory, stri
     }
 }
 
-public enum CueSkipKind { ReadFailed, ModOff, Change, NotOurs, Companion }
+public enum CueSkipKind { ReadFailed, ModOff, Change, NotOurs, Companion, MusicUnread, MusicSong }
 
 /// <summary>Something a cue apply or a restore didn't do, for the change log (which words it).</summary>
 /// <param name="Companion">For <see cref="CueSkipKind.Companion"/>: the choice <paramref name="Group"/> needs that wasn't set as asked.</param>
@@ -53,8 +53,23 @@ internal sealed record CueResult(IReadOnlyList<PenumbraWrite> Writes, IReadOnlyL
 /// back on Stop. Every write is a Cue-cumber temporary setting, one per mod with all its changes, or the temporary mod
 /// that makes a cued dance win (<see cref="DanceOverride"/>); the saved collection is never written. Framework thread only.
 /// </summary>
-internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> catalog, Func<string?>? modRoot = null)
+/// <param name="isDanceLoop">A game path is a dance emote's loop (<see cref="Emotes.EmoteCatalog.DanceEmotes"/>).</param>
+/// <param name="danceMusic">A dance file's own music paths by mod and source; null: not read yet (<see cref="DanceMusicStore"/>).</param>
+internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> catalog, Func<string?>? modRoot = null,
+                                 Func<string, bool>? isDanceLoop = null, Func<string, string, IReadOnlyList<string>?>? danceMusic = null)
 {
+    private const int MaxMusicPaths = 32;
+
+    // The last redirect's two parts: the dance files in one collection, and the music paths that play the song.
+    private (Guid Collection, IReadOnlyDictionary<string, string> Files) mappedDance = (Guid.Empty, new Dictionary<string, string>());
+    private IReadOnlyList<string> mappedMusic = Array.Empty<string>();
+
+    /// <summary>The cued dances' own music paths that play the song's file now. A jump maps them to its cut as well.</summary>
+    public IReadOnlyList<string> MusicPaths => penumbra.HasDanceRedirect ? mappedMusic : Array.Empty<string>();
+
+    /// <summary>The song is heard through a dance's own sound: the game's song hooks can't see it, and running the emote again restarts it.</summary>
+    public bool PlaysMusic => MusicPaths.Count > 0;
+
     private readonly Dictionary<string, CueBaselineMod> baseline = new(StringComparer.Ordinal);
     private CueValues live = CueValues.Empty;
     private IReadOnlyList<CueChange> cued = Array.Empty<CueChange>();   // the last apply's cued dances, newest first
@@ -131,9 +146,9 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
 
     /// <summary>
     /// Applies the fold through <paramref name="entryId"/> (<see cref="CueHistory.Steps"/>): writes each mod whose target differs from what's on now.
-    /// No IPC at all when nothing is ticked or nothing is managed.
+    /// No IPC at all when nothing is ticked or nothing is managed. <paramref name="song"/>: what a cued dance's own music is replaced with.
     /// </summary>
-    public CueResult Apply(QueueModel queue, Guid entryId)
+    public CueResult Apply(QueueModel queue, Guid entryId, Song? song = null)
     {
         var cat = catalog();
         int n = queue.IndexOf(entryId);
@@ -257,10 +272,10 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         History = steps.Select(x => new CuePlayed(x.EntryId, x.Cue)).ToList();
         cued = fold.CuedDances.Reverse().Select(k => new CueChange(k.Mod, k.Group, fold.Get(k.Mod, k.Group)!)).ToList();
         Version++;
-        var (redirected, unmapped) = RedirectDances(coll.Id, cat, writes, warnings);
+        var (redirected, otherDance, unmapped) = RedirectDances(coll.Id, cat, song, writes, warnings, skipped);
         wrote |= redirected;
-        danceChanged |= redirected;
-        refreshable &= !redirected;   // another file on a path the dance has loaded: only a redraw is known to show it
+        danceChanged |= otherDance;   // music alone isn't another dance: the emote's loop would start the song again
+        refreshable &= !redirected && !PlaysMusic;   // another file on a path the dance has loaded: only a redraw is known to show it
 
         // This song's own cue: why a change didn't apply, and dance overlaps that have no Off.
         foreach (var (change, problem) in CueFolding.Problems(queue.Entries[n].Cue, cat, null))
@@ -302,30 +317,101 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         cued = Array.Empty<CueChange>();
         var writes = new List<PenumbraWrite>();
         var warnings = new List<string>();
-        bool changed = RemoveRedirect(writes, warnings);
-        return writes.Count == 0 ? CueResult.None : new CueResult(writes, warnings, [], [], changed, changed);
+        bool dance = MappedDance(null).Count > 0, changed = RemoveRedirect(writes, warnings);
+        return writes.Count == 0 ? CueResult.None : new CueResult(writes, warnings, [], [], changed && dance, changed);
     }
 
     /// <summary>
     /// Makes the cued dances' files win where another mod's always-on dance would (docs/design/dances-and-vfx.md, "Which
-    /// dance wins"). Changed: Penumbra's map did. Unmapped: the losses that remain (no usable file, or refused).
+    /// dance wins"), and their own music play the song. Changed: Penumbra's map did. OtherDance: its dance files did.
+    /// Unmapped: the losses that remain (no usable file, or refused).
     /// </summary>
-    private (bool Changed, IReadOnlyList<DanceLoss> Unmapped) RedirectDances(Guid collection, CueModCatalog cat, List<PenumbraWrite> writes, List<string> warnings)
+    private (bool Changed, bool OtherDance, IReadOnlyList<DanceLoss> Unmapped) RedirectDances(Guid collection, CueModCatalog cat, Song? song,
+                                                                                              List<PenumbraWrite> writes, List<string> warnings, List<CueSkip> skipped)
     {
         var losses = DanceOverride.Losses(CuedDances.ToList(), cat, live, dir => priorities.GetValueOrDefault(dir));
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         var unmapped = new List<DanceLoss>();
-        string? root = losses.Count > 0 ? modRoot?.Invoke() : null;
+        var before = MappedDance(collection);
+        var music = OwnMusic(cat, song, skipped);
+        string? root = losses.Count > 0 || music.Count > 0 ? modRoot?.Invoke() : null;
         foreach (var l in losses)
             if (!string.IsNullOrEmpty(root) && l.Source != null && SongSource.TryResolve(root, l.Mod, l.Source, out string file) && File.Exists(file)) map[l.Path] = file;
             else unmapped.Add(l);
-        if (map.Count == 0) return (RemoveRedirect(writes, warnings), unmapped);
-        var r = penumbra.SetDanceRedirect(collection, map);
-        if (r.Outcome == SeekRedirectOutcome.Unchanged) return (false, unmapped);
-        writes.Add(new PenumbraWrite(PenumbraWriteKind.SetDanceRedirect, collection, "", null, null, r.Result));
-        if (r.Outcome == SeekRedirectOutcome.RemoveFailed && penumbra.HasDanceRedirect) warnings.Add(StaysOn(r.Result));   // the last dance's
-        return r.Outcome == SeekRedirectOutcome.Set ? (true, unmapped) : (r.Outcome == SeekRedirectOutcome.AddFailedAfterRemove, losses);
+        string? songFile = null;
+        if (music.Count > 0 && (string.IsNullOrEmpty(root) || SongSource.PickSource(song!.SongFiles) is not { } source
+                                || !SongSource.TryResolve(root, song.Key.ModDirectory, source, out songFile) || !File.Exists(songFile)))
+        {
+            foreach (string mod in music.Values.Distinct(StringComparer.Ordinal)) skipped.Add(new CueSkip(CueSkipKind.MusicSong, mod));
+            music.Clear();
+        }
+        if (map.Count == 0 && music.Count == 0)
+        {
+            bool removed = RemoveRedirect(writes, warnings);
+            return (removed, removed && before.Count > 0, unmapped);
+        }
+        var all = new Dictionary<string, string>(map, StringComparer.Ordinal);
+        foreach (string path in music.Keys) all[path] = songFile!;
+        var outcome = Set(all);
+        bool wentAway = outcome == SeekRedirectOutcome.AddFailedAfterRemove;
+        if (outcome is SeekRedirectOutcome.AddFailed or SeekRedirectOutcome.AddFailedAfterRemove && map.Count > 0 && music.Count > 0)
+        {
+            music.Clear();   // the dance itself matters more than its music
+            outcome = Set(map);
+        }
+        switch (outcome)
+        {
+            case SeekRedirectOutcome.Set or SeekRedirectOutcome.Unchanged:
+                (mappedDance, mappedMusic) = ((collection, map), music.Keys.ToList());
+                return (outcome == SeekRedirectOutcome.Set, outcome == SeekRedirectOutcome.Set && !Same(before, map), unmapped);
+            case SeekRedirectOutcome.RemoveFailed when !wentAway:   // the last map stays whole
+                return (false, false, losses);
+            default:
+                ForgetMapped();
+                return (wentAway, wentAway && before.Count > 0, losses);
+        }
+
+        SeekRedirectOutcome Set(IReadOnlyDictionary<string, string> files)
+        {
+            var r = penumbra.SetDanceRedirect(collection, files);
+            if (r.Outcome == SeekRedirectOutcome.Unchanged) return r.Outcome;
+            writes.Add(new PenumbraWrite(PenumbraWriteKind.SetDanceRedirect, collection, "", null, null, r.Result));
+            if (r.Outcome == SeekRedirectOutcome.RemoveFailed && penumbra.HasDanceRedirect) warnings.Add(StaysOn(r.Result));   // the last dance's
+            return r.Outcome;
+        }
     }
+
+    // The music paths of the cued Single dances in force, each with its mod. Newest first: a loop a newer dance replaces doesn't play.
+    private Dictionary<string, string> OwnMusic(CueModCatalog cat, Song? song, List<CueSkip> skipped)
+    {
+        var music = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (song == null || isDanceLoop == null || danceMusic == null) return music;
+        var owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in CuedDances)
+        {
+            if (cat.Find(c.Mod, c.Group) is not { Type: GroupType.Single } g) continue;
+            bool unread = false;
+            foreach (var o in c.Options.Select(g.Option).OfType<CueOption>())
+                foreach (string source in DanceMusic.LoopFiles(o, isDanceLoop).Where(f => owned.Add(f.Key)).Select(f => f.Value).Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    if (danceMusic(c.Mod, source) is not { } own) { unread = true; continue; }
+                    // A path the song itself brings plays the song already.
+                    if (own.Any(p => song.GamePaths.Contains(p, StringComparer.OrdinalIgnoreCase))) continue;
+                    if (music.Count < MaxMusicPaths && DanceMusic.Pick(own, cat.Mod(c.Mod)!) is { } path) music.TryAdd(path, c.Mod);
+                }
+            if (unread) skipped.Add(new CueSkip(CueSkipKind.MusicUnread, c.Mod));
+        }
+        return music;
+    }
+
+    // The dance files Penumbra has mapped now, in this collection (null: any). It forgets them at a restart, so this does too.
+    private IReadOnlyDictionary<string, string> MappedDance(Guid? collection) =>
+        penumbra.HasDanceRedirect && (collection == null || collection == mappedDance.Collection) ? mappedDance.Files : new Dictionary<string, string>();
+
+    private void ForgetMapped() => (mappedDance, mappedMusic) = ((Guid.Empty, new Dictionary<string, string>()), Array.Empty<string>());
+
+    private static bool Same(IReadOnlyDictionary<string, string> a, IReadOnlyDictionary<string, string> b) =>
+        a.Count == b.Count && a.All(f => b.TryGetValue(f.Key, out string? p) && p == f.Value);
 
     private static string StaysOn(IpcResult r) => string.Format(Strings.Cue.DanceCleanupFailedFmt, r.Message);
 
@@ -335,6 +421,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         var r = penumbra.RemoveDanceRedirects();
         writes.Add(new PenumbraWrite(PenumbraWriteKind.RemoveDanceRedirect, Guid.Empty, "", null, null, r));
         if (!r.Ok) warnings.Add(StaysOn(r));
+        else ForgetMapped();
         return r.Ok;   // refused: still tracked, so the next switch, Stop or unload tries again
     }
 

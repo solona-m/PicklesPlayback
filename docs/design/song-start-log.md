@@ -50,6 +50,8 @@ Why 10 s: this one speaks to a DJ in the middle of a set. It allows for slow PCs
 - **Base animation** is only the id the game was last given. **Timeline: yes** says a timeline was handed over for it, not that it still
   runs or started its effect. **No** means there is none: the game sets the id first, and creating the timeline can fail.
 
+A dance whose own music plays the song (dances-and-vfx.md) is judged like any other: the sound's file is the song's.
+
 ## The loop restart
 
 The dance starts its VFX, and the VFX start the song. A redraw can leave the dance running on the DJ's client without them. So when a

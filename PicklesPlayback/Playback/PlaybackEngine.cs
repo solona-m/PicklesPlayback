@@ -90,6 +90,7 @@ internal sealed class PlaybackEngine
     private bool seekRedrawn;                // taken by the controller on that redraw's frame
     private bool trimAfterRedraw;            // delete every cut file but the current one after the next redraw
     private ChangeCause? seekCause;
+    private IReadOnlyList<string> cutMusic = Array.Empty<string>();   // the dance music paths the jump's mod was given
     private string? cleanupWarning;          // the exact "couldn't remove the jump's temporary mod" text shown, if any
 
     // Song swap (docs/design/song-swap.md).
@@ -301,8 +302,9 @@ internal sealed class PlaybackEngine
     {
         if (cues == null || State != PlaybackState.Playing || CurrentEntryId != entryId || CurrentSong is not { } song) return ApplyNowResult.NotPlaying;
         var cause = new ChangeCause(ChangeReason.ApplyCue, CommandSource.Window);
-        var r = cues.Apply(queue, entryId);
+        var r = cues.Apply(queue, entryId, song);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
+        if (r.Wrote) MapCutMusic(cause);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
         bool otherEmote = emoteSwitches();
         if (r.Wrote || otherEmote) startCheck?.End(cause.Describe());
@@ -589,7 +591,7 @@ internal sealed class PlaybackEngine
             if (cues != null)
             {
                 // Dances & VFX in the same switch, before the one redraw.
-                var cr = cues.Apply(queue, entryId);
+                var cr = cues.Apply(queue, entryId, song);
                 changeLog.Cued(cause, song!, cr, chainNoOffLogged);
                 if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
                 pendingDanceChange = cr.DanceChanged;
@@ -816,7 +818,7 @@ internal sealed class PlaybackEngine
             return;
         }
         MakeWayForSeek(p.Cause);
-        var r = penumbra.SetSeekRedirect(id, cut.Files);
+        var r = penumbra.SetSeekRedirect(id, WithDanceMusic(cut));
         changeLog.Seeked(p.Cause, p.Song, cut.Start, r);
         OnRedirect(p.Cause, cut, r);
     }
@@ -880,6 +882,40 @@ internal sealed class PlaybackEngine
             SeekFailure.ReadFailed => "the song's file couldn't be read",
             _ => "the song's file can't be cut",
         });
+    }
+
+    // The cut's files, and the paths of a cued dance's own music, which play the song too. The jump's mod is above the dance's,
+    // which always names the song's own file: with the jump's gone, that one plays again.
+    private IReadOnlyDictionary<string, string> WithDanceMusic(SeekCut cut)
+    {
+        cutMusic = cues?.MusicPaths ?? Array.Empty<string>();
+        if (cutMusic.Count == 0 || SongSource.PickSource(cut.Files) is not { } file) return cut.Files;
+        var files = new Dictionary<string, string>(cut.Files, StringComparer.Ordinal);
+        foreach (string path in cutMusic) files.TryAdd(path, file);
+        return files;
+    }
+
+    // Apply now put on a dance with other music while a jump is on: that music gets the cut as well, before the redraw.
+    private void MapCutMusic(ChangeCause cause)
+    {
+        if (!seekActive || currentCut is not { } cut || CurrentSong is not { } song || cues!.MusicPaths.SequenceEqual(cutMusic)) return;
+        if (penumbra.PlayerCollection() is not { Ok: true } coll) return;
+        var last = cutMusic;
+        var r = penumbra.SetSeekRedirect(coll.Id, WithDanceMusic(cut));
+        changeLog.Seeked(cause, song, cut.Start, r);
+        seekAppliedThisFrame = true;   // the redraw comes after this settles
+        if (r.Outcome == SeekRedirectOutcome.Set) return;
+        if (r.Outcome == SeekRedirectOutcome.RemoveFailed)   // the jump's last map, and its cut, stay
+        {
+            cutMusic = last;
+            Message = string.Format(Strings.NowPlaying.SeekRefusedFmt, r.Result.Message);
+            return;
+        }
+        // No jump any more: the redraw that follows plays the song's own file from its start, then the cut goes.
+        seekActive = r.Outcome == SeekRedirectOutcome.AddFailed;
+        currentCut = null;
+        trimAfterRedraw = true;
+        Message = string.Format(Strings.NowPlaying.SeekRefusedUndoneFmt, r.Result.Message);
     }
 
     /// <summary>What Penumbra did with the seek mod: in place (redraw next frame), the earlier one kept, or none left.</summary>
@@ -1389,6 +1425,7 @@ internal sealed class PlaybackEngine
     // A cued dance that hasn't played a song this session may have no song effect at all: silence says nothing about it.
     private bool SoundExpected(SongStartCheck.Look? look, bool fromStop)
     {
+        if (cues?.PlaysMusic == true) return false;   // the hooks only see bpm*.scd sounds
         if (startCheck == null || look == null || cues?.DanceMod == null) return true;
         var emote = (fromStop ? emoteAtPlay() : null) ?? look.Sample.Dance?.Emote;
         return emote is { } e && startCheck.Proven(e);
@@ -1442,6 +1479,7 @@ internal sealed class PlaybackEngine
     private bool TryBeginSwap(SwapKind kind, Song song)
     {
         if (swapper == null || !swapper.Allowed) return false;   // setting off or scroller on: no swap, no log line
+        if (cues?.PlaysMusic == true) { NoSwap(song, "the dance plays the song through its own sound"); return false; }
         if (redrawOwed) { NoSwap(song, owedWhy ?? "Penumbra changed since the last redraw"); return false; }
         if (!swapper.CanSwap(song.GamePaths, out string path))
         {

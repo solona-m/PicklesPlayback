@@ -4,7 +4,7 @@ using PicklesPlayback.ModUpdate.Wings;
 namespace PicklesPlayback.Tests.Support;
 
 /// <summary>One item of a synthetic track; a plain string is an effect (C012).</summary>
-internal sealed record WingItem(string Magic, string Path = "", float Seed = 1)
+internal sealed record WingItem(string Magic, string Path = "", float Seed = 1, int Loop = 0)
 {
     public static implicit operator WingItem(string effect) => new("C012", effect);
 }
@@ -80,6 +80,7 @@ internal static class WingFixtures
                     BitConverter.GetBytes(3).CopyTo(entries[e], 8 + 28 + f * 8);
                     pointers.Add((e, 24 + f * 8, 0, Enumerable.Range(0, 3).SelectMany(n => BitConverter.GetBytes(it.Seed + f + n / 10f)).ToArray()));
                 }
+            if (it.Magic == "C063") BitConverter.GetBytes(it.Loop).CopyTo(entries[e], 8 + 4);
             pointers.Add((e, path, 2, Encoding.Latin1.GetBytes(it.Path + "\0")));
         }
 

@@ -291,6 +291,10 @@ internal sealed class FakePenumbra : IPenumbraService
     public IReadOnlyDictionary<string, string>? DanceMap { get; set; }
     public bool HasDanceRedirect => DanceMap != null;
     public int? FailDanceSet { get; set; }
+    /// <summary>With <see cref="FailDanceSet"/>: only for these maps.</summary>
+    public Func<IReadOnlyDictionary<string, string>, bool>? FailDanceSetFor { get; set; }
+    /// <summary>Every map ever asked for.</summary>
+    public List<IReadOnlyDictionary<string, string>> DanceMaps { get; } = new();
     /// <summary>The remove before an add answers this code: the earlier map stays.</summary>
     public int? FailDanceRemove { get; set; }
     public int? FailDanceClear { get; set; }
@@ -300,8 +304,9 @@ internal sealed class FakePenumbra : IPenumbraService
         if (DanceMap is { } now && now.Count == files.Count && files.All(f => now.GetValueOrDefault(f.Key) == f.Value))
             return new SeekRedirect(SeekRedirectOutcome.Unchanged, IpcResult.Success);
         Calls.Add("DanceSet");
+        DanceMaps.Add(new Dictionary<string, string>(files));
         if (FailDanceRemove is int rc) return new SeekRedirect(SeekRedirectOutcome.RemoveFailed, new IpcResult(rc));
-        if (FailDanceSet is int c)
+        if (FailDanceSet is int c && FailDanceSetFor?.Invoke(files) != false)
         {
             bool had = DanceMap != null;
             DanceMap = null;

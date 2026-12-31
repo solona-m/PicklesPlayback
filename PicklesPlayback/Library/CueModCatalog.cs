@@ -60,6 +60,9 @@ internal sealed record CueGroup(string Mod, string Name, GroupType Type, CueRole
 /// <summary>A ticked dance &amp; VFX mod. <see cref="IsSongMod"/>: it has songs in the current library.</summary>
 internal sealed record CueMod(string Directory, string Name, bool IsSongMod, IReadOnlyList<CueGroup> Groups)
 {
+    /// <summary>The .scd game paths (lower case) any of its options brings a file for, left-alone groups too (<see cref="DanceMusic.Pick"/>).</summary>
+    public IReadOnlySet<string> Sounds { get; init; } = new HashSet<string>();
+
     public CueGroup? Group(string name)
     {
         foreach (var g in Groups)
@@ -146,7 +149,11 @@ internal sealed class CueModCatalog
                 groups.Add(new CueGroup(t.ModDirectory, g.Name, g.Type, role, locked, !hasOverride, options, OffOf(g.Type, options),
                                         g.DefaultOptions ?? DefaultFirst(g.Type, options), guess));
             }
-            mods.Add(new CueMod(t.ModDirectory, read.ModName, isSongMod(t.ModDirectory), groups));
+            mods.Add(new CueMod(t.ModDirectory, read.ModName, isSongMod(t.ModDirectory), groups)
+            {
+                Sounds = read.Groups.SelectMany(g => g.Options).SelectMany(o => o.SongFiles?.Keys ?? Enumerable.Empty<string>())
+                             .Select(p => p.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal),
+            });
         }
         return new CueModCatalog(mods, ticked.Select(t => t.ModDirectory).Where(d => !string.IsNullOrEmpty(d)).ToList());
     }

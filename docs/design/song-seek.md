@@ -57,6 +57,9 @@ falls back to the redraw below.
    needs no character. A collection change removes the mod from the previous collection, and unload removes it
    everywhere.
 
+While a cued dance's own music plays the song (dances-and-vfx.md, "A dance's own music"), the seek mod maps that sound to the
+cut too. Apply now during a jump sets the seek mod again when that sound changed.
+
 ## The SCD files (surveyed over all 2426 song SCDs in the DJ mod)
 
 - **Header:** "SEDBSSCF"; u32 file size at 0x10; u16 entry count at 0x34; u32 offset of the audio offset table at

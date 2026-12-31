@@ -63,6 +63,9 @@ A jump (progress bar) swaps the same way against its cut, or the song's own file
 queue always redraw; Apply now redraws, unless Change dances and VFX without redrawing me runs the dance emote instead
 (`dance-vfx-swap.md`).
 
+Never while a cued dance's own music plays the song (dances-and-vfx.md): its sound isn't a `bpm*.scd`, so the hooks can't see it.
+The silent song check rests then too.
+
 ## What the DJ sees
 
 - During a switch swap (including the file wait) the now-playing line says **Switching songs** instead of a redraw

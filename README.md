@@ -222,7 +222,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
     loop starts again on your screen, without its intro. Nothing is sent to the server for it, so people watching you
     see the new dance only through their sync tool's redraw, and may see the old dance or be out of step until your
     next full emote. A dance made for another emote (one that replaces Hum, say) is done with that emote, in full, and the
-    On Play emote comes back with the next song that needs it: those are normal emotes, so people near you see them. You can turn that off in Settings. Saved queues keep their songs' changes.
+    On Play emote comes back with the next song that needs it: those are normal emotes, so people near you see them.
+    If such a dance has its own looping music, you hear your queued song instead. Sound effects stay, and so does music that
+    doesn't loop by itself (some K-pop dances, Thriller). You can turn that off in Settings. Saved queues keep their songs' changes.
 
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`, `/pickles effects`.
 They work with the window closed too; autoplay runs only while it's open.

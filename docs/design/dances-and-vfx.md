@@ -226,7 +226,29 @@ emote has `EmoteMode.ConditionMode` 3 (sitting and sleeping are 11). A dance tha
 - The On Play emote counts as chosen at Play. A change to it waits for the next one.
 - Next within a second of Play no longer loses the emote: it waits for the new song's redraw.
 - A dropped dance replaces the song's other dance when both match a dance emote, even on different files.
-- A dance that brings its own sound instead of the DJ song effect plays that: the queued song isn't heard during it.
+
+### A dance's own music
+
+DJ dances play the song's file through `sound/bpm*.scd`. Others name a sound of their own ("[milk] Bibbidiba":
+`sound/stonefly.scd`), so the queued song wouldn't be heard. While a song's cued dance is on, "Cue-cumber dance" also maps
+that sound to the song's own file. No mod file changes, and the mod's own Sound option doesn't matter.
+
+- Music is a `C063` entry of the dance emote's loop `.pap` whose loop field (the int at body+4) is -1: it plays as long as
+  the dance does. One per file: the first the mod brings a sound for, else the first. Start files are left alone.
+- **Left alone:** sounds of a set length. They can be effects (a clap, a voice), and music of a set length would start the
+  queued song again with every run of the dance. So K-pop, Thriller and Kill This Love dances still play their own music.
+  Also dances that already use a `bpm*` sound or effect, a path the song itself brings, and dances on without a cue.
+- The files are read in the background when a song gets the dance (`DanceMusicStore`), and again only when they change. A
+  song never waits: one not read yet logs a line, and the next switch or Apply now maps it.
+- Each song points the sound at its own file, with a redraw. That alone isn't another dance, so the emote's loop isn't run
+  again (it would start the song again). A jump's temporary mod maps the sound to the cut; the dance's never names a cut.
+- While it is mapped, songs don't swap without a redraw, dances aren't shown without one, and the hook-based song sound
+  check rests: the hooks only see `bpm*` sounds.
+- A song file that can't be used leaves the dance's own music, with a log line. If Penumbra refuses the map, the dance files
+  are mapped alone.
+- UNVERIFIED in game, in this order: (a) the song runs on past Bibbidiba's 16 s loop (if not, the `.pap` has to be
+  rewritten instead); (b) a second song with the same dance is heard; (c) the old sound doesn't overlap; (d) a jump lands
+  at the right point.
 
 A dance option called just "On" is shown by its mod's name (by its group's, when the mod has several such dance groups), and that group's Off as "Bibbidiba: Off".
 
