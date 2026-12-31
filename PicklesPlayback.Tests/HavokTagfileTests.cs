@@ -124,4 +124,12 @@ public class HavokTagfileTests
         try { HavokTagfile.Read(file); } catch (WingFormatException) { }   // its columns are charged too
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 64 << 20);
     }
+
+    [Fact] // [EDGE-venue-dance-place-4]
+    public void NewerVersion_NoClassLayoutAfterTheHeader_Refused()
+    {
+        byte[] magic = [0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0];
+        Assert.Throws<WingFormatException>(() => HavokTagfile.Read([.. magic, 2, 10, 2, 65, .. Enumerable.Repeat((byte)0x15, 200)]));
+        Assert.Throws<WingFormatException>(() => HavokTagfile.Read([.. magic, 2, 12]));   // version 6
+    }
 }

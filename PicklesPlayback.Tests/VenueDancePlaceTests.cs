@@ -357,8 +357,11 @@ public class VenueDancePlaceTests
         r.Play(0);
         string file = r.Mapped(StepLoop)!;
         int restarts = r.Restarts;
-        r.Cue(2, Bibbidiba);   // another pass; the switch comes right after it
-        r.Next();
+        r.C.Post(new Edit.EditCue([r.Id(2)], new CueEdit.Replace(new Cue([Bibbidiba]))));   // another pass...
+        r.C.Post(new Cmd.Next());   // ...and the switch right after it, in the same frame
+        r.R.Update();
+        Assert.Null(Copy(r, "Milk", "bib.pap").Move);   // so no move has run since
+        r.R.Wait(5);
         Assert.Equal((file, restarts), (r.Mapped(StepLoop), r.Restarts));
         Assert.Equal(0.32f, Front(file));
     }
@@ -401,7 +404,10 @@ public class VenueDancePlaceTests
         Ready(r);
         string file = r.Mapped(StepLoop)!;
         int redraws = r.Pen.Redraws, restarts = r.R.Emote.Restarted.Count;
-        if (applyNow) { Cue(r, 0, Cat, RefitOn); r.Apply(0); }
+        if (applyNow) Cue(r, 0, Cat, RefitOn);
+        emitter.Calls.Clear();
+        var before = r.C.Engine.Snapshot().Elapsed;
+        if (applyNow) r.Apply(0);
         else r.Next();
         Assert.Equal("On", r.Pen.Selected("Venue", "Refit"));
         if (on)
@@ -409,7 +415,27 @@ public class VenueDancePlaceTests
             Assert.Equal((file, redraws, restarts + 1), (r.Mapped(StepLoop), r.Pen.Redraws, r.R.Emote.Restarted.Count));
             Assert.Equal(1, r.Logged("ran instead of a redraw"));
             Assert.Equal(1, r.Logged("keeps its own place"));
+            Assert.Equal(applyNow ? [] : ["Hold", "Resume"], emitter.Writes);   // the switch's own swap; Apply now leaves the song alone
+            if (applyNow) Assert.Equal(before + TimeSpan.FromSeconds(5), r.C.Engine.Snapshot().Elapsed);
         }
         else Assert.Equal((0.32f, redraws + 1), (At(r), r.Pen.Redraws));
+    }
+
+    [Fact] // [EDGE-venue-dance-place-18][AC-venue-dance-place-5]
+    public void OwnMusicDance_RedrawsAnyway_SoItMoves()
+    {
+        using var r = Venue(booth: "Off", more: c =>
+        {
+            c.SongEmitter = new FakeSongEmitter();
+            c.Config.ExperimentalSongSwap = c.Config.ExperimentalCueSwap = true;
+            c.Config.TitleVfxEnabled = false;
+        });
+        Cue(r, 0, Bibbidiba);
+        r.Play(0);
+        Assert.Equal(0.1f, At(r, HumLoop));
+        int redraws = r.Pen.Redraws;
+        Cue(r, 0, Bibbidiba, RefitOn);
+        r.Apply(0);
+        Assert.Equal((0.32f, redraws + 1), (At(r, HumLoop), r.Pen.Redraws));
     }
 }

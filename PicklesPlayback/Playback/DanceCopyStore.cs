@@ -30,10 +30,25 @@ internal sealed record DanceCopy(string? File, string? WithoutWings = null, bool
     /// <summary>The file to play; the unmoved one where there is no moved one.</summary>
     public string? Pick(bool moved, bool withoutWings) => (moved ? withoutWings ? Move?.WithoutWings : Move?.File : null) ?? (withoutWings ? WithoutWings : File);
 
+    /// <summary>
+    /// The file for a dance path, and whether the dance goes on with it. The place at a booth is chosen when a dance starts: another
+    /// file would start one that goes on again, and the song. It follows the booth only when the loop starts again anyway.
+    /// </summary>
+    /// <param name="now">What the path has now.</param>
+    /// <param name="restarts">The loop starts again whatever is chosen.</param>
+    public (string File, bool GoesOn) Choose(string? now, bool restarts, bool venue, bool withoutWings, Func<string, bool> exists)
+    {
+        string At(bool booth) => Pick(booth, withoutWings) is { } f && (!booth || exists(f)) ? f : Pick(false, withoutWings)!;
+        if (restarts || now == null || !Is(now)) return (At(venue), false);
+        string same = At(IsMoved(now));
+        return Same(same, now) ? (same, true) : (At(venue), false);   // the wings variant changes, or the file is gone
+    }
+
     private static bool Same(string file, string? own) => string.Equals(file, own, StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>What became of moving a <see cref="DanceCopy"/> to a venue's booth (<see cref="DanceFit"/>). The files are there for Moved only.</summary>
+/// <summary>What became of moving a <see cref="DanceCopy"/> to a venue's booth (<see cref="DanceFit"/>).</summary>
+/// <param name="File">There for Moved; also when only the variant without the wings, asked for later, couldn't be made.</param>
 internal sealed record DanceMove(MoveOutcome Outcome, string? File = null, string? WithoutWings = null);
 
 /// <summary>
@@ -59,6 +74,7 @@ internal sealed class DanceCopyStore
     private readonly Func<DateTime> utcNow;
     private readonly long maxSource, maxSession, maxMoved;
     private readonly int maxPathBytes;
+    private readonly Action<TimeSpan> wait;
 
     private sealed class LimitReachedException : Exception;
 
@@ -80,8 +96,9 @@ internal sealed class DanceCopyStore
     /// <param name="run">Runs a pass (default: a worker); tests pass a synchronous or deferred one.</param>
     public DanceCopyStore(ILogSink log, Func<Func<Dictionary<(string Mod, string Source), DanceCopy>?>, Task<Dictionary<(string Mod, string Source), DanceCopy>?>>? run = null,
                           Func<DateTime>? utcNow = null, long maxSource = MaxSourceBytes, long maxSession = MaxSessionBytes, int maxPathBytes = TitleVfxFileStore.MaxPathBytes,
-                          long maxMoved = MaxMovedBytes)
+                          long maxMoved = MaxMovedBytes, Action<TimeSpan>? wait = null)
     {
+        this.wait = wait ?? (t => stop.Token.WaitHandle.WaitOne(t));
         this.log = log;
         this.run = run ?? Task.Run;
         this.utcNow = utcNow ?? (() => DateTime.UtcNow);
@@ -120,7 +137,7 @@ internal sealed class DanceCopyStore
         else if (mayMove && asked is { } a)
         {
             var all = current;   // replaced, never changed
-            if (a.Files.Select(f => Of(f.Mod, f.Source)).FirstOrDefault(c => c is { File: not null, Move: null }) is { } copy) running = run(() => MoveOne(a.ModRoot, copy, all, token));
+            if (a.Files.Select(f => Of(f.Mod, f.Source)).FirstOrDefault(c => c is { File: not null } && (c.Move == null || !Fits(c.Move, c))) is { } copy) running = run(() => MoveOne(a.ModRoot, copy, all, token));
             else mayMove = false;
         }
         Drain();
@@ -197,16 +214,19 @@ internal sealed class DanceCopyStore
         }
     }
 
-    // Null: not tried, or worth another try: its time has come, a file is gone, or the wings variant came later.
+    // Null: not tried, or worth another try: its time has come, or a file is gone.
     private DanceMove? KnownMove(DanceCopy copy)
     {
         if (!moves.TryGetValue(copy.File!, out var k)) return null;
-        if (!(k.RetryAt <= utcNow()) && Fits(k.Move, copy) && new[] { k.Move.File, k.Move.WithoutWings }.OfType<string>().All(Touch)) return k.Move;
+        bool again = k.RetryAt <= utcNow();
+        if (new[] { k.Move.File, k.Move.WithoutWings }.OfType<string>().All(Touch) && !(again && k.Move.File == null))
+            return again ? k.Move with { Outcome = MoveOutcome.Moved } : k.Move;   // so that it doesn't fit
         moves.Remove(copy.File!);
         return null;
     }
 
-    private static bool Fits(DanceMove move, DanceCopy copy) => move.File == null || move.WithoutWings != null || copy.WithoutWings == null;
+    // False: moved before the variant without the wings was asked for. It stays in use until both are there, or a dance on it would start again.
+    private static bool Fits(DanceMove move, DanceCopy copy) => move.Outcome != MoveOutcome.Moved || move.WithoutWings != null || copy.WithoutWings == null;
 
     private Dictionary<(string Mod, string Source), DanceCopy>? MoveOne(string modRoot, DanceCopy copy, Dictionary<(string Mod, string Source), DanceCopy> all, CancellationToken token)
     {
@@ -225,8 +245,9 @@ internal sealed class DanceCopyStore
             if (e is not WingFormatException) log.Debug("[Pickles] Dance copies: one can't be moved: " + e.GetType().Name);
             move = new DanceMove(MoveOutcome.Unreadable);
         }
+        if (move.File == null) move = move with { File = copy.Move?.File };
         moves[copy.File!] = (move, retryAt);
-        return all.ToDictionary(c => c.Key, c => string.Equals(c.Value.File, copy.File, StringComparison.OrdinalIgnoreCase) && Fits(move, c.Value) ? c.Value with { Move = move } : c.Value,
+        return all.ToDictionary(c => c.Key, c => string.Equals(c.Value.File, copy.File, StringComparison.OrdinalIgnoreCase) && (c.Value.Move == null || Fits(move, c.Value)) ? c.Value with { Move = move } : c.Value,
                                 DanceMusicStore.KeyComparer);
     }
 
@@ -240,7 +261,7 @@ internal sealed class DanceCopyStore
         var outcome = DanceFit.Move(bytes.AsSpan(pap.Havok), out _);   // not bytes[..]: that is a copy
         if (outcome != MoveOutcome.Moved) return new DanceMove(outcome);
         string file = Save(modRoot, bytes, ref writtenMoved, maxMoved, token);
-        if (copy.Is(file)) return new DanceMove(MoveOutcome.Unreadable);
+        if (string.Equals(file, copy.File, StringComparison.OrdinalIgnoreCase)) return new DanceMove(MoveOutcome.Unreadable);
         return new DanceMove(outcome, file, copy.WithoutWings is { } without
             ? Save(modRoot, pap.WithTimeline(PapFile.ReadTimeline(without)), ref writtenMoved, maxMoved, token) : null);
     }
@@ -259,7 +280,7 @@ internal sealed class DanceCopyStore
     {
         for (int tries = 1; ; tries++)
             try { return SaveOnce(modRoot, bytes, ref spent, limit, token); }
-            catch (Exception e) when (tries < SaveTries && (e.HResult & 0xFFFF) is SharingViolation or LockViolation or AccessDenied) { token.WaitHandle.WaitOne(SaveWait); }
+            catch (Exception e) when (tries < SaveTries && (e.HResult & 0xFFFF) is SharingViolation or LockViolation or AccessDenied) { wait(SaveWait); }
     }
 
     private const int SaveTries = 5, SharingViolation = 32, LockViolation = 33, AccessDenied = 5;
@@ -283,8 +304,8 @@ internal sealed class DanceCopyStore
         try
         {
             File.WriteAllBytes(part, bytes);
-            spent += bytes.Length;
             File.Move(part, file, overwrite: true);
+            spent += bytes.Length;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

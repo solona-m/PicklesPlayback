@@ -418,6 +418,85 @@ public sealed class DanceCopyStoreTests : IDisposable
         Assert.Single(log.Lines, l => l.Text.EndsWith("one can't be moved: InvalidOperationException"));
     }
 
+    [Fact] // [EDGE-venue-dance-place-4]
+    public void SeveralAnimationsInTheTable_Unreadable_StageCopyStays()
+    {
+        byte[] Pap(short count) => WingFixtures.Pap(WingFixtures.Tmb(WingFixtures.Anim, ["vfx/mine.avfx"]), HavokFixtures.Make(Fmt.Predictive), count);
+        mods.WriteBytes("M", "a.pap", Pap(2));
+        mods.WriteBytes("M", "b.pap", Pap(1));
+        var s = Store();
+        var copy = Settled(s);
+        Assert.Equal((MoveOutcome.Unreadable, true), (copy.Move!.Outcome, File.Exists(copy.File)));
+        Assert.Equal(MoveOutcome.Moved, Settled(s, "b.pap").Move!.Outcome);
+    }
+
+    // A store whose waits run `during`; its files are already made by another.
+    private DanceCopyStore Waiting(Action during, long maxSession = DanceCopyStore.MaxSessionBytes) =>
+        new(log, f => Task.FromResult(f()), () => now, maxSession: maxSession, wait: _ => during());
+
+    [Fact] // [EDGE-cued-dance-vfx-27]
+    public void CopyInUseByAnotherClient_WaitedFor()
+    {
+        mods.WriteBytes("M", "a.pap", Dance());
+        string file = Get(Store()).File!;
+        var other = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None);
+        int waits = 0;
+        var s = Waiting(() => { if (++waits == 2) other.Dispose(); });
+        Assert.Equal((file, 2), (Get(s).File, waits));
+        Assert.DoesNotContain(log.Lines, l => l.Text.Contains("couldn't be made"));
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-27][EDGE-cued-dance-vfx-26]
+    public void CopyStaysInUse_FailedAfterAFewTries_RetriedAfterAMinute()
+    {
+        mods.WriteBytes("M", "a.pap", Dance());
+        string file = Get(Store()).File!;
+        int waits = 0;
+        var s = Waiting(() => waits++);
+        using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None)) Assert.True(Get(s).Failed);
+        Assert.Equal(4, waits);
+        now = now.AddSeconds(59);
+        Assert.True(Get(s).Failed);
+        now = now.AddSeconds(2);
+        Assert.Equal(file, Get(s).File);
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-3]
+    public void RefusedWrites_DontUseUpTheLimit()
+    {
+        mods.WriteBytes("M", "a.pap", Dance());
+        string file = Get(Store()).File!;
+        long size = new FileInfo(file).Length;
+        File.WriteAllBytes(file, [1]);   // not what its name says, so it is written again...
+        var other = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read);   // ...and can't be replaced yet
+        int waits = 0;
+        var s = Waiting(() => { if (++waits == 3) other.Dispose(); }, maxSession: size + 1);
+        Assert.Equal((file, 3), (Get(s).File, waits));
+        Assert.Equal(size, new FileInfo(file).Length);
+        Assert.Single(Files);
+    }
+
+    [Theory] // [EDGE-venue-dance-place-10][EDGE-venue-dance-place-11]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AskedForAsStepDanceLater_MovedFileStaysInUse(bool room)
+    {
+        mods.WriteBytes("M", "a.pap", Movable());
+        long size = new FileInfo(Settled(Store()).Move!.File!).Length;
+        foreach (string f in Files) File.Delete(f);
+        var s = Store(maxMoved: room ? size * 3 : size + 1);
+        string file = Settled(s).Move!.File!;
+        var copy = Get(s, step: true);
+        Assert.True(copy.Is(file) && copy.IsMoved(file));   // before its second variant is there
+        s.Poll();
+        copy = s.Of("M", "a.pap")!;
+        Assert.True(copy.IsMoved(file));
+        Assert.Equal((room ? MoveOutcome.Moved : MoveOutcome.LimitReached, room), (copy.Move!.Outcome, copy.Move.WithoutWings != null));
+        int lines = log.Lines.Count;
+        for (int i = 0; i < 5; i++) s.Poll();
+        Assert.Equal(lines, log.Lines.Count);   // not tried every frame
+    }
+
     [Fact] // [EDGE-venue-dance-place-6]
     public void MovedFileGone_MadeAgainAfterTheNextPass()
     {

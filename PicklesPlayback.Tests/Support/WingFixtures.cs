@@ -101,15 +101,16 @@ internal static class WingFixtures
     }
 
     /// <summary>A .pap with one animation and some made-up havok bytes, unless given (<see cref="HavokFixtures"/>).</summary>
-    public static byte[] Pap(byte[] timeline, byte[]? animation = null)
+    public static byte[] Pap(byte[] timeline, byte[]? animation = null, short count = 1)
     {
-        const int info = 0x1A, havok = info + 40, length = 64;
+        const int info = 0x1A, length = 64;
+        int havok = info + count * 40;
         animation ??= Enumerable.Range(0, length).Select(i => (byte)(i * 7)).ToArray();
         int footer = havok + animation.Length;
         var pap = new byte[footer];
         "pap "u8.CopyTo(pap);
         BitConverter.GetBytes(0x00020001).CopyTo(pap, 0x04);
-        BitConverter.GetBytes((short)1).CopyTo(pap, 0x08);
+        BitConverter.GetBytes(count).CopyTo(pap, 0x08);
         BitConverter.GetBytes((short)101).CopyTo(pap, 0x0A);
         BitConverter.GetBytes(info).CopyTo(pap, 0x0E);
         BitConverter.GetBytes(havok).CopyTo(pap, 0x12);

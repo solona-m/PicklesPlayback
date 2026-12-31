@@ -116,7 +116,8 @@ internal static class DanceFit
         if (moving >= 0)
         {
             float min = Single(data, Header(data, 18) + 4 * moving), step = Single(data, Header(data, 19) + 4 * moving);
-            return new Track(Metres(min), Metres(min + QuantizedMax * step), block.At + Header(data, 18) + 4 * moving, 4, 1);
+            float other = Metres(min + QuantizedMax * step);   // below it, should a step be negative
+            return new Track(Math.Min(Metres(min), other), Math.Max(min, other), block.At + Header(data, 18) + 4 * moving, 4, 1);
         }
         int still = Place(data, 6, 15, component);
         if (still < 0 || component == Forward) throw Bad();

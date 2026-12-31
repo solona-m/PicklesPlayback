@@ -305,7 +305,7 @@ theme or size). A cued dance from another mod gets the same, in a second copy ma
   file's own, and a quantized dance whose hips never go forward or back.
 - **Low dances aren't moved** (the middle of the hips' height is under 0.75 m: floor, kneeling, sitting). The DJ mod's fitted dances
   are all standing ones, and the rule pushes some low ones into the desk. Files made in Lalafell size count as low.
-- **The copies** are made one at a time after the others, so they never hold a stage up, and are always made, or a cue that turns
+- **The copies** are made one at a time after the others, so a stage never waits for more than one, and are always made, or a cue that turns
   the venue on would find none. If one isn't there, the unmoved copy plays and the change log says why.
 - The rule is per file, so a race with a file of its own has its own place. Start files aren't moved: the dancer may slide when
   the loop begins. Dances for two and pole dances are moved like any other, each on its own; there is no switch for it yet.

@@ -463,11 +463,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             string? now = before.GetValueOrDefault(l.Path);
             bool bare = l.Copy.WithoutWings != null && DjEffects.IsStepDance(l.Path)
                 && (IsOn(DjEffects.StepDanceTimeline) || now != null && l.Copy.IsWithoutWings(now) && !IsOn(DjEffects.Wings));
-            string At(bool booth) => l.Copy.Pick(booth, bare) is { } f && (!booth || File.Exists(f)) ? f : l.Copy.Pick(false, bare)!;
-            // The place is chosen when a dance starts. One that goes on keeps it: another file would start it again, and the song.
-            bool goesOn = !restarts && now != null && l.Copy.Is(now);
-            string file = At(goesOn ? l.Copy.IsMoved(now!) : venue);
-            if (goesOn && !SameFile(file, now!)) (goesOn, file) = (false, At(venue));   // with or without the wings: it starts again anyway
+            var (file, goesOn) = l.Copy.Choose(now, restarts, venue, bare, File.Exists);
             if (!ours) Skip(l.Mod, CueSkipKind.EffectsOtherDance);
             else if (!File.Exists(file)) Skip(l.Mod, CueSkipKind.EffectsFailed);
             else
@@ -475,7 +471,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
                 effects[l.Path] = file;
                 bool moved = l.Copy.IsMoved(file);
                 if (moved) atBooth.Add(file);
-                if (goesOn && !SameFile(file, At(venue)))
+                if (goesOn && !SameFile(file, l.Copy.Choose(null, restarts, venue, bare, File.Exists).File))
                 {
                     placeTold = venue;
                     if (told != venue) Once(new CueSkip(venue ? CueSkipKind.KeepsOwnPlace : CueSkipKind.KeepsBoothPlace, l.Mod));
