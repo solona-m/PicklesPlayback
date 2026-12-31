@@ -50,7 +50,8 @@ public enum FileKinds
 /// In a Layout mod (docs/design/dances-and-vfx.md, "Layout mods") <see cref="Kinds"/>, <see cref="HasFiles"/> and
 /// <see cref="DancePaths"/> also hold what the hidden route groups it selects bring. <see cref="GatedKinds"/> and
 /// <see cref="GatedManipulations"/>: what any condition naming this option (either way) can switch on or off; only the
-/// no-redraw checks read them.
+/// no-redraw checks read them. <see cref="DanceFiles"/>: each .pap/.tmb game path in its own Files (lower-cased) → its file
+/// inside the mod folder as written (untrusted); no FileSwaps and nothing from routes.
 /// </summary>
 internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, FileKinds Kinds = FileKinds.None,
                                   IReadOnlyList<string>? DancePaths = null, bool HasFiles = false,
@@ -59,6 +60,7 @@ internal sealed record OptionInfo(string Name, IReadOnlyList<string> GamePaths, 
                                   IReadOnlyList<OptionCompanion>? Companions = null)
 {
     public bool IsSong => GamePaths.Count > 0;
+    public IReadOnlyDictionary<string, string>? DanceFiles { get; init; }
 
     /// <summary>The option changes nothing but sounds: no dance, VFX or other file and no manipulation (an empty option
     /// counts). A switch between sound-only options can swap the song without a redraw (docs/design/song-swap.md).</summary>
@@ -81,6 +83,8 @@ internal sealed record SongGroup(string ModDirectory, string Name, IReadOnlyList
 {
     /// <summary>The option name mods use for off (a mod's data, never shown as text of ours).</summary>
     public const string OffName = "Off";
+    /// <summary>An option that only says the mod is on.</summary>
+    public const string OnName = "On";
 
     public static string? FindOff(IReadOnlyList<OptionInfo> options)
     {

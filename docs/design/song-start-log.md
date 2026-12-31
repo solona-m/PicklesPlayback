@@ -60,7 +60,7 @@ dance that has played a song stays silent for 2.5 s and nothing explains it, `So
   ready for the second. Not in the last 2.5 s before the verdict, so the verdict still says whether it helped.
 - **The wait starts again** while anything explains the silence at that moment, a song's sound is in the table in any state (a sound that
   loads or fails is another fault; the intro's idle one doesn't count), the dance isn't in its loop, or an emote is to run or just ran.
-- **A dance is known** once it played a song, or when a song sounded just before a redraw that didn't change the dance the last song
+- **A dance is known** (by its emote and the newest cued dance's mod) once it played a song, or when a song sounded just before a redraw that didn't change the dance the last song
   start showed.
 - **Any looping emote,** also one the DJ started. Cue-cumber doesn't take it over: Stop leaves it alone. It ignores the setting for
   restarting the loop after a dance change, which is about showing the new dance.

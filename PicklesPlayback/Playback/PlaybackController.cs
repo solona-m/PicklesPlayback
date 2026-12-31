@@ -119,6 +119,7 @@ internal sealed class PlaybackController : IDisposable
     private readonly ILogSink log;
     private readonly ScanFunc scanFunc;
     private readonly SavedQueueStore store;
+    private readonly EmoteCatalog emoteCatalog;
     private readonly PlayEmote playEmote;
     private readonly CueSwapEmote cueSwapEmote;
     private readonly StopEmote stopEmote;
@@ -189,7 +190,7 @@ internal sealed class PlaybackController : IDisposable
     private TimeSpan? danceIndexDueAt;
     private TimeSpan? danceIndexRetryAt;
     private IReadOnlyCollection<string>? scanOnly;   // the running scan's scope (null: every mod), for pending picks
-    private int lastBaselineCount;
+    private (int Baseline, string Cued) lastHeld = (0, "");
     private bool pruneDue;   // a waiting pick was dropped: its panel-added mod may be held by nothing now
     private volatile ControllerSnapshot snapshot = ControllerSnapshot.Initial;
 
@@ -228,14 +229,14 @@ internal sealed class PlaybackController : IDisposable
         overrides = EnergyOverrides.From(config.EnergyOverrides ?? []);
         Queue.Replace(config.CurrentQueue, otherCueChanges: null);   // the startup restore keeps an over-cap queue as read
         var player = emotePlayer ?? new NullEmotePlayer();
-        var catalog = emotes ?? EmoteCatalog.Empty;
+        var catalog = emoteCatalog = emotes ?? EmoteCatalog.Empty;
         var emoteGuard = new EmoteGuard(player, log);   // one game error turns off all three emotes
         playEmote = new PlayEmote(player, catalog, clock, game, log, emoteGuard);
         stopEmote = new StopEmote(player, catalog, clock, game, log, emoteGuard);
         expressionEmote = new ExpressionEmote(player, catalog, clock, game, log, emoteGuard);
         cueSwapEmote = new CueSwapEmote(player, catalog, emoteGuard);
         this.windowOpen = windowOpen ?? (() => true);
-        cues = new CueApplier(penumbra, () => cueCatalog);
+        cues = new CueApplier(penumbra, () => cueCatalog, () => penumbra.ModDirectory());
         titles = new HonorificTitle(honorific ?? new NullHonorific(), log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
@@ -250,8 +251,16 @@ internal sealed class PlaybackController : IDisposable
                                     songStarts == null ? null
                                         : new SongStartCheck(songStarts, clock, log, penumbra.ResolvePlayerPath, () => cues.DanceMod, () => playEmote.Latest,
                                                              id => catalog.LoopTimeline(id), tellSilent ?? (() => { }),
-                                                             playEmote.RestartSilentLoop, () => expressionEmote.Pending));
+                                                             playEmote.RestartSilentLoop, () => expressionEmote.Pending),
+                                    () => playEmote.WouldSwitch(config, cues.CuedDancePaths),
+                                    () => playEmote.AtPlay(config, cues.CuedDancePaths));
         PruneAutoTicked();   // a panel-added mod the restored queue doesn't use goes
+        // ...and one its songs use that isn't listed any more comes back, as after a Load. Other queues never ask for the index here.
+        if (Queue.Cues.Any(c => c.Changes.Any(x => !CueModDirs().Contains(x.Mod, StringComparer.Ordinal))))
+        {
+            panel.MarkForAdoption(Queue.Entries.Select(e => e.EntryId));
+            danceIndexWanted = true;
+        }
     }
 
     public void Post(EditCommand edit) => edits.Enqueue(edit);
@@ -299,12 +308,13 @@ internal sealed class PlaybackController : IDisposable
         bool seekRedraw = Engine.TakeSeekRedraw();
         bool danceChange = Engine.TakeDanceChange();
         bool chosenRun = Engine.TakeChosenEmoteRun();   // a new emote may clear the expression, as a redraw does
-        if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config);
-        else if (danceChange) playEmote.OnDanceChanged(config);   // the new dance needs the emote's loop again; before the expression
+        if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config, cues.CuedDancePaths);
+        else if (danceChange) playEmote.OnDanceChanged(config, cues.CuedDancePaths);   // the new dance needs the emote's loop again; before the expression
+        else if (songStart) playEmote.OnSongRedrawn();
         if (songStart || cueRedraw || seekRedraw || chosenRun) expressionEmote.OnSongStarted(config);   // a redraw clears the expression
         // Before the On Play emote's tick: while it is still to run, the expression waits, so the two never share a frame.
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);
-        playEmote.Tick(Engine.State == PlaybackState.Playing);
+        playEmote.Tick(Engine.State == PlaybackState.Playing, Engine.State == PlaybackState.Switching && !Engine.Stopping);
         stopEmote.Tick(Engine.Stopping, Engine.IsActive && !Engine.Stopping);
         if (stopEmote.TakeDanceEnded()) Engine.HoldRedraw(StopEmote.EffectStop);   // the frame it ended in: before any redraw
         if (Engine.State == PlaybackState.Idle && !Engine.SongLeftOn) playEmote.ForgetPlayed();
@@ -318,9 +328,10 @@ internal sealed class PlaybackController : IDisposable
         if (scroller?.TakePenumbraChanged() == true) Engine.MarkRedrawOwed();   // its mod change needs a redraw, not a swap
         frameEvents = PenumbraEvents.None;
         // Panel-added mods nothing holds any more go, the frame their last use went (a queue change, or the baseline drop).
-        if (Queue.Version != queueVersion || cues.Baseline.Count != lastBaselineCount || pruneDue)
+        var held = (cues.Baseline.Count, string.Join('\n', cues.CuedMods));
+        if (Queue.Version != queueVersion || held != lastHeld || pruneDue)
         {
-            lastBaselineCount = cues.Baseline.Count;
+            lastHeld = held;
             pruneDue = false;
             PruneAutoTicked();
         }
@@ -1012,6 +1023,8 @@ internal sealed class PlaybackController : IDisposable
         return msg;
     }
 
+    private bool IsDanceEmote(IEnumerable<string> gamePaths) => emoteCatalog.DanceEmotes(gamePaths).Count > 0;
+
     private string? ApplyDanceEdit(IReadOnlyList<Guid> ids, CueChange change, bool replace, bool add)
     {
         var g = cueCatalog.Find(change.Mod, change.Group);
@@ -1019,7 +1032,7 @@ internal sealed class PlaybackController : IDisposable
             return string.Format(Strings.Cue.DanceGoneFmt, LogText.StripPaths(ModName(change.Mod)));
         if (add && g.Type == GroupType.Multi) return AddToCurrent(ids, change, g);
         CueEdit edit = replace && g.Type == GroupType.Single
-            ? new CueEdit.SetDance(change, PanelDances.Displaces(change, cueCatalog, danceIndex.Current))
+            ? new CueEdit.SetDance(change, PanelDances.Displaces(change, cueCatalog, danceIndex.Current, IsDanceEmote))
             : new CueEdit.Set(change);
         var msg = Queue.EditCue(ids, edit, cueCatalog, SavedCueChanges());
         if (msg == null && Queue.EntriesOf(ids).Count > 0)
@@ -1118,7 +1131,7 @@ internal sealed class PlaybackController : IDisposable
     private void PruneAutoTicked()
     {
         PruneChecks++;
-        var removals = panel.Removals(config.CueMods ?? [], Queue.Cues, cues.Baseline.Keys);
+        var removals = panel.Removals(config.CueMods ?? [], Queue.Cues, cues.Baseline.Keys.Concat(cues.CuedMods));
         if (removals.Count == 0) return;
         (config.CueMods ??= []).RemoveAll(m => m.AutoTicked && removals.Contains(m.ModDirectory, StringComparer.Ordinal));
         foreach (var d in removals)

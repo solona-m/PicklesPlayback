@@ -71,6 +71,9 @@ internal sealed class PlaybackEngine
     private readonly Func<bool> windowOpen;   // read live in TickCore only, never cached
     private readonly CueApplier? cues;        // dances & VFX: written after each song switch, put back at Stop
     private readonly Func<string, bool> isSongMod;
+    private readonly Func<bool> emoteSwitches;    // the cued dance needs another emote than the running one
+    private readonly Func<ushort?> emoteAtPlay;   // the emote a Play from stop is about to do
+    private bool switchChangesEmote;         // the pending switch does: its redraw ends the dance sound, so no silent song check
     private bool pendingDanceChange;         // the switch (or Apply now) changed a dance: the emote re-runs after its redraw
     private bool danceChanged;               // taken by the controller on the redraw frame
     private bool cueRedrawPending;           // Apply now wrote: redraw next frame, and the song restarts
@@ -164,8 +167,10 @@ internal sealed class PlaybackEngine
                           IClock clock, IGameState game, Func<TimeSpan> delay, Func<bool>? windowOpen = null, ILogSink? log = null,
                           CueApplier? cues = null, ISeekFiles? seeks = null, SongSwapper? swapper = null,
                           Func<string?>? modRoot = null, IDanceRerunner? rerunner = null, Func<DanceRerun?>? rerun = null,
-                          SongStartCheck? startCheck = null)
+                          SongStartCheck? startCheck = null, Func<bool>? emoteSwitches = null, Func<ushort?>? emoteAtPlay = null)
     {
+        this.emoteSwitches = emoteSwitches ?? (() => false);
+        this.emoteAtPlay = emoteAtPlay ?? (() => null);
         this.startCheck = startCheck;
         this.rerunner = rerunner;
         this.rerun = rerun ?? (() => null);
@@ -296,10 +301,11 @@ internal sealed class PlaybackEngine
         var r = cues.Apply(queue, entryId);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
-        if (r.Wrote) startCheck?.End(cause.Describe());
-        if (!r.Wrote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
+        bool otherEmote = emoteSwitches();
+        if (r.Wrote || otherEmote) startCheck?.End(cause.Describe());
+        if (!r.Wrote && !otherEmote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
-        if (r.Refreshable && RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false }
+        if (r.Refreshable && !otherEmote && RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false }
             && !seekRedrawPending && !cueRedrawPending)
         {
             // Dance/VFX only: the dance emote runs again next frame instead of a redraw; the song carries on.
@@ -310,7 +316,7 @@ internal sealed class PlaybackEngine
         }
         cueRefreshPending = false;   // the redraw below shows any earlier change too
         CancelSwap();   // its redraw (shared with a pending seek's) replaces the swap
-        pendingDanceChange |= r.DanceChanged;
+        pendingDanceChange |= r.DanceChanged || otherEmote;
         Owe(true, "a dance or VFX cue was applied");
         cueRedrawPending = true;
         cueCause = cause;
@@ -559,7 +565,7 @@ internal sealed class PlaybackEngine
             songSwitched = true;
             warnings = result.Warnings;
             Message = null;
-            pendingDanceChange = false;
+            pendingDanceChange = switchChangesEmote = false;
             ClearSeek(cause, redrawComing: true);   // the new song's redraw plays its own file, then the cut files go
             if (cues != null)
             {
@@ -569,7 +575,12 @@ internal sealed class PlaybackEngine
                 if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
                 pendingDanceChange = cr.DanceChanged;
                 switchCueWritten = cr.Wrote;
-                if (cr.Wrote && cr.Refreshable && wasLive && RerunOn) switchRefreshPending = true;   // a dance emote run, not a redraw
+                if (wasLive && emoteSwitches())
+                {
+                    switchChangesEmote = pendingDanceChange = true;
+                    Owe(true, "the song's dance is another emote");
+                }
+                else if (cr.Wrote && cr.Refreshable && wasLive && RerunOn) switchRefreshPending = true;   // a dance emote run, not a redraw
                 else Owe(cr.Wrote, "the song's dance or VFX cue changed");
             }
             switchWrites = clock.Now - writesFrom;
@@ -687,7 +698,11 @@ internal sealed class PlaybackEngine
         var r = switcher.Silence();
         changeLog.Silenced(cause, r);
         IReadOnlyList<string> restoreWarnings;
-        if (r.Ok) { cues?.SavedSettingsBack(); restoreWarnings = Array.Empty<string>(); }   // the silence removed every Cue-cumber temporary setting
+        if (r.Ok)   // the silence removed every Cue-cumber temporary setting; the dance's temporary mod goes with them
+        {
+            if (cues != null) changeLog.Restored(cause, cues.SavedSettingsBack());
+            restoreWarnings = Array.Empty<string>();
+        }
         else restoreWarnings = RestoreCues(cause);   // refused: put back what can be, mod by mod
         if (r.Ok) switchCause = cause;
         if (!r.Ok)
@@ -935,12 +950,12 @@ internal sealed class PlaybackEngine
     /// <summary>
     /// The Stops that remove nothing (from Interrupted, or after a refused silence): dances &amp; VFX back as before Play,
     /// mod by mod, while Penumbra is available (the applier checks the collection; otherwise the baseline is kept for
-    /// the next Stop). Another source's temporary setting is skipped. With an empty baseline, or Penumbra not
-    /// available: no IPC.
+    /// the next Stop). Another source's temporary setting is skipped, and the dance's temporary mod goes. With nothing to put
+    /// back, or Penumbra not available: no IPC.
     /// </summary>
     private IReadOnlyList<string> RestoreCues(ChangeCause cause)
     {
-        if (cues == null || cues.Baseline.Count == 0) return Array.Empty<string>();
+        if (cues is not { HasChanges: true }) return Array.Empty<string>();
         if (penumbra.Status != PenumbraStatus.Available) return Array.Empty<string>();   // kept for the next Stop that can
         var r = cues.Restore(isSongMod);
         changeLog.Restored(cause, r);
@@ -1115,6 +1130,8 @@ internal sealed class PlaybackEngine
             int soundMark = checkSong != null ? swapper!.Recorded(checkSong.GamePaths) : 0;
             bool liveBefore = checkSong != null && swapper!.Covers(checkSong.GamePaths);
             var look = !stopping && CurrentSong != null ? startCheck?.BeforeRedraw() : null;
+            bool changesEmote = switchChangesEmote;
+            switchChangesEmote = false;
             bool redrawn = penumbra.Redraw();
             AfterRedraw(redrawn);
             changeLog.Redraw(switchCause, stopping ? null : CurrentSong, redrawn);
@@ -1130,7 +1147,7 @@ internal sealed class PlaybackEngine
             if (redrawn && look != null && CurrentSong is { } begun)
                 startCheck!.Begin(look, begun, switchCause, new SongSwitchFacts(switchDelay, switchWrites, switchCueWritten, danceChanged, fromStop));
             // After AfterRedraw: its DropRunWatch would drop a check armed before it.
-            if (redrawn && checkSong != null) ArmSongSoundCheck(checkSong, switchCause, soundMark, liveBefore, fromStop);
+            if (redrawn && checkSong != null && !changesEmote && SoundExpected(look, fromStop)) ArmSongSoundCheck(checkSong, switchCause, soundMark, liveBefore, fromStop);
             return;
         }
 
@@ -1344,6 +1361,14 @@ internal sealed class PlaybackEngine
     }
 
     // ------------------------------------------------------------------ silent song check
+
+    // A cued dance that hasn't played a song this session may have no song effect at all: silence says nothing about it.
+    private bool SoundExpected(SongStartCheck.Look? look, bool fromStop)
+    {
+        if (startCheck == null || look == null || cues?.DanceMod == null) return true;
+        var emote = (fromStop ? emoteAtPlay() : null) ?? look.Sample.Dance?.Emote;
+        return emote is { } e && startCheck.Proven(e);
+    }
 
     /// <summary>After an accepted song-start redraw: the dance's sound is looked for at the deadline (logging only).</summary>
     private void ArmSongSoundCheck(Song song, ChangeCause? cause, int mark, bool liveBefore, bool fromStop)

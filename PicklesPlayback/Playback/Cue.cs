@@ -178,6 +178,9 @@ internal sealed record CueFoldResult(
     /// <summary>Companions that couldn't be set, or that two changes in one cue disagreed on.</summary>
     public IReadOnlyList<CompanionIssue> CompanionProblems { get; init; } = Array.Empty<CompanionIssue>();
 
+    /// <summary>The Dance groups a cue set to a dance that is still on, oldest first (setting one again makes it the newest).</summary>
+    public IReadOnlyList<(string Mod, string Group)> CuedDances { get; init; } = Array.Empty<(string, string)>();
+
     public IReadOnlyList<string>? Get(string mod, string group) => Values.TryGetValue((mod, group), out var v) ? v : null;
 
     public bool IsEnabled(string mod) => Enabled.TryGetValue(mod, out bool e) && e;
@@ -279,6 +282,7 @@ internal static class CueFolding
         var domain = new HashSet<(string Mod, string Group)>(touched ?? new HashSet<(string, string)>());
         var companionOf = new Dictionary<(string Mod, string Group), (int Index, string NeededBy)>();
         var issues = new List<CompanionIssue>();
+        var cuedDances = new List<(string Mod, string Group)>();
         foreach (var cue in cues)
             foreach (var c in cue.Changes)
             {
@@ -299,6 +303,8 @@ internal static class CueFolding
                 setByCue.Add(c.Key);
                 conflictOff.Remove(c.Key);
                 companionOf.Remove(c.Key);
+                cuedDances.Remove(c.Key);
+                if (catalog.Find(c.Mod, c.Group) is { Role: CueRole.Dance } dance && dance.SelectsFiles(c.Options)) cuedDances.Add(c.Key);
                 applied.Add(c);
             }
             // Companions (jar gates): a change whose options need another group's choice sets it too, as a cue change at
@@ -351,6 +357,7 @@ internal static class CueFolding
                     setAt[key] = i;
                     conflictOff[key] = i;
                     companionOf.Remove(key);
+                    cuedDances.Remove(key);
                     domain.Add(key);
                 }
             }
@@ -359,6 +366,7 @@ internal static class CueFolding
         {
             CompanionOf = companionOf,
             CompanionProblems = issues,
+            CuedDances = cuedDances,
         };
     }
 }

@@ -50,7 +50,8 @@ off; a condition Cue-cumber can't read gates the options it names (or, naming no
 ## When it runs
 
 Only while the DJ is still doing the emote Cue-cumber started or last ran (`PlayEmote.playedId` and `IsDoing`), with no
-On Play run pending and emotes not off. A dance the DJ typed themselves still redraws, because Stop must not hand over
+On Play run pending and emotes not off. A cued dance with an emote of its own redraws when it starts and ends, and a chosen
+emote isn't run over it (the quiet loop restart is). A dance the DJ typed themselves still redraws, because Stop must not hand over
 an emote Cue-cumber didn't start.
 
 - **A switch:** the song swaps first (the existing `SongSwapper`), then the run happens on the swap's confirmed start.

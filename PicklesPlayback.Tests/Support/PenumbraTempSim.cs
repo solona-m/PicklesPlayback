@@ -37,6 +37,8 @@ internal sealed class PenumbraTempSim
     /// <summary>Labels that throw.</summary>
     public HashSet<string> Throws { get; } = new(StringComparer.Ordinal);
     public int Redraws { get; private set; }
+    /// <summary>Temporary mods by collection and tag: what each maps, and its priority.</summary>
+    public Dictionary<(Guid, string), (Dictionary<string, string> Files, int Priority)> TempMods { get; } = new();
 
     /// <summary>
     /// Opt-in: a mod's groups and their defaults. For a registered mod, a read fills every group a setting leaves out
@@ -147,6 +149,13 @@ internal sealed class PenumbraTempSim
                 Temps.Remove((c, mod));
                 return 0;
             }
+            case PenumbraIpc.LabelAddTemporaryMod:
+                if (coded) return code;
+                TempMods[((Guid)a[1]!, (string)a[0]!)] = ((Dictionary<string, string>)a[2]!, (int)a[4]!);
+                return 0;
+            case PenumbraIpc.LabelRemoveTemporaryMod:
+                if (coded) return code;
+                return TempMods.TryGetValue(((Guid)a[1]!, (string)a[0]!), out var tm) && tm.Priority == (int)a[2]! && TempMods.Remove(((Guid)a[1]!, (string)a[0]!)) ? 0 : 1;
             case PenumbraIpc.LabelRedrawObject:
                 Redraws++;
                 return null;

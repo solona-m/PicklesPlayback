@@ -87,6 +87,8 @@ public enum SeekRedirectOutcome
     AddFailed,
     /// <summary>The earlier one was removed, then adding failed: no seek mod any more.</summary>
     AddFailedAfterRemove,
+    /// <summary>The dance redirect only: the same files are mapped there already; no call was made.</summary>
+    Unchanged,
 }
 
 /// <summary>A seek redirect's outcome, and Penumbra's answer to the call that decided it.</summary>
@@ -176,6 +178,23 @@ public interface IPenumbraControl
     /// when none is tracked; otherwise the first failure, or Success. A collection whose removal succeeds is untracked.
     /// </summary>
     IpcResult RemoveSeekRedirects();
+
+    /// <summary>
+    /// Points game paths at a cued dance's own files, as Cue-cumber's dance temporary mod in the collection
+    /// (docs/design/dances-and-vfx.md, "Which dance wins"): above every real mod, below a seek's and a try's. Never saved.
+    /// The same map in the same collection is <see cref="SeekRedirectOutcome.Unchanged"/>, without a call. This class alone
+    /// knows what is mapped: a collection change or a Penumbra restart forgets it, so the next set maps it again.
+    /// </summary>
+    SeekRedirect SetDanceRedirect(Guid collection, IReadOnlyDictionary<string, string> files);
+
+    /// <summary>
+    /// Removes the dance temporary mod from every collection holding it (no character needed). Code 1, without a call,
+    /// when none is tracked; otherwise the first failure, or Success. A refused removal stays tracked.
+    /// </summary>
+    IpcResult RemoveDanceRedirects();
+
+    /// <summary>A dance temporary mod is tracked.</summary>
+    bool HasDanceRedirect { get; }
 
     /// <summary>
     /// Points game paths at the title scroller's files as a new Cue-cumber title temporary mod named <paramref name="tag"/>

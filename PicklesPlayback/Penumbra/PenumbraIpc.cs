@@ -82,6 +82,12 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
     /// </summary>
     public const int TryModPriority = int.MaxValue - 1;
 
+    /// <summary>The name of the temporary mod that makes a cued dance win.</summary>
+    public const string DanceModTag = "Cue-cumber dance";
+
+    /// <summary>The dance mod's priority, the same on add and remove: above every real mod's, below the seek and try mods'.</summary>
+    public const int DanceModPriority = int.MaxValue - 2;
+
     /// <summary>The start of every title scroller temporary mod's name; a 16-character hex id follows.</summary>
     public const string TitleModTagPrefix = "Cue-cumber title ";
 
@@ -131,6 +137,8 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
     private int tryEvents;
     // Collections holding Cue-cumber's seek temporary mod this session. Framework thread only.
     private readonly HashSet<Guid> seekWritten = new();
+    // Collection -> what Cue-cumber's dance temporary mod maps there, this session. Framework thread only.
+    private readonly Dictionary<Guid, IReadOnlyDictionary<string, string>> danceWritten = new();
     // Collection -> the title scroller mod's tag there, this session. Framework thread only.
     private readonly Dictionary<Guid, string> titleWritten = new();
     private readonly ICallGateSubscriber<string, string> resolvePlayerPath;
@@ -267,7 +275,12 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
         while (Interlocked.CompareExchange(ref pendingEvents, next, current) != current);
     }
 
-    public PenumbraEvents TakeEvents() => (PenumbraEvents)Interlocked.Exchange(ref pendingEvents, 0);
+    public PenumbraEvents TakeEvents()
+    {
+        var e = (PenumbraEvents)Interlocked.Exchange(ref pendingEvents, 0);
+        if ((e & (PenumbraEvents.Initialized | PenumbraEvents.Disposed)) != 0) danceWritten.Clear();   // a restart drops temporary mods
+        return e;
+    }
 
     public static bool IsCompatible((int Breaking, int Features) version) => version.Breaking == RequiredBreaking;
 
@@ -316,7 +329,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
             if (settings is not { } s) return SettingsRead.Of(null);
             var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             foreach (var (group, options) in s.Item3) selected[group] = options;
-            return SettingsRead.Of(new ModState(s.Item1, selected, s.Item5));
+            return SettingsRead.Of(new ModState(s.Item1, selected, s.Item5, s.Item2));
         }
         catch (Exception e)
         {
@@ -467,6 +480,52 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
         return worst;   // a refused removal stays tracked: the next cleanup, or unload, tries again
     }
 
+    public bool HasDanceRedirect => danceWritten.Count > 0;
+
+    public SeekRedirect SetDanceRedirect(Guid collection, IReadOnlyDictionary<string, string> files)
+    {
+        bool had = danceWritten.TryGetValue(collection, out var now);
+        if (had && now!.Count == files.Count && files.All(f => now.TryGetValue(f.Key, out string? p) && p == f.Value))
+        {
+            LeaveOtherCollections(collection);
+            return new SeekRedirect(SeekRedirectOutcome.Unchanged, IpcResult.Success);
+        }
+        var removed = Call("RemoveTemporaryMod", collection, () => removeTemporaryMod.InvokeFunc(DanceModTag, collection, DanceModPriority));
+        if (!removed.Ok)
+        {
+            if (removed.Code != IpcResult.CallFailed) log.Info($"[Pickles] RemoveTemporaryMod failed: code {removed.Code}.");
+            return new SeekRedirect(SeekRedirectOutcome.RemoveFailed, removed);
+        }
+        danceWritten.Remove(collection);
+        var paths = new Dictionary<string, string>(files, StringComparer.Ordinal);
+        var added = Call("AddTemporaryMod", collection, () => addTemporaryMod.InvokeFunc(DanceModTag, collection, paths, "", DanceModPriority));
+        if (added.Ok)
+        {
+            LeaveOtherCollections(collection);
+            danceWritten[collection] = paths;
+            return new SeekRedirect(SeekRedirectOutcome.Set, added);
+        }
+        if (added.Code != IpcResult.CallFailed) log.Info($"[Pickles] AddTemporaryMod failed: code {added.Code}.");
+        return new SeekRedirect(had || removed.Code == 0 ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, added);
+    }
+
+    public IpcResult RemoveDanceRedirects()
+    {
+        if (danceWritten.Count == 0) return new IpcResult(1);
+        IpcResult worst = IpcResult.Success;
+        foreach (var c in danceWritten.Keys.ToList())
+        {
+            var r = Call("RemoveTemporaryMod", c, () => removeTemporaryMod.InvokeFunc(DanceModTag, c, DanceModPriority));
+            if (r.Ok) danceWritten.Remove(c);
+            else
+            {
+                if (r.Code != IpcResult.CallFailed) log.Info($"[Pickles] RemoveTemporaryMod failed: code {r.Code}.");
+                if (worst.Ok) worst = r;
+            }
+        }
+        return worst;   // a refused removal stays tracked: the next switch, Stop or unload tries again
+    }
+
     public TitleVfxSet SetTitleVfx(Guid collection, string tag, IReadOnlyDictionary<string, string> files)
     {
         var removed = IpcResult.Success;
@@ -558,9 +617,11 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
         }
     }
 
-    private int RemoveSeekMod(Guid collection)
+    private int RemoveSeekMod(Guid collection) => RemoveTagged(SeekModTag, collection, SeekModPriority);
+
+    private int RemoveTagged(string tag, Guid collection, int priority)
     {
-        try { return removeTemporaryMod.InvokeFunc(SeekModTag, collection, SeekModPriority); }
+        try { return removeTemporaryMod.InvokeFunc(tag, collection, priority); }
         catch (Exception e)
         {
             log.Info("[Pickles] RemoveTemporaryMod failed: " + Redact(LogText.Describe(e), collection));   // as Call() logs other throws
@@ -574,7 +635,8 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
     {
         bool OnlyHere(HashSet<Guid> set) => set.Count == 0 || (set.Count == 1 && set.Contains(collection));
         bool titleOnlyHere = titleWritten.Count == 0 || (titleWritten.Count == 1 && titleWritten.ContainsKey(collection));
-        if (OnlyHere(written) && OnlyHere(seekWritten) && titleOnlyHere) return;
+        bool danceOnlyHere = danceWritten.Count == 0 || (danceWritten.Count == 1 && danceWritten.ContainsKey(collection));
+        if (OnlyHere(written) && OnlyHere(seekWritten) && titleOnlyHere && danceOnlyHere) return;
         foreach (var old in written.Where(c => c != collection).ToList())
         {
             int code = RemoveAll(old);
@@ -587,6 +649,12 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
             log.Info($"[Pickles] Penumbra change: remove Cue-cumber's seek temporary mod in the character's previous collection. Trigger: collection changed. Result: {(code is 0 or 1 ? "OK" : $"failed (code {code})")}.");
             seekWritten.Remove(old);   // not retried
         }
+        foreach (var old in danceWritten.Keys.Where(c => c != collection).ToList())
+        {
+            int code = RemoveTagged(DanceModTag, old, DanceModPriority);
+            log.Info($"[Pickles] Penumbra change: remove Cue-cumber's dance temporary mod in the character's previous collection. Trigger: collection changed. Result: {(code is 0 or 1 ? "OK" : $"failed (code {code})")}.");
+            danceWritten.Remove(old);   // not retried
+        }
         foreach (var (old, tag) in titleWritten.Where(kv => kv.Key != collection).ToList())
         {
             int code = RemoveTitleMod(old, tag);
@@ -596,7 +664,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
     }
 
     /// <summary>
-    /// Removes Cue-cumber's own temporary settings, and its seek and title temporary mods, from every collection it wrote to this
+    /// Removes Cue-cumber's own temporary settings, and its seek, dance and title temporary mods, from every collection it wrote to this
     /// session; the player's and other plugins' stay. No redraw: what's on stays on until the next one. Never throws.
     /// </summary>
     public void RemoveTemporarySettings()
@@ -616,6 +684,14 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
                 if (RemoveSeekMod(c) is 0 or 1) ok++;
             seekWritten.Clear();
             log.Info($"[Pickles] Penumbra change: remove Cue-cumber's seek temporary mod in {total} collection(s). Trigger: unload. Result: {ok} of {total} OK.");
+        }
+        if (danceWritten.Count > 0)
+        {
+            int ok = 0, total = danceWritten.Count;
+            foreach (var c in danceWritten.Keys)
+                if (RemoveTagged(DanceModTag, c, DanceModPriority) is 0 or 1) ok++;
+            danceWritten.Clear();
+            log.Info($"[Pickles] Penumbra change: remove Cue-cumber's dance temporary mod in {total} collection(s). Trigger: unload. Result: {ok} of {total} OK.");
         }
         // always, whatever this session added: a try's mod outlives nothing (despawned by the effects' Dispose first)
         var tryRemoved = RemoveEffectTryAll();

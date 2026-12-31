@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PicklesPlayback.Logging;
 using PicklesPlayback.Playback;
 
@@ -19,7 +20,9 @@ internal readonly record struct EmoteRun(TimeSpan For, bool Pending, TimeSpan? R
 /// <summary>
 /// The emote done when Play starts a song from stop: tried from 1 s after the redraw until 5 s after it, played at most once,
 /// skipped quietly when it can't run. After a dance change only its loop animation is restarted, on this client (no intro,
-/// nothing sent to the server). With Change dances and VFX without redrawing me, it also runs that emote again on request
+/// nothing sent to the server). A song's own dance may replace another emote than the chosen one: that emote is done instead, once,
+/// and the On Play emote again when a song goes back (docs/design/dances-and-vfx.md, "Which emote is danced"). With Change dances and
+/// VFX without redrawing me, it also runs that emote again on request
 /// (<see cref="IDanceRerunner"/>: docs/design/dance-vfx-swap.md). None of its methods throw.
 /// </summary>
 internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, IClock clock, IGameState game, ILogSink log, EmoteGuard? guard = null)
@@ -30,11 +33,14 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     public static readonly TimeSpan Settle = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(5);
 
-    /// <summary>The run waiting for the settle: the full emote, or (LoopOnly) its loop restarted after a dance change.</summary>
-    private readonly record struct PendingRun(ushort Id, bool LoopOnly);
+    /// <summary>The run waiting for the settle: the full emote, or (LoopOnly) its loop restarted after a dance change.
+    /// <paramref name="Cue"/>: the cued dance's emote it is for; null: the On Play one.</summary>
+    private readonly record struct PendingRun(ushort Id, bool LoopOnly, ushort? Cue);
 
     private PendingRun? pending;
     private ushort? playedId;   // the emote we started, until Stop hands it over
+    private ushort? playedCue;  // the cued dance's emote now running; null: the On Play one, or a chosen one in its place
+    private ushort? onPlayId;   // the On Play emote as chosen at the last Play: a later choice counts from the next one
     private TimeSpan redrawAt;
     private bool unlockStale = true;
     private bool? unlocked;
@@ -50,14 +56,49 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
 
     private bool Off => emoteGuard.Off;
 
-    public void OnPlayStarted(Configuration config)
+    /// <summary>The emote of the newest cued dance that replaces one; null: the On Play emote (also when that dance replaces it).</summary>
+    /// <param name="dances">The cued dances in force, newest first: the game paths of each.</param>
+    private ushort? WantedCue(IReadOnlyList<IReadOnlyList<string>> dances, ushort? onPlay)
+    {
+        foreach (var dance in dances)
+        {
+            var emotes = catalog.DanceEmotes(dance);
+            if (emotes.Count == 0) continue;
+            if (onPlay is { } p && emotes.Contains(p)) return null;
+            foreach (var id in emotes)
+                if (emoteGuard.Try(() => player.IsUnlocked(id), out bool has) && has) return id;
+            return null;
+        }
+        return null;
+    }
+
+    /// <summary>The emote a Play from stop would do now; null when none.</summary>
+    public ushort? AtPlay(Configuration config, IReadOnlyList<IReadOnlyList<string>> dances)
+    {
+        if (Off || !config.PlayEmoteEnabled) return null;
+        var onPlay = catalog.Effective(config.PlayEmoteId)?.Id;
+        return WantedCue(dances, onPlay) ?? onPlay;
+    }
+
+    /// <summary>These dances need another emote than the one Cue-cumber runs, or is about to: only a redraw and that emote show it.</summary>
+    public bool WouldSwitch(Configuration config, IReadOnlyList<IReadOnlyList<string>> dances)
+    {
+        if (Off || !config.PlayEmoteEnabled || !config.CueRerunEmote || (playedId == null && pending == null)) return false;
+        var wanted = WantedCue(dances, onPlayId);
+        if (wanted == (pending is { } p ? p.Cue : playedCue) || (wanted ?? onPlayId) == null) return false;
+        return playedId is not { } id || (emoteGuard.Try(() => player.IsDoing(id), out bool doing) && doing);
+    }
+
+    public void OnPlayStarted(Configuration config, IReadOnlyList<IReadOnlyList<string>> dances)
     {
         Asked();
         if (Off) { NotRun(EmotesOff); return; }
         if (!config.PlayEmoteEnabled) { NotRun("it is turned off"); return; }
-        if (catalog.Effective(config.PlayEmoteId) is not { } e) { NotRun("no emote is chosen"); return; }
-        pending = new PendingRun(e.Id, LoopOnly: false);
-        playedId = null;
+        onPlayId = catalog.Effective(config.PlayEmoteId)?.Id;
+        var cue = WantedCue(dances, onPlayId);
+        if ((cue ?? onPlayId) is not { } id) { NotRun("no emote is chosen"); return; }
+        pending = new PendingRun(id, LoopOnly: false, cue);
+        playedId = playedCue = null;
         redrawAt = clock.Now;
     }
 
@@ -65,20 +106,34 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// A song's dances &amp; VFX changed the dance: restart the loop of the emote Cue-cumber started, after the redraw, so the
     /// new dance file is used without the emote's intro and without sending the emote to the server again. Only while that
     /// emote is still running, and never on a Play from stop (OnPlayStarted runs then). Keeps the played id, so Stop still
-    /// hands it over if the loop doesn't restart.
+    /// hands it over if the loop doesn't restart. When the dance replaces another emote, that one is done in full instead.
     /// </summary>
-    public void OnDanceChanged(Configuration config)
+    public void OnDanceChanged(Configuration config, IReadOnlyList<IReadOnlyList<string>> dances)
     {
         Asked();
         if (Off) { NotRestarted(EmotesOff); return; }
         if (!config.CueRerunEmote) { NotRestarted("it is turned off"); return; }
-        if (playedId is not { } id) { if (pending == null) NotRestarted("Cue-cumber didn't start this emote"); return; }
-        if (pending is { LoopOnly: true }) { redrawAt = clock.Now; return; }   // another dance change: settle after the newest redraw
-        if (pending != null) return;
+        bool other = WouldSwitch(config, dances);
+        if (other && pending != null)
+        {   // changed again before the last change's emote ran: this one takes its place, timed from this redraw
+            var cue = WantedCue(dances, onPlayId);
+            pending = playedId is { } on && cue == playedCue ? new PendingRun(on, LoopOnly: true, cue) : new PendingRun((cue ?? onPlayId)!.Value, LoopOnly: false, cue);
+            redrawAt = clock.Now;
+            return;
+        }
+        if (pending != null) { redrawAt = clock.Now; return; }   // another dance change: settle after the newest redraw
+        if (playedId is not { } id) { NotRestarted("Cue-cumber didn't start this emote"); return; }
         if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing)) { NotRestarted(EmotesOff); return; }
         if (!doing) { NotRestarted("the character isn't in that emote any more"); return; }
-        pending = new PendingRun(id, LoopOnly: true);
+        if (other && WantedCue(dances, onPlayId) is var wanted && (wanted ?? onPlayId) is { } full) pending = new PendingRun(full, LoopOnly: false, wanted);
+        else pending = new PendingRun(id, LoopOnly: true, playedCue);
         redrawAt = clock.Now;
+    }
+
+    /// <summary>A song's redraw with no dance change: an emote still to run settles after it.</summary>
+    public void OnSongRedrawn()
+    {
+        if (pending != null) redrawAt = clock.Now;
     }
 
     public void Cancel()
@@ -95,7 +150,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     private string After => (clock.Now - Latest.For).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
 
     /// <summary>Playback is over and no song is left on: a later Stop must not end the DJ's own emote.</summary>
-    public void ForgetPlayed() => playedId = null;
+    public void ForgetPlayed() => playedId = playedCue = null;
 
     /// <summary>
     /// The DJ pressed Stop or the queue ran out: drop a pending emote and hand over the one we started (null when there is none), for the
@@ -105,13 +160,14 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     {
         Cancel();
         var id = playedId;
-        playedId = null;
+        playedId = playedCue = null;
         return id;
     }
 
-    public void Tick(bool songPlaying)
+    /// <param name="switching">Between two songs: an emote still to run waits for the new song's redraw.</param>
+    public void Tick(bool songPlaying, bool switching = false)
     {
-        if (pending is not { } run) return;
+        if (pending is not { } run || (switching && !Off)) return;
         var id = run.Id;
         if (Off || !songPlaying) { Cancel(); return; }
         var now = clock.Now;
@@ -122,6 +178,11 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             return;
         }
         if (run.LoopOnly) { RestartLoop(id); return; }
+        if (playedId is { } old)   // a change of emote during the set: never over something the DJ started since
+        {
+            if (!Guard(() => player.IsDoing(old), out bool still)) return;
+            if (!still) { Drop(id, "the character isn't in the last emote any more"); return; }
+        }
         if (!Guard(() => player.IsUnlocked(id), out bool isUnlocked)) return;
         if (!isUnlocked) { Drop(id, "not unlocked"); return; }
         if (!Guard(() => player.CanPlay(id), out bool can)) return;
@@ -130,7 +191,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             pending = null;   // exactly one Play, even if it returns false
             if (Guard(() => player.Play(id), out bool started))
             {
-                if (started) { playedId = id; Ran("On Play emote ran"); }
+                if (started) { (playedId, playedCue) = (id, run.Cue); Ran(run.Cue == null ? "On Play emote ran" : "the cued dance's emote ran"); }
                 else { NotRun("the game didn't start it"); log.Debug($"[Pickles] Emote {id} didn't start."); }
             }
             return;
@@ -203,6 +264,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
         if (!doing) return "not in the emote Cue-cumber started";
         if (request.Mode == DanceRerunMode.RestartLoop)
             return catalog.LoopTimeline(id) == null ? "the emote has no loop animation" : null;
+        if (playedCue != null) return "the cued dance has its own emote";
         ushort chosen = request.EmoteId;
         if (chosen == 0) return "no emote chosen";
         if (catalog.Find(chosen) == null || catalog.IsExpression(chosen)) return "the chosen emote isn't in the emote list";
