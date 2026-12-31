@@ -401,11 +401,55 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
         {
             var (code, current) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false, false, TemporaryKey);
             if (code is not (0 or 1)) return code;
-            var settings = change(TemporarySettings.From(current));
-            return setTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, settings.ToWire(), TemporarySource, TemporaryKey);
+            var before = TemporarySettings.From(current);
+            var settings = change(before);
+            return settings.Options.Count > TemporarySettings.ManyGroups
+                ? WriteMany(collection, modDirectory, modName, before, settings)
+                : Send(collection, modDirectory, modName, settings);
         });
         if (result.Ok) Track(collection);
         return result;
+    }
+
+    private int Send(Guid collection, string modDirectory, string modName, TemporarySettings settings) =>
+        setTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, settings.ToWire(), TemporarySource, TemporaryKey);
+
+    // Penumbra searches all of a mod's groups for each one a write names: naming all 16,946 of Pickles' V6.54 froze the game
+    // for two seconds. So name only the changes, read back what Penumbra filled in, and name the groups it got wrong too.
+    // Its own loaded defaults decide, never the mod's files, which can differ until it reloads the mod. All in one frame.
+    private int WriteMany(Guid collection, string modDirectory, string modName, TemporarySettings before, TemporarySettings wanted)
+    {
+        var changed = wanted.DifferentFrom(before);
+        int code = Send(collection, modDirectory, modName, changed);
+        if (code is not (0 or 1)) return code;   // refused: nothing was written
+        Track(collection);   // written, whatever happens below: unload must remove it
+        try
+        {
+            var (read, now) = getCurrentModSettings.InvokeFunc(collection, modDirectory, modName, false, false, TemporaryKey);
+            if (read is 0 or 1 && now != null)
+            {
+                var wrong = wanted.DifferentFrom(TemporarySettings.From(now));
+                if (wrong.Options.Count == 0) return code;
+                code = Send(collection, modDirectory, modName, wanted.Only(changed, wrong));
+                if (code is 0 or 1) return code;
+            }
+        }
+        catch (Exception e)
+        {
+            log.Debug("[Pickles] Checking a mod's settings failed: " + LogText.Describe(e));
+        }
+        // The slow way, all named. If even that fails, the saved settings are better than the player's choices left reset.
+        bool written = false;
+        try
+        {
+            code = Send(collection, modDirectory, modName, wanted);
+            written = code is 0 or 1;
+            return code;
+        }
+        finally
+        {
+            if (!written) removeTemporaryModSettings.InvokeFunc(collection, modDirectory, modName, TemporaryKey);
+        }
     }
 
     public IpcResult RestoreSavedSettings(Guid collection)
