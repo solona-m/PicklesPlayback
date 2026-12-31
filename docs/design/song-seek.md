@@ -123,7 +123,8 @@ something still using the old collection.
 - Mini bar display-only; the cut runs on one worker, away from the game thread; commit on release, with a live preview; no cooldown.
 - No detection of the user editing the song's setting while a jump is on (documented in the README).
 - One redraw serves a pending Apply now and a seek together, and is timed from the seek. Any redraw of the playing
-  song is timed from where the mapped file starts: the cut's start while a jump is on, else 0.
+  song is timed from where the mapped file starts: the cut's start while a jump is on, else 0. Also 0 when a
+  cued dance's own music plays the song and Penumbra refused to give it the cut: that sound starts at the song's start.
 - The seek mod is also removed when an idle Play or Stop ends without a switch (Play and Stop in one frame, every
   song failing), so no path leaves it on until unload.
 - `Shiny.SeekBar` returns the captured entry and position, `(Guid EntryId, TimeSpan Position)?`, rather than a

@@ -305,13 +305,13 @@ internal sealed class PlaybackEngine
         var cause = new ChangeCause(ChangeReason.ApplyCue, CommandSource.Window);
         var r = cues.Apply(queue, entryId, song);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
-        if (r.Wrote) MapCutMusic(cause);
+        bool jumpWritten = r.Wrote && MapCutMusic(cause);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
         bool otherEmote = emoteSwitches();
         if (r.Wrote || otherEmote) startCheck?.End(cause.Describe());
         if (!r.Wrote && !otherEmote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
-        if (r.Refreshable && !otherEmote && RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false }
+        if (r.Refreshable && !jumpWritten && !otherEmote && RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false }
             && !seekRedrawPending && !cueRedrawPending)
         {
             // Dance/VFX only: the dance emote runs again next frame instead of a redraw; the song carries on.
@@ -898,31 +898,33 @@ internal sealed class PlaybackEngine
     }
 
     // Apply now put on a dance with other music while a jump is on: that music gets the cut as well, before the redraw.
-    private void MapCutMusic(ChangeCause cause)
+    // True when the jump's mod was written: only a redraw shows that.
+    private bool MapCutMusic(ChangeCause cause)
     {
-        if (!seekActive || currentCut is not { } cut || CurrentSong is not { } song || cues!.MusicPaths.SequenceEqual(cutMusic)) return;
+        if (!seekActive || currentCut is not { } cut || CurrentSong is not { } song || cues!.MusicPaths.SequenceEqual(cutMusic)) return false;
         if (cutEntry != CurrentEntryId)   // an earlier song's jump that Penumbra refused to remove: its cut is not this song
         {
             ClearSeek(cause, redrawComing: true);
             seekAppliedThisFrame = true;
-            return;
+            return true;
         }
-        if (penumbra.PlayerCollection() is not { Ok: true } coll) return;
+        if (penumbra.PlayerCollection() is not { Ok: true } coll) return false;
         var music = cues.MusicPaths;
         var r = penumbra.SetSeekRedirect(coll.Id, WithDanceMusic(cut, music));
         changeLog.Seeked(cause, song, cut.Start, r);
         seekAppliedThisFrame = true;   // the redraw comes after this settles
-        if (r.Outcome == SeekRedirectOutcome.Set) { cutMusic = music; return; }
+        if (r.Outcome == SeekRedirectOutcome.Set) { cutMusic = music; return true; }
         if (r.Outcome == SeekRedirectOutcome.RemoveFailed)   // the jump's last map, and its cut, stay
         {
             Message = string.Format(Strings.NowPlaying.SeekRefusedFmt, r.Result.Message);
-            return;
+            return true;
         }
         // No jump any more: the redraw that follows plays the song's own file from its start, then the cut goes.
         seekActive = r.Outcome == SeekRedirectOutcome.AddFailed;
         currentCut = null;
         trimAfterRedraw = true;
         Message = string.Format(Strings.NowPlaying.SeekRefusedUndoneFmt, r.Result.Message);
+        return true;
     }
 
     /// <summary>What Penumbra did with the seek mod: in place (redraw next frame), the earlier one kept, or none left.</summary>

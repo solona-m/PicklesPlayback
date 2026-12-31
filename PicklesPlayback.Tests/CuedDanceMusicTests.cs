@@ -377,6 +377,28 @@ public class CuedDanceMusicTests
         Assert.DoesNotContain("Discard 1", r.Seeks.Ops);
     }
 
+    [Fact] // [EDGE-cued-dance-music-10][EDGE-cued-dance-music-15]
+    public void ApplyNow_CueSwapOn_RemovesTheLastSongsJump_Redraws()
+    {
+        using var r = Swapping(c => c.Config.ExperimentalCueSwap = true);
+        r.Cue(0, Bibbidiba);
+        r.Cue(1, BibOff);
+        r.Play(0, wait: 5);
+        r.Jump(0);
+        Assert.Equal("cut-1", r.Cut());
+        r.Pen.FailSeekClear = 5;
+        r.Do(new Cmd.Next(), wait: 5);
+        Assert.NotEmpty(r.Pen.SeekMods);
+        r.Pen.FailSeekClear = null;
+        int redraws = r.Pen.Redraws;
+        r.Cue(1, BibOff, Lights);   // VFX only: without the jump's removal nothing would redraw
+        r.C.Post(new Edit.ApplyCueNow(r.Id(1)));
+        r.R.Update(2);
+        r.R.Wait(5);
+        Assert.Empty(r.Pen.SeekMods);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+    }
+
     // ------------------------------------------------------------------ which dance, which song
 
     [Fact] // [EDGE-cued-dance-music-1]
@@ -525,6 +547,7 @@ public class CuedDanceMusicTests
         Assert.Equal([HumLoop], r.Pen.DanceMap!.Keys);
         Assert.Equal(2, r.Pen.DanceMaps.Count);
         Assert.Equal(2, r.Logged("dance temporary mod"));
+        Assert.Equal(1, r.Logged("and its music is the song"));   // not the second one: the music is left out
         int restarts = r.R.Emote.RestartCalls;
         r.Pen.FailDanceSet = null;
         r.Do(new Cmd.Next());

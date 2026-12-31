@@ -235,6 +235,7 @@ that sound to the song's own file. No mod file changes, and the mod's own Sound 
 
 - Music is a `C063` entry of the dance emote's loop `.pap` whose loop field (the int at body+4) is -1: it plays as long as
   the dance does. One per file: the first the mod brings a sound for, else the first. Start files are left alone.
+  A file with more than 1024 sound and effect entries brings none (real ones have a few dozen).
 - **Left alone:** sounds of a set length. They can be effects (a clap, a voice), and music of a set length would start the
   queued song again with every run of the dance. So K-pop, Thriller and Kill This Love dances still play their own music.
   Also dances that already use a `bpm*` sound or effect, a path the song itself brings, and dances on without a cue.
