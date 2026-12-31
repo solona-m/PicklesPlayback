@@ -83,9 +83,11 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     /// <summary>These dances need another emote than the one Cue-cumber runs, or is about to: only a redraw and that emote show it.</summary>
     public bool WouldSwitch(Configuration config, IReadOnlyList<IReadOnlyList<string>> dances)
     {
-        if (Off || !config.PlayEmoteEnabled || !config.CueRerunEmote || (playedId == null && pending == null)) return false;
+        if (Off || !config.PlayEmoteEnabled || (playedId == null && pending == null)) return false;
+        if (!config.CueRerunEmote && playedId != null) return false;   // before the first emote has run, it is still Play's to choose
         var wanted = WantedCue(dances, onPlayId);
-        if (wanted == (pending is { } p ? p.Cue : playedCue) || (wanted ?? onPlayId) == null) return false;
+        if (wanted == (pending is { } p ? p.Cue : playedCue) || (wanted ?? onPlayId) is not { } next) return false;
+        if (!emoteGuard.Try(() => player.IsUnlocked(next), out bool has) || !has) return false;   // it would never run: the emote now running goes on
         return playedId is not { } id || (emoteGuard.Try(() => player.IsDoing(id), out bool doing) && doing);
     }
 
@@ -112,7 +114,12 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     {
         Asked();
         if (Off) { NotRestarted(EmotesOff); return; }
-        if (!config.CueRerunEmote) { NotRestarted("it is turned off"); return; }
+        if (!config.CueRerunEmote && (playedId != null || pending == null))
+        {
+            pending = null;
+            NotRestarted("it is turned off");
+            return;
+        }
         bool other = WouldSwitch(config, dances);
         if (other && pending != null)
         {   // changed again before the last change's emote ran: this one takes its place, timed from this redraw

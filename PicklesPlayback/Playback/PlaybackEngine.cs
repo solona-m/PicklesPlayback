@@ -452,10 +452,26 @@ internal sealed class PlaybackEngine
 
         if (stop != null) retryAfter = null;   // Stop beats a retry still waiting for its frame
         if (target != null) Apply(target, explicitPick, targetCause ?? new ChangeCause(ChangeReason.Play));
-        else if (stop != null && State == PlaybackState.Idle && seekActive && penumbra.Status == PenumbraStatus.Available)
-            ClearSeek(ChangeCause.Of(stop), redrawComing: false);   // the seek left on after the window-closed song end
+        else if (stop != null && State == PlaybackState.Idle && penumbra.Status == PenumbraStatus.Available && (seekActive || cues is { HasChanges: true }))
+        {
+            if (seekActive) ClearSeek(ChangeCause.Of(stop), redrawComing: false);   // the seek left on after the window-closed song end
+            StopAgain(ChangeCause.Of(stop));
+        }
         else if (seek != null) ApplySeek(seek);
         if (playFromStopped && ArmableNow) playArmed = true;
+    }
+
+    // Stop while idle: what an earlier Stop was refused. That Stop's redraw is over, so what goes now needs one of its own.
+    private void StopAgain(ChangeCause cause)
+    {
+        if (cues is not { HasChanges: true }) return;
+        var r = cues.Restore(isSongMod);
+        changeLog.Restored(cause, r);
+        warnings = r.Warnings;
+        if (!r.Wrote || !game.PlayerPresent) return;
+        bool redrawn = penumbra.Redraw();
+        AfterRedraw(redrawn);
+        changeLog.Redraw(cause, null, redrawn);
     }
 
     // Out of an interruption: a song left on is turned off as Stop does; otherwise there is nothing to undo.
@@ -700,8 +716,9 @@ internal sealed class PlaybackEngine
         IReadOnlyList<string> restoreWarnings;
         if (r.Ok)   // the silence removed every Cue-cumber temporary setting; the dance's temporary mod goes with them
         {
-            if (cues != null) changeLog.Restored(cause, cues.SavedSettingsBack());
-            restoreWarnings = Array.Empty<string>();
+            var back = cues?.SavedSettingsBack() ?? CueResult.None;
+            changeLog.Restored(cause, back);
+            restoreWarnings = back.Warnings;
         }
         else restoreWarnings = RestoreCues(cause);   // refused: put back what can be, mod by mod
         if (r.Ok) switchCause = cause;
@@ -1040,7 +1057,11 @@ internal sealed class PlaybackEngine
                 var cause = new ChangeCause(ChangeReason.Interrupted);
                 var removed = switcher.Silence();
                 changeLog.Silenced(cause, removed);
-                if (removed.Ok) { cues?.SavedSettingsBack(); leftOn = null; }
+                if (removed.Ok)
+                {
+                    if (cues != null) changeLog.Restored(cause, cues.SavedSettingsBack());
+                    leftOn = null;
+                }
                 Interrupt(Messages.ZoneChange);   // the entry is kept: Play carries on with this song
                 return;
             }

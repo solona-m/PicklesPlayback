@@ -257,7 +257,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         History = steps.Select(x => new CuePlayed(x.EntryId, x.Cue)).ToList();
         cued = fold.CuedDances.Reverse().Select(k => new CueChange(k.Mod, k.Group, fold.Get(k.Mod, k.Group)!)).ToList();
         Version++;
-        var (redirected, unmapped) = RedirectDances(coll.Id, cat, writes);
+        var (redirected, unmapped) = RedirectDances(coll.Id, cat, writes, warnings);
         wrote |= redirected;
         danceChanged |= redirected;
         refreshable &= !redirected;   // another file on a path the dance has loaded: only a redraw is known to show it
@@ -279,7 +279,9 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             skipped.Add(new CueSkip(CueSkipKind.Companion, issue.NeededBy.Mod, issue.NeededBy.Group, Companion: c,
                                     CompanionProblem: issue.Problem, Other: issue.Other));
         }
-        var noOff = fold.NoOff.Where(x => x.Index == own).Select(x => x.Group).Distinct().Where(StillInTheWay).ToList();
+        var noOff = fold.NoOff.Where(x => x.Index == own).Select(x => x.Group).Where(StillInTheWay)
+            // ...and what beats this song's dance although the song sets that group too.
+            .Concat(unmapped.Where(l => queue.Entries[n].Cue.Changes.Any(c => c.Mod == l.Mod)).SelectMany(l => l.Rivals)).Distinct().ToList();
         foreach (var g in noOff) warnings.Add(Messages.GroupHasNoOff(g.Group));
         return new CueResult(writes, warnings, noOff, skipped, danceChanged, wrote) { Refreshable = wrote && refreshable };
 
@@ -299,15 +301,16 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     {
         cued = Array.Empty<CueChange>();
         var writes = new List<PenumbraWrite>();
-        bool changed = RemoveRedirect(writes);
-        return writes.Count == 0 ? CueResult.None : new CueResult(writes, [], [], [], changed, changed);
+        var warnings = new List<string>();
+        bool changed = RemoveRedirect(writes, warnings);
+        return writes.Count == 0 ? CueResult.None : new CueResult(writes, warnings, [], [], changed, changed);
     }
 
     /// <summary>
     /// Makes the cued dances' files win where another mod's always-on dance would (docs/design/dances-and-vfx.md, "Which
     /// dance wins"). Changed: Penumbra's map did. Unmapped: the losses that remain (no usable file, or refused).
     /// </summary>
-    private (bool Changed, IReadOnlyList<DanceLoss> Unmapped) RedirectDances(Guid collection, CueModCatalog cat, List<PenumbraWrite> writes)
+    private (bool Changed, IReadOnlyList<DanceLoss> Unmapped) RedirectDances(Guid collection, CueModCatalog cat, List<PenumbraWrite> writes, List<string> warnings)
     {
         var losses = DanceOverride.Losses(CuedDances.ToList(), cat, live, dir => priorities.GetValueOrDefault(dir));
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -316,18 +319,22 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         foreach (var l in losses)
             if (!string.IsNullOrEmpty(root) && l.Source != null && SongSource.TryResolve(root, l.Mod, l.Source, out string file) && File.Exists(file)) map[l.Path] = file;
             else unmapped.Add(l);
-        if (map.Count == 0) return (RemoveRedirect(writes), unmapped);
+        if (map.Count == 0) return (RemoveRedirect(writes, warnings), unmapped);
         var r = penumbra.SetDanceRedirect(collection, map);
         if (r.Outcome == SeekRedirectOutcome.Unchanged) return (false, unmapped);
         writes.Add(new PenumbraWrite(PenumbraWriteKind.SetDanceRedirect, collection, "", null, null, r.Result));
+        if (r.Outcome == SeekRedirectOutcome.RemoveFailed && penumbra.HasDanceRedirect) warnings.Add(StaysOn(r.Result));   // the last dance's
         return r.Outcome == SeekRedirectOutcome.Set ? (true, unmapped) : (r.Outcome == SeekRedirectOutcome.AddFailedAfterRemove, losses);
     }
 
-    private bool RemoveRedirect(List<PenumbraWrite> writes)
+    private static string StaysOn(IpcResult r) => string.Format(Strings.Cue.DanceCleanupFailedFmt, r.Message);
+
+    private bool RemoveRedirect(List<PenumbraWrite> writes, List<string> warnings)
     {
         if (!penumbra.HasDanceRedirect) return false;
         var r = penumbra.RemoveDanceRedirects();
         writes.Add(new PenumbraWrite(PenumbraWriteKind.RemoveDanceRedirect, Guid.Empty, "", null, null, r));
+        if (!r.Ok) warnings.Add(StaysOn(r));
         return r.Ok;   // refused: still tracked, so the next switch, Stop or unload tries again
     }
 
@@ -336,8 +343,9 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     {
         cued = Array.Empty<CueChange>();
         var writes = new List<PenumbraWrite>();
-        bool removed = RemoveRedirect(writes);
-        return writes.Count == 0 ? CueResult.None : new CueResult(writes, [], [], [], false, removed);
+        var warnings = new List<string>();
+        bool removed = RemoveRedirect(writes, warnings);
+        return writes.Count == 0 ? CueResult.None : new CueResult(writes, warnings, [], [], false, removed);
     }
 
     // Every option selected before or after but not both is a known, dance/VFX-only option of the group.
@@ -359,12 +367,13 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     {
         if (baseline.Count == 0) return DropDances();
         var writes = new List<PenumbraWrite>();
-        RemoveRedirect(writes);
+        var warnings = new List<string>();
+        RemoveRedirect(writes, warnings);
         var coll = penumbra.PlayerCollection();
-        if (!coll.Ok) return writes.Count == 0 ? CueResult.None : new CueResult(writes, [], [], [], false, writes.All(w => w.Result.Ok));   // the settings are kept: the next Stop that can, restores
+        // The settings are kept: the next Stop that can, restores.
+        if (!coll.Ok) return writes.Count == 0 ? CueResult.None : new CueResult(writes, warnings, [], [], false, writes.All(w => w.Result.Ok));
         DropOtherCollections(coll.Id);
         var skipped = new List<CueSkip>();
-        var warnings = new List<string>();
         var failed = new HashSet<string>(StringComparer.Ordinal);   // kept in the baseline: the next Stop tries again
         foreach (var b in baseline.Values.ToList())
         {

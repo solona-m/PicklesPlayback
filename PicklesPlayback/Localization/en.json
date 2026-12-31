@@ -1363,6 +1363,10 @@
     "message": "its mod is off",
     "description": "Why a song's dance or VFX change is skipped: the mod is turned off in Penumbra. Lower case."
   },
+  "Cue.DanceCleanupFailed.Fmt": {
+    "message": "Couldn't remove the dance's temporary mod: {0}. Cue-cumber tries again at the next song, Stop or unload.",
+    "description": "Warning under the song. {0} is Penumbra's reason. 'Stop' is the transport button; 'temporary mod' is Penumbra's term."
+  },
   "Cue.ReadFailed.Fmt": {
     "message": "Dances & VFX in {0} not changed: {1}.",
     "description": "Warning when a dance & VFX mod's settings couldn't be read at a song switch. {0} = mod name, {1} = Penumbra's reason."

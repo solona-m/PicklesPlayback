@@ -208,7 +208,9 @@ the cued mod's priority would drag its VFX over the other mod's too. So only the
 - Multi groups (idles, poses) are never mapped.
 - `PenumbraIpc` alone knows what is mapped: the same map isn't written twice, and a collection change or a Penumbra restart
   forgets it. Stop, the end of the queue and unload remove it, also when no mod setting was written. A refused removal is
-  tried again at the next switch or Stop. After a crash it stays until Penumbra restarts or the next cued dance.
+  shown as a warning and tried again at the next switch or Stop (also a second Stop). After a crash it stays until Penumbra restarts or the next cued dance.
+- What it can't do: a dance from a mod with booth fits (a Layout mod) that needs mapping is shown without its fit. On c0901 and
+  c1101 characters the game uses files of their own, so the mapped dance may not show. Both UNVERIFIED in game.
 - Only mods Cue-cumber lists are looked at. Another mod on the same path is left to priority.
 
 ### Which emote is danced
@@ -220,7 +222,7 @@ emote has `EmoteMode.ConditionMode` 3 (sitting and sleeping are 11). A dance tha
 - If it replaces the On Play emote, that one is done; otherwise its lowest unlocked emote.
 - A song whose dance needs another emote than the running one redraws, and the emote is done once, about 1 s later. It is
   sent to the server, as the On Play emote is. Songs that keep the emote send nothing.
-- Not with the On Play emote off, not mid-set with *When the dance changes…* off, and not once the DJ left Cue-cumber's emote.
+- Not when that emote is locked, not with the On Play emote off, not mid-set with *When the dance changes…* off, and not once the DJ left Cue-cumber's emote.
 - The On Play emote counts as chosen at Play. A change to it waits for the next one.
 - Next within a second of Play no longer loses the emote: it waits for the new song's redraw.
 - A dropped dance replaces the song's other dance when both match a dance emote, even on different files.
@@ -228,7 +230,8 @@ emote has `EmoteMode.ConditionMode` 3 (sitting and sleeping are 11). A dance tha
 
 A dance option called just "On" is shown by its mod's name, and that group's Off as "Bibbidiba: Off".
 
-Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
+Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings and temporary mods
+only, never saved, as everywhere else
 in Cue-cumber: the saved collection is never written (DJ mod updates are the one exception, ADR 0002).
 
 ## Decisions made (my calls, change any)

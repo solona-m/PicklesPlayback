@@ -571,6 +571,7 @@ internal sealed class CueStrings
     public readonly string ProblemModOff = PicklesLoc.Localize("Cue.ProblemModOff", "its mod is off");
 
     // Song switch warnings
+    public readonly string DanceCleanupFailedFmt = PicklesLoc.Localize("Cue.DanceCleanupFailed.Fmt", "Couldn't remove the dance's temporary mod: {0}. Cue-cumber tries again at the next song, Stop or unload.");
     public readonly string ReadFailedFmt = PicklesLoc.Localize("Cue.ReadFailed.Fmt", "Dances & VFX in {0} not changed: {1}.");
     public readonly string WriteFailedFmt = PicklesLoc.Localize("Cue.WriteFailed.Fmt", "Dances & VFX in {0} not changed: {1}.");
     public readonly string ModOffFmt = PicklesLoc.Localize("Cue.ModOff.Fmt", "Dances & VFX in {0} not changed: its mod is off.");

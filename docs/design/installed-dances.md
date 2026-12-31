@@ -68,9 +68,8 @@ a mod's VFX and role overrides are used.
   by then drops it with "X doesn't have that dance any more". A later dance edit on the same song supersedes it; Load
   clears them all. Waiting picks aren't saved.
 - **Replacement (narrow):** a pick from a Single group applies `CueEdit.SetDance` in one edit. It removes another change
-  only when that change is a Dance-role Single group whose dance paths overlap the new one's (OrdinalIgnoreCase); a
-  Two that replace different dance emotes count as overlapping: only one can be danced. A
-  change on a mod not in the catalog is removed when the index lists its group as a Single dance group. Multi dance
+  only when that change is a Dance-role Single group whose dance paths overlap the new one's (OrdinalIgnoreCase), or when
+  both replace a dance emote, even different ones (only one can be danced). A change on a mod not in the catalog is removed when the index lists its group as a Single dance group. Multi dance
   groups (idles, pose sets), VFX and anything without paths are kept; the switch's conflict fold decides the rest.
 - A Multi group's checkbox (ticked mods) posts one `ToggleDance` with each song's own value.
 
@@ -104,7 +103,8 @@ a mod's VFX and role overrides are used.
 1. About 100+ dance mods: first-pass time, no frame hitch, smooth scrolling.
 2. A dance from a mod never ticked plays at the switch (redraw or quiet re-run), and Stop puts it back.
 3. That dance while Pickles' Dances (no Off) is on: the cued one shows, whatever the priorities, and Stop brings the old one
-   back. Also: Step Dance to /hum and back while dancing, and what synced viewers see.
+   back. A lower-priority Layout mod loses its own venue fit when its dance is mapped, and on c0901 and c1101 the mapped
+   dance may not show. Also: Step Dance to /hum and back while dancing, and what synced viewers see.
 4. That dance while another enabled mod, not in the catalog, replaces the same emote: priority decides (not managed).
 5. A standalone mod whose options pick an emote slot rather than replacing the dance loop.
 6. Mid-set, remove the last queued song using a panel-added dance (already played), then a later conflicting pick: the

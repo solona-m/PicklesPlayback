@@ -1359,6 +1359,10 @@
     "message": "su mod está desactivado",
     "description": ""
   },
+  "Cue.DanceCleanupFailed.Fmt": {
+    "message": "No se pudo quitar el mod temporal del baile: {0}. Cue-cumber lo intentará de nuevo en la siguiente canción, al Detener o al descargar.",
+    "description": ""
+  },
   "Cue.ReadFailed.Fmt": {
     "message": "Bailes y VFX de {0} sin cambiar: {1}.",
     "description": ""

@@ -1359,6 +1359,10 @@
     "message": "모드가 꺼져 있음",
     "description": ""
   },
+  "Cue.DanceCleanupFailed.Fmt": {
+    "message": "댄스용 임시 모드를 제거하지 못했습니다: {0}. Cue-cumber가 다음 곡, 정지 또는 언로드 시 다시 시도합니다.",
+    "description": ""
+  },
   "Cue.ReadFailed.Fmt": {
     "message": "{0}의 댄스 & VFX를 바꾸지 못했습니다: {1}.",
     "description": ""

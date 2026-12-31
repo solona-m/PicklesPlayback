@@ -1359,6 +1359,10 @@
     "message": "MODがオフです",
     "description": ""
   },
+  "Cue.DanceCleanupFailed.Fmt": {
+    "message": "ダンス用の一時Modを削除できませんでした: {0}。Cue-cumberは次の曲、停止、またはアンロード時に再試行します。",
+    "description": ""
+  },
   "Cue.ReadFailed.Fmt": {
     "message": "{0}のダンス＆VFXは変更されませんでした：{1}。",
     "description": ""

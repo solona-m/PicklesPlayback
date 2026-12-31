@@ -227,6 +227,7 @@ public class CuedDancePlaysTests
     [Theory] // [EDGE-cued-dance-plays-7][EDGE-cued-dance-plays-8]
     [InlineData("missing")]
     [InlineData("climbs")]
+    [InlineData("swap")]
     [InlineData("refused")]
     public void UnusableFileOrRefused_WarningKept_SongPlays(string what)
     {
@@ -234,13 +235,14 @@ public class CuedDancePlaysTests
         {
             if (what == "missing") System.IO.File.Delete(Path.Combine(c.Mods.Root, "Old", "smexy.pap"));
             if (what == "climbs") c.Mods.V4("Old", "Old", ModFixtures.Group("Dances", Option("Other"), Option("PA: Smexy Hips V2", (Loop, "../New/hipsway.pap"))));
+            if (what == "swap") c.Mods.V4("Old", "Old", ModFixtures.Group("Dances", Option("Other"), $$"""{ "Name": "PA: Smexy Hips V2", "FileSwaps": { "{{Loop}}": "start.pap" } }"""));
             if (what == "refused") c.Pen.FailDanceSet = 8;
         });
         r.Cue(0, Smexy);
         r.Play(0);
         Assert.Null(r.Pen.DanceMap);
         Assert.Equal(PlaybackState.Playing, r.C.Engine.State);
-        Assert.True(r.Warned("V5 Dances") || what == "climbs" && r.C.Engine.Snapshot().Warnings.Count > 0);
+        Assert.True(r.Warned("V5 Dances"));
     }
 
     [Fact] // [EDGE-cued-dance-plays-10]
@@ -251,11 +253,81 @@ public class CuedDancePlaysTests
         r.Play(0);
         r.Pen.FailDanceClear = 5;
         r.Do(new Cmd.Stop());
+        Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
         Assert.NotNull(r.Pen.DanceMap);
+        Assert.Contains(r.C.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
         r.Pen.FailDanceClear = null;
-        r.Play(1);
-        r.Do(new Cmd.Stop());
+        int redraws = r.Pen.Redraws;
+        r.Do(new Cmd.Stop());   // a second Stop is enough
         Assert.Null(r.Pen.DanceMap);
+        Assert.Equal(redraws + 1, r.Pen.Redraws);
+        Assert.Empty(r.C.Engine.Snapshot().Warnings);
+        int calls = r.Pen.WriteCalls;
+        r.Do(new Cmd.Stop());
+        Assert.Equal(calls, r.Pen.WriteCalls);   // nothing left to do
+    }
+
+    [Fact] // [EDGE-cued-dance-plays-8][EDGE-cued-dance-plays-10]
+    public void MidQueueRefusals_Warn()
+    {
+        using var r = new Rig();
+        r.Cue(0, Smexy);
+        r.Cue(1, Hipsway);
+        r.Play(0);
+        r.Pen.FailDanceClear = 5;
+        r.Do(new Cmd.Next());
+        Assert.Contains(r.C.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
+
+        using var s = new Rig();
+        s.Cue(0, Smexy);
+        s.Cue(1, Set("New", "V5 Dances", "Both"), Smexy);
+        s.Play(0);
+        s.Pen.FailDanceSet = 8;   // the last map is gone, the new one refused
+        s.Do(new Cmd.Next());
+        Assert.Null(s.Pen.DanceMap);
+        Assert.True(s.Warned("V5 Dances"));
+    }
+
+    [Fact] // [AC-cued-dance-plays-3]
+    public void LogoutDuringSwitch_RemovalLogged()
+    {
+        using var r = new Rig(setup: c => c.Config.SwitchDelaySeconds = 3);
+        r.Cue(0, Smexy);
+        r.Play(0);
+        r.C.Post(new Cmd.Next());
+        r.R.Game.PlayerPresent = r.R.Game.LoggedIn = false;
+        r.R.Update(3);
+        Assert.Null(r.Pen.DanceMap);
+        Assert.Contains(r.R.Log.Lines, l => l.Text.Contains("remove Cue-cumber's dance temporary mod"));
+    }
+
+    [Fact] // [EDGE-cued-dance-plays-7]
+    public void DanceFiles_FirstKeyWins_WhateverTheCase()
+    {
+        string upper = Loop.ToUpperInvariant();
+        using var r = new Rig(setup: c => c.Mods.V4("Old", "Old", ModFixtures.Group("Dances", Option("Other"), Option("PA: Smexy Hips V2", (Loop, "o.pap"), (upper, "smexy.pap")))));
+        r.Cue(0, Smexy);
+        r.Play(0);
+        Assert.Equal("smexy.pap", r.File(Loop));   // capitals sort first
+    }
+
+    [Fact] // [EDGE-cued-dance-plays-17]
+    public void MultiGroup_NeverPicksEmote_NeverMapped()
+    {
+        using var r = new Rig(setup: c =>
+        {
+            c.Mods.V4("Pose", "Poses", ModFixtures.TypedGroup("Moves", "Multi", Option("Hum pose", (HumLoop, "p.pap"), (Loop, "p.pap"))));
+            c.Mods.WriteBytes("Pose", "p.pap", [1]);
+            c.Pen.List!["Pose"] = "Poses";
+            c.Pen.Mods["Pose"] = On();
+            c.Config.CueMods.Add(new CueModData { ModDirectory = "Pose" });
+        });
+        r.Cue(0, Set("Pose", "Moves", "Hum pose"));
+        r.Play(0);
+        Assert.Equal("Hum pose", r.Pen.Selected("Pose", "Moves"));
+        Assert.Equal([Step], r.Played);
+        Assert.Null(r.Pen.DanceMap);
+        Assert.True(r.Warned("V5 Dances"));   // as today
     }
 
     [Fact] // [EDGE-cued-dance-plays-12]
@@ -438,6 +510,37 @@ public class CuedDancePlaysTests
         Assert.Equal([Hum], r.Played);
     }
 
+    [Theory] // [EDGE-cued-dance-plays-19][AC-cued-dance-plays-7]
+    [InlineData(true, "none", Step)]
+    [InlineData(false, "none", Step)]
+    [InlineData(true, "hum then step", Step)]
+    [InlineData(false, "hum then step", Step)]   // the setting is about changes mid-set: Play's own emote hasn't run yet
+    [InlineData(false, "step then hum", Hum)]
+    public void NextSoonAfterPlay_OneEmote_ForTheNewSong_1sAfterItsRedraw(bool rerun, string cues, ushort expected)
+    {
+        using var r = new Rig(setup: c => c.Config.CueRerunEmote = rerun);
+        if (cues != "none")
+        {
+            r.Cue(0, cues == "hum then step" ? Bibbidiba : Smexy);
+            r.Cue(1, cues == "hum then step" ? Smexy : Bibbidiba);
+        }
+        r.Play(0, wait: 0.75);
+        r.Do(new Cmd.Next(), wait: 0.75);
+        Assert.Empty(r.Played);
+        r.R.Wait(1);
+        Assert.Equal([expected], r.Played);
+    }
+
+    [Fact] // [AC-cued-dance-plays-7]
+    public void LockedOnPlayEmote_AfterCuedEmote_NoRedrawEverySong()
+    {
+        var r = new EmoteRig();
+        r.P.UnlockedFor = id => id != Step;
+        r.Started(HumDance);
+        Assert.Equal([Hum], r.P.Played);
+        Assert.False(r.E.WouldSwitch(r.Config, [StepDance]));
+    }
+
     [Fact] // [EDGE-cued-dance-plays-20]
     public void EmoteBlocked_OldKept_StopEndsIt_NextSongRetries()
     {
@@ -567,13 +670,16 @@ public class CuedDancePlaysTests
     }
 
     [Theory] // [EDGE-cued-dance-plays-25]
-    [InlineData(false, 200)]
-    [InlineData(false, 187)]
-    [InlineData(true, 187)]
-    public void OnPlayEmoteChangedMidSet_NoExtraEmote(bool cued, int choice)
+    [InlineData(0, false, 200)]
+    [InlineData(0, false, 187)]
+    [InlineData(0, true, 187)]
+    [InlineData(187, true, 101)]   // from the emote the cued dance uses
+    public void OnPlayEmoteChangedMidSet_NoExtraEmote(int before, bool cued, int choice)
     {
         string[][] dances = cued ? [HumDance] : [StepDance];
-        var r = new EmoteRig().Started(dances);
+        var r = new EmoteRig();
+        r.Config.PlayEmoteId = before;
+        r.Started(dances);
         int played = r.P.Played.Count;
         r.Config.PlayEmoteId = choice;
         Assert.False(r.E.WouldSwitch(r.Config, dances));
@@ -633,6 +739,21 @@ public class CuedDancePlaysTests
         Assert.Equal([Step, Hum, Step], r.Played);
     }
 
+    [Fact] // [EDGE-cued-dance-plays-24]
+    public void EmoteChangeWithNoCuedDanceLeft_NotJudged()
+    {
+        using var r = Checked(new Probe());
+        r.Cue(0, Bibbidiba);
+        r.Cue(1, Set("Milk", "Hum emote", "Off"));
+        r.Play(0, wait: 12);
+        r.Do(new Cmd.Next(), wait: 2);
+        Assert.Equal([Hum, Step], r.Played);
+        r.R.Wait(5);
+        Assert.Empty(SoundWarnings(r));   // the new emote's sound came later than the check would look
+        r.Do(new Cmd.Next(), wait: 5);
+        Assert.Contains("within 3 s", Assert.Single(SoundWarnings(r)));   // the same emote: judged as before
+    }
+
     [Fact] // [EDGE-cued-dance-plays-23]
     public void SongSwap_EmoteChangeRedraws_OthersSwap()
     {
@@ -676,6 +797,8 @@ public class CuedDancePlaysTests
         Assert.EndsWith("Bibbidiba: Off", Assert.Single(CueText.Lines(s.Queue[1].Cue, s.Cue.Catalog, s.Cue.Live, s.Cue.Installed)).Text);
         Assert.Contains("Bibbidiba", CueText.DanceOn(s.Cue.Catalog, s.Cue.Live));
         Assert.Contains("Bibbidiba", vm.DanceTabText(s));
+        Assert.Contains("Bibbidiba", vm.NoChangeText(s));
+        Assert.Equal("Bibbidiba", CueText.DanceChangeTo(s.Queue[0].Cue, s.Cue.Catalog, Initial(s.Cue.Catalog, ("Milk", On(("Hum emote", ["Off"]))))));
         Assert.Contains("Bibbidiba", vm.BarText(s));
     }
 

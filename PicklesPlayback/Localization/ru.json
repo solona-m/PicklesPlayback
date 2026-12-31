@@ -1359,6 +1359,10 @@
     "message": "её мод выключен",
     "description": ""
   },
+  "Cue.DanceCleanupFailed.Fmt": {
+    "message": "Не удалось убрать временный мод танца: {0}. Cue-cumber попробует снова при следующей песне, по кнопке Стоп или при выгрузке.",
+    "description": ""
+  },
   "Cue.ReadFailed.Fmt": {
     "message": "Танцы и VFX в {0} не изменены: {1}.",
     "description": ""
