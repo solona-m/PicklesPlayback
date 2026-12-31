@@ -25,7 +25,7 @@ internal sealed record CueBaselineMod(Guid Collection, string ModDirectory, stri
     }
 }
 
-public enum CueSkipKind { ReadFailed, ModOff, Change, NotOurs, Companion, MusicUnread, MusicSong, EffectsMissing }
+public enum CueSkipKind { ReadFailed, ModOff, Change, NotOurs, Companion, MusicUnread, MusicSong, EffectsNotReady, EffectsFailed, EffectsOtherDance }
 
 /// <summary>Something a cue apply or a restore didn't do, for the change log (which words it).</summary>
 /// <param name="Companion">For <see cref="CueSkipKind.Companion"/>: the choice <paramref name="Group"/> needs that wasn't set as asked.</param>
@@ -420,15 +420,15 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         bool on = DjEffects.Slots.Any(IsOn);
         if (!on) wanted.RemoveAll(l => l.Copy == null || !before.TryGetValue(l.Path, out string? now) || !l.Copy.Is(now));
 
-        void Skip(string mod, string why)
+        void Skip(string mod, CueSkipKind why)
         {
-            var skip = new CueSkip(CueSkipKind.EffectsMissing, mod, Other: why);
+            var skip = new CueSkip(why, mod);
             if (on && !skipped.Contains(skip)) skipped.Add(skip);
         }
         var ready = new List<(string Mod, string Path, string Own, DanceCopy Copy)>();
         foreach (var l in wanted)
-            if (l.Copy == null) Skip(l.Mod, "its copy with them isn't ready yet");
-            else if (l.Copy.Failed || !SongSource.TryResolve(root, l.Mod, l.Source, out string own)) Skip(l.Mod, "a copy with them couldn't be made");
+            if (l.Copy == null) Skip(l.Mod, CueSkipKind.EffectsNotReady);
+            else if (l.Copy.Failed || !SongSource.TryResolve(root, l.Mod, l.Source, out string own)) Skip(l.Mod, CueSkipKind.EffectsFailed);
             else ready.Add((l.Mod, l.Path, own, l.Copy));
 
         // A path of the last map answers with that map: known only if it was this dance's and nothing changed since.
@@ -441,8 +441,8 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
             string file = l.Copy.File!;
             if (l.Copy.WithoutWings is { } without && DjEffects.IsStepDance(l.Path)
                 && (IsOn(DjEffects.StepDanceTimeline) || before.GetValueOrDefault(l.Path) == without && !IsOn(DjEffects.Wings))) file = without;
-            if (!ours) Skip(l.Mod, "another dance has its place");
-            else if (!File.Exists(file)) Skip(l.Mod, "a copy with them couldn't be made");
+            if (!ours) Skip(l.Mod, CueSkipKind.EffectsOtherDance);
+            else if (!File.Exists(file)) Skip(l.Mod, CueSkipKind.EffectsFailed);
             else effects[l.Path] = file;
         }
         return effects;
