@@ -241,7 +241,8 @@ internal sealed class PlaybackController : IDisposable
         cueSwapEmote = new CueSwapEmote(player, catalog, emoteGuard);
         this.windowOpen = windowOpen ?? (() => true);
         this.danceMusic = danceMusic ?? new DanceMusicStore(log);
-        isDanceLoop = path => catalog.DanceEmotes([path]).Count > 0;
+        var loops = new Dictionary<string, bool>(StringComparer.Ordinal);   // a dance has a path per race, and every queue edit asks for all of them
+        isDanceLoop = path => loops.TryGetValue(path, out bool loop) ? loop : loops[path] = catalog.DanceEmotes([path]).Count > 0;
         cues = new CueApplier(penumbra, () => cueCatalog, () => penumbra.ModDirectory(), isDanceLoop, this.danceMusic.Of);
         titles = new HonorificTitle(honorific ?? new NullHonorific(), log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
@@ -301,10 +302,10 @@ internal sealed class PlaybackController : IDisposable
         if (danceMusicStamp != stamp && penumbra.Status == PenumbraStatus.Available && !(danceMusicRetryAt > clock.Now))
         {
             var files = Queue.Cues.Concat(cues.History.Select(h => h.Cue)).SelectMany(c => c.Changes).Concat(cues.CuedDances)
-                .Select(c => (c.Mod, c.Options, Group: cueCatalog.Find(c.Mod, c.Group)))
+                .SelectMany(c => c.Options.Select(o => (c.Mod, c.Group, Option: o))).Distinct()   // a queue repeats its dances
+                .Select(c => (c.Mod, c.Option, Group: cueCatalog.Find(c.Mod, c.Group)))
                 .Where(x => x.Group is { Role: CueRole.Dance, Type: GroupType.Single })
-                .SelectMany(x => x.Options.Select(x.Group!.Option).OfType<CueOption>()
-                                  .SelectMany(o => DanceMusic.LoopFiles(o, isDanceLoop)).Select(f => (x.Mod, Source: f.Value)))
+                .SelectMany(x => x.Group!.Option(x.Option) is { } o ? DanceMusic.LoopFiles(o, isDanceLoop).Select(f => (x.Mod, Source: f.Value)) : [])
                 .Distinct(DanceMusicStore.KeyComparer).ToList();
             string? root = files.Count > 0 ? penumbra.ModDirectory() : null;
             bool noRoot = files.Count > 0 && string.IsNullOrEmpty(root);

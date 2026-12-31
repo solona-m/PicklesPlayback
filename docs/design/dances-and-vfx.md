@@ -238,7 +238,9 @@ that sound to the song's own file. No mod file changes, and the mod's own Sound 
   A file with more than 1024 sound and effect entries brings none (real ones have a few dozen).
 - **Left alone:** sounds of a set length. They can be effects (a clap, a voice), and music of a set length would start the
   queued song again with every run of the dance. So K-pop, Thriller and Kill This Love dances still play their own music.
-  Also dances that already use a `bpm*` sound or effect, a path the song itself brings, and dances on without a cue.
+  Also dances that already use a `bpm*` sound or effect, a path the song itself brings, dances on without a cue, and
+  dances in a group where you can pick several (Multi).
+- A dance whose start and loop are one file (Smexy Hips v2) names the sound in both, so the intro plays the song too.
 - The files are read in the background when a song gets the dance (`DanceMusicStore`), and again only when they change. A
   song never waits: one not read yet logs a line, and the next switch or Apply now maps it.
 - Each song points the sound at its own file, with a redraw. That alone isn't another dance, so the emote's loop isn't run

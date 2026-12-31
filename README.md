@@ -225,7 +225,7 @@ full window, ends it (a tour paused by the mini player waits for the full window
     On Play emote comes back with the next song that needs it: those are normal emotes, so people near you see them.
     You can turn that off in Settings. Saved queues keep their songs' changes.
   - When a song's dance has its own looping music, you hear your queued song instead. Sound effects stay, and so does music
-    that doesn't loop by itself (some K-pop dances, Thriller).
+    that doesn't loop by itself (some K-pop dances, Thriller) and the music of dances in a group where you can pick several.
 
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`, `/pickles effects`.
 They work with the window closed too; autoplay runs only while it's open.
