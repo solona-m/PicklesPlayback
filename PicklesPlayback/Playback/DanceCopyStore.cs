@@ -254,7 +254,18 @@ internal sealed class DanceCopyStore
         return bytes;
     }
 
+    // Another game client may be making the same file at this moment: then it is in use, and there a moment later.
     private string Save(string modRoot, byte[] bytes, ref long spent, long limit, CancellationToken token)
+    {
+        for (int tries = 1; ; tries++)
+            try { return SaveOnce(modRoot, bytes, ref spent, limit, token); }
+            catch (Exception e) when (tries < SaveTries && (e.HResult & 0xFFFF) is SharingViolation or LockViolation or AccessDenied) { token.WaitHandle.WaitOne(SaveWait); }
+    }
+
+    private const int SaveTries = 5, SharingViolation = 32, LockViolation = 33, AccessDenied = 5;
+    private static readonly TimeSpan SaveWait = TimeSpan.FromMilliseconds(20);
+
+    private string SaveOnce(string modRoot, byte[] bytes, ref long spent, long limit, CancellationToken token)
     {
         string dir = Path.Combine(modRoot, FolderName), file = Path.Combine(dir, Prefix + Name(bytes) + Ext);
         string part = Path.ChangeExtension(file, "." + Guid.NewGuid().ToString("N") + PartExt);
@@ -286,7 +297,7 @@ internal sealed class DanceCopyStore
     private static string Name(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes))[..24];
 
     private static bool Holds(string file, byte[] bytes) =>
-        new FileInfo(file) is { Exists: true } i && (i.Attributes & FileAttributes.ReparsePoint) == 0 && i.Length == bytes.Length && File.ReadAllBytes(file).AsSpan().SequenceEqual(bytes);
+        new FileInfo(file) is { Exists: true } i && (i.Attributes & FileAttributes.ReparsePoint) == 0 && i.Length == bytes.Length && Read(file, bytes.Length).AsSpan().SequenceEqual(bytes);
 
     // It is there; and still in use, for the sweep. Rarely written: sync plugins read a file again when its time changes.
     private bool Touch(string file)
