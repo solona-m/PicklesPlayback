@@ -437,6 +437,7 @@ public class CuedDanceMusicTests
         p.Heard = () => c.Pen.DanceMap?.GetValueOrDefault(Stone)?.Replace('\\', '/');   // the dance plays the song: a proven dance
         c.SongEmitter = new FakeSongEmitter();
         c.Config.ExperimentalSongSwap = true;
+        c.Config.TitleVfxEnabled = false;   // or nothing would swap
         c.Emote.AfterPlay = id => p.Emote = id;
         c.Pen.Resolver = g => g != SwapSongs.GamePath ? g
             : c.Pen.Selected("Muzik", "Love") is { Length: > 3 } s ? Path.GetFullPath(Path.Combine(c.Mods.Root, "Muzik", s[..1] + ".scd")) : g;
@@ -452,6 +453,7 @@ public class CuedDanceMusicTests
         int redraws = r.Pen.Redraws;
         r.Jump(0);
         Assert.Equal(redraws + 1, r.Pen.Redraws);
+        Assert.Equal(0, r.Logged("(no redraw) for jump"));   // not even tried: it would hold the jump for 2 s
         r.Do(new Cmd.Next(), wait: 12);
         Assert.Equal(redraws + 2, r.Pen.Redraws);
         r.Do(new Cmd.Previous(), wait: 12);
