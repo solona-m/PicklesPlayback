@@ -117,6 +117,22 @@ internal sealed class TmbTimeline
         catch (WingFormatException) { return true; }
     }));
 
+    /// <summary>A stranger's file can have thousands of entries that all point at the same megabytes. Throws for one whose data
+    /// would take far more than its size to read or copy; no real timeline comes near.</summary>
+    public void RequireReasonable()
+    {
+        const int maxEntries = 4096;
+        if (Entries.Count > maxEntries) throw new WingFormatException("too many entries");
+        long left = PapFile.MaxTimeline;
+        foreach (var e in Entries)
+            foreach (var f in e.Fields)
+            {
+                try { left -= Data(e, f).Length; }
+                catch (WingFormatException) { continue; }   // whoever needs it finds out
+                if (left < 0) throw new WingFormatException("its entries share too much data");
+            }
+    }
+
     /// <summary>Pool bytes no known field points at: something here has a pointer this app doesn't know.</summary>
     public int UnclaimedBytes()
     {

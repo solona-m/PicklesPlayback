@@ -71,6 +71,8 @@ internal sealed class PenumbraChangeLog(ILogSink log)
             Info($"{Prefix} change: mod \"{s.Mod}\" left as is: its temporary setting isn't Cue-cumber's. Trigger: {trigger}.");
     }
 
+    private static string NoEffects(CueSkip s, string why) => $"the DJ mod's stage and effects may not show on the dance in mod \"{s.Mod}\": {why}";
+
     private static string Reason(CueSkip s) => s.Kind switch
     {
         CueSkipKind.ReadFailed => $"reading mod \"{s.Mod}\" settings failed ({Code(s.Code)})",
@@ -78,6 +80,9 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         CueSkipKind.NotOurs => $"mod \"{s.Mod}\" has another plugin's temporary setting",
         CueSkipKind.MusicUnread => $"which music the dance in mod \"{s.Mod}\" plays isn't read yet, so it may play its own",
         CueSkipKind.MusicSong => $"the song's file can't be used, so the dance in mod \"{s.Mod}\" plays its own music",
+        CueSkipKind.EffectsNotReady => NoEffects(s, "its copy with them isn't ready yet"),
+        CueSkipKind.EffectsFailed => NoEffects(s, "a copy with them couldn't be made"),
+        CueSkipKind.EffectsOtherDance => NoEffects(s, "another dance has its place"),
         CueSkipKind.Companion when s.CompanionProblem == CompanionProblem.Conflict =>
             $"groups \"{s.Other}\" and \"{s.Group}\" in mod \"{s.Mod}\" need different choices in group \"{s.Companion?.Group}\"; \"{s.Group}\"'s (\"{s.Companion?.Option}\") is used",
         CueSkipKind.Companion =>
@@ -247,7 +252,7 @@ internal sealed class PenumbraChangeLog(ILogSink log)
             PenumbraWriteKind.SetOptions => $"mod \"{w.ModDirectory}\"{(w.Enabled is { } e ? e ? " turned on," : " turned off," : "")} groups "
                 + string.Join("; ", (w.Groups ?? new Dictionary<string, IReadOnlyList<string>?>()).Select(g => $"\"{g.Key}\" -> {Value(g.Value)}"))
                 + (w.Fallback ? " (fallback)" : w.Restore ? " (back as before Play)" : ""),
-            PenumbraWriteKind.SetDanceRedirect => "Cue-cumber's dance temporary mod, so the cued dance's own files win" + (w.PlaysSong ? " and its music is the song," : ","),
+            PenumbraWriteKind.SetDanceRedirect => "Cue-cumber's dance temporary mod, so the cued dance's own files win" + (w.PlaysSong ? " and its music is the song" : "") + (w.ShowsEffects ? ", and it shows the DJ mod's effects" : "") + ",",
             PenumbraWriteKind.RemoveDanceRedirect => "remove Cue-cumber's dance temporary mod",
             _ => $"mod \"{w.ModDirectory}\" group \"{w.Group}\" -> \"{w.Option}\"",
         };

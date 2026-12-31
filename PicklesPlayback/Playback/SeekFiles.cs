@@ -128,7 +128,7 @@ internal sealed class SeekFileStore : ISeekFiles
     /// False when a file sits where the folder should be, the folder is a junction or symlink (or can't be checked), or
     /// (with <paramref name="checkMeta"/>) it holds a meta.json. A folder that doesn't exist yet is usable.
     /// </summary>
-    private static bool FolderUsable(string dir, bool checkMeta)
+    internal static bool FolderUsable(string dir, bool checkMeta)
     {
         try
         {
