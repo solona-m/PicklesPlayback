@@ -105,7 +105,10 @@ public sealed class DanceCopyStoreTests : IDisposable
         mods.WriteBytes("M", "b.pap", Dance("sound/another.scd"));
         Assert.True(Get(Store(maxSource: size - 1)).Failed);
         Assert.Empty(Files);
-        var s = Store(maxSession: size + 1);
+        string made = Get(Store()).File!;
+        long copy = new FileInfo(made).Length;
+        File.Delete(made);
+        var s = Store(maxSession: copy + 1);
         Assert.NotNull(Get(s).File);
         Assert.True(Get(s, "b.pap").Failed);
         int lines = log.Lines.Count;
@@ -113,6 +116,14 @@ public sealed class DanceCopyStoreTests : IDisposable
         Assert.DoesNotContain(log.Lines.Skip(lines), l => l.Text.Contains("couldn't be made"));   // reading it would have failed
         Assert.NotNull(Get(s).File);   // what was made stays
         Assert.Single(Files);
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-3]
+    public void OverSessionCap_CopyAlreadyThere_StillUsed()
+    {
+        mods.WriteBytes("M", "a.pap", Dance());
+        string made = Get(Store()).File!;
+        Assert.Equal(made, Get(Store(maxSession: 0)).File);
     }
 
     [Fact] // [EDGE-cued-dance-vfx-2]
@@ -184,19 +195,19 @@ public sealed class DanceCopyStoreTests : IDisposable
     }
 
     [Fact] // [EDGE-cued-dance-vfx-14]
-    public void Sweep_OnlyDayOld_OncePerRoot_WantedRefreshed_ChangedReplaced()
+    public void Sweep_OnlyWeekOld_OncePerRoot_WantedRefreshed_ChangedReplaced()
     {
         mods.WriteBytes("M", "a.pap", Dance());
         string wanted = Get(Store()).File!;
         byte[] good = File.ReadAllBytes(wanted);
-        File.SetLastWriteTimeUtc(wanted, now.AddDays(-3));
-        string old = Old("dance-old.pap", 2), part = Old("dance-x.1.part", 2), recent = Old("dance-new.pap", 0.9), other = Old("mine.pap", 9);
+        File.SetLastWriteTimeUtc(wanted, now.AddDays(-9));
+        string old = Old("dance-old.pap", 8), part = Old("dance-x.1.part", 8), recent = Old("dance-new.pap", 6), other = Old("mine.pap", 9);
         var s = Store();
         Assert.Equal(wanted, Get(s).File);
         Assert.True(now - File.GetLastWriteTimeUtc(wanted) < TimeSpan.FromMinutes(1));
         Assert.Equal(new[] { wanted, recent, other }.Order(), Files.Order());
         Assert.False(File.Exists(old) || File.Exists(part));
-        old = Old("dance-old.pap", 2);
+        old = Old("dance-old.pap", 8);
         Get(s);
         Assert.True(File.Exists(old));   // once per root
 
@@ -224,7 +235,7 @@ public sealed class DanceCopyStoreTests : IDisposable
     public void SweepAlone_LosesNoRequestOrResult()
     {
         mods.WriteBytes("M", "a.pap", Dance());
-        string old = Old("dance-old.pap", 2);
+        string old = Old("dance-old.pap", 8);
         var s = Store();
         s.SweepLeftovers(mods.Root);
         s.Poll();

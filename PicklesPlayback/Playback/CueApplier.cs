@@ -344,8 +344,13 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         var loops = OwnLoops(cat);
         var music = OwnMusic(loops, cat, song, skipped);
         string? root = losses.Count > 0 || loops.Count > 0 ? modRoot?.Invoke() : null;
+        // A dance has one file for up to 18 races, and each check looks at every folder above it.
+        var resolved = new Dictionary<(string Mod, string Source), string?>(DanceMusicStore.KeyComparer);
+        string? Resolve(string mod, string source) => string.IsNullOrEmpty(root) ? null
+            : resolved.TryGetValue((mod, source), out string? known) ? known
+            : resolved[(mod, source)] = SongSource.TryResolve(root, mod, source, out string full) && File.Exists(full) ? full : null;
         foreach (var l in losses)
-            if (!string.IsNullOrEmpty(root) && l.Source != null && SongSource.TryResolve(root, l.Mod, l.Source, out string file) && File.Exists(file)) map[l.Path] = file;
+            if (l.Source != null && Resolve(l.Mod, l.Source) is { } file) map[l.Path] = file;
             else unmapped.Add(l);
         string? songFile = null;
         if (music.Count > 0 && (string.IsNullOrEmpty(root) || SongSource.PickSource(song!.SongFiles) is not { } source
@@ -356,7 +361,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         }
         var sounds = music.Keys.ToDictionary(path => path, _ => songFile!, StringComparer.Ordinal);
         bool wentAway = false;
-        var effects = string.IsNullOrEmpty(root) ? none : Effects(loops, map, losses, before, root, settingsWritten, Uncover, skipped);
+        var effects = string.IsNullOrEmpty(root) ? none : Effects(loops, map, losses, before, Resolve, settingsWritten, Uncover, skipped);
 
         // What Penumbra refuses is tried again with less: the effects go first, then the music. The dance itself matters most.
         SeekRedirectOutcome? outcome = null;
@@ -411,7 +416,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
     /// <param name="settingsWritten">This apply changed a mod's options, so who has a path may have changed too.</param>
     /// <param name="uncover">Takes the last song's map off; false: refused.</param>
     private Dictionary<string, string> Effects(IReadOnlyList<(string Mod, string Path, string Source)> loops, IReadOnlyDictionary<string, string> won, IReadOnlyList<DanceLoss> losses,
-                                               IReadOnlyDictionary<string, string> before, string root, bool settingsWritten, Func<bool> uncover, List<CueSkip> skipped)
+                                               IReadOnlyDictionary<string, string> before, Func<string, string, string?> resolve, bool settingsWritten, Func<bool> uncover, List<CueSkip> skipped)
     {
         var effects = new Dictionary<string, string>(StringComparer.Ordinal);
         if (danceCopy == null) return effects;
@@ -428,7 +433,7 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         var ready = new List<(string Mod, string Path, string Own, DanceCopy Copy)>();
         foreach (var l in wanted)
             if (l.Copy == null) Skip(l.Mod, CueSkipKind.EffectsNotReady);
-            else if (l.Copy.Failed || !SongSource.TryResolve(root, l.Mod, l.Source, out string own)) Skip(l.Mod, CueSkipKind.EffectsFailed);
+            else if (l.Copy.Failed || resolve(l.Mod, l.Source) is not { } own) Skip(l.Mod, CueSkipKind.EffectsFailed);
             else ready.Add((l.Mod, l.Path, own, l.Copy));
 
         // A path of the last map answers with that map: known only if it was this dance's and nothing changed since.

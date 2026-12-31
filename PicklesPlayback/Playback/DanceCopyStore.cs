@@ -27,7 +27,7 @@ internal sealed record DanceCopy(string? File, string? WithoutWings = null, bool
 /// Makes the copies of the queue's dances that lack the DJ mod's effect calls, in the background (docs/design/dances-and-vfx.md,
 /// "The DJ mod's effects on other dances"). They live in a <c>Cue-cumber dance</c> folder in Penumbra's mod folder, so sync plugins
 /// share them, and are named by their content: the same dance is the same file for every song and session. Nothing here deletes
-/// one that may be mapped, also by a second game client: only those unused for a day are swept. A mod's own file is only read,
+/// one that may be mapped, also by a second game client: only those unused for a week are swept. A mod's own file is only read,
 /// under the rules seeking uses. <see cref="Request"/>, <see cref="Poll"/>, <see cref="Of"/>, <see cref="SweepLeftovers"/> and
 /// <see cref="Cancel"/> run on the framework thread and do no IO. Log lines carry counts only.
 /// </summary>
@@ -36,7 +36,7 @@ internal sealed class DanceCopyStore
     public const string FolderName = "Cue-cumber dance";
     private const string Prefix = "dance-", Ext = ".pap", PartExt = ".part";
     public const long MaxSourceBytes = 32L << 20, MaxSessionBytes = 512L << 20;
-    private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(60), Unused = TimeSpan.FromDays(1), Stale = TimeSpan.FromHours(12);
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(60), Unused = TimeSpan.FromDays(7), Stale = TimeSpan.FromHours(12);
 
     private sealed record Known(long Length, DateTime LastWriteUtc, bool Step, DanceCopy Copy, DateTime? RetryAt = null);
 
@@ -77,7 +77,7 @@ internal sealed class DanceCopyStore
         if (!stop.IsCancellationRequested) queued = (modRoot, files);
     }
 
-    /// <summary>Clears copies unused for a day, once per root; no request or result is lost.</summary>
+    /// <summary>Clears copies unused for a week, once per root; no request or result is lost.</summary>
     public void SweepLeftovers(string modRoot) => sweepRoot = modRoot;
 
     /// <summary>Publishes a finished pass and starts what is due.</summary>
@@ -154,7 +154,6 @@ internal sealed class DanceCopyStore
                 return k.Copy;
             if (DjEffects.HasSlots(new TmbTimeline(PapFile.ReadTimeline(full)))) return Keep(DanceCopy.NotNeeded);   // often: without reading the animation
             if (length > maxSource) return Keep(DanceCopy.CantMake);
-            if (written + length > maxSession) return Keep(DanceCopy.CantMake);   // until the plugin loads again
             token.ThrowIfCancellationRequested();
             var pap = PapFile.Parse(Read(full));
             var timeline = pap.Timeline;
@@ -186,6 +185,11 @@ internal sealed class DanceCopyStore
         if (Encoding.UTF8.GetByteCount(part) >= maxPathBytes) throw new WingFormatException("the copy's path is too long");
         if (!SeekFileStore.FolderUsable(dir, checkMeta: true)) throw new IOException();
         if (Holds(file, bytes) && Touch(file)) return file;
+        if (written + bytes.Length > maxSession)   // until the plugin loads again; a copy that is there already costs nothing
+        {
+            log.Debug("[Pickles] Dance copies: the session's limit is reached.");
+            throw new WingFormatException("the session's limit is reached");
+        }
         token.ThrowIfCancellationRequested();
         Directory.CreateDirectory(dir);
         if (!SeekFileStore.FolderUsable(dir, checkMeta: true)) throw new IOException();   // made into a link (or a mod) since
@@ -197,7 +201,7 @@ internal sealed class DanceCopyStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            try { File.Delete(part); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { /* swept in a day */ }
+            try { File.Delete(part); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { /* swept in a week */ }
             if (!Holds(file, bytes)) throw;   // else another game client made the same one meanwhile
         }
         return file;

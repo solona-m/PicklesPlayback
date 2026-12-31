@@ -267,7 +267,7 @@ dance" maps its loop to a copy that also makes the calls. No mod file changes.
   calls any slot itself is left alone. `bpmloop-others` isn't added: that one plays the song.
 - **The copies** (`DanceCopyStore`) are made in the background, in a `Cue-cumber dance` folder in Penumbra's mod folder, and named
   by their content, so sync plugins share them and a dance has one file for every song. Nothing deletes one that may be
-  mapped, by a second game client either: those unused for a day go at a later start. At most 32 MB per dance and 512 MB
+  mapped, by a second game client either: those unused for a week go at a later start. At most 32 MB per dance and 512 MB
   written per session.
 - **Only when an effect is on:** some slot resolves to a file. Once mapped, a copy stays while its dance does, also when the
   effects go off: going back would restart the loop, and the song with it.
@@ -280,7 +280,9 @@ dance" maps its loop to a copy that also makes the calls. No mod file changes.
 - **Refused or not ready:** the dance plays as it did before, with a log line. The effects are given up first, then the music.
 - The first copy, or the other variant, counts as another dance: the emote's loop runs again once.
 - **Limits:** on a venue stage the DJ mod moves its own dances to fit the booth; others aren't moved. Spotlight's slot plays the song
-  as well, so a silent dance has sound with it. Dances in Multi groups get no effects.
+  as well, so a silent dance has sound with it. Dances in Multi groups get no effects. Neither do
+  dance files with several timelines (Songbird's `sp05_loop.pap`: K-pop, BADDEST, Brooklyn Blood Pop), which this app can't read;
+  those keep their own music for the same reason.
 - UNVERIFIED in game: (a) the stage shows and stays through Bibbidiba's 16 s loop; (b) and on the next song; (c) no echo with
   Spotlight; (d) the wings show once; (e) people synced to you see it.
 
