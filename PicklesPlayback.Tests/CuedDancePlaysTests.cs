@@ -316,11 +316,11 @@ public class CuedDancePlaysTests
     {
         using var r = new Rig(setup: c =>
         {
-            c.Mods.V4("Pose", "Poses", ModFixtures.TypedGroup("Moves", "Multi", Option("Hum pose", (HumLoop, "p.pap"), (Loop, "p.pap"))));
+            c.Mods.V4("Pose", "Poses", ModFixtures.TypedGroup("Moves", "Multi", Option("Hum pose", (HumLoop, "p.pap"), (Loop, "p.pap")), Option("Nothing")));
             c.Mods.WriteBytes("Pose", "p.pap", [1]);
             c.Pen.List!["Pose"] = "Poses";
             c.Pen.Mods["Pose"] = On();
-            c.Config.CueMods.Add(new CueModData { ModDirectory = "Pose", Roles = [new CueRoleData { GroupName = "Moves", Role = CueRole.Dance }] });
+            c.Config.CueMods.Add(new CueModData { ModDirectory = "Pose" });
         });
         r.Cue(0, Set("Pose", "Moves", "Hum pose"));
         r.Play(0);
