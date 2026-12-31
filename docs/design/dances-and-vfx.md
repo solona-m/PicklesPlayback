@@ -179,9 +179,9 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
    song's mod is also a cue mod, re-read it after step 7, so the song option and the cue options don't overwrite each
    other.
 3. **Dance conflicts**: like songs, a dance group that touches the same game paths as the picked dance is set to Off.
-   Groups without Off (Pickles' Dances) get the existing "has no Off" warning; mod priority decides.
+   A group without Off (Pickles' Dances) can't be: see *Which dance wins*.
 4. The one existing redraw covers songs, dances and VFX.
-5. If the dance changed and the On Play emote is running, restart that emote's loop animation (the Emote sheet's
+5. If the dance changed and the emote it replaces is already running (else: *Which emote is danced*), restart that emote's loop animation (the Emote sheet's
    `ActionTimeline[0]`) about 1 s after the redraw (before the Expression), so the new `.pap` is used. It is played on
    this client only (`TimelineSequencer.PlayTimeline`): no intro, and nothing sent to the server, so viewers rely on
    their sync tool's redraw. Running the full emote again showed the vanilla intro for a few seconds, and viewers saw
@@ -194,7 +194,44 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
    removing one doesn't undo its dance or VFX at the next switch. Rows skipped between the last played song and the new
    one count too, as before; an unplayed row moved above the playing one doesn't.
 
-Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings only, as everywhere else
+### Which dance wins
+
+A dance group without Off always has a dance on, so its mod would beat a cued dance from a mod of lower priority. Raising
+the cued mod's priority would drag its VFX over the other mod's too. So only the losing files are helped:
+
+- Each game path belongs to the newest cued dance in force that has it (a dance cued again is the newest again).
+- It would lose when a group without Off, in an enabled mod of the same or a higher priority, has that path in the option
+  selected now. Only those paths go into one temporary mod, `Cue-cumber dance`, just under a jump's and an effect try's
+  priority. A dance that wins by itself is left alone, so its mod's conditions (booth fits) still apply.
+- The files are the option's own `Files`, checked to be inside the mod folder and to exist. FileSwaps and files only a
+  hidden route brings can't be mapped. What can't be mapped, or Penumbra refuses, keeps the "has no Off" warning.
+- Multi groups (idles, poses) are never mapped.
+- `PenumbraIpc` alone knows what is mapped: the same map isn't written twice, and a collection change or a Penumbra restart
+  forgets it. Stop, the end of the queue and unload remove it, also when no mod setting was written. A refused removal is
+  shown as a warning and tried again at the next switch or Stop (also a second Stop). After a crash it stays until Penumbra restarts or the next cued dance.
+- What it can't do: a dance from a mod with booth fits (a Layout mod) that needs mapping is shown without its fit. On c0901 and
+  c1101 characters the game uses files of their own, so the mapped dance may not show. Both UNVERIFIED in game.
+- Only mods Cue-cumber lists are looked at. Another mod on the same path is left to priority.
+
+### Which emote is danced
+
+A dance mod can replace another emote than the On Play one ("[milk] Bibbidiba" replaces /hum). The newest cued dance (Single
+groups) whose `bt_common/<key>.pap` is the loop of a dance emote decides; `<key>` is the emote's loop timeline key, and a dance
+emote has `EmoteMode.ConditionMode` 3 (sitting and sleeping are 11). A dance that matches none is skipped.
+
+- If it replaces the On Play emote, that one is done; otherwise its lowest unlocked emote.
+- A song whose dance needs another emote than the running one redraws, and the emote is done once, about 1 s later. It is
+  sent to the server, as the On Play emote is. Songs that keep the emote send nothing.
+- Not when that emote is locked, not with the On Play emote off, not mid-set with *When the dance changes…* off, and not once the DJ left Cue-cumber's emote.
+- The On Play emote counts as chosen at Play. A change to it waits for the next one.
+- Next within a second of Play no longer loses the emote: it waits for the new song's redraw.
+- A dropped dance replaces the song's other dance when both match a dance emote, even on different files.
+- A dance that brings its own sound instead of the DJ song effect plays that: the queued song isn't heard during it.
+
+A dance option called just "On" is shown by its mod's name (by its group's, when the mod has several such dance groups), and that group's Off as "Bibbidiba: Off".
+
+Every write goes through PenumbraChangeLog with cause, as songs do. Temporary settings and temporary mods
+only, never saved, as everywhere else
 in Cue-cumber: the saved collection is never written (DJ mod updates are the one exception, ADR 0002).
 
 ## Decisions made (my calls, change any)

@@ -116,7 +116,7 @@ internal sealed class FakePenumbra : IPenumbraService
         if (FailEnable.TryGetValue(modDirectory, out int code)) return new IpcResult(code);
         savedBefore.TryAdd(modDirectory, Mods.TryGetValue(modDirectory, out var before) ? before : null);
         var cur = Mods.TryGetValue(modDirectory, out var s) && s != null ? s.Selected : new Dictionary<string, IReadOnlyList<string>>();
-        Mods[modDirectory] = new ModState(true, cur);
+        Mods[modDirectory] = new ModState(true, cur, Priority: s?.Priority ?? 0);
         return IpcResult.Success;
     }
 
@@ -129,7 +129,7 @@ internal sealed class FakePenumbra : IPenumbraService
             ? new Dictionary<string, IReadOnlyList<string>>(s.Selected)
             : new Dictionary<string, IReadOnlyList<string>>();
         cur[group] = new[] { option };
-        Mods[modDirectory] = new ModState(s?.Enabled ?? false, cur);
+        Mods[modDirectory] = new ModState(s?.Enabled ?? false, cur, Priority: s?.Priority ?? 0);
         return IpcResult.Success;
     }
 
@@ -160,7 +160,7 @@ internal sealed class FakePenumbra : IPenumbraService
             if (v == null) cur.Remove(g);
             else cur[g] = v.ToArray();
         }
-        Mods[modDirectory] = new ModState(enabled ?? s?.Enabled ?? false, cur, true);
+        Mods[modDirectory] = new ModState(enabled ?? s?.Enabled ?? false, cur, true, s?.Priority ?? 0);
         return IpcResult.Success;
     }
 
@@ -284,6 +284,42 @@ internal sealed class FakePenumbra : IPenumbraService
         return IpcResult.Success;
     }
 
+    // ------------------------------------------------------------------ dance temporary mod
+    // SetDanceRedirect records "DanceSet" (nothing when unchanged); RemoveDanceRedirects records "DanceClear" when one is there.
+
+    /// <summary>What the dance temporary mod maps; null: there is none.</summary>
+    public IReadOnlyDictionary<string, string>? DanceMap { get; set; }
+    public bool HasDanceRedirect => DanceMap != null;
+    public int? FailDanceSet { get; set; }
+    /// <summary>The remove before an add answers this code: the earlier map stays.</summary>
+    public int? FailDanceRemove { get; set; }
+    public int? FailDanceClear { get; set; }
+
+    public SeekRedirect SetDanceRedirect(Guid collection, IReadOnlyDictionary<string, string> files)
+    {
+        if (DanceMap is { } now && now.Count == files.Count && files.All(f => now.GetValueOrDefault(f.Key) == f.Value))
+            return new SeekRedirect(SeekRedirectOutcome.Unchanged, IpcResult.Success);
+        Calls.Add("DanceSet");
+        if (FailDanceRemove is int rc) return new SeekRedirect(SeekRedirectOutcome.RemoveFailed, new IpcResult(rc));
+        if (FailDanceSet is int c)
+        {
+            bool had = DanceMap != null;
+            DanceMap = null;
+            return new SeekRedirect(had ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, new IpcResult(c));
+        }
+        DanceMap = new Dictionary<string, string>(files);
+        return new SeekRedirect(SeekRedirectOutcome.Set, IpcResult.Success);
+    }
+
+    public IpcResult RemoveDanceRedirects()
+    {
+        if (DanceMap == null) return new IpcResult(1);
+        Calls.Add("DanceClear");
+        if (FailDanceClear is int c) return new IpcResult(c);
+        DanceMap = null;
+        return IpcResult.Success;
+    }
+
     // ------------------------------------------------------------------ title scroller temporary mods
     // SetTitleVfx records "TitleRemove <old tag>" (when one is tracked there) then "TitleAdd <tag>"; RemoveTitleVfx records
     // "TitleClear"; RemoveTitleVfxTag records "TitleRemoveTag <tag>"; ResolvePlayerPath records "Resolve <path>".
@@ -355,7 +391,7 @@ internal sealed class FakePenumbra : IPenumbraService
     /// <summary>A call that changes Penumbra: every "no write" check counts these, so a stray removal can't slip by.</summary>
     public static bool IsPenumbraWrite(string call) => call.StartsWith("Enable ") || call.StartsWith("Set ") || call is "Restore" or "RestoreAll"
                                                        || call.StartsWith("SetOptions ") || call.StartsWith("Remove ") || call.StartsWith("Seek")
-                                                       || call.StartsWith("Title");
+                                                       || call.StartsWith("Title") || call is "DanceSet" or "DanceClear";
     public int WriteCalls => Calls.Count(IsPenumbraWrite);
 
     public string? Selected(string mod, string group) => Mods.TryGetValue(mod, out var s) ? s?.SelectedIn(group) : null;
@@ -410,11 +446,15 @@ internal sealed class FakeEmotePlayer : IEmotePlayer
     public bool BusyAtStop { get; set; }
     /// <summary>Runs after each accepted Play (a chosen emote's run can re-create the song's effect).</summary>
     public Action<ushort>? AfterPlay { get; set; }
-    public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); if (PlayResult) AfterPlay?.Invoke(id); return PlayResult; }
+    public bool Play(ushort id) { PlayCalls++; MaybeThrow(nameof(Play)); Played.Add(id); if (PlayResult) Current = id; if (PlayResult) AfterPlay?.Invoke(id); return PlayResult; }
     public List<ushort> Stopped { get; } = new();
     public bool StillDoing { get; set; } = true;
-    public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return StillDoing; }
-    public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!StillDoing) return false; Stopped.Add(id); if (StopEndsDance) StillDoing = false; return true; }
+    /// <summary>On: IsDoing and StopIfDoing are true only for the emote last played, as in the game (<see cref="Current"/>).</summary>
+    public bool ById { get; set; }
+    public ushort? Current { get; set; }
+    private bool Doing(ushort id) => StillDoing && (!ById || Current == id);
+    public bool IsDoing(ushort id) { IsDoingCalls++; MaybeThrow(nameof(IsDoing)); return Doing(id); }
+    public bool StopIfDoing(ushort id) { StopIfDoingCalls++; MaybeThrow(nameof(StopIfDoing)); if (!Doing(id)) return false; Stopped.Add(id); if (StopEndsDance) StillDoing = false; return true; }
     /// <summary>As in the game: once stopped, the character is no longer dancing.</summary>
     public bool StopEndsDance { get; set; }
     /// <summary>The DJ walked off or did something else after the dance ended.</summary>
@@ -499,6 +539,13 @@ internal sealed class FakeSeekFiles : ISeekFiles
     public void SweepLeftovers(string modRoot) => Swept.Add(modRoot);
 
     private static string Name(SeekCut c) => c.Files.Values.FirstOrDefault()?.Replace("cut-", "") ?? "?";
+}
+
+/// <summary>The On Play emote's hooks with no cued dance.</summary>
+internal static class PlayEmoteExtensions
+{
+    public static void OnPlayStarted(this PlayEmote emote, Configuration config) => emote.OnPlayStarted(config, []);
+    public static void OnDanceChanged(this PlayEmote emote, Configuration config) => emote.OnDanceChanged(config, []);
 }
 
 internal static class SeekFileStoreExtensions

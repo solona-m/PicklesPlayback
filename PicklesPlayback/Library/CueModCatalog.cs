@@ -18,6 +18,9 @@ internal sealed record CueOption(string Name, IReadOnlyList<string> DancePaths, 
     /// <summary>It brings dance files, its own or a route's, even one it shares with other selectors (then <see cref="DancePaths"/>
     /// is empty and its group may be VFX): changing it restarts the dance emote.</summary>
     public bool MovesDance { get; init; }
+
+    /// <summary>Its own dance files (<see cref="OptionInfo.DanceFiles"/>): what the dance redirect maps.</summary>
+    public IReadOnlyDictionary<string, string>? DanceFiles { get; init; }
 }
 
 /// <summary>
@@ -138,6 +141,7 @@ internal sealed class CueModCatalog
                 var options = g.Options.Select(o => new CueOption(o.Name, o.Dances, o.HasFiles, o.DanceVfxOnly, o.Companions)
                 {
                     MovesDance = (o.Kinds & FileKinds.Dance) != 0,
+                    DanceFiles = o.DanceFiles,
                 }).ToList();
                 groups.Add(new CueGroup(t.ModDirectory, g.Name, g.Type, role, locked, !hasOverride, options, OffOf(g.Type, options),
                                         g.DefaultOptions ?? DefaultFirst(g.Type, options), guess));
@@ -186,6 +190,13 @@ internal sealed class CueModCatalog
 internal static class CueNames
 {
     public const int MaxCreatorLength = 24;
+
+    /// <summary>A dance option named just "On" says nothing: its mod's name is shown instead.</summary>
+    public static bool IsGenericOn(string option) => option.Trim().Equals(SongGroup.OnName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What a dance group's "On" is called: its mod's name, or the group's own when the mod has several such dance groups.</summary>
+    public static string OnName(string modName, string group, IEnumerable<IEnumerable<string>> danceGroups) =>
+        danceGroups.Count(o => o.Any(IsGenericOn)) > 1 ? group.Trim() : Split(modName).Short;
 
     /// <summary>The creator prefix (when there is one) and the rest of the name.</summary>
     public static (string? Creator, string Short) Split(string name)

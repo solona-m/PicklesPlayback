@@ -31,7 +31,7 @@ public sealed record SwitchResult(bool Ok, string? Error, IReadOnlyList<string> 
     public bool SoundOnly { get; init; }
 }
 
-public enum PenumbraWriteKind { EnableMod, SetOption, SetOptions, RemoveTemporary, RemoveOwnTemporary }
+public enum PenumbraWriteKind { EnableMod, SetOption, SetOptions, RemoveTemporary, RemoveOwnTemporary, SetDanceRedirect, RemoveDanceRedirect }
 
 /// <param name="Collection">For tests only: the change log never writes a collection ID.</param>
 /// <param name="ModDirectory">"" for <see cref="PenumbraWriteKind.RemoveTemporary"/>, which covers the whole collection.</param>

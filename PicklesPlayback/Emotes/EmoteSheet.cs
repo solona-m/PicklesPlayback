@@ -11,6 +11,9 @@ namespace PicklesPlayback.Emotes;
 /// <summary>Reads the Emote sheet once at load. Names and commands come in the client's language; the default uses English.</summary>
 internal static class EmoteSheet
 {
+    /// <summary>EmoteMode.ConditionMode of the emotes that loop until the player moves: the dances, /hum. Sitting and sleeping are 11.</summary>
+    private const byte DanceMode = 3;
+
     public static EmoteCatalog Load(IDataManager data, ILogSink log)
     {
         List<EmoteRow> local;
@@ -18,7 +21,9 @@ internal static class EmoteSheet
         {
             local = data.GetExcelSheet<Emote>()
                 .Select(e => new EmoteRow(e.RowId, e.Name.ExtractText(), e.TextCommand.ValueNullable?.Command.ExtractText() ?? "", e.EmoteCategory.RowId,
-                                          e.ActionTimeline[0].RowId, e.EmoteMode.RowId))
+                                          e.ActionTimeline[0].RowId, e.EmoteMode.RowId,
+                                          e.ActionTimeline[0].ValueNullable?.Key.ExtractText() ?? "",
+                                          e.EmoteMode.ValueNullable?.ConditionMode == DanceMode))
                 .ToList();
         }
         catch (Exception e)

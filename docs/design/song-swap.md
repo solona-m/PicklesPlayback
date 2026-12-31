@@ -81,6 +81,8 @@ The check in `song-start-log.md` does the same for everyone, without hooks; this
 - **Armed by** an accepted switch redraw to a song: Play (from Stop or Interrupted), Next, Prev, a row's Play, autoplay,
   a retry, and a swap that fell back to its redraw. Not by the silence redraw (Stop, queue end), Apply now's or a seek's
   redraw, a swap's start (no redraw; the swap confirms its own start) or a refused redraw.
+- **Not armed** when the switch changes the emote (its sound only starts seconds later), or while a cued dance is on that
+  hasn't played a song this session (`SongStartCheck.Proven`): it may have no song effect.
 - **The gate is the hooks' status (Ready), not the swap's Allowed.** The hooks record whenever the setting is on, so the
   check also runs with the song title scroller on. The chosen-emote check after a dance emote run (`dance-vfx-swap.md`)
   gates on Allowed as well as Ready, because its advice is about the swap feature; this one is only about seeing the sound.

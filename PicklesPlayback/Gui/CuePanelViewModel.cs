@@ -210,7 +210,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         var dance = t[0].Cue.Changes.Where(c => IsDance(c, catalog, installed)).ToList();
         int vfx = t[0].Cue.Changes.Count - dance.Count;
         if (dance.Count == 0 && vfx == 0) parts.Add(Strings.Cue.BarNoChanges);
-        if (dance.Count > 0) parts.Add(string.Format(Strings.Cue.BarDanceFmt, string.Join(" · ", dance.Select(c => CueText.Value(c.Options)))));
+        if (dance.Count > 0) parts.Add(string.Format(Strings.Cue.BarDanceFmt, string.Join(" · ", dance.Select(c => CueText.DanceValue(c, catalog, installed)))));
         if (vfx > 0) parts.Add(string.Format(Strings.Cue.BarVfxFmt, vfx));
         return string.Join(" · ", parts);
     }
@@ -223,7 +223,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         var t = Targets(s);
         var catalog = (s.Cue ?? CueView.Empty).Catalog;
         var installed = (s.Cue ?? CueView.Empty).Installed;
-        var values = t.Select(x => string.Join(" · ", x.Cue.Changes.Where(c => IsDance(c, catalog, installed)).Select(c => CueText.Value(c.Options)))).Distinct().ToList();
+        var values = t.Select(x => string.Join(" · ", x.Cue.Changes.Where(c => IsDance(c, catalog, installed)).Select(c => CueText.DanceValue(c, catalog, installed)))).Distinct().ToList();
         string v = values.Count > 1 ? Strings.Cue.Mixed : values.Count == 0 || values[0].Length == 0 ? Strings.Cue.NoChange : values[0];
         return string.Format(Strings.Cue.DanceTabFmt, v);
     }
@@ -251,10 +251,10 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         {
             var v = before.Effective(g.Mod, g.Name);
             if (!g.SelectsFiles(v)) continue;
-            on.AddRange(v.Where(o => g.Option(o)?.HasFiles == true));
+            on.Add(CueText.DancesOn(g, v, catalog));
             if (before.SetAtOf(g.Mod, g.Name) is { } at) setAt = Math.Max(setAt ?? -1, at);
         }
-        string what = on.Count == 0 ? Strings.Cue.NoneValue : LibraryViewModel.Safe(string.Join(", ", on));
+        string what = on.Count == 0 ? Strings.Cue.NoneValue : string.Join(", ", on);
         return setAt is { } k ? string.Format(Strings.Cue.KeepsFmt, what, k + 1) : string.Format(Strings.Cue.KeepsAtPlayFmt, what);
     }
 
@@ -311,7 +311,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
             foreach (var o in g.Options)
             {
                 var kind = o.Name == g.OffOption ? DanceRowKind.Off : DanceRowKind.Dance;
-                all.Add((Row(new DanceKey(g.Mod, g.Name, o.Name), kind, mod.Name, g.Type, g.HasOff, g.Options.Count, g, values, warn), mod.Name));
+                all.Add((Row(new DanceKey(g.Mod, g.Name, o.Name), kind, mod.Name, g.Type, g.HasOff, g.Options.Count, g, values, warn, g.Options.Any(x => CueNames.IsGenericOn(x.Name)) ? CueText.OnName(mod, g.Name) : null), mod.Name));
             }
         }
         foreach (var m in view.Installed)
@@ -321,11 +321,12 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
             {
                 var values = t.Select(x => x.Cue.Get(m.Directory, g.Name)?.Options).ToList();
                 foreach (var o in g.Options)
-                    all.Add((Row(new DanceKey(m.Directory, g.Name, o), DanceRowKind.Dance, m.Name, g.Type, g.HasOff, g.Options.Count, null, values, null), m.Name));
+                    all.Add((Row(new DanceKey(m.Directory, g.Name, o), DanceRowKind.Dance, m.Name, g.Type, g.HasOff, g.Options.Count, null, values, null,
+                                 CueNames.OnName(m.Name, g.Name, m.Groups.Select(x => x.Options))), m.Name));
             }
         }
         if (q.Length > 0)
-            all = all.Where(x => x.Row.Key.Option.Contains(q, StringComparison.OrdinalIgnoreCase)
+            all = all.Where(x => x.Row.Key.Option.Contains(q, StringComparison.OrdinalIgnoreCase) || x.Row.Short.Contains(q, StringComparison.OrdinalIgnoreCase)
                                  || (x.Row.Creator?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
                                  || x.ModName.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
 
@@ -384,7 +385,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
     public static bool LookingForDances(ControllerSnapshot s) => (s.Cue ?? CueView.Empty).IndexState == DanceIndexState.Looking;
 
     private static DanceRow Row(DanceKey key, DanceRowKind kind, string modName, GroupType type, bool hasOff, int count, CueGroup? g,
-                                IReadOnlyList<IReadOnlyList<string>?> values, string? warn)
+                                IReadOnlyList<IReadOnlyList<string>?> values, string? warn, string? onName = null)
     {
         bool mixed = values.Distinct(OptionsComparer.Instance).Count() > 1;
         bool selected = values.Count > 0 && !mixed && values[0] is { } v && v.Contains(key.Option);
@@ -397,8 +398,10 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         notes.Add(Strings.Cue.DragNote);
         string tip = string.Format(Strings.Cue.DanceRowTipFmt, mod, group, string.Join(" · ", notes));
         if (kind == DanceRowKind.Off)
-            return new DanceRow(key, kind, Strings.Cue.OffValue, null, source, tip, type, g, selected, rowMixed, warn);
-        var (creator, shortName) = CueNames.Split(key.Option);
+            return new DanceRow(key, kind, onName != null ? string.Format(Strings.Cue.LineFmt, onName, Strings.Cue.OffValue) : Strings.Cue.OffValue, null, source, tip, type, g, selected, rowMixed, warn);
+        bool generic = CueNames.IsGenericOn(key.Option);   // "On" alone says nothing
+        var (creator, shortName) = CueNames.Split(generic ? modName : key.Option);
+        if (generic && onName != null) shortName = onName;
         return new DanceRow(key, kind, shortName, creator, source, tip, type, g, selected, rowMixed, warn);
     }
 
@@ -578,7 +581,7 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         if (Dragging != null || row.Kind == DanceRowKind.Heading) return;
         var change = new CueChange(row.Key.Mod, row.Key.Group, new[] { row.Key.Option });
         bool pick = row.Kind == DanceRowKind.Dance;
-        Dragging = new CueDrag(change, CueLineKind.Dance, CueText.Value(change.Options), pick, pick && row.Type == GroupType.Single);
+        Dragging = new CueDrag(change, CueLineKind.Dance, CueNames.IsGenericOn(row.Key.Option) || row.Kind == DanceRowKind.Off ? LibraryViewModel.Safe(row.Short) : CueText.Value(change.Options), pick, pick && row.Type == GroupType.Single);
     }
 
     public void CancelDrag() => Dragging = null;
@@ -593,16 +596,21 @@ internal sealed class CuePanelViewModel(Action<EditCommand> postEdit, QueueViewM
         string word = d.Kind == CueLineKind.Dance ? Strings.Cue.DanceWord : string.Format(Strings.Cue.LineFmt, Strings.Cue.VfxWord, LibraryViewModel.Safe(d.Change.Group));
         var cues = Cues(s);
         var was = cues[i].Cue.Get(d.Change.Mod, d.Change.Group)?.Options;
-        if (was == null && d.Kind == CueLineKind.Dance)
+        bool dance = d.Kind == CueLineKind.Dance;
+        string? wasText = null;   // of other groups' dances: never the same as this one, whatever its options are called
+        if (was == null && dance)
         {
             // What this song would replace: the dance on before it.
             var before = Before(view, cues, i);
-            var on = view.Catalog.DanceGroups.SelectMany(g => g.SelectsFiles(before.Effective(g.Mod, g.Name)) ? before.Effective(g.Mod, g.Name) : Array.Empty<string>()).ToList();
-            if (on.Count > 0) was = on;
+            var on = view.Catalog.DanceGroups.Where(g => g.SelectsFiles(before.Effective(g.Mod, g.Name))).ToList();
+            if (on.Count == 1 && (on[0].Mod, on[0].Name) == d.Change.Key) was = before.Effective(on[0].Mod, on[0].Name);
+            else if (on.Count > 0) wasText = string.Join(", ", on.Select(g => CueText.DanceValue(new CueChange(g.Mod, g.Name, before.Effective(g.Mod, g.Name)), view.Catalog)));
         }
         else if (was == null) was = Before(view, cues, i).Get(d.Change.Mod, d.Change.Group);
-        return was != null && !CueValues.SameOptions(was, d.Change.Options)
-            ? string.Format(Strings.Cue.PreviewReplacesFmt, word, d.Label, CueText.Value(was))
+        if (was != null && !CueValues.SameOptions(was, d.Change.Options))
+            wasText = dance ? CueText.DanceValue(d.Change with { Options = was }, view.Catalog, view.Installed) : CueText.Value(was);
+        return wasText != null
+            ? string.Format(Strings.Cue.PreviewReplacesFmt, word, d.Label, wasText)
             : string.Format(Strings.Cue.PreviewFmt, word, d.Label);
     }
 

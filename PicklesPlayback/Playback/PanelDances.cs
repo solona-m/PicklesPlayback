@@ -101,17 +101,17 @@ internal sealed class PanelDances
 
     /// <summary>
     /// The panel-added mods nothing holds: no current-queue change names them, no pending pick waits for them, and
-    /// Cue-cumber hasn't written them since the last restore (<paramref name="baselineMods"/>). Hand-ticked mods are
-    /// never in it. Empty when there is nothing to do.
+    /// Cue-cumber hasn't written them, or used a dance of theirs, since the last restore (<paramref name="usedMods"/>).
+    /// Hand-ticked mods are never in it. Empty when there is nothing to do.
     /// </summary>
-    public IReadOnlyList<string> Removals(IEnumerable<CueModData> mods, IEnumerable<Cue> queueCues, IEnumerable<string> baselineMods)
+    public IReadOnlyList<string> Removals(IEnumerable<CueModData> mods, IEnumerable<Cue> queueCues, IEnumerable<string> usedMods)
     {
         var autos = mods.Where(m => m.AutoTicked).Select(m => m.ModDirectory).ToList();
         if (autos.Count == 0) return Array.Empty<string>();
         var held = new HashSet<string>(StringComparer.Ordinal);
         foreach (var cue in queueCues)
             foreach (var c in cue.Changes) held.Add(c.Mod);
-        held.UnionWith(baselineMods);
+        held.UnionWith(usedMods);
         held.UnionWith(PendingMods);
         return autos.Where(d => !held.Contains(d)).ToList();
     }
@@ -135,13 +135,15 @@ internal sealed class PanelDances
     /// <summary>
     /// Which of a song's other changes a dance picked from a Single group replaces: a Single dance group's change whose
     /// dance files overlap the new one's (both read); with no files known on either side it stays and the switch's
-    /// conflict check decides. A change on a mod that isn't read (only in the index) goes when the index lists its group
+    /// conflict check decides. One that replaces another dance emote goes too: only one emote is danced. A change on a mod that isn't read (only in the index) goes when the index lists its group
     /// as a Single dance group. Multi dance groups (idle, poses), VFX and unknown groups always stay.
     /// </summary>
-    public static Func<CueChange, bool> Displaces(CueChange picked, CueModCatalog catalog, DanceIndex index)
+    public static Func<CueChange, bool> Displaces(CueChange picked, CueModCatalog catalog, DanceIndex index,
+                                                    Func<IEnumerable<string>, bool>? isDanceEmote = null)
     {
         var newPaths = new HashSet<string>(catalog.Find(picked.Mod, picked.Group)?.DancePathsOf(picked.Options) ?? Array.Empty<string>(),
                                            StringComparer.OrdinalIgnoreCase);
+        bool danced = isDanceEmote?.Invoke(newPaths) == true;
         return c =>
         {
             if (c.Key == picked.Key) return false;
@@ -149,7 +151,8 @@ internal sealed class PanelDances
             {
                 var g = mod.Group(c.Group);
                 if (g == null || g.Role != CueRole.Dance || g.Type != GroupType.Single || newPaths.Count == 0) return false;
-                return g.DancePathsOf(c.Options).Any(newPaths.Contains);
+                var paths = g.DancePathsOf(c.Options).ToList();
+                return paths.Any(newPaths.Contains) || (danced && isDanceEmote!(paths));
             }
             return index.IsSingleDanceGroup(c.Mod, c.Group);
         };

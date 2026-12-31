@@ -1359,6 +1359,10 @@
     "message": "其模组已关闭",
     "description": ""
   },
+  "Cue.DanceCleanupFailed.Fmt": {
+    "message": "无法移除舞蹈用的临时模组：{0}。Cue-cumber 会在下一首歌、停止或卸载时重试。",
+    "description": ""
+  },
   "Cue.ReadFailed.Fmt": {
     "message": "未更改 {0} 中的舞蹈与 VFX：{1}。",
     "description": ""

@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace PicklesPlayback.Emotes;
 
 /// <summary>An Emote sheet row; <paramref name="CategoryId"/> is its EmoteCategory row (3 = Expressions, 0 = unknown);
 /// <paramref name="LoopTimelineId"/> is its loop ActionTimeline (the sheet's ActionTimeline[0], 0 = none);
-/// <paramref name="ModeId"/> is its EmoteMode row (0 = none: a one-shot emote such as /bow; dances and sitting have one).</summary>
-internal sealed record EmoteRow(uint RowId, string Name, string Command, uint CategoryId = 0, uint LoopTimelineId = 0, uint ModeId = 0);
+/// <paramref name="ModeId"/> is its EmoteMode row (0 = none: a one-shot emote such as /bow; dances and sitting have one);
+/// <paramref name="LoopKey"/> is that timeline's Key ("emote/dance_male_loop"); <paramref name="HoldsLoop"/>: its mode is a
+/// dance's, which loops until the player moves (sitting and sleeping are other modes).</summary>
+internal sealed record EmoteRow(uint RowId, string Name, string Command, uint CategoryId = 0, uint LoopTimelineId = 0, uint ModeId = 0,
+                                string LoopKey = "", bool HoldsLoop = false);
 
 internal sealed record EmoteChoice(ushort Id, string Name, string Command)
 {
@@ -28,16 +32,20 @@ internal sealed class EmoteCatalog
     public const uint ExpressionsCategoryId = 3;
 
     public static readonly EmoteCatalog Empty = new(Array.Empty<EmoteChoice>(), Array.Empty<EmoteChoice>(), null, null, null, false,
-                                                    new Dictionary<int, ushort>(), new HashSet<int>());
+                                                    new Dictionary<int, ushort>(), new HashSet<int>(),
+                                                    new Dictionary<string, IReadOnlyList<ushort>>());
 
     private readonly Dictionary<int, EmoteChoice> byId;
     private readonly HashSet<int> expressionIds;
     private readonly Dictionary<int, ushort> loops;
     private readonly HashSet<int> looping;
+    private readonly Dictionary<string, IReadOnlyList<ushort>> danceKeys;   // a dance's loop key, lower-cased -> its emotes, lowest id first
 
     private EmoteCatalog(IReadOnlyList<EmoteChoice> choices, IReadOnlyList<EmoteChoice> expressions, ushort? defaultId,
-                         ushort? stopDefaultId, ushort? expressionDefaultId, bool loaded, Dictionary<int, ushort> loops, HashSet<int> looping)
+                         ushort? stopDefaultId, ushort? expressionDefaultId, bool loaded, Dictionary<int, ushort> loops, HashSet<int> looping,
+                         Dictionary<string, IReadOnlyList<ushort>> danceKeys)
     {
+        this.danceKeys = danceKeys;
         this.loops = loops;
         this.looping = looping;
         LoopInfoKnown = choices.Any(c => looping.Contains(c.Id));
@@ -81,12 +89,25 @@ internal sealed class EmoteCatalog
             .ToList();
         var choices = rows.Where(r => !r.Expression).Select(r => r.Choice).ToList();
         var expressions = rows.Where(r => r.Expression).Select(r => r.Choice).ToList();
+        var danceKeys = listed.Where(r => r.HoldsLoop && r.LoopKey.Length > 0 && r.CategoryId != ExpressionsCategoryId)
+                              .GroupBy(r => r.LoopKey.ToLowerInvariant())
+                              .ToDictionary(g => g.Key, g => (IReadOnlyList<ushort>)g.Select(r => (ushort)r.RowId).OrderBy(id => id).ToList());
         var ids = choices.Select(c => (uint)c.Id).ToHashSet();
         var exprIds = expressions.Select(c => (uint)c.Id).ToHashSet();
         var en = english.ToList();
         return new EmoteCatalog(choices, expressions, FindDefault(ids, en, DefaultCommand), FindDefault(ids, en, DefaultStopCommand),
-                                FindDefault(exprIds, en, DefaultExpressionCommand), true, loops, looping);
+                                FindDefault(exprIds, en, DefaultExpressionCommand), true, loops, looping, danceKeys);
     }
+
+    /// <summary>The dance emotes whose loop these game paths replace, lowest id first: chara/human/cNNNN/animation/aNNNN/bt_common/&lt;key&gt;.pap.</summary>
+    public IReadOnlyList<ushort> DanceEmotes(IEnumerable<string> gamePaths) =>
+        danceKeys.Count == 0 ? Array.Empty<ushort>()
+            : gamePaths.Select(p => DancePap.Match(p)).Where(m => m.Success)
+                       .SelectMany(m => danceKeys.GetValueOrDefault(m.Groups[1].Value.ToLowerInvariant()) ?? Array.Empty<ushort>())
+                       .Distinct().OrderBy(id => id).ToList();
+
+    private static readonly Regex DancePap = new(@"^chara/human/c\d{4}/animation/a\d{4}/bt_common/(.+)\.pap$",
+                                                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // The lowest listed row whose English commands include this one.
     private static ushort? FindDefault(HashSet<uint> ids, List<(uint RowId, IReadOnlyList<string> Commands)> english, string command) =>

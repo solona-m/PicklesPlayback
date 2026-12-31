@@ -189,7 +189,8 @@ public class WaveformSourceTests
     public void ModReader_ReadOption_TracksOriginalKeyOnCollision()
     {
         var reader = Src("Library", "ModReader.cs");
-        Assert.Contains("if (!songKeys.TryGetValue(lower, out string? kept) || string.CompareOrdinal(path, kept) < 0)", reader);
+        Assert.Contains("if (keys.TryGetValue(lower, out string? kept) && string.CompareOrdinal(path, kept) >= 0) return;", reader);
+        Assert.Contains("KeepSource(ref songFiles, ref songKeys, path, f.Value);", reader);
     }
 
     [Fact] // [EDGE-waveform-32]

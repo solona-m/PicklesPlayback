@@ -35,6 +35,29 @@ internal static class CueText
         options.Count == 0 ? Strings.Cue.NoneValue : LibraryViewModel.Safe(string.Join(", ", options));
 
     /// <summary>
+    /// A dance change as words. An option named just "On" reads as its mod's name ("Bibbidiba"; <see cref="CueNames.OnName"/>), and that group's Off as
+    /// "Bibbidiba: Off"; anything else as <see cref="Value"/>. <paramref name="installed"/>: for a mod not in the catalog.
+    /// </summary>
+    public static string DanceValue(CueChange c, CueModCatalog catalog, IReadOnlyList<IndexedMod>? installed = null)
+    {
+        var indexed = catalog.Mod(c.Mod) == null ? installed?.FirstOrDefault(m => m.Directory == c.Mod) : null;
+        var group = catalog.Find(c.Mod, c.Group);
+        var options = group?.Options.Select(o => o.Name) ?? indexed?.Groups.FirstOrDefault(g => g.Name == c.Group)?.Options;
+        if (c.Options.Count == 0 || options?.Any(CueNames.IsGenericOn) != true) return Value(c.Options);
+        string mod = catalog.Mod(c.Mod) is { } m ? OnName(m, c.Group) : CueNames.OnName(indexed!.Name, c.Group, indexed.Groups.Select(g => g.Options));
+        // The index lists only the options with files, so one it doesn't know is the Off.
+        bool IsOff(string o) => group != null ? group.Option(o)?.HasFiles == false : indexed!.Groups.First(g => g.Name == c.Group).Options.Contains(o) == false;
+        return LibraryViewModel.Safe(string.Join(", ", c.Options.Select(o => CueNames.IsGenericOn(o) ? mod : IsOff(o) ? string.Format(Strings.Cue.LineFmt, mod, o) : o)));
+    }
+
+    internal static string OnName(CueMod mod, string group) =>
+        CueNames.OnName(mod.Name, group, mod.Groups.Where(g => g.Role == CueRole.Dance).Select(g => g.Options.Select(o => o.Name)));
+
+    // The options of a dance group that are on and have files, as words.
+    internal static string DancesOn(CueGroup g, IReadOnlyList<string> options, CueModCatalog catalog) =>
+        DanceValue(new CueChange(g.Mod, g.Name, options.Where(o => g.Option(o)?.HasFiles == true).ToList()), catalog);
+
+    /// <summary>
     /// The lines under a song: one for its dance changes, one for its VFX changes, in that order; none when it has no cue.
     /// A change whose group isn't a Dance group of a ticked mod (gone, left alone) goes on the VFX line, marked.
     /// <paramref name="live"/>: the values now, so a song mod that's off marks its changes.
@@ -56,7 +79,7 @@ internal static class CueText
             string value = Value(c.Options);
             string group = LibraryViewModel.Safe(c.Group);
             var (values, tips, warn) = parts[kind];
-            values.Add(value);
+            values.Add(kind == CueLineKind.Dance ? DanceValue(c, catalog, installed) : value);   // the tip keeps the option itself
             tips.Add(problem == CueProblem.None ? string.Format(Strings.Cue.LineFmt, group, value)
                                                 : string.Format(Strings.Cue.LineProblemFmt, group, value, CueFolding.Describe(problem)));
             bool companionWarn = false;
@@ -107,9 +130,9 @@ internal static class CueText
         foreach (var g in catalog.DanceGroups)
         {
             if (!live.IsEnabled(g.Mod) || live.Get(g.Mod, g.Name) is not { } v || !g.SelectsFiles(v)) continue;
-            on.AddRange(v.Where(o => g.Option(o)?.HasFiles == true));
+            on.Add(DancesOn(g, v, catalog));
         }
-        return on.Count == 0 ? null : LibraryViewModel.Safe(string.Join(", ", on));
+        return on.Count == 0 ? null : string.Join(", ", on);
     }
 
     /// <summary>How many VFX groups have something on now.</summary>
@@ -139,7 +162,7 @@ internal static class CueText
             if (g?.Role != CueRole.Dance || CueFolding.Validate(c, catalog, live) != CueProblem.None || !g.SelectsFiles(c.Options)) continue;
             var now = live.IsEnabled(c.Mod) ? live.Get(c.Mod, c.Group) : null;
             if (now != null && CueValues.SameOptions(now, c.Options)) continue;
-            return LibraryViewModel.Safe(string.Join(", ", c.Options.Where(o => g.Option(o)?.HasFiles == true)));
+            return DancesOn(g, c.Options, catalog);
         }
         return null;
     }

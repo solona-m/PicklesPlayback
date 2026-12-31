@@ -1359,6 +1359,10 @@
     "message": "ihre Mod ist aus",
     "description": ""
   },
+  "Cue.DanceCleanupFailed.Fmt": {
+    "message": "Die temporäre Mod des Tanzes konnte nicht entfernt werden: {0}. Cue-cumber versucht es beim nächsten Song, bei Stopp oder beim Entladen erneut.",
+    "description": ""
+  },
   "Cue.ReadFailed.Fmt": {
     "message": "Tänze & VFX in {0} nicht geändert: {1}.",
     "description": ""

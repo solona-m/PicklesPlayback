@@ -227,6 +227,7 @@ internal static class ModReader
         Dictionary<string, string>? songFiles = null;
         Dictionary<string, string>? songKeys = null;   // lower-cased game path → the original key kept
         var dances = new List<string>();
+        Dictionary<string, string>? danceFiles = null, danceKeys = null;
         var kinds = FileKinds.None;
         bool hasFiles = false;
         foreach (var key in new[] { "Files", "FileSwaps" })
@@ -242,25 +243,17 @@ internal static class ModReader
                     if (key == "Files")   // songs come from Files only, as before
                     {
                         songs.Add(path.ToLowerInvariant());
-                        if (f.Value.ValueKind == JsonValueKind.String && f.Value.GetString() is { Length: > 0 } source)
-                        {
-                            // Keys that differ only in case lower-case to one game path: the ordinally first original
-                            // key wins, whatever the JSON order (docs/design/waveform.md, "Which file").
-                            string lower = path.ToLowerInvariant();
-                            songFiles ??= new Dictionary<string, string>(StringComparer.Ordinal);
-                            songKeys ??= new Dictionary<string, string>(StringComparer.Ordinal);
-                            if (!songKeys.TryGetValue(lower, out string? kept) || string.CompareOrdinal(path, kept) < 0)
-                            {
-                                songFiles[lower] = source;
-                                songKeys[lower] = path;
-                            }
-                        }
+                        KeepSource(ref songFiles, ref songKeys, path, f.Value);
                     }
                 }
                 else if (path.EndsWith(".pap", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".tmb", StringComparison.OrdinalIgnoreCase))
                 {
                     kinds |= FileKinds.Dance;
-                    if (dances.Count < MaxDancePaths) dances.Add(path.ToLowerInvariant());
+                    if (dances.Count < MaxDancePaths)
+                    {
+                        dances.Add(path.ToLowerInvariant());
+                        if (key == "Files") KeepSource(ref danceFiles, ref danceKeys, path, f.Value);
+                    }
                 }
                 else if (path.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".atex", StringComparison.OrdinalIgnoreCase))
                     kinds |= FileKinds.Vfx;
@@ -271,7 +264,20 @@ internal static class ModReader
         }
         bool manipulations = o.TryGetProperty("Manipulations", out var manips) && manips.ValueKind == JsonValueKind.Array && manips.GetArrayLength() > 0;
         if (manipulations) hasFiles = true;
-        return new OptionInfo(name, songs, kinds, dances, hasFiles, songFiles, manipulations);
+        return new OptionInfo(name, songs, kinds, dances, hasFiles, songFiles, manipulations) { DanceFiles = danceFiles };
+    }
+
+    // Keys that differ only in case lower-case to one game path: the ordinally first original key wins, whatever the
+    // JSON order (docs/design/waveform.md, "Which file").
+    private static void KeepSource(ref Dictionary<string, string>? files, ref Dictionary<string, string>? keys, string path, JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.String || value.GetString() is not { Length: > 0 } source) return;
+        string lower = path.ToLowerInvariant();
+        files ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        keys ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        if (keys.TryGetValue(lower, out string? kept) && string.CompareOrdinal(path, kept) >= 0) return;
+        files[lower] = source;
+        keys[lower] = path;
     }
 
     // DefaultSettings: a Single group's option index (anything else is the first option), a Multi group's bit mask

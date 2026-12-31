@@ -111,7 +111,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
   mods are your song mods (a dropdown with a search box; tick several, most songs first, and the ones you chose are
   listed under it). With one or two song mods installed they're picked for you.
 - **On Play**: an emote (Step Dance by default) about a second after the song starts when you press Play while
-  stopped; it replaces any emote you're doing, and Stop or the end of the queue ends it (see On Stop). Untick it in Settings to turn it off.
+  stopped; it replaces any emote you're doing, and Stop or the end of the queue ends it (see On Stop). When the song's dance is
+  made for another emote, that one runs instead, if you have it. Untick it in Settings to turn it off.
 - **On Stop**: when you press Stop, or the queue runs out, while still doing the On Play emote, a short emote (Bow by default) runs right
   away, before the redraw, which ends the dance for people synced to you too. It's a normal emote, so people near you
   see it, and its chat text, as when you type it. Pick a short emote: a looping one keeps you dancing. If it's
@@ -220,7 +221,8 @@ full window, ends it (a tour paused by the mini player waits for the full window
     take dances and VFX back to your saved settings (see Penumbra settings). When the dance changes, the On Play emote's
     loop starts again on your screen, without its intro. Nothing is sent to the server for it, so people watching you
     see the new dance only through their sync tool's redraw, and may see the old dance or be out of step until your
-    next full emote. You can turn that off in Settings. Saved queues keep their songs' changes.
+    next full emote. A dance made for another emote (one that replaces Hum, say) is done with that emote, in full, and the
+    On Play emote comes back with the next song that needs it: those are normal emotes, so people near you see them. You can turn that off in Settings. Saved queues keep their songs' changes.
 
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`, `/pickles effects`.
 They work with the window closed too; autoplay runs only while it's open.

@@ -38,10 +38,10 @@ a mod's VFX and role overrides are used.
   such a mod as dances only: its non-Dance groups are Leave alone, and saved role overrides don't apply. Settings
   doesn't list it as ticked, and the Cue notice counts only mods ticked by hand.
 - **Holders:** the current queue's cues, picks still waiting for their mod's read, and every mod Cue-cumber has written
-  since the last restore (`CueApplier.Baseline`). Saved queues don't hold: a mod the current queue no longer uses goes.
+  since the last restore (`CueApplier.Baseline`) or whose dance it cued (`CueApplier.CuedMods`). Saved queues don't hold: a mod the current queue no longer uses goes.
 - **Prune:** on a queue change, when the baseline shrinks (Stop), when a waiting pick is dropped, and at startup. A
   prune that removes nothing changes nothing (no catalog rebuild, no view bump, no save).
-- **Load and Append** adopt back the mods of the new entries' dance changes (only Dance groups the index lists), once
+- **Load, Append and startup** (when a restored song names a mod that isn't listed) adopt back the mods of the new entries' dance changes (only Dance groups the index lists), once
   the index is ready. Past the cap, one message says how many couldn't be added; those songs keep their other changes.
   A song that switches before its adopted mod is read skips that change as "mod missing" (logged).
 - **Promotion:** ticking a panel-added mod in Settings makes it a hand-ticked mod (full roles, never pruned).
@@ -68,8 +68,8 @@ a mod's VFX and role overrides are used.
   by then drops it with "X doesn't have that dance any more". A later dance edit on the same song supersedes it; Load
   clears them all. Waiting picks aren't saved.
 - **Replacement (narrow):** a pick from a Single group applies `CueEdit.SetDance` in one edit. It removes another change
-  only when that change is a Dance-role Single group whose dance paths overlap the new one's (OrdinalIgnoreCase); a
-  change on a mod not in the catalog is removed when the index lists its group as a Single dance group. Multi dance
+  only when that change is a Dance-role Single group whose dance paths overlap the new one's (OrdinalIgnoreCase), or when
+  both replace a dance emote, even different ones (only one can be danced). A change on a mod not in the catalog is removed when the index lists its group as a Single dance group. Multi dance
   groups (idles, pose sets), VFX and anything without paths are kept; the switch's conflict fold decides the rest.
 - A Multi group's checkbox (ticked mods) posts one `ToggleDance` with each song's own value.
 
@@ -102,7 +102,9 @@ a mod's VFX and role overrides are used.
 
 1. About 100+ dance mods: first-pass time, no frame hitch, smooth scrolling.
 2. A dance from a mod never ticked plays at the switch (redraw or quiet re-run), and Stop puts it back.
-3. That dance while Pickles' Dances (no Off) is on: which wins by priority, and the "has no Off" warning.
+3. That dance while Pickles' Dances (no Off) is on: the cued one shows, whatever the priorities, and Stop brings the old one
+   back. A lower-priority Layout mod loses its own venue fit when its dance is mapped, and on c0901 and c1101 the mapped
+   dance may not show. Also: Step Dance to /hum and back while dancing, and what synced viewers see.
 4. That dance while another enabled mod, not in the catalog, replaces the same emote: priority decides (not managed).
 5. A standalone mod whose options pick an emote slot rather than replacing the dance loop.
 6. Mid-set, remove the last queued song using a panel-added dance (already played), then a later conflicting pick: the

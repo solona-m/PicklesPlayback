@@ -104,6 +104,9 @@ internal sealed class SongStartCheck(ISongStartProbe probe, IClock clock, ILogSi
 
     // ------------------------------------------------------------------ the engine's calls
 
+    /// <summary>This emote, with the dance that is on now, has played a song this session.</summary>
+    public bool Proven(ushort emote) => proven.Contains((emote, danceMod() ?? ""));
+
     /// <summary>Just before a song start's redraw; null when the check is off.</summary>
     public Look? BeforeRedraw()
     {
