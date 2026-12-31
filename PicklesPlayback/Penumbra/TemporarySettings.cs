@@ -6,8 +6,8 @@ namespace PicklesPlayback.Penumbra;
 
 /// <summary>
 /// A mod's full settings for Penumbra.SetTemporaryModSettings. Penumbra resets every group a temporary setting leaves
-/// out to its default, so each write carries the whole map as read, with one change; only a mod with very many groups has
-/// its defaults left out (<see cref="WithoutDefaults"/>). Never mutates what it was given.
+/// out to its default, so each write carries the whole map as read, with one change; a mod with very
+/// many groups is written another way to the same result (PenumbraIpc.WriteMany). Never mutates what it was given.
 /// </summary>
 internal sealed record TemporarySettings(bool Enabled, int Priority, IReadOnlyDictionary<string, IReadOnlyList<string>> Options)
 {
@@ -54,22 +54,25 @@ internal sealed record TemporarySettings(bool Enabled, int Priority, IReadOnlyDi
         return this with { Options = map };
     }
 
-    /// <summary>Past this many groups a write leaves out the ones at their default.</summary>
+    /// <summary>Past this many groups a write names only the groups Penumbra wouldn't fill in right by itself.</summary>
     public const int ManyGroups = 500;
 
-    /// <summary>
-    /// For a mod with more than <see cref="ManyGroups"/> groups, the same settings without the groups known to be at their
-    /// default: Penumbra fills those in itself, and it searches all the mod's groups for each one named, so naming 17,000
-    /// froze the game for two seconds. A group whose default isn't known stays. Null defaults: nothing is left out.
-    /// </summary>
-    public TemporarySettings WithoutDefaults(IReadOnlyDictionary<string, IReadOnlyList<string>>? defaults)
+    /// <summary>These settings with only the groups that <paramref name="other"/> doesn't have at the same value.</summary>
+    public TemporarySettings DifferentFrom(TemporarySettings other)
     {
-        if (defaults == null || Options.Count <= ManyGroups) return this;
         var map = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (var (group, options) in Options)
-            if (!defaults.TryGetValue(group, out var d) || !options.ToHashSet(StringComparer.Ordinal).SetEquals(d)) map[group] = options;
+            if (!other.Options.TryGetValue(group, out var o) || !Same(options, o)) map[group] = options;
         return this with { Options = map };
     }
+
+    /// <summary>These settings with only the groups named in either of the two.</summary>
+    public TemporarySettings Only(TemporarySettings a, TemporarySettings b) =>
+        this with { Options = Options.Where(o => a.Options.ContainsKey(o.Key) || b.Options.ContainsKey(o.Key)).ToDictionary(o => o.Key, o => o.Value, StringComparer.Ordinal) };
+
+    // A multi-select's order says nothing.
+    private static bool Same(IReadOnlyList<string> a, IReadOnlyList<string> b) =>
+        a.Count == 1 && b.Count == 1 ? string.Equals(a[0], b[0], StringComparison.Ordinal) : a.ToHashSet(StringComparer.Ordinal).SetEquals(b);
 
     /// <summary>Penumbra.Api's PseudoModSetting: (inherit, enabled, priority, settings). Inherit is always false: true would make Penumbra ignore the rest.</summary>
     public (bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>) ToWire() => (false, Enabled, Priority, Options);

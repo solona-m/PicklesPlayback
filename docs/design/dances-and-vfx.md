@@ -176,8 +176,9 @@ At each song switch, after SongSwitcher's 7 steps and before the redraw:
 
 1. Work out the cue groups whose target value differs from what's on now (read with `CurrentSettings`).
 2. Write **one temporary setting per mod**, carrying the full map as read, with all of that mod's changes. For a mod with
-   more than 500 groups, groups at their default are left out: Penumbra fills them in, and it searches every group for each
-   one named (Pickles' V6.54 has 16,946, which froze the game for two seconds per write). When the
+   more than 500 groups, only the changes are named, then the settings are read back and written once more with the groups
+   Penumbra's defaults got wrong: it searches every group for each one named (Pickles' V6.54 has 16,946, which froze the
+   game for two seconds per write). When the
    song's mod is also a cue mod, re-read it after step 7, so the song option and the cue options don't overwrite each
    other.
 3. **Dance conflicts**: like songs, a dance group that touches the same game paths as the picked dance is set to Off.

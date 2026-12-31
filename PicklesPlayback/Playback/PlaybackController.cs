@@ -1006,11 +1006,6 @@ internal sealed class PlaybackController : IDisposable
         return true;
     }
 
-    /// <summary>A mod's group defaults from its latest read, or null when it hasn't been read.</summary>
-    internal IReadOnlyDictionary<string, IReadOnlyList<string>>? GroupDefaultsOf(string dir) =>
-        (cueReads.GetValueOrDefault(dir) ?? danceIndex.Reads.GetValueOrDefault(dir)
-         ?? library.Mods.FirstOrDefault(m => string.Equals(m.ModDirectory, dir, StringComparison.Ordinal)))?.GroupDefaults();
-
     private string ModName(string dir) => cueCatalog.Mod(dir)?.Name ?? danceIndex.Current.Find(dir)?.Name ?? dir;
 
     /// <summary>The dance changes of a cue: on a Dance group of a read mod, or on a mod that isn't read.</summary>

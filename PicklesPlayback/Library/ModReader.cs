@@ -23,17 +23,6 @@ internal sealed record ModReadResult(string ModDirectory, string ModName, bool F
     /// <summary>How many dances and VFX the mod offers: options with dance or VFX files in its cue groups (one with both counts once).</summary>
     public int CueOptionCount => Groups.Where(IsCueGroup).Sum(g => g.Options.Count(o => (o.Kinds & (FileKinds.Dance | FileKinds.Vfx)) != 0));
     public bool HasCueGroups => CueGroupCount > 0;
-
-    /// <summary>Each group's default options, by name in any case. A name used twice is left out: Penumbra only finds the first.</summary>
-    public IReadOnlyDictionary<string, IReadOnlyList<string>> GroupDefaults()
-    {
-        var map = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
-        var twice = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var g in Groups)
-            if (g.DefaultOptions == null || !map.TryAdd(g.Name, g.DefaultOptions)) twice.Add(g.Name);
-        foreach (var name in twice) map.Remove(name);
-        return map;
-    }
 }
 
 /// <summary>

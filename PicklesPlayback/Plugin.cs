@@ -129,7 +129,6 @@ public sealed class Plugin : IDalamudPlugin
                                             songStarts: new GameSongStartProbe(GameConfig, ClientState, ObjectTable, Condition, GameGui,
                                                                                headphone: () => preview?.View.State == PreviewState.Playing),
                                             tellSilent: () => Chat.Print(Messages.SongSilent));
-        penumbra.GroupDefaults = controller.GroupDefaultsOf;   // a mod with thousands of groups is written without its defaults
 
         var saver = new LogSaver(LogSaver.CandidateDirectories(PluginInterface.ConfigFile.FullName), BuildNumber,
                                  typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "?", () => DateTimeOffset.Now,

@@ -1,117 +1,135 @@
-using PicklesPlayback.Library;
 using PicklesPlayback.Penumbra;
 using PicklesPlayback.Tests.Support;
 using Xunit;
 
 namespace PicklesPlayback.Tests;
 
-/// <summary>A mod with thousands of groups: a write names only the ones not at their default, and Penumbra ends up with the same settings.</summary>
+/// <summary>A mod with thousands of groups: a write names few of them, and Penumbra ends up with the same settings as if all were named.</summary>
 public class ManyGroupsTests
 {
     private const int Many = 17000;
-    private static readonly string[] Off = ["Off"];
+    private static readonly Guid C1 = PenumbraTempSim.C1;
 
-    private static Dictionary<string, List<string>> Defaults(int n)
+    // The sim's Structure is what Penumbra has loaded: it fills in every group a write leaves out.
+    private static PenumbraTempSim Sim(int groups = Many)
     {
-        var map = Enumerable.Range(0, n).ToDictionary(i => "Wing fit " + i, _ => new List<string> { "Off" }, StringComparer.Ordinal);
+        var map = Enumerable.Range(0, groups - 3).ToDictionary(i => "Wing fit " + i, _ => new List<string> { "Off" }, StringComparer.Ordinal);
         map["Dances"] = ["None"];
         map["Jar"] = ["Jar 1"];
         map["Multi"] = ["a", "b"];
-        return map;
-    }
-
-    private static PenumbraTempSim Sim(int n)
-    {
-        var sim = new PenumbraTempSim { Structure = { ["Big"] = Defaults(n) } };
-        sim.Save("Big", true, 9999, ("Wing fit 3", "On"));
+        var sim = new PenumbraTempSim { Structure = { ["Big"] = map } };
+        sim.Save("Big", true, 9999, ("Wing fit 3", "On"), ("Jar", "Jar 7"));
         return sim;
     }
 
-    private static Dictionary<string, IReadOnlyList<string>> Known(Dictionary<string, List<string>> d) =>
-        d.ToDictionary(x => x.Key, x => (IReadOnlyList<string>)x.Value, StringComparer.OrdinalIgnoreCase);
+    private static List<IReadOnlyDictionary<string, IReadOnlyList<string>>> Sent(PenumbraTempSim sim) =>
+        sim.Calls(PenumbraIpc.LabelSetTemporaryModSettings)
+           .Select(i => (((bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>))i.Args[3]!).Item4).ToList();
 
-    private static IReadOnlyDictionary<string, IReadOnlyList<string>> Sent(PenumbraTempSim sim) =>
-        (((bool, bool, int, IReadOnlyDictionary<string, IReadOnlyList<string>>))sim.Calls(PenumbraIpc.LabelSetTemporaryModSettings).Last().Args[3]!).Item4;
+    private static IpcResult Set(PenumbraIpc ipc, string group, params string[] options) =>
+        ipc.SetOptions(C1, "Big", "Big", new Dictionary<string, IReadOnlyList<string>?> { [group] = options }, null);
 
-    private static IReadOnlyDictionary<string, IReadOnlyList<string>?> Change(string group, params string[] options) =>
-        new Dictionary<string, IReadOnlyList<string>?> { [group] = options };
+    // What Penumbra has now: the temporary setting with the mod's defaults filled in.
+    private static Dictionary<string, string> Now(PenumbraTempSim sim)
+    {
+        var map = sim.Structure["Big"].ToDictionary(g => g.Key, g => string.Join(",", g.Value), StringComparer.Ordinal);
+        foreach (var (g, o) in sim.Temps[(C1, "Big")].Settings.Options) map[g] = string.Join(",", o);
+        return map;
+    }
+
+    private static Dictionary<string, string> Expected(PenumbraTempSim sim, params (string Group, string Value)[] set)
+    {
+        var map = sim.Structure["Big"].ToDictionary(g => g.Key, g => string.Join(",", g.Value), StringComparer.Ordinal);
+        map["Wing fit 3"] = "On";
+        map["Jar"] = "Jar 7";
+        foreach (var (g, v) in set) map[g] = v;
+        return map;
+    }
 
     [Fact]
-    public void ManyGroups_OnlyNonDefaultsAreNamed()
+    public void ManyGroups_SeveralWrites_SameSettingsAndFewNamed()
     {
-        var sim = Sim(Many);
+        var sim = Sim();
         using var ipc = sim.Ipc();
-        ipc.GroupDefaults = _ => Known(sim.Structure["Big"]);
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Dances", "Hips"), null).Ok);
-        var sent = Sent(sim);
-        Assert.Equal(["Dances", "Wing fit 3"], sent.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(["Hips"], sent["Dances"]);
-        Assert.Equal(["On"], sent["Wing fit 3"]);   // the player's own choice isn't reset
-        // A second write keeps the first one's choice, and going back to a default drops only that group.
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Jar", "Jar 2"), null).Ok);
-        Assert.Equal(["Dances", "Jar", "Wing fit 3"], Sent(sim).Keys.Order(StringComparer.Ordinal));
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Dances", "None"), null).Ok);
-        Assert.Equal(["Jar", "Wing fit 3"], Sent(sim).Keys.Order(StringComparer.Ordinal));
+        Assert.True(Set(ipc, "Dances", "Hips").Ok);
+        Assert.Equal(Expected(sim, ("Dances", "Hips")), Now(sim));
+        Assert.True(Set(ipc, "Multi").Ok);   // nothing on isn't its default
+        Assert.Equal(Expected(sim, ("Dances", "Hips"), ("Multi", "")), Now(sim));
+        Assert.True(Set(ipc, "Jar", "Jar 1").Ok);   // back to a default
+        Assert.Equal(Expected(sim, ("Dances", "Hips"), ("Multi", ""), ("Jar", "Jar 1")), Now(sim));
+        Assert.All(Sent(sim), s => Assert.InRange(s.Count, 1, 4));
+        var t = sim.Temps[(C1, "Big")].Settings;
+        Assert.Equal((true, 9999), (t.Enabled, t.Priority));
     }
 
     [Fact]
-    public void ManyGroups_EmptyMultiIsNotItsDefault()
+    public void ManyGroups_ChangeIsAlwaysNamed()
     {
-        var sim = Sim(Many);
+        // A choice Penumbra doesn't have is still refused, and nothing else is written.
+        var sim = Sim();
         using var ipc = sim.Ipc();
-        ipc.GroupDefaults = _ => Known(sim.Structure["Big"]);
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Multi"), null).Ok);
-        Assert.Empty(Sent(sim)["Multi"]);
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Multi", "b", "a"), null).Ok);
-        Assert.False(Sent(sim).ContainsKey("Multi"));   // the order of a multi-select doesn't matter
+        sim.Codes[PenumbraIpc.LabelSetTemporaryModSettings] = 5;
+        Assert.False(Set(ipc, "Dances", "New dance").Ok);
+        var only = Assert.Single(Assert.Single(Sent(sim)));
+        Assert.Equal(("Dances", "New dance"), (only.Key, only.Value.Single()));
+        Assert.Empty(sim.Temps);
     }
 
-    [Fact]
-    public void ManyGroups_UnknownDefaultIsStillNamed()
+    [Theory]
+    [InlineData(PenumbraIpc.LabelGetCurrentModSettingsWithTemp)]   // the read-back fails
+    [InlineData(PenumbraIpc.LabelSetTemporaryModSettings)]         // the second write is refused
+    public void ManyGroups_SecondStepFails_WholeMapWritten(string label)
     {
-        var sim = Sim(Many);
+        var sim = Sim();
         using var ipc = sim.Ipc();
-        var known = Known(sim.Structure["Big"]);
-        known.Remove("Jar");
-        ipc.GroupDefaults = _ => known;
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Dances", "Hips"), null).Ok);
-        Assert.Equal(["Jar 1"], Sent(sim)["Jar"]);
-        ipc.GroupDefaults = _ => null;   // the mod was never read
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Dances", "Hips"), null).Ok);
-        Assert.Equal(Many + 3, Sent(sim).Count);
+        var real = sim.Gate.Respond;
+        int calls = 0;
+        sim.Gate.Respond = (l, a) =>
+        {
+            if (l != label || ++calls != 2) return real!(l, a);
+            return l == PenumbraIpc.LabelSetTemporaryModSettings ? 5 : (object)(5, ((bool, int, Dictionary<string, List<string>>, bool, bool)?)null);
+        };
+        Assert.True(Set(ipc, "Dances", "Hips").Ok);
+        Assert.Equal(Many, Sent(sim)[^1].Count);
+        Assert.Equal(Expected(sim, ("Dances", "Hips")), Now(sim));
     }
 
     [Fact]
-    public void FewGroups_WholeMapAsBefore()
+    public void ManyGroups_LaterStepThrows_UnloadStillRemovesTheWrite()
     {
-        var sim = Sim(TemporarySettings.ManyGroups - 3);
+        var sim = Sim();
         using var ipc = sim.Ipc();
-        ipc.GroupDefaults = _ => throw new InvalidOperationException("not needed");
-        Assert.True(ipc.SetOptions(PenumbraTempSim.C1, "Big", "Big", Change("Dances", "Hips"), null).Ok);
-        Assert.Equal(TemporarySettings.ManyGroups, Sent(sim).Count);
+        var real = sim.Gate.Respond;
+        int reads = 0;
+        sim.Gate.Respond = (l, a) => l == PenumbraIpc.LabelGetCurrentModSettingsWithTemp && ++reads == 2
+            ? throw new InvalidOperationException("IPC not ready") : real!(l, a);
+        Assert.False(Set(ipc, "Dances", "Hips").Ok);
+        Assert.NotEmpty(sim.Temps);
+        ipc.RemoveTemporarySettings();
+        Assert.Empty(sim.Temps);
     }
 
     [Fact]
-    public void GroupDefaults_NameUsedTwiceLeftOut()
+    public void ManyGroups_StopRestores()
     {
-        SongGroup G(string name, IReadOnlyList<string>? d) => new("M", name, [], null, GroupType.Single, d);
-        var read = new ModReadResult("M", "M", true, [G("A", Off), G("a", ["On"]), G("B", Off), G("C", null), G("Route", Off) with { Route = true }], []);
-        var d = read.GroupDefaults();
-        Assert.Equal(["B", "Route"], d.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(Off, d["b"]);
+        var sim = Sim();
+        using var ipc = sim.Ipc();
+        string saved = sim.SavedState();
+        Assert.True(Set(ipc, "Dances", "Hips").Ok);
+        var again = ipc.SetOptionsIfOurs(C1, "Big", "Big", new Dictionary<string, IReadOnlyList<string>?> { ["Dances"] = null }, null);
+        Assert.Equal(TempWrite.Written, again.Outcome);
+        Assert.Equal(Expected(sim), Now(sim));
+        Assert.True(ipc.RestoreSavedSettings(C1).Ok);
+        Assert.Empty(sim.Temps);
+        Assert.Equal(saved, sim.SavedState());
     }
 
     [Fact]
-    public void Source_PluginGivesPenumbraTheDefaults()
+    public void FewGroups_OneWriteWithTheWholeMap()
     {
-        string src = File.ReadAllText(Path.Combine(RepoRoot(), "PicklesPlayback", "Plugin.cs"));
-        Assert.Contains("penumbra.GroupDefaults = controller.GroupDefaultsOf;", src);
-    }
-
-    private static string RepoRoot()
-    {
-        var d = new DirectoryInfo(AppContext.BaseDirectory);
-        while (d != null && !File.Exists(Path.Combine(d.FullName, "Directory.Build.props"))) d = d.Parent;
-        return d!.FullName;
+        var sim = Sim(TemporarySettings.ManyGroups);
+        using var ipc = sim.Ipc();
+        Assert.True(Set(ipc, "Dances", "Hips").Ok);
+        Assert.Equal(TemporarySettings.ManyGroups, Assert.Single(Sent(sim)).Count);
     }
 }
