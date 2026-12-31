@@ -256,12 +256,14 @@ public class CuedDancePlaysTests
         Assert.Equal(PlaybackState.Idle, r.C.Engine.State);
         Assert.NotNull(r.Pen.DanceMap);
         Assert.Contains(r.C.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
+        Assert.True(QueueViewModel.ShowStop(r.R.Snap));   // the window has a button for it
         r.Pen.FailDanceClear = null;
         int redraws = r.Pen.Redraws;
         r.Do(new Cmd.Stop());   // a second Stop is enough
         Assert.Null(r.Pen.DanceMap);
         Assert.Equal(redraws + 1, r.Pen.Redraws);
         Assert.Empty(r.C.Engine.Snapshot().Warnings);
+        Assert.False(QueueViewModel.ShowStop(r.R.Snap));
         int calls = r.Pen.WriteCalls;
         r.Do(new Cmd.Stop());
         Assert.Equal(calls, r.Pen.WriteCalls);   // nothing left to do
@@ -286,6 +288,54 @@ public class CuedDancePlaysTests
         s.Do(new Cmd.Next());
         Assert.Null(s.Pen.DanceMap);
         Assert.True(s.Warned("V5 Dances"));
+
+        using var t = new Rig();
+        t.Cue(0, Smexy);
+        t.Cue(1, Set("New", "V5 Dances", "Both"), Smexy);
+        t.Play(0);
+        t.Pen.FailDanceRemove = 5;   // the last map stays
+        t.Do(new Cmd.Next());
+        Assert.NotNull(t.Pen.DanceMap);
+        Assert.Contains(t.C.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
+    }
+
+    [Fact] // [EDGE-cued-dance-plays-10]
+    public void SecondStop_NoCharacter_RemovesWithoutRedraw()
+    {
+        using var r = new Rig();
+        r.Cue(0, Smexy);
+        r.Play(0);
+        r.Pen.FailDanceClear = 5;
+        r.Do(new Cmd.Stop());
+        r.Pen.FailDanceClear = null;
+        r.R.Game.PlayerPresent = false;
+        r.R.Update();
+        int redraws = r.Pen.Redraws;
+        r.Do(new Cmd.Stop());
+        Assert.Null(r.Pen.DanceMap);
+        Assert.Equal(redraws, r.Pen.Redraws);
+    }
+
+    [Fact] // [EDGE-cued-dance-plays-10]
+    public void SecondStop_JumpAlsoStuck_BothWarned()
+    {
+        var seeks = new FakeSeekFiles();
+        using var r = new Rig(setup: c => c.Seeks = seeks);
+        r.Cue(0, Smexy);
+        r.Play(0);
+        r.Do(new Cmd.Seek(r.Id(0), TimeSpan.FromSeconds(30)));
+        Assert.NotEmpty(r.Pen.SeekMods);
+        r.Pen.FailDanceClear = r.Pen.FailSeekClear = 5;
+        r.Do(new Cmd.Stop());
+        r.Do(new Cmd.Stop());
+        var warnings = r.C.Engine.Snapshot().Warnings;
+        Assert.Contains(warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.StartsWith("Couldn't remove the jump's temporary mod", StringComparison.Ordinal));
+        r.Pen.FailDanceClear = r.Pen.FailSeekClear = null;
+        r.Do(new Cmd.Stop());
+        Assert.Null(r.Pen.DanceMap);
+        Assert.Empty(r.Pen.SeekMods);
+        Assert.Empty(r.C.Engine.Snapshot().Warnings);
     }
 
     [Fact] // [AC-cued-dance-plays-3]
@@ -316,7 +366,7 @@ public class CuedDancePlaysTests
     {
         using var r = new Rig(setup: c =>
         {
-            c.Mods.V4("Pose", "Poses", ModFixtures.TypedGroup("Moves", "Multi", Option("Hum pose", (HumLoop, "p.pap"), (Loop, "p.pap")), Option("Nothing")));
+            c.Mods.V4("Pose", "Poses", ModFixtures.TypedGroup("Moves", "Multi", Option("Hum pose", (HumLoop, "p.pap")), Option("Step pose", (Loop, "p.pap"))));
             c.Mods.WriteBytes("Pose", "p.pap", [1]);
             c.Pen.List!["Pose"] = "Poses";
             c.Pen.Mods["Pose"] = On();
@@ -326,6 +376,9 @@ public class CuedDancePlaysTests
         r.Play(0);
         Assert.Equal("Hum pose", r.Pen.Selected("Pose", "Moves"));
         Assert.Equal([Step], r.Played);
+        r.Cue(1, Set("Pose", "Moves", "Step pose"));
+        r.Do(new Cmd.Next());
+        Assert.Equal("Step pose", r.Pen.Selected("Pose", "Moves"));
         Assert.Null(r.Pen.DanceMap);
         Assert.True(r.Warned("V5 Dances"));   // as today
     }
@@ -539,6 +592,18 @@ public class CuedDancePlaysTests
         r.Started(HumDance);
         Assert.Equal([Hum], r.P.Played);
         Assert.False(r.E.WouldSwitch(r.Config, [StepDance]));
+
+        // ...nor is a waiting /hum sent for a song that dances something else.
+        foreach (bool changed in new[] { true, false })
+        {
+            var w = new EmoteRig();
+            w.P.UnlockedFor = id => id != Step;
+            w.E.OnPlayStarted(w.Config, [HumDance]);
+            if (changed) w.E.OnDanceChanged(w.Config, [StepDance]);
+            else w.E.OnSongRedrawn([StepDance]);
+            w.Run();
+            Assert.Empty(w.P.Played);
+        }
     }
 
     [Fact] // [EDGE-cued-dance-plays-20]

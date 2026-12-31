@@ -25,9 +25,10 @@ internal sealed class QueueViewModel(Action<EditCommand> postEdit, Action<Playba
     public static (CenterAction Action, bool Enabled) Center(ControllerSnapshot s) =>
         IsActive(s) && !s.Playback.Stopping ? (CenterAction.Stop, true) : (CenterAction.Play, s.TransportEnabled);
 
-    /// <summary>A Stop button of its own: nothing plays, yet a song was left on (the window was closed, or a loading screen).</summary>
+    /// <summary>A Stop button of its own: nothing plays, yet a song was left on (the window was closed, or a loading screen),
+    /// or Penumbra refused to take a dance off.</summary>
     public static bool ShowStop(ControllerSnapshot s) =>
-        s.Playback.SongLeftOn && !s.Playback.Stopping && Center(s).Action != CenterAction.Stop;
+        (s.Playback.SongLeftOn || s.Playback.DanceLeftOn) && !s.Playback.Stopping && Center(s).Action != CenterAction.Stop;
 
     public void PressCenter(ControllerSnapshot s)
     {

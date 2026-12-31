@@ -32,7 +32,7 @@ internal sealed record PlaybackSnapshot(
     PlaybackState State, Guid? CurrentEntryId, Guid? LastPlayedEntryId, Song? Song, bool Stopping,
     TimeSpan Elapsed, TimeSpan? Length, TimeSpan? RedrawIn, bool WaitingForCharacter,
     string? Message, IReadOnlyList<string> Warnings, bool Swapping = false,
-    bool SongLeftOn = false)
+    bool SongLeftOn = false, bool DanceLeftOn = false)
 {
     public static readonly PlaybackSnapshot Initial =
         new(PlaybackState.Idle, null, null, null, false, TimeSpan.Zero, null, null, false, null, Array.Empty<string>());
@@ -199,6 +199,9 @@ internal sealed class PlaybackEngine
     /// <summary>Playback isn't running, but a song's settings are still in Penumbra (the window closed at its end, a zone
     /// change, a refused removal): Stop still has something to turn off.</summary>
     public bool SongLeftOn => leftOn != null && !IsActive;
+
+    /// <summary>Nothing plays, but Penumbra refused to put the dances &amp; VFX back: another Stop tries again.</summary>
+    public bool DanceLeftOn => State == PlaybackState.Idle && cues is { HasChanges: true };
 
     private abstract record Target
     {
@@ -454,8 +457,8 @@ internal sealed class PlaybackEngine
         if (target != null) Apply(target, explicitPick, targetCause ?? new ChangeCause(ChangeReason.Play));
         else if (stop != null && State == PlaybackState.Idle && penumbra.Status == PenumbraStatus.Available && (seekActive || cues is { HasChanges: true }))
         {
+            StopAgain(ChangeCause.Of(stop));   // first: it sets the warnings, and its redraw takes the game off a jump's cut files
             if (seekActive) ClearSeek(ChangeCause.Of(stop), redrawComing: false);   // the seek left on after the window-closed song end
-            StopAgain(ChangeCause.Of(stop));
         }
         else if (seek != null) ApplySeek(seek);
         if (playFromStopped && ArmableNow) playArmed = true;
@@ -1540,6 +1543,6 @@ internal sealed class PlaybackEngine
         bool waiting = State == PlaybackState.Switching && RedrawDue <= now && !game.PlayerPresent;
         return new PlaybackSnapshot(State, CurrentEntryId, LastPlayedEntryId, stopping ? null : CurrentSong, stopping,
                                     elapsed, stopping ? null : CurrentSong?.Parsed.Length, redrawIn, waiting,
-                                    waiting ? Messages.WaitingForCharacter : Message, warnings, swapping, SongLeftOn);
+                                    waiting ? Messages.WaitingForCharacter : Message, warnings, swapping, SongLeftOn, DanceLeftOn);
     }
 }

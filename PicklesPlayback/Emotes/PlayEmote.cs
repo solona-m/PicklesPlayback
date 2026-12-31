@@ -128,7 +128,7 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
             redrawAt = clock.Now;
             return;
         }
-        if (pending != null) { redrawAt = clock.Now; return; }   // another dance change: settle after the newest redraw
+        if (pending is { } waiting) { Resettle(waiting, dances); return; }
         if (playedId is not { } id) { NotRestarted("Cue-cumber didn't start this emote"); return; }
         if (!emoteGuard.Try(() => player.IsDoing(id), out bool doing)) { NotRestarted(EmotesOff); return; }
         if (!doing) { NotRestarted("the character isn't in that emote any more"); return; }
@@ -138,9 +138,16 @@ internal sealed class PlayEmote(IEmotePlayer player, EmoteCatalog catalog, ICloc
     }
 
     /// <summary>A song's redraw with no dance change: an emote still to run settles after it.</summary>
-    public void OnSongRedrawn()
+    public void OnSongRedrawn(IReadOnlyList<IReadOnlyList<string>> dances)
     {
-        if (pending != null) redrawAt = clock.Now;
+        if (pending is { } run) Resettle(run, dances);
+    }
+
+    // The run waits for the newest redraw; one for an emote this song doesn't dance (and whose own can't run: locked) is dropped.
+    private void Resettle(PendingRun run, IReadOnlyList<IReadOnlyList<string>> dances)
+    {
+        redrawAt = clock.Now;
+        if (!run.LoopOnly && WantedCue(dances, onPlayId) != run.Cue) Drop(run.Id, "the song dances another emote, which can't run");
     }
 
     public void Cancel()

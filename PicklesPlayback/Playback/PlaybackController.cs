@@ -310,7 +310,7 @@ internal sealed class PlaybackController : IDisposable
         bool chosenRun = Engine.TakeChosenEmoteRun();   // a new emote may clear the expression, as a redraw does
         if (Engine.TakePlayStart()) playEmote.OnPlayStarted(config, cues.CuedDancePaths);
         else if (danceChange) playEmote.OnDanceChanged(config, cues.CuedDancePaths);   // the new dance needs the emote's loop again; before the expression
-        else if (songStart) playEmote.OnSongRedrawn();
+        else if (songStart) playEmote.OnSongRedrawn(cues.CuedDancePaths);
         if (songStart || cueRedraw || seekRedraw || chosenRun) expressionEmote.OnSongStarted(config);   // a redraw clears the expression
         // Before the On Play emote's tick: while it is still to run, the expression waits, so the two never share a frame.
         expressionEmote.Tick(Engine.State == PlaybackState.Playing, playEmote.Pending);
