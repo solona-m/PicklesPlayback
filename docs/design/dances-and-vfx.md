@@ -297,7 +297,8 @@ theme or size). A cued dance from another mod gets the same, in a second copy ma
   slope -1.0 and that same target, so the rule is in the data; the rest is tuning by hand.
 - **Is there a booth?** Its desk is on `vfx/pickles22.avfx` in every venue theme, and nothing else uses that slot (6.586, 6.588;
   V5.0.7 has no venues). No group names or ids are used. An event stage over a venue hides it, and then nothing is moved.
-- **When:** the place is chosen when the dance starts, or when its loop starts again anyway. While a dance goes on it keeps its
+- **When:** the place is chosen when the dance starts, or when its loop starts again anyway (a dance setting changes, or
+  the song needs another emote). While a dance goes on it keeps its
   place, also when a venue comes or goes: another file would restart the loop, and often the song. The change log says so once;
   Stop and Play moves it. An emote run in place of a redraw (dance-vfx-swap.md) doesn't move a dance either.
 - **Formats** (`HavokTagfile` reads them): uncompressed, predictive and quantized. An edit counts only if the file then reads back

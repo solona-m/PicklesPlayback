@@ -60,9 +60,10 @@ internal sealed record CueResult(IReadOnlyList<PenumbraWrite> Writes, IReadOnlyL
 /// <param name="isDanceLoop">A game path is a dance emote's loop (<see cref="Emotes.EmoteCatalog.DanceEmotes"/>).</param>
 /// <param name="danceMusic">A dance file's own music paths by mod and source; null: not read yet (<see cref="DanceMusicStore"/>).</param>
 /// <param name="danceCopy">A dance file's copy with the DJ mod's effects by mod and source; null: not ready yet (<see cref="DanceCopyStore"/>).</param>
+/// <param name="emoteSwitches">The cued dances need another emote than the running one: the engine redraws and starts it.</param>
 internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> catalog, Func<string?>? modRoot = null,
                                  Func<string, bool>? isDanceLoop = null, Func<string, string, IReadOnlyList<string>?>? danceMusic = null,
-                                 Func<string, string, DanceCopy?>? danceCopy = null)
+                                 Func<string, string, DanceCopy?>? danceCopy = null, Func<bool>? emoteSwitches = null)
 {
     private const int MaxMusicPaths = 32;
 
@@ -369,8 +370,8 @@ internal sealed class CueApplier(IPenumbraControl penumbra, Func<CueModCatalog> 
         }
         var sounds = music.Keys.ToDictionary(path => path, _ => songFile!, StringComparer.Ordinal);
         bool wentAway = false;
-        // Another file would need a redraw, which starts the song again: then a dance stays where it stands.
-        bool restarts = danceChanged && !(emoteInstead && sounds.Count == 0);
+        // Another file would need a redraw, which starts the song again: then a dance stays where it stands. Another emote redraws anyway.
+        bool restarts = danceChanged && !(emoteInstead && sounds.Count == 0) || emoteSwitches?.Invoke() == true;
         var atBooth = new HashSet<string>(StringComparer.Ordinal);
         var effects = string.IsNullOrEmpty(root) ? none : Effects(loops, map, losses, before, Resolve, settingsWritten, restarts, Uncover, atBooth, skipped);
 

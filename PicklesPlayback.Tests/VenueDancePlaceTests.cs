@@ -438,4 +438,23 @@ public class VenueDancePlaceTests
         r.Apply(0);
         Assert.Equal((0.32f, redraws + 1), (At(r, HumLoop), r.Pen.Redraws));
     }
+
+    [Theory] // [AC-venue-dance-place-1][AC-venue-dance-place-5]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EmotesTakeTurns_EachStartFollowsTheBooth(bool comes)
+    {
+        using var r = Venue(booth: comes ? "Off" : "On");
+        Cue(r, 0, Cat);
+        Cue(r, 1, Bibbidiba);
+        Cue(r, 2, comes ? [Cat, BoothOn] : [Cat, BoothOff]);   // no dance setting is written from here on, but the other emote starts
+        r.Play(0);
+        r.Next();
+        Assert.Equal(comes ? (0.6f, 0.1f) : (0.32f, 0.32f), (At(r), At(r, HumLoop)));
+        int redraws = r.Pen.Redraws, plays = r.R.Emote.PlayCalls;
+        r.Next();
+        Assert.Equal(comes ? (0.32f, 0.32f) : (0.6f, 0.1f), (At(r), At(r, HumLoop)));
+        Assert.Equal((redraws + 1, plays + 1), (r.Pen.Redraws, r.R.Emote.PlayCalls));   // what the other emote needs anyway
+        Assert.Equal(0, r.Logged("keeps its"));
+    }
 }

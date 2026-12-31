@@ -245,7 +245,8 @@ internal sealed class PlaybackController : IDisposable
         this.danceCopies = danceCopies ?? new DanceCopyStore(log);
         var loops = new Dictionary<string, bool>(StringComparer.Ordinal);   // a dance has a path per race, and every queue edit asks for all of them
         isDanceLoop = path => loops.TryGetValue(path, out bool loop) ? loop : loops[path] = catalog.DanceEmotes([path]).Count > 0;
-        cues = new CueApplier(penumbra, () => cueCatalog, () => penumbra.ModDirectory(), isDanceLoop, this.danceMusic.Of, this.danceCopies.Of);
+        cues = new CueApplier(penumbra, () => cueCatalog, () => penumbra.ModDirectory(), isDanceLoop, this.danceMusic.Of, this.danceCopies.Of, EmoteSwitches);
+        bool EmoteSwitches() => playEmote.WouldSwitch(config, cues!.CuedDancePaths);
         titles = new HonorificTitle(honorific ?? new NullHonorific(), log);
         Engine = new PlaybackEngine(Queue, () => library, new SongSwitcher(penumbra), penumbra, clock, game,
                                     () => TimeSpan.FromSeconds(Configuration.ClampDelay(config.SwitchDelaySeconds)),
@@ -261,7 +262,7 @@ internal sealed class PlaybackController : IDisposable
                                         : new SongStartCheck(songStarts, clock, log, penumbra.ResolvePlayerPath, () => cues.DanceMod, () => playEmote.Latest,
                                                              id => catalog.LoopTimeline(id), tellSilent ?? (() => { }),
                                                              playEmote.RestartSilentLoop, () => expressionEmote.Pending),
-                                    () => playEmote.WouldSwitch(config, cues.CuedDancePaths),
+                                    EmoteSwitches,
                                     () => playEmote.AtPlay(config, cues.CuedDancePaths));
         PruneAutoTicked();   // a panel-added mod the restored queue doesn't use goes
         // ...and one its songs use that isn't listed any more comes back, as after a Load. Other queues never ask for the index here.
