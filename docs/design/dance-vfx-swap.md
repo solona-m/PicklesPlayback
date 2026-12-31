@@ -47,6 +47,8 @@ what the hidden routes it selects bring, and `OptionInfo.GatedKinds` adds what a
 off; a condition Cue-cumber can't read gates the options it names (or, naming none, the whole mod) as other files
 (dances-and-vfx.md, "Layout mods").
 
+Not while a cued dance's own music plays the song, nor when that map changes: running the emote again would start the song again.
+
 ## When it runs
 
 Only while the DJ is still doing the emote Cue-cumber started or last ran (`PlayEmote.playedId` and `IsDoing`), with no

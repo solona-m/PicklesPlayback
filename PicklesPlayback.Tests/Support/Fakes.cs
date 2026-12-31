@@ -75,7 +75,8 @@ internal sealed class FakePenumbra : IPenumbraService
         return e;
     }
 
-    public string? ModDirectory() => Root;
+    public int RootAsks { get; private set; }
+    public string? ModDirectory() { RootAsks++; return Root; }
 
     public IReadOnlyDictionary<string, string>? ModList() => List;
 
@@ -289,25 +290,34 @@ internal sealed class FakePenumbra : IPenumbraService
 
     /// <summary>What the dance temporary mod maps; null: there is none.</summary>
     public IReadOnlyDictionary<string, string>? DanceMap { get; set; }
+    public Guid DanceCollection { get; private set; }
+    public Action? AfterDanceSet { get; set; }
     public bool HasDanceRedirect => DanceMap != null;
     public int? FailDanceSet { get; set; }
+    /// <summary>With <see cref="FailDanceSet"/>: only for these maps.</summary>
+    public Func<IReadOnlyDictionary<string, string>, bool>? FailDanceSetFor { get; set; }
+    /// <summary>Every map ever asked for.</summary>
+    public List<IReadOnlyDictionary<string, string>> DanceMaps { get; } = new();
     /// <summary>The remove before an add answers this code: the earlier map stays.</summary>
     public int? FailDanceRemove { get; set; }
     public int? FailDanceClear { get; set; }
 
     public SeekRedirect SetDanceRedirect(Guid collection, IReadOnlyDictionary<string, string> files)
     {
-        if (DanceMap is { } now && now.Count == files.Count && files.All(f => now.GetValueOrDefault(f.Key) == f.Value))
+        if (DanceMap is { } now && collection == DanceCollection && now.Count == files.Count && files.All(f => now.GetValueOrDefault(f.Key) == f.Value))
             return new SeekRedirect(SeekRedirectOutcome.Unchanged, IpcResult.Success);
         Calls.Add("DanceSet");
+        DanceMaps.Add(new Dictionary<string, string>(files));
         if (FailDanceRemove is int rc) return new SeekRedirect(SeekRedirectOutcome.RemoveFailed, new IpcResult(rc));
-        if (FailDanceSet is int c)
+        if (FailDanceSet is int c && FailDanceSetFor?.Invoke(files) != false)
         {
             bool had = DanceMap != null;
             DanceMap = null;
             return new SeekRedirect(had ? SeekRedirectOutcome.AddFailedAfterRemove : SeekRedirectOutcome.AddFailed, new IpcResult(c));
         }
         DanceMap = new Dictionary<string, string>(files);
+        DanceCollection = collection;
+        AfterDanceSet?.Invoke();
         return new SeekRedirect(SeekRedirectOutcome.Set, IpcResult.Success);
     }
 
