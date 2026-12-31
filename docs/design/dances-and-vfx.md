@@ -268,7 +268,7 @@ dance" maps its loop to a copy that also makes the calls. No mod file changes.
 - **The copies** (`DanceCopyStore`) are made in the background, in a `Cue-cumber dance` folder in Penumbra's mod folder, and named
   by their content, so sync plugins share them and a dance has one file for every song. Nothing deletes one that may be
   mapped, by a second game client either: those unused for a week go at a later start. At most 32 MB per dance and 512 MB
-  written per session.
+  written per session, plus 256 MB for the copies below.
 - **Only when an effect is on:** some slot resolves to a file. Once mapped, a copy stays while its dance does, also when the
   effects go off: going back would restart the loop, and the song with it.
 - **Only where the dance's own file is what plays**: it would win anyway, or Cue-cumber makes it win ("Which dance wins"). A
@@ -279,12 +279,41 @@ dance" maps its loop to a copy that also makes the calls. No mod file changes.
   the wings' slot (`pickles18`), so the wings never show twice. V5.0.7 has part of a stage in that slot.
 - **Refused or not ready:** the dance plays as it did before, with a log line. The effects are given up first, then the music.
 - The first copy, or the other variant, counts as another dance: the emote's loop runs again once.
-- **Limits:** on a venue stage the DJ mod moves its own dances to fit the booth; others aren't moved. Spotlight's slot plays the song
+- **Limits:** Spotlight's slot plays the song
   as well, so a silent dance has sound with it. Dances in Multi groups get no effects. Neither do
   dance files with several timelines (Songbird's `sp05_loop.pap`: K-pop, BADDEST, Brooklyn Blood Pop), which this app can't read;
   those keep their own music for the same reason.
 - UNVERIFIED in game: (a) the stage shows and stays through Bibbidiba's 16 s loop; (b) and on the next song; (c) no echo with
   Spotlight; (d) the wings show once; (e) people synced to you see it.
+
+### Standing at a venue's booth
+
+On a venue stage with its booth on, the DJ mod plays its own dances from files that are the same but for one number: the hips'
+place, forward or back, by the same amount in every frame (33 dances in V6.588, 0.31 m back to 0.40 m forward, whatever the
+theme or size). A cued dance from another mod gets the same, in a second copy made from its first.
+
+- **The rule** (`DanceFit`): the hips' furthest point forward goes to 0.32 m, by at most 0.40 m; less than 3 cm isn't worth a
+  file. Over the DJ mod's own fitted dances this lands 7 cm from its place typically and 16 cm at worst. A free line through them has
+  slope -1.0 and that same target, so the rule is in the data; the rest is tuning by hand.
+- **Is there a booth?** Its desk is on `vfx/pickles22.avfx` in every venue theme, and nothing else uses that slot (6.586, 6.588;
+  V5.0.7 has no venues). No group names or ids are used. An event stage over a venue hides it, and then nothing is moved.
+- **When:** the place is chosen when the dance starts, or when its loop starts again anyway. While a dance goes on it keeps its
+  place, also when a venue comes or goes: another file would restart the loop, and often the song. The change log says so once;
+  Stop and Play moves it. An emote run in place of a redraw (dance-vfx-swap.md) doesn't move a dance either.
+- **Formats** (`HavokTagfile` reads them): uncompressed, predictive and quantized. An edit counts only if the file then reads back
+  as the same dance, moved. Not moved: spline-compressed dances, several animations in one file, a moving root bone, motion of the
+  file's own, and a quantized dance whose hips never go forward or back.
+- **Low dances aren't moved** (the middle of the hips' height is under 0.75 m: floor, kneeling, sitting). The DJ mod's fitted dances
+  are all standing ones, and the rule pushes some low ones into the desk. Files made in Lalafell size count as low.
+- **The copies** are made one at a time after the others, so they never hold a stage up, and are always made, or a cue that turns
+  the venue on would find none. If one isn't there, the unmoved copy plays and the change log says why.
+- The rule is per file, so a race with a file of its own has its own place. Start files aren't moved: the dancer may slide when
+  the loop begins. Dances for two and pole dances are moved like any other, each on its own; there is no switch for it yet.
+- Of 759 different dance loops looked at: 361 are moved (72 by the full 0.40 m), 14 stand right, 258 are low, 126 can't be moved.
+- UNVERIFIED in game, with the stage checks above first: (a) PM~Smexy Hips v2! stands about 23 cm further forward than with the
+  venue off, and well behind the booth; (b) "hot loops - women" `common\3` 40 cm further back; (c) Bibbidiba looks as before (it
+  needs 2 cm); (d) the next song with the same dance: no jump, one start of the song; (e) the venue on, or off, between two songs:
+  the dance keeps its place, Stop and Play moves it; (f) the slide at the end of the intro; (g) synced people see the same.
 
 A dance option called just "On" is shown by its mod's name (by its group's, when the mod has several such dance groups), and that group's Off as "Bibbidiba: Off".
 

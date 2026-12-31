@@ -20,22 +20,36 @@ internal sealed record DanceCopy(string? File, string? WithoutWings = null, bool
 {
     public static readonly DanceCopy NotNeeded = new((string?)null), CantMake = new(null, Failed: true);
 
-    public bool Is(string file) => string.Equals(file, File, StringComparison.OrdinalIgnoreCase) || string.Equals(file, WithoutWings, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The copy again, standing at a venue's booth. Null: not ready yet.</summary>
+    public DanceMove? Move { get; init; }
+
+    public bool Is(string file) => Same(file, File) || Same(file, WithoutWings) || IsMoved(file);
+    public bool IsMoved(string file) => Same(file, Move?.File) || Same(file, Move?.WithoutWings);
+    public bool IsWithoutWings(string file) => Same(file, WithoutWings) || Same(file, Move?.WithoutWings);
+
+    /// <summary>The file to play; the unmoved one where there is no moved one.</summary>
+    public string? Pick(bool moved, bool withoutWings) => (moved ? withoutWings ? Move?.WithoutWings : Move?.File : null) ?? (withoutWings ? WithoutWings : File);
+
+    private static bool Same(string file, string? own) => string.Equals(file, own, StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>What became of moving a <see cref="DanceCopy"/> to a venue's booth (<see cref="DanceFit"/>). The files are there for Moved only.</summary>
+internal sealed record DanceMove(MoveOutcome Outcome, string? File = null, string? WithoutWings = null);
 
 /// <summary>
 /// Makes the copies of the queue's dances that lack the DJ mod's effect calls, in the background (docs/design/dances-and-vfx.md,
 /// "The DJ mod's effects on other dances"). They live in a <c>Cue-cumber dance</c> folder in Penumbra's mod folder, so sync plugins
 /// share them, and are named by their content: the same dance is the same file for every song and session. Nothing here deletes
 /// one that may be mapped, also by a second game client: only those unused for a week are swept. A mod's own file is only read,
-/// under the rules seeking uses. <see cref="Request"/>, <see cref="Poll"/>, <see cref="Of"/>, <see cref="SweepLeftovers"/> and
+/// under the rules seeking uses. Once a pass is done, its copies are moved to where a venue's booth wants them ("Standing at a
+/// venue's booth"), one per run, so a new request never waits for more than one. <see cref="Request"/>, <see cref="Poll"/>, <see cref="Of"/>, <see cref="SweepLeftovers"/> and
 /// <see cref="Cancel"/> run on the framework thread and do no IO. Log lines carry counts only.
 /// </summary>
 internal sealed class DanceCopyStore
 {
     public const string FolderName = "Cue-cumber dance";
     private const string Prefix = "dance-", Ext = ".pap", PartExt = ".part";
-    public const long MaxSourceBytes = 32L << 20, MaxSessionBytes = 512L << 20;
+    public const long MaxSourceBytes = 32L << 20, MaxSessionBytes = 512L << 20, MaxMovedBytes = 256L << 20;
     private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(60), Unused = TimeSpan.FromDays(7), Stale = TimeSpan.FromHours(12);
 
     private sealed record Known(long Length, DateTime LastWriteUtc, bool Step, DanceCopy Copy, DateTime? RetryAt = null);
@@ -43,35 +57,40 @@ internal sealed class DanceCopyStore
     private readonly ILogSink log;
     private readonly Func<Func<Dictionary<(string Mod, string Source), DanceCopy>?>, Task<Dictionary<(string Mod, string Source), DanceCopy>?>> run;
     private readonly Func<DateTime> utcNow;
-    private readonly long maxSource, maxSession;
+    private readonly long maxSource, maxSession, maxMoved;
     private readonly int maxPathBytes;
 
-    // Background only, one pass at a time.
+    private sealed class LimitReachedException : Exception;
+
+    // Background only, one run at a time.
     private readonly Dictionary<string, Known> cache = new(StringComparer.OrdinalIgnoreCase);   // by the source's full path; a dance may come back
     private readonly HashSet<string> swept = new(StringComparer.OrdinalIgnoreCase);
-    private long written;
+    private readonly Dictionary<string, (DanceMove Move, DateTime? RetryAt)> moves = new(StringComparer.OrdinalIgnoreCase);   // by the unmoved copy's path
+    private long written, writtenMoved;
 
     // Framework thread.
     private Dictionary<(string Mod, string Source), DanceCopy> current = new(DanceMusicStore.KeyComparer);
     private Task<Dictionary<(string Mod, string Source), DanceCopy>?>? running;
     private (string ModRoot, IReadOnlyList<(string Mod, string Source, bool Step)> Files)? queued;
+    private (string ModRoot, IReadOnlyList<(string Mod, string Source, bool Step)> Files)? asked;   // the last pass's: what to move, in its order
     private string? sweepRoot;
     private readonly CancellationTokenSource stop = new();
 
     /// <param name="run">Runs a pass (default: a worker); tests pass a synchronous or deferred one.</param>
     public DanceCopyStore(ILogSink log, Func<Func<Dictionary<(string Mod, string Source), DanceCopy>?>, Task<Dictionary<(string Mod, string Source), DanceCopy>?>>? run = null,
-                          Func<DateTime>? utcNow = null, long maxSource = MaxSourceBytes, long maxSession = MaxSessionBytes, int maxPathBytes = TitleVfxFileStore.MaxPathBytes)
+                          Func<DateTime>? utcNow = null, long maxSource = MaxSourceBytes, long maxSession = MaxSessionBytes, int maxPathBytes = TitleVfxFileStore.MaxPathBytes,
+                          long maxMoved = MaxMovedBytes)
     {
         this.log = log;
         this.run = run ?? Task.Run;
         this.utcNow = utcNow ?? (() => DateTime.UtcNow);
-        (this.maxSource, this.maxSession, this.maxPathBytes) = (maxSource, maxSession, maxPathBytes);
+        (this.maxSource, this.maxSession, this.maxPathBytes, this.maxMoved) = (maxSource, maxSession, maxPathBytes, maxMoved);
     }
 
     /// <summary>A dance file's copy, or null: not ready yet.</summary>
     public DanceCopy? Of(string mod, string source) => current.GetValueOrDefault((mod, source));
 
-    /// <summary>The files to have copies of from now on, the most urgent first. Step: it is a Step Dance's loop. A running pass finishes first.</summary>
+    /// <summary>The files to have copies of from now on, the most urgent first. Step: it is a Step Dance's loop. What runs finishes first.</summary>
     public void Request(string modRoot, IReadOnlyList<(string Mod, string Source, bool Step)> files)
     {
         if (!stop.IsCancellationRequested) queued = (modRoot, files);
@@ -89,12 +108,18 @@ internal sealed class DanceCopyStore
         if (queued is { } q)
         {
             queued = null;
+            asked = q;
             running = run(() => Pass(q.ModRoot, q.Files, token));
         }
         else if (sweepRoot is { } root)
         {
             sweepRoot = null;
             running = run(() => { Sweep(root, new HashSet<string>()); return null; });
+        }
+        else if (asked is { } a && a.Files.Select(f => Of(f.Mod, f.Source)).FirstOrDefault(c => c is { File: not null, Move: null }) is { } copy)
+        {
+            var all = current;   // replaced, never changed
+            running = run(() => MoveOne(a.ModRoot, copy, all, token));
         }
         Drain();
     }
@@ -126,12 +151,13 @@ internal sealed class DanceCopyStore
             foreach (var (mod, source, step) in files)
             {
                 token.ThrowIfCancellationRequested();
-                made[(mod, source)] = Copy(modRoot, mod, source, step, token);
+                var copy = Copy(modRoot, mod, source, step, token);
+                made[(mod, source)] = copy.File == null ? copy : copy with { Move = KnownMove(copy) };
             }
         }
         catch (OperationCanceledException) { return null; }
-        Sweep(modRoot, made.Values.SelectMany(c => new[] { c.File, c.WithoutWings }).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase));
-        log.Debug($"[Pickles] Dance copies: {files.Count} dance files, {made.Values.Count(c => c.File != null)} with a copy, {made.Values.Count(c => c.Failed)} without one they need, {(written - before) >> 10} KB written.");
+        Sweep(modRoot, made.Values.SelectMany(c => new[] { c.File, c.WithoutWings, c.Move?.File, c.Move?.WithoutWings }).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase));
+        log.Debug($"[Pickles] Dance copies: {files.Count} dance files, {made.Values.Count(c => c.File != null)} with a copy, {made.Values.Count(c => c.Failed)} without one they need, {made.Values.Count(c => c.Move?.File != null)} also at a booth, {(written - before) >> 10} KB written.");
         return made;
     }
 
@@ -155,13 +181,13 @@ internal sealed class DanceCopyStore
             if (DjEffects.HasSlots(new TmbTimeline(PapFile.ReadTimeline(full)))) return Keep(DanceCopy.NotNeeded);   // often: without reading the animation
             if (length > maxSource) return Keep(DanceCopy.CantMake);
             token.ThrowIfCancellationRequested();
-            var pap = PapFile.Parse(Read(full));
+            var pap = PapFile.Parse(Read(full, maxSource));
             var timeline = pap.Timeline;
             if (DjEffects.AddTo(timeline, wings: true) is not { } with) return Keep(DanceCopy.NotNeeded);
-            string file = Save(modRoot, pap.WithTimeline(with), token);
-            return Keep(new DanceCopy(file, step ? Save(modRoot, pap.WithTimeline(DjEffects.AddTo(timeline, wings: false)!), token) : null));
+            string file = Save(modRoot, pap.WithTimeline(with), ref written, maxSession, token);
+            return Keep(new DanceCopy(file, step ? Save(modRoot, pap.WithTimeline(DjEffects.AddTo(timeline, wings: false)!), ref written, maxSession, token) : null));
         }
-        catch (WingFormatException) { return Keep(DanceCopy.CantMake); }   // until the file changes
+        catch (Exception e) when (e is WingFormatException or LimitReachedException) { return Keep(DanceCopy.CantMake); }   // until the file changes
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             log.Debug("[Pickles] Dance copies: one couldn't be made: " + e.GetType().Name);
@@ -169,26 +195,74 @@ internal sealed class DanceCopyStore
         }
     }
 
-    private byte[] Read(string full)
+    // Null: not tried, or worth another try: its time has come, a file is gone, or the wings variant came later.
+    private DanceMove? KnownMove(DanceCopy copy)
+    {
+        if (!moves.TryGetValue(copy.File!, out var k)) return null;
+        if (!(k.RetryAt <= utcNow()) && Fits(k.Move, copy) && new[] { k.Move.File, k.Move.WithoutWings }.OfType<string>().All(Touch)) return k.Move;
+        moves.Remove(copy.File!);
+        return null;
+    }
+
+    private static bool Fits(DanceMove move, DanceCopy copy) => move.File == null || move.WithoutWings != null || copy.WithoutWings == null;
+
+    private Dictionary<(string Mod, string Source), DanceCopy>? MoveOne(string modRoot, DanceCopy copy, Dictionary<(string Mod, string Source), DanceCopy> all, CancellationToken token)
+    {
+        DanceMove move;
+        DateTime? retryAt = null;
+        try { move = Moved(modRoot, copy, token); }
+        catch (OperationCanceledException) { return null; }
+        catch (LimitReachedException) { move = new DanceMove(MoveOutcome.LimitReached); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Debug("[Pickles] Dance copies: one couldn't be moved: " + e.GetType().Name);
+            (move, retryAt) = (new DanceMove(MoveOutcome.NotWritten), utcNow() + RetryAfter);
+        }
+        catch (Exception e)   // whatever else one file causes: the dances after it still get theirs
+        {
+            if (e is not WingFormatException) log.Debug("[Pickles] Dance copies: one can't be moved: " + e.GetType().Name);
+            move = new DanceMove(MoveOutcome.Unreadable);
+        }
+        moves[copy.File!] = (move, retryAt);
+        return all.ToDictionary(c => c.Key, c => string.Equals(c.Value.File, copy.File, StringComparison.OrdinalIgnoreCase) && Fits(move, c.Value) ? c.Value with { Move = move } : c.Value,
+                                DanceMusicStore.KeyComparer);
+    }
+
+    // Moved in the bytes just read, which are this app's own copy. Both variants have the same animation.
+    private DanceMove Moved(string modRoot, DanceCopy copy, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        byte[] bytes = Read(copy.File!, maxSource + PapFile.MaxTimeline);
+        var pap = PapFile.Parse(bytes);
+        if (pap.Animations > 1) return new DanceMove(MoveOutcome.Unreadable);
+        var outcome = DanceFit.Move(bytes.AsSpan(pap.Havok), out _);   // not bytes[..]: that is a copy
+        if (outcome != MoveOutcome.Moved) return new DanceMove(outcome);
+        string file = Save(modRoot, bytes, ref writtenMoved, maxMoved, token);
+        if (copy.Is(file)) return new DanceMove(MoveOutcome.Unreadable);
+        return new DanceMove(outcome, file, copy.WithoutWings is { } without
+            ? Save(modRoot, pap.WithTimeline(PapFile.ReadTimeline(without)), ref writtenMoved, maxMoved, token) : null);
+    }
+
+    private static byte[] Read(string full, long max)
     {
         using var s = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        if (s.Length > maxSource) throw new WingFormatException("too large");
+        if (s.Length > max) throw new WingFormatException("too large");
         var bytes = new byte[s.Length];
         s.ReadExactly(bytes);
         return bytes;
     }
 
-    private string Save(string modRoot, byte[] bytes, CancellationToken token)
+    private string Save(string modRoot, byte[] bytes, ref long spent, long limit, CancellationToken token)
     {
         string dir = Path.Combine(modRoot, FolderName), file = Path.Combine(dir, Prefix + Name(bytes) + Ext);
         string part = Path.ChangeExtension(file, "." + Guid.NewGuid().ToString("N") + PartExt);
         if (Encoding.UTF8.GetByteCount(part) >= maxPathBytes) throw new WingFormatException("the copy's path is too long");
         if (!SeekFileStore.FolderUsable(dir, checkMeta: true)) throw new IOException();
         if (Holds(file, bytes) && Touch(file)) return file;
-        if (written + bytes.Length > maxSession)   // until the plugin loads again; a copy that is there already costs nothing
+        if (spent + bytes.Length > limit)   // until the plugin loads again; a copy that is there already costs nothing
         {
             log.Debug("[Pickles] Dance copies: the session's limit is reached.");
-            throw new WingFormatException("the session's limit is reached");
+            throw new LimitReachedException();
         }
         token.ThrowIfCancellationRequested();
         Directory.CreateDirectory(dir);
@@ -196,7 +270,7 @@ internal sealed class DanceCopyStore
         try
         {
             File.WriteAllBytes(part, bytes);
-            written += bytes.Length;
+            spent += bytes.Length;
             File.Move(part, file, overwrite: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

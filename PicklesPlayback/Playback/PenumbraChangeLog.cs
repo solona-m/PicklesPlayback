@@ -73,6 +73,15 @@ internal sealed class PenumbraChangeLog(ILogSink log)
 
     private static string NoEffects(CueSkip s, string why) => $"the DJ mod's stage and effects may not show on the dance in mod \"{s.Mod}\": {why}";
 
+    private static string NotMoved(MoveOutcome? why) => why switch
+    {
+        null => "its moved copy isn't ready yet",
+        MoveOutcome.Low => "it is danced low, or made in Lalafell size",
+        MoveOutcome.LimitReached => "this session's limit for moved copies is reached",
+        MoveOutcome.NotWritten => "its moved copy couldn't be written",
+        _ => "this app can't move it",
+    };
+
     private static string Reason(CueSkip s) => s.Kind switch
     {
         CueSkipKind.ReadFailed => $"reading mod \"{s.Mod}\" settings failed ({Code(s.Code)})",
@@ -83,6 +92,9 @@ internal sealed class PenumbraChangeLog(ILogSink log)
         CueSkipKind.EffectsNotReady => NoEffects(s, "its copy with them isn't ready yet"),
         CueSkipKind.EffectsFailed => NoEffects(s, "a copy with them couldn't be made"),
         CueSkipKind.EffectsOtherDance => NoEffects(s, "another dance has its place"),
+        CueSkipKind.NotMoved => $"the dance in mod \"{s.Mod}\" isn't moved to the venue's booth: {NotMoved(s.Move)}",
+        CueSkipKind.KeepsOwnPlace => $"the dance in mod \"{s.Mod}\" keeps its own place although a venue's booth is on now; Stop and Play moves it",
+        CueSkipKind.KeepsBoothPlace => $"the dance in mod \"{s.Mod}\" keeps its place at the booth although none is on now; Stop and Play moves it back",
         CueSkipKind.Companion when s.CompanionProblem == CompanionProblem.Conflict =>
             $"groups \"{s.Other}\" and \"{s.Group}\" in mod \"{s.Mod}\" need different choices in group \"{s.Companion?.Group}\"; \"{s.Group}\"'s (\"{s.Companion?.Option}\") is used",
         CueSkipKind.Companion =>
@@ -252,7 +264,7 @@ internal sealed class PenumbraChangeLog(ILogSink log)
             PenumbraWriteKind.SetOptions => $"mod \"{w.ModDirectory}\"{(w.Enabled is { } e ? e ? " turned on," : " turned off," : "")} groups "
                 + string.Join("; ", (w.Groups ?? new Dictionary<string, IReadOnlyList<string>?>()).Select(g => $"\"{g.Key}\" -> {Value(g.Value)}"))
                 + (w.Fallback ? " (fallback)" : w.Restore ? " (back as before Play)" : ""),
-            PenumbraWriteKind.SetDanceRedirect => "Cue-cumber's dance temporary mod, so the cued dance's own files win" + (w.PlaysSong ? " and its music is the song" : "") + (w.ShowsEffects ? ", and it shows the DJ mod's effects" : "") + ",",
+            PenumbraWriteKind.SetDanceRedirect => "Cue-cumber's dance temporary mod, so the cued dance's own files win" + (w.PlaysSong ? " and its music is the song" : "") + (w.ShowsEffects ? ", and it shows the DJ mod's effects" : "") + (w.MovesDance ? ", and it stands at the venue's booth" : "") + ",",
             PenumbraWriteKind.RemoveDanceRedirect => "remove Cue-cumber's dance temporary mod",
             _ => $"mod \"{w.ModDirectory}\" group \"{w.Group}\" -> \"{w.Option}\"",
         };

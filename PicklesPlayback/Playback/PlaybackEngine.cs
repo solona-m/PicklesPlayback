@@ -303,7 +303,7 @@ internal sealed class PlaybackEngine
     {
         if (cues == null || State != PlaybackState.Playing || CurrentEntryId != entryId || CurrentSong is not { } song) return ApplyNowResult.NotPlaying;
         var cause = new ChangeCause(ChangeReason.ApplyCue, CommandSource.Window);
-        var r = cues.Apply(queue, entryId, song);
+        var r = cues.Apply(queue, entryId, song, RerunReady);
         changeLog.Cued(cause, song, r, chainNoOffLogged);
         bool jumpWritten = r.Wrote && MapCutMusic(cause);
         if (r.Warnings.Count > 0) warnings = warnings.Concat(r.Warnings).Distinct().ToList();
@@ -311,8 +311,7 @@ internal sealed class PlaybackEngine
         if (r.Wrote || otherEmote) startCheck?.End(cause.Describe());
         if (!r.Wrote && !otherEmote)   // a refusal is in the warnings; nothing changed, so a running swap carries on
             return r.Writes.Count > 0 || r.Skipped.Any(k => k.Kind == CueSkipKind.ReadFailed) ? ApplyNowResult.Failed : ApplyNowResult.NothingToChange;
-        if (r.Refreshable && !jumpWritten && !otherEmote && RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false }
-            && !seekRedrawPending && !cueRedrawPending)
+        if (r.Refreshable && !jumpWritten && !otherEmote && RerunReady)
         {
             // Dance/VFX only: the dance emote runs again next frame instead of a redraw; the song carries on.
             cueRefreshPending = true;
@@ -592,7 +591,8 @@ internal sealed class PlaybackEngine
             if (cues != null)
             {
                 // Dances & VFX in the same switch, before the one redraw.
-                var cr = cues.Apply(queue, entryId, song);
+                // With only sounds changed, a swap plays the song and the emote shows the dance: no redraw either.
+                var cr = cues.Apply(queue, entryId, song, wasLive && RerunOn && !redrawOwed && result.SoundOnly);
                 changeLog.Cued(cause, song!, cr, chainNoOffLogged);
                 if (cr.Warnings.Count > 0) warnings = warnings.Concat(cr.Warnings).Distinct().ToList();
                 pendingDanceChange = cr.DanceChanged;
@@ -1356,6 +1356,9 @@ internal sealed class PlaybackEngine
     }
 
     private bool RerunOn => RerunGate() == null;
+
+    /// <summary>Apply now may run the dance emote again in place of a redraw: nothing else is coming that redraws.</summary>
+    private bool RerunReady => RerunOn && !redrawOwed && swapper is { Active: false, Watching: false, Unsettled: false } && !seekRedrawPending && !cueRedrawPending;
 
     /// <summary>Why a run can't happen now (the gate, then the emote's own checks). Null: it can.</summary>
     private string? RerunBlocked() => RerunGate() ?? (Request is { } r ? rerunner!.CannotRunAgain(r) : "the setting is off");

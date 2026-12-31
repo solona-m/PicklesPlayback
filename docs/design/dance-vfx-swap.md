@@ -124,6 +124,7 @@ restart sends nothing.
 - Dance-role files the run doesn't load (an idle animation, or a `.pap` the running emote doesn't use) stay stale until
   the next redraw: Stop, Play from Stop, a fallback, or a change that isn't dance/VFX only. That can be the rest of the
   set.
+- A run doesn't move a dance to or from a venue's booth (dances-and-vfx.md, "Standing at a venue's booth"): another file needs a redraw.
 - A run that restarts the song may start it twice for a moment (in-game check).
 
 Credit: as for the song swap. Based on Suterusu's experimental music code for PlayerSync, which builds on Penumbra's

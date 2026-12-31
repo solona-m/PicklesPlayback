@@ -228,7 +228,9 @@ full window, ends it (a tour paused by the mini player waits for the full window
     that doesn't loop by itself (some K-pop dances, Thriller) and the music of dances in a group where you can pick several.
   - The DJ mod's stages and effects also show on queued dances that weren't made for it. Cue-cumber makes a copy of the dance with
     the effects added, in a `Cue-cumber dance` folder in your Penumbra mod folder; your mods aren't changed, and old copies are
-    cleared by themselves. On a venue stage such a dance may stand slightly out of place. Some dances, mostly
+    cleared by themselves. On a venue stage with its booth on,
+    such a dance is moved forward or back to stand at the booth, when it starts. Floor dances, and some files this app can't
+    move, stay where they are; dances for two and pole dances are moved like any other, so they may look off. Some dances, mostly
     those made for the Songbird emote, can't be changed: they show no effects and keep their own music.
 
 Chat commands: `/pickles play`, `/pickles next`, `/pickles prev`, `/pickles stop`, `/pickles config`, `/pickles effects`.

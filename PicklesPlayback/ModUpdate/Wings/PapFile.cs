@@ -20,7 +20,15 @@ internal sealed class PapFile
     private readonly byte[] bytes;
     private readonly int footer;
 
-    private PapFile(byte[] bytes, int footer) { this.bytes = bytes; this.footer = footer; }
+    private PapFile(byte[] bytes, int havok, int footer, int animations)
+    {
+        (this.bytes, this.footer) = (bytes, footer);
+        (Havok, Animations) = (havok..footer, animations);
+    }
+
+    /// <summary>Where the animation is in the bytes given to <see cref="Parse"/>, which this shares: an edit there is in this file.</summary>
+    public Range Havok { get; }
+    public int Animations { get; }
 
     public static PapFile Parse(byte[] bytes)
     {
@@ -28,7 +36,7 @@ internal sealed class PapFile
         int count = BitConverter.ToInt16(bytes, 0x08), info = BitConverter.ToInt32(bytes, 0x0E), havok = BitConverter.ToInt32(bytes, 0x12);
         if (count < 1 || info < HeaderBytes || havok < info || footer < havok || havok - info != count * AnimationBytes)
             throw new WingFormatException("inconsistent sections");
-        return new PapFile(bytes, footer);
+        return new PapFile(bytes, havok, footer, count);
     }
 
     /// <summary>The timeline alone, without reading the animation (often many megabytes).</summary>

@@ -215,7 +215,7 @@ public class JarGateFoldTests
         // Apply now goes through the same CueApplier.Apply as a song switch
         var engine = File.ReadAllText(Path.Combine(PlayEmoteTests.SourceRoot(), "Playback", "PlaybackEngine.cs"));
         int now = Needle.At(engine, "public ApplyNowResult ApplyCueNow(Guid entryId)");
-        Assert.True(Needle.At(engine, "var r = cues.Apply(queue, entryId, song);", now) > now);
+        Assert.True(Needle.At(engine, "var r = cues.Apply(queue, entryId, song, RerunReady);", now) > now);
         var r = new Rig();
         r.Add(Cue.Empty);
         var id = r.Add(C(Set(Dj, Shows1, "Finale")));

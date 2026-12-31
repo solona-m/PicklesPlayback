@@ -14,6 +14,10 @@ internal static class DjEffects
     /// <summary>The wings, which V6.588 calls from the Step Dance's shared timeline instead.</summary>
     public const string Wings = "vfx/pickles18.avfx";
 
+    /// <summary>The desk of a venue's booth: every venue theme has a file here while its booth is on, and nothing else uses it, in every
+    /// version with venues. So it tells whether there is a booth to stand at, without the DJ mod's group names.</summary>
+    public const string Booth = "vfx/pickles22.avfx";
+
     /// <summary>The Step Dance's shared timeline: a mod that replaces it calls the wings there.</summary>
     public const string StepDanceTimeline = "chara/action/emote/dance_male_loop.tmb";
 
