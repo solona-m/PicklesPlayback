@@ -73,6 +73,7 @@ internal sealed class DanceCopyStore
     private Task<Dictionary<(string Mod, string Source), DanceCopy>?>? running;
     private (string ModRoot, IReadOnlyList<(string Mod, string Source, bool Step)> Files)? queued;
     private (string ModRoot, IReadOnlyList<(string Mod, string Source, bool Step)> Files)? asked;   // the last pass's: what to move, in its order
+    private bool mayMove;   // results came since nothing was left to move: a long queue isn't searched every frame
     private string? sweepRoot;
     private readonly CancellationTokenSource stop = new();
 
@@ -116,10 +117,11 @@ internal sealed class DanceCopyStore
             sweepRoot = null;
             running = run(() => { Sweep(root, new HashSet<string>()); return null; });
         }
-        else if (asked is { } a && a.Files.Select(f => Of(f.Mod, f.Source)).FirstOrDefault(c => c is { File: not null, Move: null }) is { } copy)
+        else if (mayMove && asked is { } a)
         {
             var all = current;   // replaced, never changed
-            running = run(() => MoveOne(a.ModRoot, copy, all, token));
+            if (a.Files.Select(f => Of(f.Mod, f.Source)).FirstOrDefault(c => c is { File: not null, Move: null }) is { } copy) running = run(() => MoveOne(a.ModRoot, copy, all, token));
+            else mayMove = false;
         }
         Drain();
     }
@@ -137,7 +139,7 @@ internal sealed class DanceCopyStore
         if (running is not { IsCompleted: true } done) return;
         running = null;
         if (done.IsFaulted) log.Debug("[Pickles] Dance copies: the pass failed (" + done.Exception!.GetBaseException().GetType().Name + ").");
-        if (!stop.IsCancellationRequested && done.IsCompletedSuccessfully && done.Result is { } made) current = made;
+        if (!stop.IsCancellationRequested && done.IsCompletedSuccessfully && done.Result is { } made) (current, mayMove) = (made, true);
     }
 
     // ------------------------------------------------------------------ background: every file access happens below
