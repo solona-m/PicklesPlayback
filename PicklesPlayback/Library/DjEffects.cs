@@ -40,9 +40,14 @@ internal static class DjEffects
 
     private static string Pickles(int n) => $"{Slot}{n}.avfx";
 
-    /// <summary>It makes such calls itself: a DJ Pickles dance, whichever version.</summary>
-    public static bool HasSlots(TmbTimeline t) => Effects(t).Any(p => p.StartsWith(Slot, StringComparison.Ordinal) && p.EndsWith(".avfx", StringComparison.Ordinal)
-                                                                      && int.TryParse(p[Slot.Length..^5], System.Globalization.NumberStyles.None, null, out _));
+    /// <summary>It makes such calls itself: a DJ Pickles dance, whichever version. Throws <see cref="WingFormatException"/> for one
+    /// that can't be read.</summary>
+    public static bool HasSlots(TmbTimeline t)
+    {
+        t.RequireReasonable();
+        return Effects(t).Any(p => p.StartsWith(Slot, StringComparison.Ordinal) && p.EndsWith(".avfx", StringComparison.Ordinal)
+                                   && int.TryParse(p[Slot.Length..^5], System.Globalization.NumberStyles.None, null, out _));
+    }
 
     /// <summary>The timeline with the calls it lacks; null when it has the slots already. Throws <see cref="WingFormatException"/>
     /// for one this app can't rewrite.</summary>

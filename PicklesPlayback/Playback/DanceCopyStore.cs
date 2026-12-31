@@ -154,7 +154,7 @@ internal sealed class DanceCopyStore
                 return k.Copy;
             if (DjEffects.HasSlots(new TmbTimeline(PapFile.ReadTimeline(full)))) return Keep(DanceCopy.NotNeeded);   // often: without reading the animation
             if (length > maxSource) return Keep(DanceCopy.CantMake);
-            if (written + length > maxSession) return DanceCopy.CantMake;   // until the plugin loads again
+            if (written + length > maxSession) return Keep(DanceCopy.CantMake);   // until the plugin loads again
             token.ThrowIfCancellationRequested();
             var pap = PapFile.Parse(Read(full));
             var timeline = pap.Timeline;

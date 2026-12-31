@@ -261,22 +261,13 @@ public class CuedDanceVfxTests
     [InlineData("effects")]
     [InlineData("music")]
     [InlineData("always")]
-    [InlineData("after the extra step")]
     public void Refused_TodaysMapNext_ThenOriginals(string what)
     {
         using var r = new Rig(Rival);
         bool Copies(IReadOnlyDictionary<string, string> m) => m.Values.Any(f => Path.GetFileName(f).StartsWith("dance-"));
         r.Cue(0, Bibbidiba);
-        r.Cue(1, HumCat, BibOff);
-        if (what == "after the extra step") r.Play(0);
         r.Pen.FailDanceSet = 7;
         r.Pen.FailDanceSetFor = m => what switch { "music" => m.ContainsKey(Stone), "always" => true, _ => Copies(m) };
-        if (what == "after the extra step")
-        {
-            r.Next();
-            Assert.Equal("humcat.pap", Path.GetFileName(r.Mapped(HumLoop)));
-            return;
-        }
         r.Play(0);
         if (what == "always") Assert.Null(r.Pen.DanceMap);
         else Assert.Equal("bib.pap", Path.GetFileName(r.Mapped(HumLoop)));
@@ -286,6 +277,74 @@ public class CuedDanceVfxTests
         r.Play(0);
         Assert.True(r.Staged());
         Assert.NotNull(r.Mapped(Stone));
+    }
+
+    [Theory] // [EDGE-cued-dance-vfx-9][EDGE-cued-dance-vfx-23]
+    [InlineData("copies")]
+    [InlineData("every map")]
+    [InlineData("removal")]
+    public void ExtraStep_Refusals_NeverAnotherDancesCopy(string what)
+    {
+        using var r = new Rig(c => c.Mods.WriteBytes("Cats", "humcat.pap", WingFixtures.Dance(["vfx/humcat.avfx", new WingItem("C063", Stone, Loop: -1)])));
+        r.Cue(0, Bibbidiba);
+        r.Cue(1, HumCat);   // the same emote's loop, with music of its own: the step sets a map
+        r.Play(0);
+        string bib = r.Mapped(HumLoop)!;
+        if (what == "removal") r.Pen.FailDanceRemove = 5;
+        else r.Pen.FailDanceSet = 7;
+        r.Pen.FailDanceSetFor = m => what != "copies" || m.Values.Any(f => Path.GetFileName(f).StartsWith("dance-"));
+        r.Next();
+        switch (what)
+        {
+            case "copies":
+                Assert.Equal([Stone], r.Pen.DanceMaps[1].Keys);   // the step itself
+                Assert.Equal([Stone], r.Pen.DanceMap!.Keys);
+                Assert.Equal("b.scd", Path.GetFileName(r.Mapped(Stone)));
+                break;
+            case "every map":
+                Assert.Null(r.Pen.DanceMap);
+                break;
+            default:
+                Assert.Equal(bib, r.Mapped(HumLoop));   // Penumbra keeps it: said once
+                Assert.Single(r.C.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
+                break;
+        }
+        Assert.Equal(PlaybackState.Playing, r.C.Engine.State);
+        (r.Pen.FailDanceSet, r.Pen.FailDanceRemove) = (null, null);
+        r.Next();
+        Assert.True(r.Staged());
+        Assert.Equal(1, WingFixtures.Count(File.ReadAllBytes(r.Mapped(HumLoop)!), "vfx/humcat.avfx"));
+        Assert.Equal("c.scd", Path.GetFileName(r.Mapped(Stone)));
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-9][EDGE-cued-dance-vfx-23]
+    public void ExtraStep_NothingToMap_RemovalRefused_Warned_NextSwitchRepairs()
+    {
+        using var r = new Rig();
+        r.Cue(0, Cat);
+        r.Cue(1, Dog);
+        r.Play(0);
+        string cat = r.Mapped(StepLoop)!;
+        r.Pen.FailDanceClear = 5;
+        r.Next();
+        Assert.Equal(cat, r.Mapped(StepLoop));
+        Assert.Single(r.C.Engine.Snapshot().Warnings, w => w.StartsWith("Couldn't remove the dance's temporary mod", StringComparison.Ordinal));
+        r.Pen.FailDanceClear = null;
+        r.Next();
+        Assert.Equal(1, WingFixtures.Count(File.ReadAllBytes(r.Mapped(StepLoop)!), "vfx/dog.avfx"));
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-10][EDGE-cued-dance-vfx-15]
+    public void CopyGoesDuringTheDance_OneRedraw_OneLoopRestart()
+    {
+        using var r = new Rig();
+        r.Cue(0, Bibbidiba);
+        r.Play(0);
+        int restarts = r.Restarts, redraws = r.Pen.Redraws;
+        File.Delete(r.Mapped(HumLoop)!);
+        r.Next();
+        Assert.Equal([Stone], r.Pen.DanceMap!.Keys);
+        Assert.Equal((restarts + 1, redraws + 1), (r.Restarts, r.Pen.Redraws));
     }
 
     [Fact] // [EDGE-cued-dance-vfx-9]

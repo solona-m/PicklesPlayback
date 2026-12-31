@@ -8,6 +8,35 @@ namespace PicklesPlayback.Tests;
 /// <summary>The DJ mods' effect calls, added to a dance that lacks them (docs/design/dances-and-vfx.md, "The DJ mod's effects on other dances").</summary>
 public class DjEffectsTests
 {
+    /// <summary>Entries that all point at one list (floats) or one path: small on disk, gigabytes to copy or read.</summary>
+    internal static byte[] Overlapping(int effects, bool path)
+    {
+        byte[] tmb = WingFixtures.Tmb([Enumerable.Repeat((WingItem)"vfx/x.avfx", effects).ToArray()]);
+        const int shared = 1 << 20;
+        int at = tmb.Length;
+        byte[] big = [.. tmb, .. Enumerable.Repeat((byte)'a', shared), 0];
+        BitConverter.TryWriteBytes(big.AsSpan(4), big.Length);
+        foreach (var e in new TmbTimeline(big).Entries.Where(e => e.Magic == "C012"))
+            foreach (var f in e.Fields.Where(f => f.Kind == (path ? TmbFieldKind.String : TmbFieldKind.Floats)))
+            {
+                BitConverter.TryWriteBytes(big.AsSpan(e.Body + f.At), at - e.Body);
+                if (!path) BitConverter.TryWriteBytes(big.AsSpan(e.Body + f.CountAt), shared / 4);
+            }
+        return big;
+    }
+
+    [Theory] // [EDGE-cued-dance-vfx-2]
+    [InlineData(600, false)]
+    [InlineData(600, true)]
+    [InlineData(5000, false)]
+    public void OverlappingData_RefusedWithoutCopyingIt(int effects, bool path)
+    {
+        byte[] tmb = Overlapping(effects, path);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Throws<WingFormatException>(() => DjEffects.AddTo(tmb, wings: true));
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 32 << 20);
+    }
+
     private const string Stone = "sound/stonefly.scd";
 
     private static WingItem Snd(int loop, short time) => new("C063", Stone, Loop: loop, Time: time);

@@ -29,7 +29,7 @@ public class SeekFileStoreTests : IDisposable
     private SeekFileStore Store(long max = SeekFileStore.MaxSourceBytes, bool root = true) =>
         new(() => root ? mods.Root : null, legacyDir, log, max);
 
-    private static void Junction(string link, string target)
+    internal static void Junction(string link, string target)
     {
         var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{Path.GetFullPath(target)}\"")
         {

@@ -98,7 +98,7 @@ public sealed class DanceCopyStoreTests : IDisposable
     }
 
     [Fact] // [EDGE-cued-dance-vfx-3]
-    public void TooLarge_OrOverSessionCap_Failed()
+    public void TooLarge_OrOverSessionCap_Failed_NotReadAgain()
     {
         long size = Dance().Length;
         mods.WriteBytes("M", "a.pap", Dance());
@@ -108,8 +108,44 @@ public sealed class DanceCopyStoreTests : IDisposable
         var s = Store(maxSession: size + 1);
         Assert.NotNull(Get(s).File);
         Assert.True(Get(s, "b.pap").Failed);
+        int lines = log.Lines.Count;
+        using (File.Open(Path.Combine(mods.Root, "M", "b.pap"), FileMode.Open, FileAccess.Read, FileShare.None)) Assert.True(Get(s, "b.pap").Failed);
+        Assert.DoesNotContain(log.Lines.Skip(lines), l => l.Text.Contains("couldn't be made"));   // reading it would have failed
         Assert.NotNull(Get(s).File);   // what was made stays
         Assert.Single(Files);
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-2]
+    public void HostileFile_OthersStillGetTheirCopy()
+    {
+        mods.WriteBytes("M", "bad.pap", WingFixtures.Pap(DjEffectsTests.Overlapping(600, path: false)));
+        mods.WriteBytes("M", "a.pap", Dance());
+        var s = Store();
+        s.Request(mods.Root, [("M", "bad.pap", false), ("M", "a.pap", false)]);
+        s.Poll();
+        Assert.True(s.Of("M", "bad.pap")!.Failed);
+        Assert.NotNull(s.Of("M", "a.pap")!.File);
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-4]
+    public void LinkedSource_Refused()
+    {
+        mods.WriteBytes("Other", "a.pap", Dance());
+        mods.WriteBytes("M", "x.pap", Dance());
+        SeekFileStoreTests.Junction(Path.Combine(mods.Root, "M", "link"), Path.Combine(mods.Root, "Other"));
+        Assert.True(Get(Store(), "link\\a.pap").Failed);
+        Assert.Empty(Files);
+    }
+
+    [Fact] // [EDGE-cued-dance-vfx-5]
+    public void FolderIsLink_NothingWrittenOrDeletedThroughIt()
+    {
+        string old = mods.WriteBytes("Other", "dance-old.pap", [1]);
+        File.SetLastWriteTimeUtc(old, now.AddDays(-9));
+        mods.WriteBytes("M", "a.pap", Dance());
+        SeekFileStoreTests.Junction(Dir, Path.Combine(mods.Root, "Other"));
+        Assert.True(Get(Store()).Failed);
+        Assert.Equal([old], Directory.GetFiles(Path.Combine(mods.Root, "Other")));
     }
 
     [Theory] // [EDGE-cued-dance-vfx-4]
