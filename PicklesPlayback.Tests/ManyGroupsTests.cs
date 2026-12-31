@@ -95,7 +95,7 @@ public class ManyGroupsTests
     }
 
     [Fact]
-    public void ManyGroups_LaterStepThrows_UnloadStillRemovesTheWrite()
+    public void ManyGroups_ReadBackThrows_WholeMapWritten()
     {
         var sim = Sim();
         using var ipc = sim.Ipc();
@@ -103,10 +103,38 @@ public class ManyGroupsTests
         int reads = 0;
         sim.Gate.Respond = (l, a) => l == PenumbraIpc.LabelGetCurrentModSettingsWithTemp && ++reads == 2
             ? throw new InvalidOperationException("IPC not ready") : real!(l, a);
-        Assert.False(Set(ipc, "Dances", "Hips").Ok);
-        Assert.NotEmpty(sim.Temps);
-        ipc.RemoveTemporarySettings();
+        Assert.True(Set(ipc, "Dances", "Hips").Ok);
+        Assert.Equal(Many, Sent(sim)[^1].Count);
+        Assert.Equal(Expected(sim, ("Dances", "Hips")), Now(sim));
+        ipc.RemoveTemporarySettings();   // the unload
         Assert.Empty(sim.Temps);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ManyGroups_EveryLaterWriteFails_NothingLeftReset(bool throws)
+    {
+        var sim = Sim();
+        using var ipc = sim.Ipc();
+        var real = sim.Gate.Respond;
+        int writes = 0;
+        sim.Gate.Respond = (l, a) => l != PenumbraIpc.LabelSetTemporaryModSettings || ++writes == 1 ? real!(l, a)
+            : throws ? throw new InvalidOperationException("IPC not ready") : 5;
+        Assert.False(Set(ipc, "Dances", "Hips").Ok);
+        Assert.Equal(3, writes);
+        Assert.Empty(sim.Temps);   // the saved settings apply
+    }
+
+    [Fact]
+    public void ManyGroups_TurnedOn_KeepsChoices()
+    {
+        var sim = Sim();
+        sim.Save("Big", false, 9999, ("Wing fit 3", "On"), ("Jar", "Jar 7"));
+        using var ipc = sim.Ipc();
+        Assert.True(ipc.SetOptions(C1, "Big", "Big", new Dictionary<string, IReadOnlyList<string>?>(), true).Ok);
+        Assert.True(sim.Temps[(C1, "Big")].Settings.Enabled);
+        Assert.Equal(Expected(sim), Now(sim));
     }
 
     [Fact]
