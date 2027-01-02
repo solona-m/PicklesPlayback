@@ -237,15 +237,17 @@ public sealed class UpdateApplierTests : IDisposable
         string At(string rel) => Path.Combine(Mod, rel);
         List<Action> steps = [() => File.Copy(StateJson, StateJson + ".cu-old"), () => File.WriteAllBytes(StateJson + ".cu-new", NewState),
                               () => File.Move(StateJson + ".cu-new", StateJson, overwrite: true)];
-        foreach (var f in new[] { "a.avfx", "b/b.avfx", "new.avfx", "gone.avfx", "meta.json" })
+        foreach (var f in new[] { "a.avfx", "b/b.avfx", "new.avfx", "gone.avfx" })
         {
             if (f != "new.avfx") steps.Add(() => File.Move(At(f), At(f) + ".cu-old"));
             if (f != "gone.avfx") steps.Add(() => File.Move(At(f) + ".cu-new", At(f)));
         }
+        steps.Add(() => File.Copy(At("meta.json"), At("meta.json") + ".cu-old"));
+        steps.Add(() => File.Move(At("meta.json") + ".cu-new", At("meta.json"), overwrite: true));
         return steps;
     }
 
-    [Fact] // [AC-booth-realign-5] [EDGE-booth-realign-22]
+    [Fact] // [AC-booth-realign-5] [EDGE-booth-realign-22] [AC-missing-meta-1] [AC-missing-meta-2]
     public void CrashAtEachStepRestoresFilesAndState()
     {
         SwapWithRecords();
@@ -265,6 +267,7 @@ public sealed class UpdateApplierTests : IDisposable
             {
                 step();
                 Assert.True(File.Exists(StateJson));
+                Assert.True(File.Exists(MetaPath));
             }
             if (crash == count) Assert.Equal(swapped, Tree());   // these are the real swap's steps
             Assert.True(new UpdateApplier(State).Recover(Backup).RolledBack);
@@ -391,5 +394,247 @@ public sealed class UpdateApplierTests : IDisposable
         AssertOriginal();
         Assert.Equal("newer", File.ReadAllText(StateJson));
         Assert.False(File.Exists(StateJson + ".cu-old"));
+    }
+
+    // ---- meta.json is never lost ----
+
+    private const string OldMeta = "{\"old\":1}";
+    private string MetaPath => Path.Combine(Mod, "meta.json");
+    private string MetaCopy => MetaPath + ModPaths.OldSuffix;
+    private string Replaced => Path.Combine(State, UpdateApplier.ReplacedMetaFile);
+
+    [Fact] // [AC-missing-meta-1]
+    public void MetaStaysWhileTheNewOneIsHeld()
+    {
+        var plan = Plan();
+        applier.Stage(Mod, plan, objects, NewMeta, CancellationToken.None);
+        int seen = 0;
+        var real = new UpdateApplier(State, _ => { Assert.Equal(OldMeta, Read("meta.json")); seen++; });
+        using (new FileStream(MetaPath + ".cu-new", FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => real.Swap(Ident, Mod, 2, plan, Sha(B(OldMeta)), Sha(NewMeta)));
+        Assert.Equal(2, seen);
+        AssertOriginal();
+        Assert.False(applier.JournalExists);
+    }
+
+    [Fact] // [AC-missing-meta-2] [EDGE-missing-meta-9]
+    public void EarlierBuildsHalfDoneMetaSwapIsRolledBack()
+    {
+        StageAndSwap(Plan());
+        Uncommit();
+        File.Move(MetaPath, MetaPath + ".cu-new");   // renamed away, the new one not in yet
+        Assert.True(new UpdateApplier(State).Recover(Backup).RolledBack);
+        AssertOriginal();
+        Assert.Empty(Directory.GetFiles(Mod, "*.cu-*", SearchOption.AllDirectories));
+    }
+
+    [Theory] // [AC-missing-meta-3] [EDGE-missing-meta-1] [EDGE-missing-meta-2]
+    [InlineData("\0\0\0\0\0\0\0\0")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("")]
+    [InlineData("{\"Identifier\":\"x\",\"Fol")]
+    public void UnreadableJournalIsDropped(string content)
+    {
+        StageAndSwap(Plan());
+        File.Delete(MetaPath);
+        File.WriteAllText(applier.JournalPath, content);
+        var a = new UpdateApplier(State);
+        Assert.Null(a.ReadJournal());
+        Assert.False(a.RecoveryRollsBack());
+        var r = a.Recover(Backup);
+        Assert.True(r.Unreadable && !r.Found);
+        Assert.False(a.JournalExists);
+        a.CleanStrays(Mod);   // must not take the last copy
+        Assert.True(a.RestoreMeta(Mod));
+        Assert.Equal(OldMeta, Read("meta.json"));
+    }
+
+    [Fact] // [EDGE-missing-meta-3]
+    public void MetaCopyWithAnotherShaIsPutBack()
+    {
+        StageAndSwap(Plan());
+        Uncommit();
+        File.Delete(MetaPath);
+        File.WriteAllText(MetaCopy, "{\"written by another client\":1}");
+        Assert.Contains("meta.json", new UpdateApplier(State).Recover(Backup).LeftAsIs);
+        Assert.Equal("{\"written by another client\":1}", Read("meta.json"));
+        Assert.Equal("a1", Read("a.avfx"));
+    }
+
+    [Theory] // [EDGE-missing-meta-4]
+    [InlineData("")]
+    [InlineData("\0\0\0\0")]
+    [InlineData("{\"old\":")]
+    [InlineData("[1]")]
+    public void BrokenMetaIsReplacedByItsCopy_AndKept(string broken)
+    {
+        Write("meta.json.cu-old", OldMeta);
+        Write("meta.json", broken);
+        Assert.Equal(0, applier.CleanStrays(Mod));
+        Assert.True(applier.RestoreMeta(Mod));
+        Assert.Equal(OldMeta, Read("meta.json"));
+        Assert.Equal(broken, File.ReadAllText(Replaced));
+        Assert.False(File.Exists(MetaCopy));
+    }
+
+    [Theory] // [EDGE-missing-meta-5]
+    [InlineData("{\"mine\":1}")]
+    [InlineData("\uFEFF{\"mine\":1}")]
+    [InlineData("{\"mine\":1, /* by hand */ }")]   // Penumbra reads these too
+    public void GoodMetaStaysAndStrayCopyGoes(string mine)
+    {
+        Write("meta.json", mine);
+        Write("meta.json.cu-old", OldMeta);
+        Assert.False(applier.RestoreMeta(Mod));
+        Assert.Equal(1, applier.CleanStrays(Mod));
+        Assert.Equal(B(mine), File.ReadAllBytes(MetaPath));
+        Assert.False(File.Exists(MetaCopy));
+        Assert.False(File.Exists(Replaced));
+    }
+
+    [Fact] // [EDGE-missing-meta-6]
+    public void BrokenCopyIsNeverDeletedWhileMetaIsGone()
+    {
+        File.Delete(MetaPath);
+        Write("meta.json.cu-old", "{\"half");
+        Write("x.avfx.cu-old", "stray");
+        Write("sub/meta.json.cu-old", "stray");   // not the mod's own
+        Assert.False(applier.RestoreMeta(Mod));
+        Assert.Equal(2, applier.CleanStrays(Mod));
+        Assert.Equal("{\"half", File.ReadAllText(MetaCopy));
+        Assert.False(File.Exists(MetaPath));
+    }
+
+    [Fact] // [EDGE-missing-meta-7]
+    public void StagedMetaAloneIsNotBroughtBack()
+    {
+        File.Delete(MetaPath);
+        Write("meta.json.cu-new", "{\"new\":1}");
+        Assert.False(applier.RestoreMeta(Mod));
+        Assert.Equal(1, applier.CleanStrays(Mod));
+        Assert.False(File.Exists(MetaPath));
+    }
+
+    [Fact] // [EDGE-missing-meta-21]
+    public void HeldMetaIsUnknown_NothingReplacedOrCleaned()
+    {
+        StageAndSwap(Plan());
+        using (new FileStream(MetaPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() => applier.RestoreMeta(Mod));
+            Assert.ThrowsAny<IOException>(() => applier.Recover(Backup));
+            Assert.True(applier.JournalExists);
+            Assert.True(File.Exists(MetaCopy));
+            File.Move(applier.JournalPath, applier.JournalPath + ".away");
+            applier.CleanStrays(Mod);
+            Assert.True(File.Exists(MetaCopy));
+        }
+        Assert.Equal("{\"new\":1}", Read("meta.json"));
+    }
+
+    [Fact] // [AC-missing-meta-5]
+    public void FinishCommitWithoutMeta_MovesNothingAndKeepsTheJournal()
+    {
+        StageAndSwap(Plan());
+        File.Delete(MetaPath);
+        Assert.False(applier.FinishCommit(Backup));
+        Assert.True(applier.JournalExists);
+        Assert.False(Directory.Exists(Backup));
+        Assert.True(File.Exists(MetaCopy));
+        Assert.True(File.Exists(Path.Combine(Mod, "a.avfx.cu-old")));
+    }
+
+    [Theory] // [AC-missing-meta-5] [EDGE-missing-meta-8]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, "\0\0")]
+    public void CommittedWithoutMetaIsRolledBack(bool someInTheBackup, string? broken)
+    {
+        StageAndSwap(Plan());
+        if (broken == null) File.Delete(MetaPath);
+        else Write("meta.json", broken);
+        if (someInTheBackup) File.Delete(Path.Combine(Mod, "a.avfx.cu-old"));
+        var a = new UpdateApplier(State);
+        Assert.True(a.RecoveryRollsBack());
+        var r = a.Recover(Backup);
+        Assert.True(r.RolledBack && !r.RolledForward);
+        Assert.Equal(OldMeta, Read("meta.json"));
+        Assert.Equal("b1", Read("b/b.avfx"));
+        Assert.Equal(someInTheBackup ? "a2" : "a1", Read("a.avfx"));   // the next check puts it right
+        Assert.Equal(someInTheBackup ? ["a.avfx"] : [], r.LeftAsIs);
+        Assert.Equal(broken != null, File.Exists(Replaced));
+        Assert.False(a.JournalExists);
+    }
+
+    [Fact] // [EDGE-missing-meta-10]
+    public void SameMetaBeforeAndAfter_SwapsAndRollsBack()
+    {
+        var plan = Plan();
+        for (int undo = 0; undo < 2; undo++)
+        {
+            applier.Stage(Mod, plan, objects, B(OldMeta), CancellationToken.None);
+            applier.Swap(Ident, Mod, 2, plan, Sha(B(OldMeta)), Sha(B(OldMeta)));
+            Assert.Equal("a2", Read("a.avfx"));
+            Assert.Equal(OldMeta, Read("meta.json"));
+            if (undo == 0) Assert.Empty(applier.RollbackCommitted(forceMeta: true));
+            else { Uncommit(); Assert.Empty(new UpdateApplier(State).Recover(Backup).LeftAsIs); }
+            AssertOriginal();
+            Assert.Empty(Directory.GetFiles(Mod, "*.cu-*", SearchOption.AllDirectories));
+        }
+    }
+
+    [Fact] // [EDGE-missing-meta-11]
+    public void MetaHeldDuringUndo_RetriedThenFinishedByRecover()
+    {
+        StageAndSwap(Plan());
+        using (new FileStream(MetaPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => applier.RollbackCommitted(forceMeta: true));
+        Assert.Equal(2, sleeps);
+        Assert.Equal("{\"new\":1}", Read("meta.json"));   // still there
+        Assert.True(applier.JournalExists);
+        Assert.True(new UpdateApplier(State).Recover(Backup).RolledBack);
+        AssertOriginal();
+    }
+
+    [Fact] // [EDGE-missing-meta-26]
+    public void MetaChangedDuringTheSwapStopsIt()
+    {
+        var plan = Plan();
+        applier.Stage(Mod, plan, objects, NewMeta, CancellationToken.None);
+        Write("meta.json", "{\"edited meanwhile\":1}");
+        var e = Assert.Throws<UpdateException>(() => applier.Swap(Ident, Mod, 2, plan, Sha(B(OldMeta)), Sha(NewMeta)));
+        Assert.Equal(UpdateProblem.Locked, e.Problem);
+        Assert.Equal("{\"edited meanwhile\":1}", Read("meta.json"));
+        Assert.Equal("a1", Read("a.avfx"));
+        Assert.False(applier.JournalExists);
+        applier.CleanStrays(Mod);
+        Assert.Empty(Directory.GetFiles(Mod, "*.cu-*", SearchOption.AllDirectories));
+    }
+
+    [Fact] // [EDGE-missing-meta-30]
+    public void PutBackMeta_OneAttempt_NeverSleeps()
+    {
+        using (new FileStream(MetaPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => applier.PutBackMeta(Mod, NewMeta));
+        Assert.Equal(0, sleeps);
+        Assert.False(File.Exists(MetaPath + ".cu-new"));
+        Assert.Equal(OldMeta, Read("meta.json"));
+        applier.PutBackMeta(Mod, NewMeta);
+        Assert.Equal(NewMeta, File.ReadAllBytes(MetaPath));
+    }
+
+    [Fact] // [EDGE-missing-meta-35]
+    public void RecoveryRollsBack_SaysWhichJournalsUndo()
+    {
+        Assert.False(applier.RecoveryRollsBack());   // none
+        StageAndSwap(Plan());
+        Assert.False(applier.RecoveryRollsBack());   // committed: only backups move
+        var meta = File.ReadAllBytes(MetaPath);
+        File.Delete(MetaPath);
+        Assert.True(applier.RecoveryRollsBack());
+        File.WriteAllBytes(MetaPath, meta);
+        Uncommit();
+        Assert.True(applier.RecoveryRollsBack());
     }
 }

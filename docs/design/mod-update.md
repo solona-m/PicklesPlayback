@@ -107,13 +107,19 @@ setting on the mod (after 24 h or 10 checks Settings offers *Update now*, which 
 
 1. Re-check the plan without the hash cache; anything changed → plan again.
 2. Re-check the gate, then read the editor's `state.json` again; a row that isn't as planned → plan again. Then swap:
-   `state.json` when booths with a record are moved (copied, then replaced in one move), and rename-only (`target → .cu-old`, `.cu-new → target`), meta.json last, journaled with
-   pre/post sha. A file locked through three tries rolls everything back.
+   `state.json` when booths with a record are moved (copied, then replaced in one move), and rename-only (`target → .cu-old`, `.cu-new → target`), journaled with
+   pre/post sha. meta.json goes last and is never away: it is copied to `.cu-old`, checked, and replaced in one move, and an undo
+   replaces it the same way. A file locked through three tries rolls everything back.
 3. Reload the mod; Penumbra may write meta.json from memory, so ours is written once more, then the whole swap is
-   undone. The `.cu-old` files move to the backup folder only after this check.
+   undone. The `.cu-old` files move to the backup folder only after this check, and only while meta.json is there and readable;
+   otherwise the change is undone. When Penumbra dropped the mod meanwhile, it is asked to add it again (`AddMod`).
 4. Penumbra keeps choices by group position, so after the reload each collection's own choices are set again by
    Id (`SettingsCarry`), new groups get their default, at most 8 writes a frame. Inheriting collections are left alone.
 5. One library rescan, a notice with Pickles' notes and what was kept, and one chat line.
+6. meta.json is looked at again 10 seconds later (after an undo also at once), or earlier when the next check or effect change is
+   about to start: Penumbra saves late, and virus scanners act late. If it is missing or broken while Penumbra lists the mod, it
+   is written back from memory, without a reload. While the journal still has the old copy, a check is asked for instead, which
+   undoes the whole change. A readable meta.json is left alone, whatever it holds.
 
 ## Crashes
 
@@ -122,6 +128,23 @@ file, only where the file is still exactly as the swap left it (anything changed
 editor's `state.json` is put back last. An undo that stops halfway goes on as an undo, never as a finished update. After a
 failed apply with booth repairs, the next check leaves them out once. Stray
 `.cu-*` files are removed only when no journal exists. The watcher and library reader ignore `.cu-*` files.
+
+Without its meta.json Penumbra drops the mod, and the player has to install it again. So:
+
+- Recovery also runs before every check and effect change, before the mod is looked for (a mod without meta.json isn't found).
+  In a running session an undo waits until no song plays and the Playlist Editor is closed, and so does the reload after it.
+- meta.json missing, empty, zero-filled or not a JSON object is put back from `meta.json.cu-old`; a broken one is kept as
+  `replaced-meta.json` in the state folder first. That copy is never deleted while meta.json needs it, and a committed journal
+  then rolls back instead of forward. A meta.json that can't be read right now is never taken for a broken one.
+- A damaged journal (a power cut) is dropped, and meta.json put back as above. The journal and meta.json are flushed to disk.
+- It is never rebuilt from the backup folder or from `.cu-new` alone: the player may have deleted the mod. The log then says it
+  is missing and no copy is left.
+
+### Two game clients
+
+One client owns the updater, from its first look until it closes: it holds `%LOCALAPPDATA%\PicklesPlayback\mod-update.lock`
+open (`UpdaterLock`), which Windows releases when the game ends. The file is outside the config folder because two clients can
+have one each. The other client recovers, cleans, stages and swaps nothing, shows "in use", and looks again every 5 minutes.
 
 ## Pictures (phase 2)
 

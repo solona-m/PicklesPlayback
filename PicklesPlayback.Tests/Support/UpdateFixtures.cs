@@ -311,6 +311,7 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     /// <summary>As Penumbra: a folder that is there is a success, whether its meta.json loads or not; a listed one isn't loaded twice.</summary>
     public bool AddMod(string modDirectory)
     {
+        OnReload();
         Adds++;
         Calls.Add("add");
         if (RefusesAdd || !Directory.Exists(Path.Combine(Root, modDirectory))) return false;

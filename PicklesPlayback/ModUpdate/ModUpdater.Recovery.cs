@@ -85,25 +85,29 @@ public sealed partial class ModUpdater
     private void RecoverLeftover()
     {
         var journal = applier.ReadJournal();
+        bool gone = journal != null && Directory.Exists(journal.Folder) && !File.Exists(Path.Combine(journal.Folder, UpdateApplier.MetaFile));
         var result = applier.Recover(BackupRoot);
         if (result.Unreadable) host.Log.Warning("[Pickles] DJ mod update: the record of an interrupted update was damaged; the next check puts the mod right.");
         if (result.Found)
         {
             host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : result.RolledBack ? "rolled back" : "nothing left to do")}"
                           + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
+            if (gone && File.Exists(Path.Combine(journal!.Folder, UpdateApplier.MetaFile))) LogPutBack();
             if (journal != null) recovered.Enqueue(journal.Folder);
         }
         foreach (var folder in InstalledFolders().Append(StagedFolder()).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList())
         {
             if (applier.RestoreMeta(folder))
             {
-                host.Log.Warning("[Pickles] DJ mod update: the DJ mod's meta.json was missing or broken; it was put back from the copy next to it.");
+                LogPutBack();
                 recovered.Enqueue(folder);
             }
             else if (!File.Exists(Path.Combine(folder, UpdateApplier.MetaFile)) && missingLogged.Add(folder))
                 host.Log.Warning("[Pickles] DJ mod update: the DJ mod's meta.json is missing and there is no copy left; the mod has to be installed again.");
         }
     }
+
+    private void LogPutBack() => host.Log.Warning("[Pickles] DJ mod update: the DJ mod's meta.json was missing or broken; it was put back from the copy next to it.");
 
     /// <summary>
     /// Framework thread: Penumbra reads a recovered mod again. Not while a song plays (a reload drops its temporary settings),
