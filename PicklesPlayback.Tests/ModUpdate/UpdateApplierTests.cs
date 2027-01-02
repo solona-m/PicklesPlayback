@@ -637,4 +637,59 @@ public sealed class UpdateApplierTests : IDisposable
         Uncommit();
         Assert.True(applier.RecoveryRollsBack());
     }
+
+    [Fact] // [AC-missing-meta-1]
+    public void MetaStaysWhileAnUndoWaitsForItsCopy()
+    {
+        StageAndSwap(Plan());
+        int seen = 0;
+        var real = new UpdateApplier(State, _ => { Assert.Equal("{\"new\":1}", Read("meta.json")); seen++; });
+        using (new FileStream(MetaCopy, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => real.RollbackCommitted(forceMeta: true));
+        Assert.Equal(2, seen);
+        Assert.True(File.Exists(MetaPath));
+        Assert.True(new UpdateApplier(State).Recover(Backup).RolledBack);
+        AssertOriginal();
+    }
+
+    [Fact] // [AC-missing-meta-1]
+    public void ReadOnlyMetaIsStillReplaced()
+    {
+        void ReadOnly() => File.SetAttributes(MetaPath, FileAttributes.ReadOnly);
+        ReadOnly();
+        StageAndSwap(Plan());
+        Assert.Equal("{\"new\":1}", Read("meta.json"));
+        ReadOnly();
+        Assert.Empty(applier.RollbackCommitted(forceMeta: true));
+        AssertOriginal();
+        for (int i = 0; i < 2; i++)   // the kept copy is replaced too
+        {
+            File.WriteAllText(MetaPath, "");
+            ReadOnly();
+            applier.PutBackMeta(Mod, B(OldMeta));
+            AssertOriginal();
+        }
+        File.SetAttributes(Replaced, FileAttributes.Normal);   // for the clean-up
+    }
+
+    [Theory] // [AC-missing-meta-10]
+    [InlineData("{\"a\":1}", true)]
+    [InlineData("\uFEFF \r\n{\"a\":1}\r\n", true)]
+    [InlineData("{}", true)]
+    [InlineData("{\"a\":1} // by hand", true)]   // odd at the end: parsed
+    [InlineData("", false)]
+    [InlineData("\0\0\0\0", false)]
+    [InlineData("{\"a\":", false)]
+    [InlineData("[1]", false)]
+    [InlineData(null, false)]
+    public void MetaLooksWhole_AgreesWithTheFullRead(string? content, bool whole)
+    {
+        foreach (var padding in new[] { "", new string('x', 500) })
+        {
+            File.Delete(MetaPath);
+            if (content != null) Write("meta.json", content.Replace("\"a\"", "\"a" + padding + "\""));
+            Assert.Equal(whole, UpdateApplier.MetaLooksWhole(Mod));
+            Assert.Equal(whole, UpdateApplier.MetaUsable(Mod));
+        }
+    }
 }

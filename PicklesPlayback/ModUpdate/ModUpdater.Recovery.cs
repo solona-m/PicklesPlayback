@@ -85,14 +85,14 @@ public sealed partial class ModUpdater
     private void RecoverLeftover()
     {
         var journal = applier.ReadJournal();
-        bool gone = journal != null && Directory.Exists(journal.Folder) && !File.Exists(Path.Combine(journal.Folder, UpdateApplier.MetaFile));
+        bool lost = journal != null && Lost(journal.Folder);
         var result = applier.Recover(BackupRoot);
         if (result.Unreadable) host.Log.Warning("[Pickles] DJ mod update: the record of an interrupted update was damaged; the next check puts the mod right.");
         if (result.Found)
         {
             host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : result.RolledBack ? "rolled back" : "nothing left to do")}"
                           + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
-            if (gone && File.Exists(Path.Combine(journal!.Folder, UpdateApplier.MetaFile))) LogPutBack();
+            if (lost && !Lost(journal!.Folder)) LogPutBack();
             if (journal != null) recovered.Enqueue(journal.Folder);
         }
         foreach (var folder in InstalledFolders().Append(StagedFolder()).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList())
@@ -105,6 +105,13 @@ public sealed partial class ModUpdater
             else if (!File.Exists(Path.Combine(folder, UpdateApplier.MetaFile)) && missingLogged.Add(folder))
                 host.Log.Warning("[Pickles] DJ mod update: the DJ mod's meta.json is missing and there is no copy left; the mod has to be installed again.");
         }
+    }
+
+    /// <summary>The mod folder is there without a meta.json Penumbra could load.</summary>
+    private static bool Lost(string folder)
+    {
+        try { return Directory.Exists(folder) && !UpdateApplier.MetaUsable(folder); }
+        catch (UpdateException) { return false; }   // not a folder we write in
     }
 
     private void LogPutBack() => host.Log.Warning("[Pickles] DJ mod update: the DJ mod's meta.json was missing or broken; it was put back from the copy next to it.");
@@ -134,7 +141,9 @@ public sealed partial class ModUpdater
         // in Penumbra's own spelling: it compares folders by case, and would list the same one twice
         if (mods.Keys.FirstOrDefault(k => string.Equals(k, directory, StringComparison.OrdinalIgnoreCase)) is { } listed)
             return host.Penumbra.Reload(listed, mods[listed]);
-        bool added = host.Penumbra.AddMod(directory) && Lists(host.Penumbra.ModList(), directory);
+        // Penumbra goes over a folder's models first, and only then sees that there is no meta.json to load
+        bool loadable = host.Penumbra.ModDirectory() is { Length: > 0 } root && File.Exists(Path.Combine(root, directory, UpdateApplier.MetaFile));
+        bool added = loadable && host.Penumbra.AddMod(directory) && Lists(host.Penumbra.ModList(), directory);
         host.Log.Info(added ? "[Pickles] DJ mod update: Penumbra had dropped the DJ mod; it has it again."
                             : "[Pickles] DJ mod update: Penumbra doesn't list the DJ mod and didn't take it back.");
         lock (sync) nextCheck = host.Now() + FirstBackoff;   // Penumbra may still be going over its files
@@ -178,7 +187,7 @@ public sealed partial class ModUpdater
         LookLater(mod, original);
         try
         {
-            if (!Directory.Exists(mod.Folder) || UpdateApplier.MetaUsable(mod.Folder)) return;
+            if (!Directory.Exists(mod.Folder) || UpdateApplier.MetaLooksWhole(mod.Folder)) return;
             applier.PutBackMeta(mod.Folder, original);
             LogWrittenBack();
         }
@@ -201,7 +210,7 @@ public sealed partial class ModUpdater
         try
         {
             if (!Directory.Exists(l.Folder)) { look = null; return false; }   // the player deleted the mod
-            if (UpdateApplier.MetaUsable(l.Folder))
+            if (UpdateApplier.MetaLooksWhole(l.Folder))
             {   // whatever it holds: Penumbra's and the editor's own changes stay
                 if (due) look = null;
                 return false;
@@ -218,7 +227,8 @@ public sealed partial class ModUpdater
                     look = l;   // until it is written
                     lock (applying)
                     {
-                        if (!cts.IsCancellationRequested) applier.PutBackMeta(l.Folder, l.Expected);
+                        if (cts.IsCancellationRequested) return true;   // unloading
+                        applier.PutBackMeta(l.Folder, l.Expected);
                     }
                     look = null;
                     LogWrittenBack();
@@ -234,10 +244,16 @@ public sealed partial class ModUpdater
         return false;
     }
 
+    /// <summary>A queued effect change or a check starts in this tick. Not while an effect change is further on: no check starts then.</summary>
     private bool WorkAboutToStart(DateTimeOffset now)
     {
         lock (sync)
-            if (running != null || !(effect is { Phase: EffectPhase.Queued } || pending == null && (checkRequested || now >= nextCheck))) return false;
+        {
+            if (running != null) return false;
+            bool starts = effectStatus.Busy ? effect is { Phase: EffectPhase.Queued } && verifyTask is not { IsCompleted: false }
+                                            : pending == null && (checkRequested || now >= nextCheck);
+            if (!starts) return false;
+        }
         return host.LoggedIn();
     }
 

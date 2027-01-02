@@ -119,7 +119,8 @@ setting on the mod (after 24 h or 10 checks Settings offers *Update now*, which 
 6. meta.json is looked at again 10 seconds later (after an undo also at once), or earlier when the next check or effect change is
    about to start: Penumbra saves late, and virus scanners act late. If it is missing or broken while Penumbra lists the mod, it
    is written back from memory, without a reload. While the journal still has the old copy, a check is asked for instead, which
-   undoes the whole change. A readable meta.json is left alone, whatever it holds.
+   undoes the whole change. A readable meta.json is left alone, whatever it holds. Only its two ends are read on the game thread
+   (`MetaLooksWhole`): the file is some 30 MB, and parsing it would be felt.
 
 ## Crashes
 

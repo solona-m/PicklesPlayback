@@ -113,6 +113,20 @@ public class MissingMetaTests
         Assert.Equal(B("nebula v3"), env.ReadFile("venue/nebula.avfx"));
     }
 
+    [Theory] // [AC-missing-meta-5] [AC-missing-meta-9]
+    [InlineData("\0\0\0\0")]
+    [InlineData("{\"FileVersion\":4,\"Na")]
+    public void BrokenMetaAfterAPowerCut_RolledBackAndLogged(string broken)
+    {
+        using var env = Updated();
+        var before = env.ReadFile(MetaFile);
+        Interrupt(env, committed: true);
+        File.WriteAllText(Full(env, MetaFile), broken);
+        env.Build();
+        Assert.Equal(before, env.ReadFile(MetaFile));
+        Assert.Equal(1, Count(env, PutBack));
+    }
+
     [Theory] // [AC-missing-meta-7] [AC-missing-meta-8] [EDGE-missing-meta-24]
     [InlineData(false)]
     [InlineData(true)]
@@ -526,6 +540,50 @@ public class MissingMetaTests
         Assert.Equal(1, Count(env, WrittenBack));
     }
 
+    [Theory] // [AC-missing-meta-10]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MetaAndItsCopyGoneDuringAChange_OriginalWrittenBackAtOnce(bool effect)
+    {
+        using var e = effect ? WithEffects() : null;
+        using var own = effect ? null : Staged();
+        var env = e?.Env ?? own!;
+        var before = env.ReadFile(MetaFile);
+        int n = 0;
+        env.Penumbra.OnReload = () =>
+        {
+            if (++n <= 2) File.Delete(Full(env, MetaFile));
+            if (n == 2) File.Delete(Full(env, MetaCopy));   // the undo has nothing to put back
+        };
+        Assert.Equal(UpdateProblem.MetaRewritten, Change(env, e));
+        Assert.Equal(before, env.ReadFile(MetaFile));
+        Assert.Equal(1, Count(env, WrittenBack));
+        Assert.True(env.Penumbra.Mods.ContainsKey(UpdateEnv.Dir));
+    }
+
+    [Fact] // [EDGE-missing-meta-34]
+    public void LookWaitsForItsTime_WhileAnEffectChangeHoldsTheUpdater()
+    {
+        using var e = WithEffects();
+        e.Add(EffectWorld.Aurora);
+        e.Run();
+        var env = e.Env;
+        e.Updater.DismissEffect();
+        env.Song = true;
+        env.Now -= TimeSpan.FromSeconds(6);   // the run moved on after the change
+        e.Add(EffectWorld.Nebula);
+        for (int i = 0; i < 4; i++) e.Updater.Tick();
+        Assert.True(e.Updater.Effect.Phase is EffectPhase.Ready or EffectPhase.Waiting, Why(env));
+        var merged = env.ReadFile(MetaFile);
+        e.Updater.CheckNow();
+        File.Delete(Full(env, MetaFile));
+        for (int i = 0; i < 20; i++) e.Updater.Tick();
+        Assert.False(env.Exists(MetaFile));   // no check can start: not looked at on every frame
+        env.Now += ModUpdater.MetaLookAfter;
+        e.Updater.Tick();
+        Assert.Equal(merged, env.ReadFile(MetaFile));
+    }
+
     [Fact] // [EDGE-missing-meta-28]
     public void LaterLook_LeavesAnotherReadableMetaAlone()
     {
@@ -561,6 +619,7 @@ public class MissingMetaTests
 
     [Theory] // [EDGE-missing-meta-30]
     [InlineData("freed")]
+    [InlineData("not writable")]
     [InlineData("never")]
     [InlineData("no list")]
     public void LaterLook_HeldMeta_TriedAgainThenGivenUp(string how)
@@ -580,13 +639,13 @@ public class MissingMetaTests
         }
         File.WriteAllText(Full(env, MetaFile), "");
         env.Now += ModUpdater.MetaLookAfter;
-        using (new FileStream(Full(env, MetaFile), FileMode.Open, FileAccess.Read, FileShare.None))
-            env.Run(how == "freed" ? 2 : ModUpdater.MetaLookTries);
-        Assert.Equal(how == "freed" ? 0 : 1, Count(env, "couldn't check"));
+        using (new FileStream(Full(env, MetaFile), FileMode.Open, FileAccess.Read, how == "not writable" ? FileShare.Read : FileShare.None))
+            env.Run(how != "never" ? 2 : ModUpdater.MetaLookTries);
+        Assert.Equal(how != "never" ? 0 : 1, Count(env, "couldn't check"));
         env.Run(3);
-        if (how == "freed") Assert.Equal(merged, env.ReadFile(MetaFile));
+        if (how != "never") Assert.Equal(merged, env.ReadFile(MetaFile));
         else Assert.Empty(env.ReadFile(MetaFile));
-        Assert.Equal(how == "freed" ? 1 : 0, Count(env, WrittenBack));
+        Assert.Equal(how != "never" ? 1 : 0, Count(env, WrittenBack));
     }
 
     [Fact] // [EDGE-missing-meta-32]
@@ -831,6 +890,20 @@ public class MissingMetaTests
         apply.Wait(TimeSpan.FromSeconds(10));
         Assert.True(other.TryTake());
         Assert.Equal(B("nebula v2"), env.ReadFile("venue/nebula.avfx"));
+    }
+
+    [Fact] // [EDGE-missing-meta-20]
+    public void DisposeDoesntWaitForever_LockFreeOnceTheWorkEnds()
+    {
+        using var env = Staged();
+        using var other = new UpdaterLock(env.LockFile);
+        var work = new TaskCompletionSource();
+        env.BackgroundHook = _ => work.Task;
+        env.Run(1);
+        env.Updater.Dispose();
+        Assert.False(other.TryTake());   // the work may still write
+        work.SetResult();
+        Assert.True(SpinWait.SpinUntil(other.TryTake, TimeSpan.FromSeconds(10)));
     }
 
     [Fact] // [EDGE-missing-meta-27]

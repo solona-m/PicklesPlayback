@@ -112,7 +112,7 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         Retry(() => UpdateStateStore.WriteFlushed(old, File.ReadAllBytes(target)));
         if (Fingerprinter.HashFile(old) != e.PreSha || Fingerprinter.HashFile(staged) != e.PostSha)
             throw new UpdateException(UpdateProblem.Locked, "meta.json changed");
-        Retry(() => File.Move(staged, target, overwrite: true));
+        Retry(() => Replace(staged, target));
     }
 
     /// <summary>Copy, check, then one replacing move: state.json is never missing, whatever stops the swap.</summary>
@@ -227,11 +227,6 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
             File.Delete(JournalPath);
             return new RecoveryResult(false, false, false, [], Unreadable: true);
         }
-        if (journal.Committed && NeedsOldMeta(journal.Folder))
-        {   // finishing would move the last good meta.json away
-            KeepReplaced(ModPaths.ResolveInside(journal.Folder, MetaFile));
-            return new RecoveryResult(true, true, false, RollbackCommitted(forceMeta: true));
-        }
         if (journal.Committed && !journal.Files.Append(journal.Meta).Any(e => HasOld(journal.Folder, e.Path)))
         {   // nothing left to move: undone, or finished but for the journal. The backups there are stay.
             if (journal.Editor is { } editor) TryDelete(() => File.Delete(ModPaths.ResolveInside(editor.Root, editor.Entry.Path) + ModPaths.OldSuffix));
@@ -240,8 +235,9 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         }
         if (journal.Committed)
         {
-            FinishCommit(backupRoot);
-            return new RecoveryResult(true, false, true, []);
+            if (FinishCommit(backupRoot)) return new RecoveryResult(true, false, true, []);
+            KeepReplaced(ModPaths.ResolveInside(journal.Folder, MetaFile));   // without a usable meta.json the swap is undone instead
+            return new RecoveryResult(true, true, false, RollbackCommitted(forceMeta: true));
         }
         Rollback(journal, out var left);
         File.Delete(JournalPath);
@@ -274,7 +270,7 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
                 current = File.Exists(target) ? Fingerprinter.HashFile(target) : null;
                 string? backup = File.Exists(old) ? Fingerprinter.HashFile(old) : null;
                 if (current == e.PreSha && backup == null) { }   // never touched
-                else if (backup != null && backup == e.PreSha && (current == null || current == e.PostSha)) File.Move(old, target, overwrite: true);   // swapped, or half-way
+                else if (backup != null && backup == e.PreSha && (current == null || current == e.PostSha)) Replace(old, target);   // swapped, or half-way
                 else if (current == e.PostSha && e.PreSha == null && backup == null) File.Delete(target);   // the swap's own new file
                 else if (current != e.PreSha) left.Add(e.Path);
             });
@@ -293,6 +289,27 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
     {
         string target = ModPaths.ResolveInside(modRoot, MetaFile);
         return File.Exists(target) && IsObject(File.ReadAllBytes(target));
+    }
+
+    /// <summary>
+    /// <see cref="MetaUsable"/> for the game thread: the real file is some 30 MB, and parsing it costs several frames. Reads only
+    /// both ends, which tells a whole file from one that is missing, empty, zero-filled or cut short; anything odd is parsed.
+    /// </summary>
+    public static bool MetaLooksWhole(string modRoot)
+    {
+        string target = ModPaths.ResolveInside(modRoot, MetaFile);
+        if (!File.Exists(target)) return false;
+        using (var fs = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Span<byte> ends = stackalloc byte[64];
+            var head = ends[..fs.ReadAtLeast(ends, ends.Length, throwOnEndOfStream: false)];
+            if (head.StartsWith("\uFEFF"u8)) head = head[3..];
+            bool opens = head.TrimStart(" \t\r\n"u8).StartsWith("{"u8);
+            fs.Seek(-Math.Min(fs.Length, ends.Length), SeekOrigin.End);
+            var tail = ends[..fs.ReadAtLeast(ends, ends.Length, throwOnEndOfStream: false)];
+            if (opens && tail.TrimEnd(" \t\r\n"u8).EndsWith("}"u8)) return true;
+        }
+        return MetaUsable(modRoot);
     }
 
     private static bool IsObject(byte[] data)
@@ -321,8 +338,20 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         string old = target + ModPaths.OldSuffix;
         if (!File.Exists(old) || MetaUsable(modRoot) || !IsObject(File.ReadAllBytes(old))) return false;
         KeepReplaced(target);
-        Retry(() => File.Move(old, target, overwrite: true));
+        Retry(() => Replace(old, target));
         return true;
+    }
+
+    /// <summary>One move over the target. Windows refuses that for a read-only file, which could still be renamed away.</summary>
+    private static void Replace(string from, string target)
+    {
+        ClearReadOnly(target);
+        File.Move(from, target, overwrite: true);
+    }
+
+    private static void ClearReadOnly(string file)
+    {
+        if (File.Exists(file) && File.GetAttributes(file) is var a && (a & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, a & ~FileAttributes.ReadOnly);
     }
 
     /// <summary>Whether meta.json is exactly this. One that stays unreadable through three tries counts as not.</summary>
@@ -351,7 +380,7 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
         try
         {
             UpdateStateStore.WriteFlushed(staged, meta);
-            File.Move(staged, target, overwrite: true);
+            Replace(staged, target);
         }
         catch (Exception)
         {
@@ -364,7 +393,9 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
     {
         if (!File.Exists(target)) return;
         Directory.CreateDirectory(stateDirectory);
-        File.Copy(target, Path.Combine(stateDirectory, ReplacedMetaFile), overwrite: true);
+        string copy = Path.Combine(stateDirectory, ReplacedMetaFile);
+        ClearReadOnly(copy);   // a copy takes the attribute along
+        File.Copy(target, copy, overwrite: true);
     }
 
     /// <summary>Removes leftover .cu-new / .cu-old files from the mod (they'd be packed into an exported .pmp). Never while a journal exists, and never meta.json's old copy while meta.json may need it.</summary>
