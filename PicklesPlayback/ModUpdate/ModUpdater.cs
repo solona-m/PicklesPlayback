@@ -39,6 +39,8 @@ public sealed class ModUpdaterHost
     public required Func<DateTimeOffset> Now { get; init; }
     public required ILogSink Log { get; init; }
     public required string StateDirectory { get; init; }
+    /// <summary>One file for every game client of this Windows user, whatever config folder each has (<see cref="UpdaterLock"/>).</summary>
+    public required string LockFile { get; init; }
     public required Configuration Config { get; init; }
     public required Action SaveConfig { get; init; }
     /// <summary>Folder (full path), on: the library ignores changes there while the swap runs.</summary>
@@ -123,7 +125,6 @@ public sealed partial class ModUpdater : IDisposable
     private bool skipRepairs;           // an apply with booth repairs failed: the next check does without them, once
     private DateTimeOffset? otherTempSince;
     private int otherTempChecks;
-    private string? reloadAfterRecovery;
     private string? writesDir;
     private string? writesName;
 
@@ -134,6 +135,7 @@ public sealed partial class ModUpdater : IDisposable
         effects = new Effects.EffectStore(host.StateDirectory, m => host.Log.Warning(m), m => host.Log.Info(m));
         objects = new ObjectStore(Path.Combine(host.StateDirectory, "objects")) { BeforeClear = host.ClearEffectTry };
         applier = new UpdateApplier(host.StateDirectory);
+        ownership = new UpdaterLock(host.LockFile);
     }
 
     private string BackupRoot => Path.Combine(host.StateDirectory, "backup");
@@ -149,46 +151,6 @@ public sealed partial class ModUpdater : IDisposable
     public AppliedNotice? Notice { get { lock (sync) return notice; } }
 
     private void Set(UpdateStatus s) { lock (sync) status = s; }
-
-    /// <summary>At plugin start, before anything else: finishes or rolls back an interrupted update, then removes strays.</summary>
-    public void Start()
-    {
-        try
-        {
-            RecoverLeftover();
-            SettlePendingEffects();
-            StampEffectRecords();
-            foreach (var folder in InstalledFolders()) applier.CleanStrays(folder);
-            if (File.Exists(StagingFile))
-            {
-                var staged = File.ReadAllText(StagingFile).Trim();
-                if (Directory.Exists(staged)) applier.CleanStrays(staged);
-                if (!applier.JournalExists) File.Delete(StagingFile);
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or System.Text.Json.JsonException)
-        {
-            host.Log.Warning("[Pickles] DJ mod update: recovery failed (" + UpdateProblems.From(e) + ").");
-        }
-    }
-
-    private Journal? SafeJournal()
-    {
-        try { return applier.ReadJournal(); }
-        catch (System.Text.Json.JsonException) { return null; }
-    }
-
-    private IEnumerable<string> InstalledFolders()
-    {
-        if (!Directory.Exists(host.StateDirectory)) yield break;
-        foreach (var dir in Directory.GetDirectories(host.StateDirectory))
-        {
-            var id = Path.GetFileName(dir);
-            if (!UpdateFormats.IsGuid(id)) continue;
-            var s = store.Installed(id);
-            if (s != null && Directory.Exists(s.Folder)) yield return s.Folder;
-        }
-    }
 
     public void CheckNow()
     {
@@ -256,12 +218,9 @@ public sealed partial class ModUpdater : IDisposable
         }
         CheckPostFlush();
         objects.ClearIfPending();
-        if (Interlocked.Exchange(ref reloadAfterRecovery, null) is { } dir)   // also set by a check's recovery, off this thread
-        {
-            var name = host.Penumbra.ModList()?.GetValueOrDefault(dir);
-            if (name != null) host.Penumbra.Reload(dir, name);
-        }
+        LoadRecovered(now);
         TellOldWings();
+        if (TickLook(now)) return;
         if (TickEffect(now)) return;   // an effect change owns the updater until it is applied or given up
         bool due;
         lock (sync) due = running == null && pending == null && (checkRequested || now >= nextCheck);
@@ -317,6 +276,16 @@ public sealed partial class ModUpdater : IDisposable
         packsBusy = 0;   // only a check that ends on busy packs again counts on
         try
         {
+            // before the mod is looked for: one without its meta.json isn't found
+            Ownership own;
+            lock (applying) own = Own();
+            if (own != Ownership.Ready)
+            {
+                packsBusy = busyChecks;
+                Set(new UpdateStatus(UpdatePhase.Failed, Problem: UpdateProblem.Locked));
+                lock (sync) nextCheck = host.Now() + FirstBackoff;
+                return;
+            }
             mod = await Enrol(modRoot, mods, ct).ConfigureAwait(false);
             lock (sync)
                 if (wings != null && (mod == null || !SameFolder(wings.Folder, mod.Folder))) { wings = null; wingsApproved = null; }
@@ -337,8 +306,6 @@ public sealed partial class ModUpdater : IDisposable
             }
             if (!manifests.TryGetValue(channel.Latest, out var upstream)) throw new UpdateException(UpdateProblem.BadManifest);
 
-            // an earlier update whose cleanup couldn't finish is finished first, before the mod is read or staged
-            if (applier.JournalExists) lock (applying) RecoverLeftover();
             byte[] localMeta = File.ReadAllBytes(Path.Combine(mod.Folder, UpdateApplier.MetaFile));
             var localJson = MetaFormat.Parse(localMeta);
             if (MetaNormalizer.Long(localJson["FileVersion"]) != 4 || localJson["Groups"] is not JsonArray)
@@ -836,39 +803,49 @@ public sealed partial class ModUpdater : IDisposable
     private void Apply(Pending p, Dictionary<Guid, Dictionary<string, List<string>>> before, EditorSwap? records)
     {
         var mod = p.Mod;
-        string metaPath = Path.Combine(mod.Folder, UpdateApplier.MetaFile);
         if (applier.JournalExists) throw new UpdateException(UpdateProblem.Locked, "unfinished journal");   // finished at the next check
-        applier.Swap(mod.Identifier, mod.Folder, p.Upstream.Seq, p.Plan, p.LocalMetaSha, UpdateFormats.Sha256(p.MergedMeta), records);
-
-        bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(p.MergedMeta);
-        if (!ok)
+        look = null;   // what it expects is replaced now
+        try { applier.Swap(mod.Identifier, mod.Folder, p.Upstream.Seq, p.Plan, p.LocalMetaSha, UpdateFormats.Sha256(p.MergedMeta), records); }
+        catch
         {
-            // Penumbra may write meta.json from memory: write ours once more, then give up and put everything back.
-            File.WriteAllBytes(metaPath, p.MergedMeta);
-            ok = host.Penumbra.Reload(mod.Directory, mod.Name) && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(p.MergedMeta);
+            LookAfterUndo(mod, p.LocalMeta);
+            throw;
         }
+
+        bool ok = host.Penumbra.Reload(mod.Directory, mod.Name) && applier.MetaIs(mod.Folder, p.MergedMeta);
+        // Penumbra may write meta.json from memory: write ours once more, then give up and put everything back.
+        if (!ok) ok = WriteMetaAgain(mod, p.MergedMeta);
         if (!ok)
         {
-            var left = applier.RollbackCommitted(forceMeta: true);
-            host.Penumbra.Reload(mod.Directory, mod.Name);
-            host.Log.Warning($"[Pickles] DJ mod update: Penumbra kept its own meta.json; the update was undone ({left.Count} file(s) left as they are).");
+            int left = Undo(mod, p.LocalMeta);
+            host.Log.Warning($"[Pickles] DJ mod update: Penumbra kept its own meta.json, or it was gone; the update was undone ({left} file(s) left as they are).");
             Replan(UpdateProblem.MetaRewritten);
             return;
         }
         // Penumbra drops a mod whose meta.json it can't load but still reports the reload as a success (#70).
         if (host.Penumbra.ModList() is { } loaded && !loaded.ContainsKey(mod.Directory))
         {
-            var left = applier.RollbackCommitted(forceMeta: true);
-            host.Log.Warning($"[Pickles] DJ mod update: Penumbra stopped loading the mod after the reload; the update was undone ({left.Count} file(s) left as they are).");
+            int left = Undo(mod, p.LocalMeta);
+            host.Log.Warning($"[Pickles] DJ mod update: Penumbra stopped loading the mod after the reload; the update was undone ({left} file(s) left as they are).");
             Replan(UpdateProblem.NotLoaded);
             return;
         }
-        try { applier.FinishCommit(BackupRoot); }
+        try
+        {
+            if (!applier.FinishCommit(BackupRoot))
+            {
+                int left = Undo(mod, p.LocalMeta);
+                host.Log.Warning($"[Pickles] DJ mod update: meta.json was gone after the reload; the update was undone ({left} file(s) left as they are).");
+                Replan(UpdateProblem.Failed);
+                return;
+            }
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // applied: the old copies stay next to the files, and the journal finishes moving them at the next start
             host.Log.Info("[Pickles] DJ mod update: couldn't move the old files to the backup folder yet (" + UpdateProblems.From(e) + ").");
         }
+        LookLater(mod, p.MergedMeta);
         TryDelete(StagingFile);
 
         if (p.Removed.Count > 0) { RemovedOldWings(p); return; }
@@ -910,6 +887,14 @@ public sealed partial class ModUpdater : IDisposable
         }
         host.Chat(Localization.Strings.ModUpdate.ChatAppliedLine(applied.Version, applied.SameVersion ? applied.Seq : 0));
         host.Log.Info($"[Pickles] DJ mod updated to {p.Upstream.Version} (release {p.Upstream.Seq}).");
+    }
+
+    /// <summary>The second and last try at getting our meta.json in: one that can't be written counts as not in.</summary>
+    private bool WriteMetaAgain(Candidate mod, byte[] merged)
+    {
+        try { applier.RewriteMeta(mod.Folder, merged); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        return LoadAgain(mod.Directory, mod.Name) && applier.MetaIs(mod.Folder, merged);
     }
 
     /// <summary>After a removal: meta.json is the same, so no menu choice moved and the release stays as recorded.</summary>
@@ -998,16 +983,6 @@ public sealed partial class ModUpdater : IDisposable
         return new string(chars);
     }
 
-    private void RecoverLeftover()
-    {
-        var journal = applier.JournalExists ? SafeJournal() : null;
-        var result = applier.Recover(BackupRoot);
-        if (!result.Found) return;
-        host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : result.RolledBack ? "rolled back" : "nothing left to do")}"
-                      + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
-        if (journal != null) Volatile.Write(ref reloadAfterRecovery, Path.GetFileName(journal.Folder.TrimEnd('\\', '/')));
-    }
-
     private static void TryDelete(string path)
     {
         try { File.Delete(path); }
@@ -1017,12 +992,19 @@ public sealed partial class ModUpdater : IDisposable
     public void Dispose()
     {
         cts.Cancel();
-        // an apply running on another thread finishes (or rolls back) before the plugin goes away
-        if (Monitor.TryEnter(applying, TimeSpan.FromSeconds(30))) Monitor.Exit(applying);
-        Task? t;
-        lock (sync) t = running;
-        try { t?.Wait(TimeSpan.FromSeconds(5)); }
-        catch (AggregateException) { }
+        look = null;
+        bool idle = false;
+        Task? t = null;
+        try
+        {
+            // an apply running on another thread finishes (or rolls back) before the plugin goes away
+            bool applied = Monitor.TryEnter(applying, TimeSpan.FromSeconds(30));
+            if (applied) Monitor.Exit(applying);
+            lock (sync) t = running;
+            try { idle = (t?.Wait(TimeSpan.FromSeconds(5)) ?? true) && applied; }
+            catch (AggregateException) { idle = applied; }
+        }
+        finally { ReleaseWhenDone(idle, t); }
         // cts stays undisposed: a tick or apply still finishing on another thread may read it
     }
 }

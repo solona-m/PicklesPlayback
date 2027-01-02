@@ -151,7 +151,7 @@ public sealed class Plugin : IDalamudPlugin
                                                        log, enabled: () => controller.Snapshot.RenewPlayerSyncToken, runtime: runtime);
         mainWindow.Opened += playerSyncRefresh.OnWindowOpened;
 
-        // DJ mod updates (docs/design/mod-update.md): recovery first, before anything reads the mod.
+        // DJ mod updates (docs/design/mod-update.md); started at the end, before anything reads the mod.
         // Effects come from Pickles' site, next to the update channel; nothing is fetched until the browser opens.
         effectSite = new HttpUpdateSource(Effects.CatalogueFormat.Site);
         string updateState = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "mod-update");
@@ -165,6 +165,7 @@ public sealed class Plugin : IDalamudPlugin
             Now = () => DateTimeOffset.Now,
             Log = log,
             StateDirectory = updateState,
+            LockFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PicklesPlayback", "mod-update.lock"),
             // the Playlist Editor's own records of the booth pictures it made (docs/adr/0004)
             EditorTexturesRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PicklesPlaylistEditor", "backups", "textures"),
             EffectSource = () => effectSite,
@@ -176,9 +177,6 @@ public sealed class Plugin : IDalamudPlugin
             // an effect being tried ends (despawn, then its temporary mod) before any apply or object-store clear
             ClearEffectTry = () => effectTry?.EndAndRemove(Effects.TryEnd.Applying) ?? true,
         });
-#if !QA_HARNESS
-        modUpdater.Start();
-#endif
         var updateControl = new ModUpdaterControl(modUpdater);
         settingsWindow.ModUpdate = new ModUpdateViewModel(updateControl, config, SaveConfig);
         mainWindow.ModUpdateNotice = new ModUpdateNoticeViewModel(updateControl);
@@ -206,29 +204,42 @@ public sealed class Plugin : IDalamudPlugin
         mainWindow.OpenEffects = effectWindow.Toggle;
         mainWindow.ShowSettings = settingsWindow.Open;
 
-        Framework.Update += OnUpdate;
-        PluginInterface.UiBuilder.Draw += windows.Draw;
-        PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
-        PluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
-        commandInfo = new CommandInfo(OnCommand) { HelpMessage = Strings.Command.XlHelp };
-        Strings.Changed += OnLanguageChanged;
+        // The updater's recovery runs before anything reads the mod (the first update does), and as late as that allows: from
+        // here it holds the updates for this game client, and Dalamud never disposes a plugin that failed to load.
         try
         {
-            commandAdded = CommandManager.AddHandler(CommandParser.Name, commandInfo);
-            if (!commandAdded) log.Warning($"[Pickles] {CommandParser.Name} is taken by another plugin; open the window from the plugin installer.");
-        }
-        catch (Exception e)
-        {
-            log.Warning($"[Pickles] Couldn't register {CommandParser.Name}: " + LogText.Describe(e));
-        }
-#if QA_HARNESS
-        try
-        {
-            qa = new Qa.QaHarness(PluginInterface, Framework, GameConfig, ObjectTable, ClientState, Chat, qaLog, controller, windows, mainWindow, preview,
-                                  songEmitter, clock, BuildNumber);
-        }
-        catch (Exception e) { log.Warning("[Pickles] QA harness didn't start: " + LogText.Describe(e)); }
+#if !QA_HARNESS
+            modUpdater.Start();
 #endif
+            Framework.Update += OnUpdate;
+            PluginInterface.UiBuilder.Draw += windows.Draw;
+            PluginInterface.UiBuilder.OpenMainUi += mainWindow.Toggle;
+            PluginInterface.UiBuilder.OpenConfigUi += settingsWindow.Toggle;
+            commandInfo = new CommandInfo(OnCommand) { HelpMessage = Strings.Command.XlHelp };
+            Strings.Changed += OnLanguageChanged;
+            try
+            {
+                commandAdded = CommandManager.AddHandler(CommandParser.Name, commandInfo);
+                if (!commandAdded) log.Warning($"[Pickles] {CommandParser.Name} is taken by another plugin; open the window from the plugin installer.");
+            }
+            catch (Exception e)
+            {
+                log.Warning($"[Pickles] Couldn't register {CommandParser.Name}: " + LogText.Describe(e));
+            }
+#if QA_HARNESS
+            try
+            {
+                qa = new Qa.QaHarness(PluginInterface, Framework, GameConfig, ObjectTable, ClientState, Chat, qaLog, controller, windows, mainWindow, preview,
+                                      songEmitter, clock, BuildNumber);
+            }
+            catch (Exception e) { log.Warning("[Pickles] QA harness didn't start: " + LogText.Describe(e)); }
+#endif
+        }
+        catch
+        {
+            modUpdater.Dispose();
+            throw;
+        }
     }
 
     // /xlhelp follows the language; the command itself is never re-registered.
@@ -245,9 +256,12 @@ public sealed class Plugin : IDalamudPlugin
 
     private void DisposeModUpdates()
     {
-        ClientState.TerritoryChanged -= OnTerritoryChanged;
-        effects.Dispose();
-        modUpdater.Dispose();
+        try
+        {
+            ClientState.TerritoryChanged -= OnTerritoryChanged;
+            effects.Dispose();
+        }
+        finally { modUpdater.Dispose(); }   // or the lock on the updates stays until the game closes
         effectSite.Dispose();
         lock (updateSources) foreach (var s in updateSources.Values) s.Dispose();
     }

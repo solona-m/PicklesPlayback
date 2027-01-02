@@ -570,7 +570,7 @@ public class TemporarySettingsTests
 
     // ---- source and README pins ----
 
-    [Fact] // [AC-penumbra-temp-settings-1]
+    [Fact] // [AC-penumbra-temp-settings-1] [AC-missing-meta-8]
     public void Source_NoPermanentSettingLabels()
     {
         // The one exception (ADR 0002): DJ mod updates re-select a player's choices after an update moved them. The saved-settings
@@ -584,9 +584,9 @@ public class TemporarySettingsTests
             if (rel != "Penumbra/PenumbraIpc.cs")
                 foreach (var label in new[] { "\"Penumbra.TrySetMod", "\"Penumbra.TrySetModSetting", "\"Penumbra.GetCurrentModSettings.V5" })
                     Assert.False(src.Contains(label, StringComparison.Ordinal), $"{rel} uses {label}");
-            bool admin = rel is "Penumbra/PenumbraIpc.cs" or "Penumbra/IPenumbraModAdmin.cs" || rel.StartsWith("ModUpdate/");
-            if (!admin)
-                Assert.False(System.Text.RegularExpressions.Regex.IsMatch(src, @"\b(SaveChoice|OwnSettings)\(|\bLabel(TrySetModSettings|GetCurrentModSettings)\b"),
+            bool updater = rel is "Penumbra/PenumbraIpc.cs" or "Penumbra/IPenumbraModAdmin.cs" || rel.StartsWith("ModUpdate/");
+            if (!updater)
+                Assert.False(System.Text.RegularExpressions.Regex.IsMatch(src, @"\b(SaveChoice|OwnSettings|AddMod)\(|\bLabel(TrySetModSettings|GetCurrentModSettings|AddMod)\b"),
                              $"{rel} reaches saved settings");
         }
         string ipc = File.ReadAllText(Path.Combine(root, "Penumbra", "PenumbraIpc.cs"));

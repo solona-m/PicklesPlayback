@@ -219,6 +219,10 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     public Dictionary<Guid, TempHolder> Temp { get; } = new();
     public List<string> Calls { get; } = new();
     public int Reloads { get; private set; }
+    public int Adds { get; private set; }
+    public bool RefusesAdd { get; set; }
+    /// <summary>ModList answers null this many more times (a failed call).</summary>
+    public int ListFails { get; set; }
     public int SaveCalls { get; private set; }
     /// <summary>Applied to meta.json on each reload (Penumbra writing it from memory).</summary>
     public Func<byte[], byte[]?> RewriteOnReload { get; set; } = _ => null;
@@ -260,7 +264,13 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
     private int IndexOf(string group) => groups.Select((g, i) => (g!["Name"]!.GetValue<string>(), i)).First(x => x.Item1 == group).i;
 
     public string? ModDirectory() { ReadThreads.Add(Environment.CurrentManagedThreadId); return Root; }
-    public IReadOnlyDictionary<string, string>? ModList() { ReadThreads.Add(Environment.CurrentManagedThreadId); return Mods; }
+    public IReadOnlyDictionary<string, string>? ModList()
+    {
+        ReadThreads.Add(Environment.CurrentManagedThreadId);
+        if (ListFails <= 0) return Mods;
+        ListFails--;
+        return null;
+    }
     public IReadOnlyDictionary<Guid, string>? Collections() => Own.Keys.ToDictionary(k => k, k => k.ToString());
 
     /// <summary>True for a collection whose settings can't be read right now.</summary>
@@ -298,12 +308,31 @@ internal sealed class PenumbraSettingsSim : IPenumbraModAdmin
         return true;
     }
 
+    /// <summary>As Penumbra: a folder that is there is a success, whether its meta.json loads or not; a listed one isn't loaded twice.</summary>
+    public bool AddMod(string modDirectory)
+    {
+        OnReload();
+        Adds++;
+        Calls.Add("add");
+        if (RefusesAdd || !Directory.Exists(Path.Combine(Root, modDirectory))) return false;
+        if (!Mods.ContainsKey(modDirectory) && File.Exists(Path.Combine(Root, modDirectory, "meta.json")))
+        {
+            Mods[modDirectory] = "DJ Test Mod";
+            Load(modDirectory);
+        }
+        return true;
+    }
+
+    /// <summary>As Penumbra: an unlisted mod is an error; one without its meta.json is dropped from the list, which still counts as a success.</summary>
     public bool Reload(string modDirectory, string modName)
     {
+        bool listed = Mods.ContainsKey(modDirectory);
         OnReload();
         Reloads++;
         Calls.Add("reload");
+        if (!listed) return false;
         var metaPath = Path.Combine(Root, modDirectory, "meta.json");
+        if (!File.Exists(metaPath)) { Mods.Remove(modDirectory); return true; }
         if (RewriteOnReload(File.ReadAllBytes(metaPath)) is { } rewritten) File.WriteAllBytes(metaPath, rewritten);
         Load(modDirectory);
         if (FailsOnFewerGroups && Own.Values.Any(l => l != null && l.Count > groups.Count)) return false;
@@ -350,6 +379,8 @@ internal sealed class UpdateEnv : IDisposable
     public string Root => Path.Combine(Temp, "penumbra");
     public string ModFolder => Path.Combine(Root, Dir);
     public string State => Path.Combine(Temp, "state");
+    /// <summary>Outside <see cref="Temp"/>: tests copy that while an updater holds this.</summary>
+    public string LockFile => Temp + ".lock";
     /// <summary>The Playlist Editor's backups\textures folder (null: the host has none).</summary>
     public string? EditorTextures { get; set; }
     public FakePublisher Publisher { get; } = new();
@@ -400,12 +431,27 @@ internal sealed class UpdateEnv : IDisposable
     public Func<bool>? ClearTry;
     public int ClearTryCalls;
 
+    /// <summary>A plugin start. The one before is disposed, which changes nothing on disk: it stands for a crash as well.</summary>
     public void Build()
     {
-        Updater = new ModUpdater(new ModUpdaterHost
+        Updater?.Dispose();
+        Updater = NewUpdater(State);
+        Updater.Start();
+    }
+
+    /// <summary>Another game client on the same mod, while the first runs. The caller disposes it.</summary>
+    public ModUpdater SecondClient(string? state = null)
+    {
+        var second = NewUpdater(state ?? State);
+        second.Start();
+        return second;
+    }
+
+    private ModUpdater NewUpdater(string state) =>
+        new(new ModUpdaterHost
         {
             Penumbra = Penumbra, SourceFor = u => { SourceUrls.Add(u); return Source; }, Editor = Editor, SongActive = () => { SongChecks++; return SongProbe?.Invoke(SongChecks) ?? Song; }, LoggedIn = () => true,
-            Now = () => Now, Log = Log, StateDirectory = State, Config = Config, SaveConfig = () => SaveConfig(),
+            Now = () => Now, Log = Log, StateDirectory = state, LockFile = LockFile, Config = Config, SaveConfig = () => SaveConfig(),
             SuppressLibrary = (f, on) => Suppressions.Add((f, on)), Rescan = () => Rescans++, Chat = Chat.Add,
             FreeBytes = p => Free.TryGetValue(p.StartsWith(State, StringComparison.OrdinalIgnoreCase) ? "state" : p == EditorTextures ? "editor" : "mod", out var v) ? v : null,
             Background = work => BackgroundHook?.Invoke(work) ?? Sync(work),
@@ -414,8 +460,6 @@ internal sealed class UpdateEnv : IDisposable
             EffectSource = () => EffectSite ?? Source,
             ClearEffectTry = () => { ClearTryCalls++; return ClearTry?.Invoke() ?? true; },
         });
-        Updater.Start();
-    }
 
     public void WriteFile(string rel, byte[] data)
     {
@@ -448,5 +492,6 @@ internal sealed class UpdateEnv : IDisposable
     {
         Updater?.Dispose();
         try { Directory.Delete(Temp, true); } catch (IOException) { }
+        try { File.Delete(LockFile); } catch (IOException) { }
     }
 }

@@ -15,7 +15,8 @@ would otherwise shift every later choice.
 ## Decision
 
 The updater (`ModUpdate/`) is the one part of Cue-cumber that writes a mod and its saved settings, through a separate
-interface (`IPenumbraModAdmin`: ReloadMod, GetCollections, GetCurrentModSettings, TrySetModSettings). It writes only
+interface (`IPenumbraModAdmin`: ReloadMod, AddMod, GetCollections, GetCurrentModSettings, TrySetModSettings). AddMod is used only
+to have Penumbra list the DJ mod again when it dropped it over a missing or unreadable meta.json. The updater writes only
 the enrolled DJ mod, only files whose content matches a published release (the player's own files are never touched),
 only choices that differ after the reload, and only in collections with their own settings. Every file write is journaled
 and undone on failure; settings are re-set from the choices read before the swap. Players can turn automatic updates off in Settings.
