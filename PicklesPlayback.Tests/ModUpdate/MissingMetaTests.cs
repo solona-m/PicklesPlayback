@@ -561,6 +561,23 @@ public class MissingMetaTests
         Assert.True(env.Penumbra.Mods.ContainsKey(UpdateEnv.Dir));
     }
 
+    [Fact] // [AC-missing-meta-8]
+    public void NoMetaToLoad_PenumbraIsntAskedToAddTheMod()
+    {
+        using var env = Staged();
+        int n = 0;
+        env.Penumbra.OnReload = () =>
+        {
+            if (++n <= 2) File.Delete(Full(env, MetaFile));
+            if (n != 2) return;
+            File.Delete(Full(env, MetaCopy));
+            Directory.CreateDirectory(Full(env, MetaFile + ".cu-new"));   // and it can't be written back
+        };
+        env.Run(1);
+        Assert.False(env.Exists(MetaFile));
+        Assert.Equal(2, n);   // the reload and the one second try; no AddMod after the undo
+    }
+
     [Fact] // [EDGE-missing-meta-34]
     public void LookWaitsForItsTime_WhileAnEffectChangeHoldsTheUpdater()
     {

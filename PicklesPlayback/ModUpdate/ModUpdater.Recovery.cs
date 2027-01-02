@@ -92,8 +92,8 @@ public sealed partial class ModUpdater
         {
             host.Log.Info($"[Pickles] DJ mod update: recovered an interrupted update ({(result.RolledForward ? "finished" : result.RolledBack ? "rolled back" : "nothing left to do")}"
                           + (result.LeftAsIs.Count > 0 ? $", {result.LeftAsIs.Count} file(s) left as they are" : "") + ").");
-            if (lost && !Lost(journal!.Folder)) LogPutBack();
             if (journal != null) recovered.Enqueue(journal.Folder);
+            if (lost && !Lost(journal!.Folder)) LogPutBack();
         }
         foreach (var folder in InstalledFolders().Append(StagedFolder()).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList())
         {

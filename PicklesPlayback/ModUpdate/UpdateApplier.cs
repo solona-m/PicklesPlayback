@@ -293,7 +293,7 @@ public sealed class UpdateApplier(string stateDirectory, Action<int>? sleep = nu
 
     /// <summary>
     /// <see cref="MetaUsable"/> for the game thread: the real file is some 30 MB, and parsing it costs several frames. Reads only
-    /// both ends, which tells a whole file from one that is missing, empty, zero-filled or cut short; anything odd is parsed.
+    /// both ends, which almost always tells a whole file from one that is missing, empty, zero-filled or cut short; anything odd is parsed.
     /// </summary>
     public static bool MetaLooksWhole(string modRoot)
     {
