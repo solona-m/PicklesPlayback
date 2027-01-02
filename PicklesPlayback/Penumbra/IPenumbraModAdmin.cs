@@ -37,6 +37,12 @@ public interface IPenumbraModAdmin
     /// <summary>Re-reads the mod from disk (Penumbra's ReloadMod). False when Penumbra refused or the call failed.</summary>
     bool Reload(string modDirectory, string modName);
 
+    /// <summary>
+    /// Has Penumbra load a mod folder it doesn't list (its AddMod), after the updater put a missing meta.json back. Never for a
+    /// listed mod: Penumbra would list it twice. True: the call worked; only <see cref="ModList"/> says whether the mod loaded.
+    /// </summary>
+    bool AddMod(string modDirectory);
+
     /// <summary>The temporary setting on the mod in the collection, if any, and whose.</summary>
     TempHolder TemporaryHolder(Guid collection, string modDirectory, string modName);
 

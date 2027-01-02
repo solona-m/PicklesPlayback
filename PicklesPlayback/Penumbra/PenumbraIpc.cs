@@ -48,6 +48,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
     public const string LabelModSettingChanged = "Penumbra.ModSettingChanged.V5";
     public const string LabelResolvePlayerPath = "Penumbra.ResolvePlayerPath";
     public const string LabelReloadMod = "Penumbra.ReloadMod.V5";
+    public const string LabelAddMod = "Penumbra.AddMod.V5";
     public const string LabelGetCollections = "Penumbra.GetCollections.V5";
     public const string LabelGetCurrentModSettings = "Penumbra.GetCurrentModSettings.V5";
     public const string LabelTrySetModSettings = "Penumbra.TrySetModSettings.V5";
@@ -144,6 +145,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
     private readonly ICallGateSubscriber<string, string> resolvePlayerPath;
     // Mod updates only (IPenumbraModAdmin). Types exactly as Penumbra.Api's.
     private readonly ICallGateSubscriber<string, string, int> reloadMod;
+    private readonly ICallGateSubscriber<string, int> addMod;
     private readonly ICallGateSubscriber<Dictionary<Guid, string>> getCollections;
     // (collection, modDirectory, modName, ignoreInheritance) -> (code, (enabled, priority, options, inherited)?)
     private readonly ICallGateSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)> getOwnModSettings;
@@ -197,6 +199,7 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
         removeTemporaryModAll = pi.GetIpcSubscriber<string, int, int>(LabelRemoveTemporaryModAll);
         gameObjectRedrawn = pi.GetIpcSubscriber<nint, int, object>(LabelGameObjectRedrawn);
         reloadMod = pi.GetIpcSubscriber<string, string, int>(LabelReloadMod);
+        addMod = pi.GetIpcSubscriber<string, int>(LabelAddMod);
         getCollections = pi.GetIpcSubscriber<Dictionary<Guid, string>>(LabelGetCollections);
         getOwnModSettings = pi.GetIpcSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)>(LabelGetCurrentModSettings);
         trySetModSettings = pi.GetIpcSubscriber<Guid, string, string, string, IReadOnlyList<string>, int>(LabelTrySetModSettings);
@@ -832,6 +835,9 @@ internal sealed class PenumbraIpc : IPenumbraService, IPenumbraModAdmin, IEffect
 
     bool IPenumbraModAdmin.Reload(string modDirectory, string modName) =>
         Call("ReloadMod", Guid.Empty, () => reloadMod.InvokeFunc(modDirectory, modName)).Ok;
+
+    bool IPenumbraModAdmin.AddMod(string modDirectory) =>
+        Call("AddMod", Guid.Empty, () => addMod.InvokeFunc(modDirectory)).Ok;
 
     TempHolder IPenumbraModAdmin.TemporaryHolder(Guid collection, string modDirectory, string modName)
     {

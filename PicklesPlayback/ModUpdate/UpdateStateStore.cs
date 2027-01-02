@@ -65,10 +65,20 @@ public sealed class UpdateStateStore(string directory)
 
     private string ManifestPath(string identifier, int seq) => Path.Combine(Directory, "manifests", identifier.ToLowerInvariant(), $"{seq}.json");
 
-    public static void WriteAtomic(string path, byte[] data)
+    /// <param name="flush">On disk before the move: a power cut leaves the old file or the new one, never an empty one.</param>
+    public static void WriteAtomic(string path, byte[] data, bool flush = false)
     {
         string tmp = path + ".tmp";
-        File.WriteAllBytes(tmp, data);
+        if (flush) WriteFlushed(tmp, data);
+        else File.WriteAllBytes(tmp, data);
         File.Move(tmp, path, overwrite: true);
+    }
+
+    /// <summary>Returns once the content is on the disk itself, not only in Windows' cache.</summary>
+    public static void WriteFlushed(string path, byte[] data)
+    {
+        using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        fs.Write(data);
+        fs.Flush(flushToDisk: true);
     }
 }

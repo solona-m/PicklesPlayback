@@ -30,6 +30,7 @@ public class PenumbraIpcLabelTests
     [InlineData(PenumbraIpc.LabelModDeleted, "Penumbra.ModDeleted")]
     [InlineData(PenumbraIpc.LabelModMoved, "Penumbra.ModMoved")]
     [InlineData(PenumbraIpc.LabelReloadMod, "Penumbra.ReloadMod.V5")]                          // [AC-dj-mod-autoupdate-8]
+    [InlineData(PenumbraIpc.LabelAddMod, "Penumbra.AddMod.V5")]                                // [AC-missing-meta-8]
     [InlineData(PenumbraIpc.LabelGetCollections, "Penumbra.GetCollections.V5")]                // [AC-dj-mod-autoupdate-8]
     [InlineData(PenumbraIpc.LabelGetCurrentModSettings, "Penumbra.GetCurrentModSettings.V5")]  // [AC-dj-mod-autoupdate-8]
     [InlineData(PenumbraIpc.LabelTrySetModSettings, "Penumbra.TrySetModSettings.V5")]          // [AC-dj-mod-autoupdate-8]
@@ -68,7 +69,8 @@ public class PenumbraIpcLabelTests
         Assert.Equal("String,Dictionary`2,String,Int32,Int32", Sig(PenumbraIpc.LabelAddTemporaryModAll));   // the effect try [AC-cue-gates-try-effects-8]
         Assert.Equal("String,Int32,Int32", Sig(PenumbraIpc.LabelRemoveTemporaryModAll));
         Assert.Equal("IntPtr,Int32,Object", Sig(PenumbraIpc.LabelGameObjectRedrawn));
-        Assert.Equal(30, pi.Gates.Count);   // + AddTemporaryModAll, RemoveTemporaryModAll, GameObjectRedrawn for the effect try; + Query and Remove for dances & VFX [AC-dances-vfx-13]; + Add/RemoveTemporaryMod for seek [AC-song-seek-4]; + ResolvePlayerPath for the title scroller; + ReloadMod, GetCollections, GetCurrentModSettings, TrySetModSettings for DJ mod updates [AC-dj-mod-autoupdate-8]
+        Assert.Equal(new[] { typeof(string), typeof(int) }, pi.Gates[PenumbraIpc.LabelAddMod]);   // [AC-missing-meta-8]
+        Assert.Equal(31, pi.Gates.Count);   // + AddTemporaryModAll, RemoveTemporaryModAll, GameObjectRedrawn for the effect try; + Query and Remove for dances & VFX [AC-dances-vfx-13]; + Add/RemoveTemporaryMod for seek [AC-song-seek-4]; + ResolvePlayerPath for the title scroller; + ReloadMod, GetCollections, GetCurrentModSettings, TrySetModSettings for DJ mod updates [AC-dj-mod-autoupdate-8]; + AddMod for them [AC-missing-meta-8]
     }
 
     [Theory] // [AC-playback-plugin-1][EDGE-playback-plugin-2][EDGE-playback-plugin-3]

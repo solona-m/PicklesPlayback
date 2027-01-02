@@ -308,9 +308,15 @@ public sealed partial class ModUpdater
         var r = op.Request;
         try
         {
+            Ownership own;
+            lock (applying) own = Own();
+            if (own != Ownership.Ready)
+            {
+                Fail(op, UpdateProblem.Locked, own == Ownership.Busy ? "an undo waits for the song or the Playlist Editor" : ownership.Refusal);
+                return;
+            }
             var mod = Pick(Candidates(modRoot, mods, ct), out var noMod);
             if (mod == null) { Refuse(op, noMod); return; }
-            if (applier.JournalExists) lock (applying) RecoverLeftover();
             applier.CleanStrays(mod.Folder);
 
             var installed = store.Installed(mod.Identifier);
@@ -562,7 +568,7 @@ public sealed partial class ModUpdater
             try
             {
                 if (verifyFailed != null) throw verifyFailed;
-                if (!planned)
+                if (!planned || !MetaAsPlanned(mod.Folder, op.LocalMetaSha!))
                 {
                     host.Log.Info("[Pickles] Effects: the mod changed since the change was planned; planning again.");
                     applier.CleanStrays(mod.Folder);
@@ -582,6 +588,7 @@ public sealed partial class ModUpdater
                 try { applier.CleanStrays(mod.Folder); }
                 catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
                 Fail(op, problem);
+                if (applier.JournalExists) lock (sync) checkRequested = true;   // the undo didn't finish: a check goes on with it
             }
             finally
             {
@@ -607,30 +614,29 @@ public sealed partial class ModUpdater
         if (applier.JournalExists) throw new UpdateException(UpdateProblem.Locked, "unfinished journal");
         if (r.Action == EffectAction.Add) op.Record = op.Record! with { CopyId = CopyMarker.Ensure(mod.Folder) };
         effects.Put(mod.Identifier, mod.Folder, r.OptionId, op.Record!);   // pending: settled at start if the game stops mid-swap
-        try { applier.Swap(mod.Identifier, mod.Folder, op.ToSeq, op.Plan!, op.LocalMetaSha, UpdateFormats.Sha256(op.Merged!)); }
+        look = null;   // what it expects is replaced now
+        try { applier.Swap(mod.Identifier, mod.Folder, op.ToSeq, op.Plan!, op.LocalMetaSha!, UpdateFormats.Sha256(op.Merged!)); }
         catch
         {
+            LookAfterUndo(mod, op.LocalMeta!);
             RevertRecord(op);
             throw;
         }
 
         bool reloaded = host.Penumbra.Reload(mod.Directory, mod.Name);
-        bool ok = reloaded && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+        bool ok = reloaded && applier.MetaIs(mod.Folder, op.Merged!);
         if (!ok)
         {
-            File.WriteAllBytes(metaPath, op.Merged!);
-            reloaded = host.Penumbra.Reload(mod.Directory, mod.Name);
-            ok = reloaded && File.ReadAllBytes(metaPath).AsSpan().SequenceEqual(op.Merged);
+            ok = WriteMetaAgain(mod, op.Merged!);
             if (!ok) KeepRewrite(metaPath, op.Merged!, reloaded);
         }
         UpdateProblem undo = !ok ? UpdateProblem.MetaRewritten
                            : host.Penumbra.ModList() is { } loaded && !loaded.ContainsKey(mod.Directory) ? UpdateProblem.NotLoaded : UpdateProblem.None;
         if (undo != UpdateProblem.None)
         {
-            var left = applier.RollbackCommitted(forceMeta: true);
-            host.Penumbra.Reload(mod.Directory, mod.Name);
+            int left = Undo(mod, op.LocalMeta!);
             RevertRecord(op);
-            host.Log.Warning($"[Pickles] Effects: Penumbra didn't take the change ({undo}); it was undone ({left.Count} file(s) left as they are).");
+            host.Log.Warning($"[Pickles] Effects: Penumbra didn't take the change ({undo}); it was undone ({left} file(s) left as they are).");
             Fail(op, undo);
             return;
         }
@@ -651,7 +657,14 @@ public sealed partial class ModUpdater
         {
             lock (applying)
             {
-                try { applier.FinishCommit(BackupRoot, cts.Token); }   // stops between files when the plugin unloads
+                try
+                {   // stops between files when the plugin unloads
+                    if (!applier.FinishCommit(BackupRoot, cts.Token))
+                    {
+                        host.Log.Warning("[Pickles] Effects: meta.json was gone before the old files were moved to the backup folder; the change is undone at the next check.");
+                        lock (sync) checkRequested = true;
+                    }
+                }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {   // the journal finishes it at the next start
                     host.Log.Info("[Pickles] Effects: couldn't move the old files to the backup folder yet (" + UpdateProblems.From(e) + ").");
@@ -661,6 +674,7 @@ public sealed partial class ModUpdater
         });
         lock (sync) running = tidy.IsCompleted ? null : tidy;
         tidy.ContinueWith(_ => { lock (sync) if (running == tidy) running = null; }, TaskScheduler.Default);
+        LookLater(mod, op.Merged!);
         TryDelete(StagingFile);
 
         var oldMeta = MetaFormat.Parse(op.LocalMeta!);
